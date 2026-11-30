@@ -4,7 +4,25 @@
  Inputs (URL params, paths relative to the repo root, i.e. the directory above viewer/):
    ?ply=outputs/room1/<method>/metric.ply   point cloud in METRES, Y-up, floor at y=0
    &cams=outputs/room1/<method>/cams.json   optional; if omitted, a cams.json next to the ply is tried
+   &rep=points|mesh|shell|scene|splat           optional; what to draw (default: best available, scene > splat > mesh > points > shell)
+   &mesh= &shell= &scene= &splat= &lights=       optional overrides of the auto-detected files below
  No params -> the synthetic test room (viewer/test/, made by scripts/make_test_room.py).
+
+ Representations, auto-detected next to the ply (HEAD requests; <dir> = folder of the ply). ALL in the same metric
+ Y-up frame as the ply (metres, floor y=0), no transform is applied:
+   points  <dir>/metric.ply                    the ?ply= cloud; always loaded (bounds, mini-map, picking for splats)
+   mesh    <dir>/fused/mesh.glb | mesh.ply     triangle mesh, photo-textured GLB or PLY with vertex colours
+   shell   <dir>/shell/shell.glb               textured box; meshes named floor / ceiling / wall<i> (single-sided,
+                                               normals into the room — used by the x-ray cutaway and ceiling toggle)
+   scene   <dir>/shell/scene.glb               shell.glb + a 'furniture' mesh
+   splat   <dir>/splat/scene.{spz,sog,ksplat,splat,ply}, else the newest <dir>/splat/runs/<run>/scene.{spz,splat,ply}
+           3D Gaussian splat (standard 3DGS PLY or antimatter15 .splat), rendered with Spark inside the same scene
+   lights  <dir>/lighting/lights.json (schema roomtwin.lights/1): sources[] with id, type, position_m, geometry
+           {kind: segment p0_m/p1_m | rect corners_m | disk/ring radius_m | point_cluster extent_m | point},
+           emission {wall_normal | axis_by_session}, normal_into_room, per_session{S: {on, flux_lm, I0_peak_cd,
+           luminance_cd_m2, cct_K}}; sessions{S: {ambient_indirect_lux}}. Example: viewer/test/lights.json.
+ Measuring: on mesh / scene the click ray hits the mesh; on the shell the nearer of shell and cloud wins (furniture is
+ only in the cloud); on points and splat it picks the (possibly hidden) point cloud.
 
  cams.json: [ { name, image_url, K: 3x3, width, height, R: 3x3, t: [3] }, ... ]
    R,t are world->camera (x_cam = R x_world + t), OpenCV axes (x right, y down, z forward), same metric
@@ -18,6 +36,8 @@
 */
 import * as THREE from 'three';
 import { PLYLoader } from 'three/addons/loaders/PLYLoader.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
 import { Line2 } from 'three/addons/lines/Line2.js';
@@ -64,6 +84,9 @@ const S = {
   cams: [],
   bms: [],
   overlays: true,
+  rep: 'points',          // points | mesh | shell | scene | splat
+  xray: true,             // hide walls the camera sees from outside (dollhouse)
+  ceiling: true,
 };
 
 // ------------------------------------------------------------------ three setup
@@ -93,7 +116,7 @@ plc.addEventListener('unlock', () => $('btnLock').classList.remove('active'));
 
 const clipPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 1e6);
 const roundU = { value: 1 };
-const ptMat = new THREE.PointsMaterial({ size: 0.01, vertexColors: true, sizeAttenuation: true, clippingPlanes: [clipPlane] });
+const ptMat = new THREE.PointsMaterial({ size: 0.01, vertexColors: true, sizeAttenuation: true, clippingPlanes: [clipPlane], toneMapped: false });
 ptMat.onBeforeCompile = (sh) => {
   sh.uniforms.uRound = roundU;
   sh.fragmentShader = 'uniform float uRound;\n' + sh.fragmentShader.replace('void main() {',
@@ -236,6 +259,7 @@ let labelItems = [];   // {el, pos: Vector3}
 
 function render() {
   camera.updateMatrixWorld();
+  updateCutaway();
   renderer.render(scene, camera);
   for (const it of labelItems) {
     _v.copy(it.pos).applyMatrix4(camera.matrixWorldInverse);
@@ -471,7 +495,7 @@ canvas.addEventListener('pointerup', (e) => {
 canvas.addEventListener('pointercancel', endLook);
 canvas.addEventListener('dblclick', (e) => {
   if (S.tool || S.mode !== 'orbit') return;
-  const p = pickPoint(e.clientX, e.clientY, 8);
+  const p = pickSurface(e.clientX, e.clientY, 8);
   if (p) { controls.target.copy(p); S.orbitDist = camera.position.distanceTo(p); controls.update(); toast('Orbit centre set'); }
 });
 canvas.addEventListener('wheel', (e) => {
@@ -485,8 +509,8 @@ function horizFwd() { const y = euler().y; return [-Math.sin(y), 0, -Math.cos(y)
 
 function handleClick(cx, cy) {
   if (S.tool === 'measure') {
-    const p = pickPoint(cx, cy);
-    if (!p) { toast('No point under the cursor — click on the cloud'); return; }
+    const p = pickSurface(cx, cy);
+    if (!p) { toast('Nothing under the cursor — click on the room'); return; }
     if (!S.pending) {
       S.pending = p;
       pendingMesh = new THREE.Mesh(markerGeo, overlayMat(0xffb84f)); pendingMesh.position.copy(p); pendingMesh.renderOrder = 11;
@@ -500,8 +524,8 @@ function handleClick(cx, cy) {
     return;
   }
   if (S.tool === 'ref') {
-    const p = pickPoint(cx, cy);
-    if (!p) { toast('No point under the cursor'); return; }
+    const p = pickSurface(cx, cy);
+    if (!p) { toast('Nothing under the cursor'); return; }
     setRef(p); setTool('ref');
     toast('Landmark set — the HUD now shows the camera offset from it');
     return;
@@ -760,6 +784,7 @@ function setCloud(geom, label) {
   cloud = new THREE.Points(geom, ptMat);
   cloud.frustumCulled = false;
   scene.add(cloud);
+  applyRepVisibility();
   positions = geom.getAttribute('position').array;
   colorsAttr = geom.getAttribute('color').array;
   nPts = geom.getAttribute('position').count;
@@ -851,7 +876,7 @@ function setMode(mode) {
     if (plc.isLocked) plc.unlock();
     // orbit around what is in the middle of the frame
     const fr = S.frame, rect = canvas.getBoundingClientRect();
-    const p = pickPoint(rect.left + fr.x + fr.w / 2, rect.top + fr.y + fr.h / 2, 12);
+    const p = pickSurface(rect.left + fr.x + fr.w / 2, rect.top + fr.y + fr.h / 2, 12);
     S.orbitDist = p ? THREE.MathUtils.clamp(camera.position.distanceTo(p), 0.3, 8) : 2;
     syncOrbitTarget();
     controls.enabled = true;
@@ -973,7 +998,8 @@ async function discoverMethods() {
     const dirs = [...html.matchAll(/href="([^"?#/][^"]*)\/"/g)].map((x) => decodeURIComponent(x[1]));
     const ok = [];
     await Promise.all(dirs.map(async (d) => {
-      try { const r = await fetch(resolveUrl(`${sceneDir}${d}/${file}`), { method: 'HEAD' }); if (r.ok) ok.push(d); } catch { /* skip */ }
+      // the folder's listing, not a HEAD on the file: missing files would log 404s in the console
+      try { const l = await listingOf(`${sceneDir}${d}/`); if (l ? l.includes(file) : (await head(`${sceneDir}${d}/${file}`))) ok.push(d); } catch { /* skip */ }
     }));
     if (ok.length < 2) return;
     ok.sort();
@@ -988,6 +1014,512 @@ async function discoverMethods() {
       location.search = p.toString(); // hash (pose) is kept
     };
   } catch { /* directory listing unavailable */ }
+}
+
+// ------------------------------------------------------------------ representations: points / mesh / shell / scene / splat
+const REP_LABEL = { points: 'Points', mesh: 'Mesh', shell: 'Shell', scene: 'Scene', splat: 'Splat' };
+const REP_DEFAULT_ORDER = ['scene', 'splat', 'mesh', 'points', 'shell'];
+const baseDir = plyParam.replace(/[^/]*$/, '');            // folder of the ply, relative to the repo root
+const R = { avail: { points: plyParam }, objs: {}, loading: {}, lightsUrl: null, detected: false };
+
+async function head(path) {
+  try { const r = await fetch(resolveUrl(path), { method: 'HEAD', cache: 'no-store' }); return r.ok ? r : null; } catch { return null; }
+}
+const dirCache = new Map();
+/** Does `path` exist? Uses the (python http.server) directory listing of its folder, so missing files cause no 404s. */
+async function exists(path) {
+  const m = path.match(/^(.*\/)?([^/]+\/?)$/);
+  if (!m) return false;
+  const dir = m[1] || '', name = m[2];
+  if (!dirCache.has(dir)) dirCache.set(dir, (async () => {
+    const parent = dir.replace(/[^/]*\/$/, '');
+    if (parent && parent !== dir && dir !== baseDir) {
+      const up = await listingOf(parent);
+      if (up && !up.includes(dir.slice(parent.length))) return [];   // folder itself is missing: don't request it
+    }
+    return listingOf(dir);
+  })());
+  const list = await dirCache.get(dir);
+  if (list) return list.includes(name);
+  return !!(await head(path));
+}
+async function listingOf(dir) {
+  try {
+    const r = await fetch(resolveUrl(dir), { cache: 'no-store' });
+    if (!r.ok) return [];
+    const html = await r.text();
+    if (!/<a href=/i.test(html)) return null;   // no listing (other server): fall back to HEAD
+    return [...html.matchAll(/href="([^"?#]+)"/g)].map((m) => decodeURIComponent(m[1])).filter((h) => !/^[/.]/.test(h));
+  } catch { return null; }
+}
+async function firstExisting(paths) {
+  for (const p of paths) if (await exists(p)) return p;
+  return null;
+}
+async function listDir(path) {
+  if (!(await exists(path))) return [];
+  return (await listingOf(path)) || [];
+}
+async function findSplat() {
+  const direct = await firstExisting(['spz', 'sog', 'ksplat', 'splat', 'ply'].map((e) => `${baseDir}splat/scene.${e}`));
+  if (direct) return direct;
+  // otherwise the newest training run (by Last-Modified)
+  const runs = (await listDir(`${baseDir}splat/runs/`)).filter((h) => h.endsWith('/'));
+  let best = null, bestT = -Infinity;
+  await Promise.all(runs.map(async (d) => {
+    for (const e of ['spz', 'splat', 'ply']) {
+      const p = `${baseDir}splat/runs/${d}scene.${e}`;
+      const r = (await exists(p)) && (await head(p));
+      if (r) { const t = Date.parse(r.headers.get('Last-Modified') || '') || 0; if (t > bestT) { bestT = t; best = p; } break; }
+    }
+  }));
+  return best;
+}
+async function detectReps(boot = false) {
+  dirCache.clear();
+  const q = (k) => params.get(k);
+  const [mesh, shell, sceneG, splat, lights] = await Promise.all([
+    q('mesh') || firstExisting([`${baseDir}fused/mesh.glb`, `${baseDir}fused/mesh.ply`]),
+    q('shell') || firstExisting([`${baseDir}shell/shell.glb`]),
+    q('scene') || firstExisting([`${baseDir}shell/scene.glb`]),
+    q('splat') || findSplat(),
+    q('lights') || firstExisting([`${baseDir}lighting/lights.json`, `${baseDir}lights.json`]),
+  ]);
+  const before = JSON.stringify(R.avail);
+  Object.assign(R.avail, { mesh, shell, scene: sceneG, splat });
+  // a file that changed since it was loaded is re-loaded on next selection
+  for (const k of Object.keys(R.objs)) if (R.objs[k].url !== R.avail[k] && k !== S.rep) dropRep(k);
+  R.detected = true;
+  syncRepUI();
+  if (lights && lights !== R.lightsUrl) loadLights(lights);
+  if (boot) {
+    const want = q('rep');
+    const pick = want && R.avail[want] ? want : REP_DEFAULT_ORDER.find((k) => R.avail[k]);
+    if (want && !R.avail[want]) toast(`No ${want} for this reconstruction — showing ${pick}`, true);
+    if (pick && pick !== S.rep) setRep(pick);
+  } else {
+    const found = Object.keys(R.avail).filter((k) => R.avail[k]).map((k) => REP_LABEL[k]).join(', ');
+    toast(before === JSON.stringify(R.avail) ? `Nothing new (available: ${found})` : `Available now: ${found}`);
+  }
+}
+function syncRepUI() {
+  for (const b of $('repSeg').querySelectorAll('button')) {
+    const k = b.dataset.rep;
+    b.disabled = !R.avail[k];
+    b.classList.toggle('on', k === S.rep);
+    if (R.detected && !R.avail[k]) b.title = `${REP_LABEL[k]}: not found for this reconstruction`;
+  }
+  const o = R.objs[S.rep];
+  let t = `<b>${REP_LABEL[S.rep]}</b> · ${escapeHtml(R.avail[S.rep] || '')}`;
+  if (R.loading[S.rep]) t += ` · <span id="repProg">loading…</span>`;
+  else if (o?.info) t += ` · ${o.info}`;
+  $('repStat').innerHTML = t;
+  $('repStat').title = R.avail[S.rep] || '';
+  const shellish = o?.walls?.length > 0;
+  $('chkXray').disabled = $('chkCeiling').disabled = !shellish;
+  $('chkPreview').disabled = !(o && o.kind === 'mesh');
+}
+function repProgress(name, e) {
+  if (S.rep !== name) return;
+  const el = document.getElementById('repProg');
+  if (el) el.textContent = e.total ? `loading… ${Math.round(100 * e.loaded / e.total)}%` : `loading… ${(e.loaded / 1e6).toFixed(1)} MB`;
+}
+function cycleRep() {
+  const order = ['points', 'mesh', 'shell', 'scene', 'splat'].filter((k) => R.avail[k]);
+  setRep(order[(order.indexOf(S.rep) + 1) % order.length]);
+}
+async function setRep(name) {
+  if (!R.avail[name]) { toast(`No ${REP_LABEL[name] || name} for this reconstruction`, true); return; }
+  S.rep = name;
+  try { const u = new URL(location.href); u.searchParams.set('rep', name); history.replaceState(null, '', u); } catch { /* ignore */ }
+  if (name !== 'points' && !R.objs[name]) {
+    if (!R.loading[name]) {
+      R.loading[name] = loadRepObj(name).then((o) => { R.objs[name] = o; return o; }).finally(() => { delete R.loading[name]; });
+    }
+    syncRepUI(); applyRepVisibility();
+    try { await R.loading[name]; } catch (err) {
+      console.error(err);
+      toast(`Could not load ${REP_LABEL[name]}: ${err?.message || err}`, true, 5000);
+      if (S.rep === name) { S.rep = 'points'; }
+    }
+    if (S.rep !== name && S.rep !== 'points') return;  // switched again while loading
+  }
+  syncRepUI();
+  applyRepVisibility();
+  applyMaterials();
+}
+function applyRepVisibility() {
+  // the point cloud stays visible until the chosen representation has finished loading
+  if (cloud) cloud.visible = S.rep === 'points' || !R.objs[S.rep];
+  for (const [k, o] of Object.entries(R.objs)) o.obj.visible = k === S.rep;
+  if (spark) spark.visible = S.rep === 'splat';
+  for (const b of $('repSeg').querySelectorAll('button')) b.classList.toggle('on', b.dataset.rep === S.rep);
+  viewChanged();
+}
+function dropRep(k) {
+  const o = R.objs[k];
+  if (!o) return;
+  scene.remove(o.obj);
+  o.obj.traverse?.((m) => { m.geometry?.dispose?.(); for (const mt of Object.values(m.userData?.mats || {})) mt?.dispose?.(); });
+  o.obj.dispose?.();
+  delete R.objs[k];
+}
+async function loadRepObj(name) {
+  const path = R.avail[name], url = resolveUrl(path);
+  const onProgress = (e) => repProgress(name, e);
+  if (name === 'splat') return loadSplat(url, path, onProgress);
+  if (/\.ply$/i.test(path)) {
+    const geom = await new PLYLoader().loadAsync(url, onProgress);
+    if (!geom.index) throw new Error(`${path} has no faces (a point cloud, not a mesh)`);
+    if (!geom.getAttribute('normal')) geom.computeVertexNormals();
+    const m = new THREE.Mesh(geom, new THREE.MeshStandardMaterial({ vertexColors: !!geom.getAttribute('color') }));
+    m.name = name;
+    return prepMeshRep(name, path, m);
+  }
+  const gltf = await new GLTFLoader().loadAsync(url, onProgress);
+  return prepMeshRep(name, path, gltf.scene);
+}
+
+// mesh-like representations: unlit (as photographed) by default, lit material for the lighting preview
+const CLAY = new THREE.Color(0.55, 0.55, 0.55);
+function prepMeshRep(name, path, root) {
+  const o = { name, kind: 'mesh', obj: root, url: path, meshes: [], walls: [], ceilings: [], info: '' };
+  let nTri = 0;
+  root.updateMatrixWorld(true);
+  root.traverse((m) => {
+    if (!m.isMesh) return;
+    const src = Array.isArray(m.material) ? m.material[0] : m.material;
+    const isShell = /^(floor|ceiling|wall)/i.test(m.name);
+    const vc = !!m.geometry.getAttribute('color');
+    if (!m.geometry.getAttribute('normal')) m.geometry.computeVertexNormals();
+    const map = src?.map || null;
+    const color = src?.color ? src.color.clone() : new THREE.Color(1, 1, 1);
+    const common = { map, vertexColors: vc, clippingPlanes: [clipPlane], side: isShell ? THREE.FrontSide : THREE.DoubleSide };
+    const unlit = new THREE.MeshBasicMaterial({ ...common, color, toneMapped: false });
+    const lit = new THREE.MeshStandardMaterial({ ...common, color: color.clone(), roughness: 0.92, metalness: 0 });
+    src?.dispose?.();
+    m.userData.mats = { unlit, lit };
+    m.userData.matSrc = { map, vc, color };
+    m.material = unlit;
+    o.meshes.push(m);
+    nTri += (m.geometry.index ? m.geometry.index.count : m.geometry.getAttribute('position').count) / 3;
+    if (/^wall/i.test(m.name)) o.walls.push(wallInfo(m));
+    if (/^ceil/i.test(m.name)) o.ceilings.push(m);
+  });
+  // walls are single-sided with their front face (and normal) toward the room; flip if the file says otherwise
+  if (o.walls.length && S.bounds) {
+    const c = S.bounds.center;
+    const away = o.walls.filter((w) => _w.copy(c).sub(w.c).setY(0).dot(w.n) < 0).length;
+    if (away > o.walls.length / 2) { for (const w of o.walls) w.n.negate(); console.warn(`${path}: wall normals point out of the room, flipped for the cutaway`); }
+  }
+  o.info = `${Math.round(nTri).toLocaleString()} triangles${o.walls.length ? ` · ${o.walls.length} walls` : ''}`;
+  scene.add(root);
+  root.visible = false;
+  return o;
+}
+const _w = new THREE.Vector3();
+function wallInfo(m) {
+  const g = m.geometry, pos = g.getAttribute('position'), nrm = g.getAttribute('normal');
+  const box = new THREE.Box3().setFromBufferAttribute(pos).applyMatrix4(m.matrixWorld);
+  const n = new THREE.Vector3();
+  if (nrm) for (let i = 0; i < nrm.count; i++) n.x += nrm.getX(i), n.y += nrm.getY(i), n.z += nrm.getZ(i);
+  else {
+    const a = new THREE.Vector3().fromBufferAttribute(pos, 0), b = new THREE.Vector3().fromBufferAttribute(pos, 1), c = new THREE.Vector3().fromBufferAttribute(pos, 2);
+    n.subVectors(b, a).cross(c.sub(a));
+  }
+  n.transformDirection(m.matrixWorld).setY(0).normalize();
+  return { m, c: box.getCenter(new THREE.Vector3()), n };
+}
+/** X-ray / dollhouse: hide every wall the camera sees from its outer side; ceiling toggle. Cheap, runs per render. */
+function updateCutaway() {
+  const o = R.objs[S.rep];
+  if (!o || !o.walls) return;
+  for (const w of o.walls) {
+    const outside = _w.copy(camera.position).sub(w.c).dot(w.n) < -0.02;
+    w.m.visible = !(S.xray && outside);
+  }
+  for (const c of o.ceilings) c.visible = S.ceiling;
+}
+function setXray(on) {
+  S.xray = on;
+  for (const o of Object.values(R.objs)) for (const w of o.walls || []) {
+    for (const mt of Object.values(w.m.userData.mats)) { mt.side = on ? THREE.FrontSide : THREE.DoubleSide; mt.needsUpdate = true; }
+  }
+  viewChanged();
+}
+
+// splat (Spark, same renderer / scene / camera, so every overlay and the custom projection keep working)
+let spark = null;
+async function loadSplat(url, path, onProgress) {
+  const { SparkRenderer, SplatMesh } = await import('@sparkjsdev/spark');
+  if (!spark) {
+    spark = new SparkRenderer({ renderer, onDirty: () => { needsRender = true; } });
+    scene.add(spark);
+  }
+  const sm = new SplatMesh({ url, onProgress });
+  await sm.initialized;
+  sm.visible = false;
+  scene.add(sm);
+  const n = sm.packedSplats?.numSplats ?? sm.numSplats;
+  return { name: 'splat', kind: 'splat', obj: sm, url: path, info: n ? `${n.toLocaleString()} splats` : '' };
+}
+
+/** Click picking on what is drawn: mesh hit for mesh/scene, nearer of shell & cloud for the shell, cloud otherwise. */
+function pickSurface(cx, cy, radiusPx = 6) {
+  const o = R.objs[S.rep];
+  if (o && o.kind === 'mesh' && o.obj.visible) {
+    const hit = pickMesh(cx, cy, o);
+    if (S.rep === 'shell') {
+      const p = pickPoint(cx, cy, radiusPx);
+      if (p && (!hit || p.distanceTo(camera.position) < hit.distanceTo(camera.position) - 0.03)) return p;
+    }
+    if (hit) return hit;
+  }
+  return pickPoint(cx, cy, radiusPx);
+}
+function pickMesh(cx, cy, o) {
+  rayAt(cx, cy);
+  const shown = (m) => { for (let x = m; x; x = x.parent) if (!x.visible) return false; return true; };
+  for (const h of raycaster.intersectObjects(o.meshes, false)) {
+    if (h.distance < NEAR || h.point.y > S.clipY + 1e-3 || !shown(h.object)) continue;
+    return h.point.clone();
+  }
+  return null;
+}
+
+// ------------------------------------------------------------------ lights (lighting/lights.json)
+const lightsGroup = new THREE.Group(); scene.add(lightsGroup);
+const previewLights = new THREE.Group(); scene.add(previewLights);
+const L = { data: null, sources: [], sessions: [], session: null, show: true, preview: false, clay: false, ev: 0 };
+let rectLibReady = false;
+
+/** Black-body colour (Tanner Helland's fit), sRGB-defined. */
+function cctColor(K) {
+  const t = THREE.MathUtils.clamp(K, 1000, 40000) / 100;
+  let r, g, b;
+  if (t <= 66) { r = 255; g = 99.4708025861 * Math.log(t) - 161.1195681661; b = t <= 19 ? 0 : 138.5177312231 * Math.log(t - 10) - 305.0447927307; }
+  else { r = 329.698727446 * Math.pow(t - 60, -0.1332047592); g = 288.1221695283 * Math.pow(t - 60, -0.0755148492); b = 255; }
+  const c = (v) => THREE.MathUtils.clamp(v, 0, 255) / 255;
+  return new THREE.Color().setRGB(c(r), c(g), c(b), THREE.SRGBColorSpace);
+}
+function lightColor(K) {   // unit-luminance linear colour for three.js lights
+  const c = cctColor(K), y = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+  return c.multiplyScalar(1 / Math.max(1e-3, y));
+}
+const assumedCct = (src) => (/warm/i.test(src.type || '') ? 2700 : /window|daylight|sky/i.test((src.type || '') + src.id) ? 5500 : 4000);
+const num = (v) => (Number.isFinite(v) ? v : null);
+/** A number from a value that may be a number, {estimate|const_model|value|<id>: n} or [lo, hi] (-> mean). */
+function pickNum(v, id) {
+  if (Number.isFinite(v)) return v;
+  if (Array.isArray(v) && v.length === 2 && v.every(Number.isFinite)) return (v[0] + v[1]) / 2;
+  if (v && typeof v === 'object') for (const k of [id, 'estimate', 'estimate_K', 'const_model', 'value', 'median']) if (Number.isFinite(v[k])) return v[k];
+  return null;
+}
+const first = (...vs) => { for (const v of vs) if (v != null) return v; return null; };
+function srcState(src, sess) {
+  const ps = src.per_session?.[sess] || {};
+  const flux = first(pickNum(ps.flux_lm), pickNum(ps.flux_lm_const_model), pickNum(ps.flux_lm_range), pickNum(src.flux_lm));
+  const fluxMax = flux == null ? pickNum(ps.flux_lm_upper_bound) : null;
+  const I0 = first(pickNum(ps.I0_peak_cd, src.id), pickNum(ps.I0_cd_const_model, src.id), pickNum(src.I0_peak_cd, src.id));
+  const lum = first(pickNum(ps.luminance_cd_m2), pickNum(src.luminance_cd_m2));
+  // on/off: per_session.on, else on: {session: true|false|"description"}, else on: bool, else "has light output"
+  let on = ps.on, onNote = '';
+  if (on == null && src.on != null) on = typeof src.on === 'object' ? src.on[sess] : src.on;
+  if (typeof on === 'string') { onNote = on; on = !/\b(off|dark)\b/i.test(on); }
+  if (on == null) on = [flux, I0, lum, fluxMax].some((v) => v > 0);
+  let cct = first(pickNum(ps.cct_K), pickNum(src.cct), pickNum(src.cct_K)), cctFrom = null;
+  if (cct == null) for (const [k, v] of Object.entries(src.per_session || {})) if (num(v?.cct_K) != null) { cct = v.cct_K; cctFrom = k; break; }
+  const assumed = cct == null;
+  return { on: !!on, onNote, flux, fluxMax, I0, lum, cct: assumed ? assumedCct(src) : cct, assumed, cctFrom };
+}
+const powerText = (st, sep = ' · ') => (st.flux > 0 ? `${sep}${Math.round(st.flux)} lm` : st.I0 > 0 ? `${sep}${+st.I0.toFixed(1)} cd`
+  : st.lum > 0 ? `${sep}${st.lum.toFixed(1)} cd/m²` : st.fluxMax > 0 ? `${sep}≤ ${Math.round(st.fluxMax)} lm` : '');
+async function loadLights(path) {
+  try {
+    const r = await fetch(resolveUrl(path), { cache: 'no-store' });
+    if (!r.ok) throw new Error(`${r.status} ${r.statusText}`);
+    const j = await r.json();
+    L.data = j; R.lightsUrl = path;
+    L.sources = (j.sources || j.lights || []).filter((s) => Array.isArray(s.position_m) || s.geometry);
+    const ss = new Set(Object.keys(j.sessions || {}));
+    for (const s of L.sources) for (const k of Object.keys(s.per_session || {})) ss.add(k);
+    L.sessions = [...ss].sort();
+    if (!L.sessions.includes(L.session)) L.session = L.sessions[0] ?? null;
+    $('lightSection').hidden = false;
+    const seg = $('sessSeg');
+    seg.innerHTML = L.sessions.map((k) => `<button data-sess="${escapeHtml(k)}">Session ${escapeHtml(k)}</button>`).join('');
+    seg.hidden = L.sessions.length < 2;
+    for (const b of seg.querySelectorAll('button')) b.onclick = () => { L.session = b.dataset.sess; refreshLights(); };
+    refreshLights();
+  } catch (err) { console.warn('lights', err); toast(`Could not load lights: ${err.message}`, true); }
+}
+function refreshLights() {
+  setSegOn('sessSeg', null);
+  for (const b of $('sessSeg').querySelectorAll('button')) b.classList.toggle('on', b.dataset.sess === L.session);
+  buildLightGizmos(); renderLightList(); buildPreviewLights(); applyMaterials();
+}
+function srcPos(src) {
+  if (Array.isArray(src.position_m)) return new THREE.Vector3(...src.position_m);
+  const g = src.geometry || {};
+  if (g.p0_m && g.p1_m) return new THREE.Vector3(...g.p0_m).lerp(new THREE.Vector3(...g.p1_m), 0.5);
+  if (g.corners_m) return g.corners_m.reduce((a, c) => a.add(new THREE.Vector3(...c)), new THREE.Vector3()).multiplyScalar(1 / g.corners_m.length);
+  return new THREE.Vector3();
+}
+function srcDir(src, sess) {   // main emission direction, if known
+  const e = src.emission || {}, g = src.geometry || {};
+  let d = e.axis_by_session?.[sess] || e.axis || g.axis || e.wall_normal || g.wall_normal || src.normal_into_room;
+  if (!Array.isArray(d) && /\bdown/i.test(g.head_axis || e.head_axis || '')) d = [0, -1, 0];
+  return Array.isArray(d) ? new THREE.Vector3(...d).normalize() : null;
+}
+function clearGroup(g) {
+  for (const c of [...g.children]) {
+    g.remove(c);
+    c.traverse((x) => {
+      x.geometry?.dispose?.();
+      if (x.material) { const i = fatMats.indexOf(x.material); if (i >= 0) fatMats.splice(i, 1); x.material.dispose?.(); }
+    });
+    c.dispose?.();
+  }
+}
+function buildLightGizmos() {
+  clearGroup(lightsGroup);
+  for (const it of labelItems.filter((x) => x.light)) it.el.remove();
+  labelItems = labelItems.filter((x) => !x.light);
+  for (const src of L.sources) {
+    const st = srcState(src, L.session);
+    const col = st.on ? cctColor(st.cct) : new THREE.Color(0x6b7280);
+    const P = srcPos(src), g = new THREE.Group(), geo = src.geometry || {};
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.035, 16, 10), new THREE.MeshBasicMaterial({ color: col, depthTest: false, transparent: true, opacity: st.on ? 1 : 0.55, toneMapped: false }));
+    ball.position.copy(P); ball.renderOrder = 9; g.add(ball);
+    const w = st.on ? 3 : 1.5;
+    const ln = (a, b) => { const l = fatLine(a, b, col.getHex(), w); l.material.opacity = st.on ? 0.95 : 0.6; l.material.toneMapped = false; g.add(l); };
+    if (geo.p0_m && geo.p1_m) ln(new THREE.Vector3(...geo.p0_m), new THREE.Vector3(...geo.p1_m));
+    if (Array.isArray(geo.corners_m)) { const c = geo.corners_m.map((v) => new THREE.Vector3(...v)); c.forEach((p, i) => ln(p, c[(i + 1) % c.length])); }
+    const dir = srcDir(src, L.session);
+    if (/disk|ring/.test(geo.kind || '') && geo.radius_m) {
+      const n = dir || _w.copy(S.bounds?.center || P).sub(P).setY(0).normalize().clone();
+      const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), n);
+      const pts = [];
+      for (let i = 0; i <= 32; i++) pts.push(new THREE.Vector3(Math.cos(i / 16 * Math.PI) * geo.radius_m, Math.sin(i / 16 * Math.PI) * geo.radius_m, 0).applyQuaternion(q).add(P));
+      for (let i = 0; i < 32; i++) ln(pts[i], pts[i + 1]);
+    }
+    if (geo.kind === 'point_cluster' && Array.isArray(geo.extent_m)) {
+      const e = new THREE.Vector3(...geo.extent_m).multiplyScalar(0.5);
+      const bh = new THREE.Box3Helper(new THREE.Box3(P.clone().sub(e), P.clone().add(e)), col);
+      bh.material.depthTest = false; bh.material.transparent = true; bh.material.opacity = 0.7; bh.renderOrder = 9; g.add(bh);
+    }
+    if (dir && st.on) {
+      const ar = new THREE.ArrowHelper(dir, P, 0.3, col.getHex(), 0.08, 0.05);
+      ar.traverse((x) => { if (x.material) { x.material.depthTest = false; x.material.transparent = true; x.material.toneMapped = false; } x.renderOrder = 9; });
+      g.add(ar);
+    }
+    lightsGroup.add(g);
+    const el = document.createElement('div');
+    el.className = 'llabel' + (st.on ? '' : ' off');
+    el.style.setProperty('--lc', '#' + col.getHexString(THREE.SRGBColorSpace));
+    const pw = powerText(st);
+    el.textContent = `${src.id} · ${st.assumed ? 'CCT ?' : `${Math.round(st.cct)} K`} · ${st.on ? 'on' : 'off'}${pw}`;
+    el.title = src.type || '';
+    $('labels').appendChild(el);
+    labelItems.push({ el, pos: P.clone(), light: true, show: () => lightsGroup.visible });
+  }
+  lightsGroup.visible = L.show && S.overlays;
+  viewChanged();
+}
+function renderLightList() {
+  const ul = $('lightList');
+  ul.innerHTML = '';
+  if (!L.sources.length) { ul.innerHTML = '<li class="empty">No light sources in the file</li>'; return; }
+  for (const src of L.sources) {
+    const st = srcState(src, L.session);
+    const col = st.on ? '#' + cctColor(st.cct).getHexString(THREE.SRGBColorSpace) : '#6b7280';
+    const per = L.sessions.map((k) => {
+      const s2 = srcState(src, k);
+      return `${escapeHtml(k)}: ${s2.on ? 'on' + powerText(s2, ' ') : 'off'}${s2.onNote ? ` (${escapeHtml(s2.onNote)})` : ''}`;
+    }).join(' · ');
+    const p = srcPos(src);
+    const cct = st.assumed ? 'CCT unknown' : `${Math.round(st.cct)} K${st.cctFrom ? ` (from ${escapeHtml(st.cctFrom)})` : ''}`;
+    const li = document.createElement('li');
+    li.innerHTML = `<span class="swatch" style="background:${col}"></span><span class="grow"><b>${escapeHtml(src.id)}</b> · ${cct}
+      <span class="meta">${escapeHtml(src.type || '')}</span><span class="meta">${per} · h ${fmt(p.y * 100, 0)} cm</span></span>`;
+    li.title = [src.type, src.note].filter(Boolean).join(' — ');
+    ul.appendChild(li);
+  }
+}
+/** Approximate three.js lights at the estimated positions (physical units: cd, lux, cd/m²); no shadows. */
+function buildPreviewLights() {
+  clearGroup(previewLights);
+  if (!L.data || !L.preview) return;
+  if (!rectLibReady) { RectAreaLightUniformsLib.init(); rectLibReady = true; }
+  const sess = L.session;
+  for (const src of L.sources) {
+    const st = srcState(src, sess);
+    if (!st.on) continue;
+    const col = lightColor(st.cct), P = srcPos(src), geo = src.geometry || {}, dir = srcDir(src, sess);
+    if (geo.p0_m && geo.p1_m) {                     // tube: thin emitting strip facing the room
+      const a = new THREE.Vector3(...geo.p0_m), b = new THREE.Vector3(...geo.p1_m), len = a.distanceTo(b), h = 0.03;
+      const lum = st.flux > 0 ? st.flux / (Math.PI * len * h) : st.I0 > 0 ? st.I0 / (len * h) : 0;
+      if (!lum) continue;
+      const l = new THREE.RectAreaLight(col, lum, len, h);
+      l.position.copy(P); l.lookAt(P.clone().add(dir || new THREE.Vector3(0, -1, 0)));
+      previewLights.add(l);
+    } else if (Array.isArray(geo.corners_m) && geo.corners_m.length === 4) {   // window / panel
+      const c = geo.corners_m.map((v) => new THREE.Vector3(...v));
+      const wdt = c[0].distanceTo(c[1]), hgt = c[1].distanceTo(c[2]);
+      const lum = st.lum > 0 ? st.lum : st.flux > 0 ? st.flux / (Math.PI * wdt * hgt) : 0;
+      if (!lum) continue;
+      const l = new THREE.RectAreaLight(col, lum, wdt, hgt);
+      l.position.copy(P); l.lookAt(P.clone().add(dir || _w.copy(S.bounds?.center || P).sub(P).setY(0).normalize()));
+      previewLights.add(l);
+    } else if (dir && (st.I0 > 0 || st.flux > 0)) {   // directional head (desk lamp): Lambertian lobe ~ wide spot
+      const l = new THREE.SpotLight(col, st.I0 > 0 ? st.I0 : st.flux / Math.PI, 0, 80 * DEG, 1, 2);
+      l.position.copy(P); l.target.position.copy(P.clone().add(dir));
+      previewLights.add(l, l.target);
+    } else if (st.flux > 0 || st.I0 > 0) {            // everything else: isotropic point
+      const l = new THREE.PointLight(col, st.I0 > 0 ? st.I0 : st.flux / (4 * Math.PI), 0, 2);
+      l.position.copy(P); previewLights.add(l);
+    }
+  }
+  const ss = L.data.sessions?.[sess] || {};
+  const amb = first(pickNum(ss.ambient_indirect_lux), pickNum(ss.indirect_ambient_lux)) ?? 30;
+  const ambK = pickNum(ss.mixed_ambient_cct_K);
+  previewLights.add(new THREE.AmbientLight(ambK ? lightColor(ambK) : 0xffffff, amb));
+  // exposure: under the ambient term alone a photo-textured surface looks like its texture
+  L.exposureBase = Math.PI / Math.max(5, amb);
+  renderer.toneMappingExposure = L.exposureBase * 2 ** L.ev;
+}
+function applyMaterials() {
+  const o = R.objs[S.rep];
+  const lit = !!(L.preview && L.data && o && o.kind === 'mesh');
+  renderer.toneMapping = lit ? THREE.NeutralToneMapping : THREE.NoToneMapping;
+  previewLights.visible = lit;
+  for (const ob of Object.values(R.objs)) if (ob.kind === 'mesh') for (const m of ob.meshes) {
+    const { unlit, lit: lm } = m.userData.mats, s = m.userData.matSrc;
+    if (lit) {
+      const want = L.clay ? null : s.map;
+      if (lm.map !== want || lm.vertexColors !== (!L.clay && s.vc)) { lm.map = want; lm.vertexColors = !L.clay && s.vc; lm.needsUpdate = true; }
+      lm.color.copy(L.clay ? CLAY : s.color);
+      m.material = lm;
+    } else m.material = unlit;
+  }
+  $('lightNote').innerHTML = !L.data ? '' : (o && o.kind === 'mesh')
+    ? 'Preview is <b>approximate</b>: light positions, colour and intensity are estimates from the photos, no shadows, and the photo textures already contain the real light (use Neutral clay to see only the estimated lights).'
+    : 'Preview lighting works on Mesh / Shell / Scene (points and splats carry the photographed light already).';
+  viewChanged();
+}
+function wireReps() {
+  for (const b of $('repSeg').querySelectorAll('button')) b.onclick = () => setRep(b.dataset.rep);
+  $('btnRescan').onclick = () => detectReps(false);
+  $('chkXray').onchange = (e) => setXray(e.target.checked);
+  $('chkCeiling').onchange = (e) => { S.ceiling = e.target.checked; viewChanged(); };
+  $('chkLights').onchange = (e) => { L.show = e.target.checked; lightsGroup.visible = L.show && S.overlays; viewChanged(); };
+  $('chkPreview').onchange = (e) => { L.preview = e.target.checked; buildPreviewLights(); applyMaterials(); };
+  $('chkClay').onchange = (e) => { L.clay = e.target.checked; applyMaterials(); };
+  $('lightEv').oninput = (e) => {
+    L.ev = +e.target.value; $('lightEvVal').textContent = `${L.ev > 0 ? '+' : ''}${L.ev} EV`;
+    renderer.toneMappingExposure = (L.exposureBase || 1) * 2 ** L.ev; viewChanged();
+  };
+  syncRepUI();
 }
 
 // ------------------------------------------------------------------ UI wiring
@@ -1092,6 +1624,7 @@ function wire() {
       case 'Digit2': setLens(26); break;
       case 'Digit3': setLens(52); break;
       case 'KeyH': toggleOverlays(); break;
+      case 'KeyP': cycleRep(); break;
       case 'Escape': if (S.tool) setTool(S.tool); else if (S.photo) exitPhoto(); break;
       default: break;
     }
@@ -1125,6 +1658,7 @@ function toggleOverlays() {
   frustaGroup.visible = S.overlays && $('chkFrusta').checked;
   grid.visible = axes.visible = S.overlays && $('chkGrid').checked;
   measGroup.visible = S.overlays;
+  lightsGroup.visible = S.overlays && L.show;
   if (refObj) refObj.g.visible = S.overlays;
   toast(S.overlays ? 'Overlays shown' : 'Clean preview — H to show overlays');
   if (S.overlays) drawMinimap();
@@ -1133,6 +1667,7 @@ function toggleOverlays() {
 
 // ------------------------------------------------------------------ boot
 wire();
+wireReps();
 updateNavHint();
 S.bms = loadBms(); renderBms();
 renderMeasList();
@@ -1143,7 +1678,8 @@ else if (!params.get('ply')) loadCamsUrl(resolveUrl('viewer/test/cams.json'));
 else loadCamsUrl(resolveUrl('cams.json', resolveUrl(plyParam)), true);
 try { const r = JSON.parse(localStorage.getItem(refKey()) || 'null'); if (Array.isArray(r)) setRef(new THREE.Vector3(...r)); } catch { /* ignore */ }
 discoverMethods();
+detectReps(true);
 requestAnimationFrame(loop);
 
 // small debug/automation handle
-window.roomtwin = { S, camera, controls, setPose, pickPoint, addMeasure, snapToPhoto, exitPhoto, setLens, setAspect, setMode, layout, poseNow, fovNow };
+window.roomtwin = { S, R, L, camera, controls, scene, renderer, setPose, pickPoint, pickSurface, addMeasure, snapToPhoto, exitPhoto, setLens, setAspect, setMode, layout, poseNow, fovNow, setRep, detectReps, overviewView, insideView };

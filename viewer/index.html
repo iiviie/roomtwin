@@ -4,12 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>roomtwin viewer</title>
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=7">
 <script type="importmap">
 {
   "imports": {
-    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/",
+    "@sparkjsdev/spark": "https://cdn.jsdelivr.net/npm/@sparkjsdev/spark@2.4.0/dist/spark.module.js"
   }
 }
 </script>
@@ -27,6 +28,19 @@
       <div class="row" id="methodRow" hidden>
         <label for="methodSel">Reconstruction</label>
         <select id="methodSel"></select>
+      </div>
+      <div class="seg" id="repSeg" title="What to draw (P cycles through the available ones)">
+        <button data-rep="points" title="Fused metric point cloud (metric.ply)">Points</button>
+        <button data-rep="mesh" title="Fused furniture/room mesh (fused/mesh.glb or .ply)">Mesh</button>
+        <button data-rep="shell" title="Textured walls / floor / ceiling (shell/shell.glb)">Shell</button>
+        <button data-rep="scene" title="Shell + furniture (shell/scene.glb)">Scene</button>
+        <button data-rep="splat" title="3D Gaussian splat (splat/scene.*)">Splat</button>
+      </div>
+      <div class="stat" id="repStat">Looking for reconstructions…</div>
+      <div class="checks">
+        <label title="Hide the walls between the camera and the room (dollhouse view from outside)"><input type="checkbox" id="chkXray" checked> X-ray walls</label>
+        <label title="Shell / scene ceiling"><input type="checkbox" id="chkCeiling" checked> Ceiling</label>
+        <button id="btnRescan" class="mini" title="Look again for new mesh / splat / lighting files">Rescan</button>
       </div>
       <div class="stat" id="sceneStat">–</div>
       <div class="row">
@@ -49,6 +63,25 @@
         <button id="btnInside" title="Stand in the middle of the room at the current height">Inside view</button>
         <label class="filebtn" title="Open a local .ply point cloud or cameras .json">Open file…<input type="file" id="fileOpen" accept=".ply,.json" multiple hidden></label>
       </div>
+    </section>
+
+    <section id="lightSection" hidden>
+      <h2>Lights</h2>
+      <div class="seg" id="sessSeg" title="Photo session: which lights were on"></div>
+      <div class="checks">
+        <label><input type="checkbox" id="chkLights" checked> Show light sources</label>
+      </div>
+      <ul class="list" id="lightList"></ul>
+      <div class="checks">
+        <label title="Approximate three.js lights at the estimated positions (mesh / shell / scene only)"><input type="checkbox" id="chkPreview"> Preview lighting <span class="tag">approx.</span></label>
+        <label title="Grey material instead of the photo texture, to see where the light falls"><input type="checkbox" id="chkClay"> Neutral clay</label>
+      </div>
+      <div class="row">
+        <label for="lightEv">Exposure</label>
+        <input type="range" id="lightEv" min="-3" max="3" step="0.25" value="0">
+        <span class="val" id="lightEvVal">0 EV</span>
+      </div>
+      <p class="hint" id="lightNote"></p>
     </section>
 
     <section>
@@ -168,6 +201,6 @@
     <div id="loading"><div class="spinner"></div><div id="loadingText">Loading…</div></div>
   </main>
 </div>
-<script type="module" src="main.js?v=6"></script>
+<script type="module" src="main.js?v=7"></script>
 </body>
 </html>

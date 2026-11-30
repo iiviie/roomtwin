@@ -138,3 +138,12 @@ input:focus, select:focus, button:focus-visible { outline: 1px solid var(--accen
 }
 #shotDesc { width: 100%; margin-top: 8px; background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: var(--r);
   font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; padding: 6px 8px; resize: vertical; min-height: 60px; }
+
+/* ---------- representations / lights ---------- */
+.seg button:disabled { opacity: .35; }
+button.mini { padding: 2px 8px; font-size: 11.5px; margin-left: auto; }
+.tag { font-size: 10px; color: var(--accent2); border: 1px solid #5a4720; border-radius: 3px; padding: 0 4px; margin-left: 2px; }
+.llabel { position: absolute; transform: translate(-50%, -160%); font-size: 11px; white-space: nowrap; color: #fff;
+  background: rgba(14,16,19,.78); border: 1px solid var(--line); border-left: 3px solid var(--lc, #fff); border-radius: 4px; padding: 1px 6px; }
+.llabel.off { color: var(--muted); border-left-style: dashed; }
+#lightList li .grow { white-space: normal; }

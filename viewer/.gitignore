@@ -1,0 +1,4 @@
+# screenshots of the real room show the (private) photos: kept local, like data/**/images/
+screenshots/room1/
+# fake splats / meshes made for testing
+test/*.ply

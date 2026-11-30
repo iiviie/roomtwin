@@ -1,0 +1,21 @@
+{
+ "schema": "roomtwin.lights/1",
+ "frame": {"units": "metres", "convention": "FAKE test data for the synthetic room (viewer/test/room.ply): floor y=0, +y up"},
+ "units": {"position": "m", "intensity": "cd (peak, I0)", "flux": "lm", "luminance": "cd/m^2", "cct": "K"},
+ "sessions": {"A": {"ambient_indirect_lux": 40}, "B": {"ambient_indirect_lux": 25}},
+ "sources": [
+  {"id": "ceiling_tube", "type": "linear LED batten (tube light), wall-mounted",
+   "geometry": {"kind": "segment", "p0_m": [-0.6, 2.3, -1.45], "p1_m": [0.6, 2.3, -1.45]}, "position_m": [0.0, 2.3, -1.45],
+   "emission": {"wall_normal": [0, 0, 1]},
+   "per_session": {"A": {"flux_lm": 1200, "cct_K": 5000}, "B": {"flux_lm": 0}}},
+  {"id": "desk_lamp", "type": "LED desk lamp, warm white", "geometry": {"kind": "disk", "radius_m": 0.06},
+   "position_m": [1.2, 1.1, -1.1], "emission": {"axis_by_session": {"A": [0, -1, 0], "B": [0, -0.9, 0.44]}},
+   "per_session": {"A": {"I0_peak_cd": 8}, "B": {"I0_peak_cd": 8, "cct_K": 2700}}},
+  {"id": "window", "type": "window", "geometry": {"kind": "rect",
+   "corners_m": [[-1.69, 2.1, 0.6], [-1.69, 2.1, -0.4], [-1.69, 0.9, -0.4], [-1.69, 0.9, 0.6]]},
+   "position_m": [-1.69, 1.5, 0.1], "normal_into_room": [1, 0, 0],
+   "per_session": {"A": {"luminance_cd_m2": 60, "cct_K": 6000}, "B": {"luminance_cd_m2": 5, "cct_K": 7000}}},
+  {"id": "ring_light", "type": "LED ring light on stand", "geometry": {"kind": "ring", "radius_m": 0.15},
+   "position_m": [0.5, 1.6, 0.8], "per_session": {"A": {"on": false}, "B": {"on": false}}, "note": "off"}
+ ]
+}
