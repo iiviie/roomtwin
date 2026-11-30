@@ -1,0 +1,791 @@
+{
+ "schema": "roomtwin.lights/1",
+ "frame": {
+  "units": "metres",
+  "convention": "metric frame of <method_dir>/metric_transform.json, cams.json and metric.ply: floor y=0, +y up, origin on the floor below the session-A MacBook-lid centre",
+  "method_dir": "outputs/room1/best"
+ },
+ "units": {
+  "position": "m",
+  "flux": "lm",
+  "intensity": "cd",
+  "illuminance": "lux",
+  "luminance": "cd/m^2",
+  "cct": "K",
+  "mired": "1e6/K"
+ },
+ "assumptions": {
+  "wall_albedo": 0.75,
+  "wall_albedo_range": [
+   0.6,
+   0.85
+  ],
+  "meter_K": 12.5,
+  "calibration": "exif",
+  "note": "absolute lux/lm scale with 1/wall_albedo and the exposure calibration (+-0.1 EV within a session, ~0.4 EV between sessions); relative numbers (which source dominates, ratios between positions) are more reliable"
+ },
+ "sessions": {
+  "A": {
+   "images": [
+    "IMG_7280",
+    "IMG_7281",
+    "IMG_7282",
+    "IMG_7283",
+    "IMG_7284",
+    "IMG_7285"
+   ],
+   "time_local": "2026:11:30 17:44:26 .. 2026:11:30 17:45:00",
+   "apple_awb_cct_K": [
+    4899.0,
+    4958.0,
+    4994.0,
+    5021.0,
+    4945.0,
+    4887.0
+   ],
+   "ev100": [
+    5.0,
+    5.241,
+    3.722,
+    4.401,
+    5.0,
+    5.0
+   ],
+   "indirect_ambient_lux": {
+    "const_model": 41.4,
+    "gather_model_median": 22.2,
+    "note": "share of light that is not direct from a source (bounced off walls/ceiling)"
+   },
+   "fit_rms_ev": 0.184,
+   "mixed_ambient_cct_K": 3912.0,
+   "illuminance": {
+    "desk_top_under_lamp (horizontal) / up": {
+     "lux_const_model": 148.8,
+     "lux_gather_model": 102.1,
+     "lux_range": [
+      102.0,
+      149.0
+     ],
+     "parts_const_model": {
+      "tube_light": 20.3,
+      "desk_lamp": 87.1,
+      "ambient": 41.4
+     }
+    },
+    "desk_top_30cm_right_of_lamp (horizontal) / up": {
+     "lux_const_model": 86.6,
+     "lux_gather_model": 92.3,
+     "lux_range": [
+      87.0,
+      92.0
+     ],
+     "parts_const_model": {
+      "tube_light": 27.6,
+      "desk_lamp": 17.6,
+      "ambient": 41.4
+     }
+    },
+    "desk_top_centre (horizontal) / up": {
+     "lux_const_model": 69.3,
+     "lux_gather_model": 90.5,
+     "lux_range": [
+      69.0,
+      90.0
+     ],
+     "parts_const_model": {
+      "tube_light": 27.4,
+      "desk_lamp": 0.5,
+      "ambient": 41.4
+     }
+    },
+    "wall_behind_desk @1.2m (vertical) / wall": {
+     "lux_const_model": 42.1,
+     "lux_gather_model": 26.9,
+     "lux_range": [
+      27.0,
+      42.0
+     ],
+     "parts_const_model": {
+      "lamp_bounce": 0.6,
+      "ambient": 41.4
+     }
+    },
+    "subject @1.2m / face_toward_desk_wall": {
+     "lux_const_model": 74.5,
+     "lux_gather_model": 103.7,
+     "lux_range": [
+      74.0,
+      104.0
+     ],
+     "parts_const_model": {
+      "tube_light": 33.0,
+      "ambient": 41.4
+     }
+    },
+    "subject @1.2m / face_toward_room": {
+     "lux_const_model": 41.4,
+     "lux_gather_model": 17.9,
+     "lux_range": [
+      18.0,
+      41.0
+     ],
+     "parts_const_model": {
+      "ambient": 41.4
+     }
+    },
+    "subject @1.2m / face_side_plus": {
+     "lux_const_model": 65.8,
+     "lux_gather_model": 80.3,
+     "lux_range": [
+      66.0,
+      80.0
+     ],
+     "parts_const_model": {
+      "tube_light": 24.4,
+      "ambient": 41.4
+     }
+    },
+    "subject @1.2m / face_side_minus": {
+     "lux_const_model": 41.4,
+     "lux_gather_model": 18.1,
+     "lux_range": [
+      18.0,
+      41.0
+     ],
+     "parts_const_model": {
+      "ambient": 41.4
+     }
+    },
+    "subject @1.2m / up": {
+     "lux_const_model": 75.0,
+     "lux_gather_model": 104.9,
+     "lux_range": [
+      75.0,
+      105.0
+     ],
+     "parts_const_model": {
+      "tube_light": 33.6,
+      "ambient": 41.4
+     }
+    }
+   }
+  },
+  "B": {
+   "images": [
+    "IMG_7287",
+    "IMG_7288",
+    "IMG_7289",
+    "IMG_7290",
+    "IMG_7291",
+    "IMG_7292",
+    "IMG_7293"
+   ],
+   "time_local": "2026:11:30 19:03:31 .. 2026:11:30 19:04:08",
+   "apple_awb_cct_K": [
+    4423.0,
+    4423.0,
+    4471.0,
+    3400.0,
+    4364.0,
+    5079.0,
+    5067.0
+   ],
+   "ev100": [
+    6.322,
+    6.0,
+    5.322,
+    6.678,
+    5.322,
+    5.678,
+    4.401
+   ],
+   "indirect_ambient_lux": {
+    "const_model": 43.3,
+    "gather_model_median": 32.8,
+    "note": "share of light that is not direct from a source (bounced off walls/ceiling)"
+   },
+   "fit_rms_ev": 0.331,
+   "mixed_ambient_cct_K": 3487.0,
+   "illuminance": {
+    "desk_top_under_lamp (horizontal) / up": {
+     "lux_const_model": 118.6,
+     "lux_gather_model": 138.8,
+     "lux_range": [
+      119.0,
+      139.0
+     ],
+     "parts_const_model": {
+      "tube_light": 33.2,
+      "desk_lamp": 42.1,
+      "ambient": 43.3
+     }
+    },
+    "desk_top_30cm_right_of_lamp (horizontal) / up": {
+     "lux_const_model": 92.5,
+     "lux_gather_model": 124.0,
+     "lux_range": [
+      92.0,
+      124.0
+     ],
+     "parts_const_model": {
+      "tube_light": 45.2,
+      "desk_lamp": 4.1,
+      "ambient": 43.3
+     }
+    },
+    "desk_top_centre (horizontal) / up": {
+     "lux_const_model": 88.2,
+     "lux_gather_model": 119.2,
+     "lux_range": [
+      88.0,
+      119.0
+     ],
+     "parts_const_model": {
+      "tube_light": 44.8,
+      "ambient": 43.3
+     }
+    },
+    "wall_behind_desk @1.2m (vertical) / wall": {
+     "lux_const_model": 50.2,
+     "lux_gather_model": 37.9,
+     "lux_range": [
+      38.0,
+      50.0
+     ],
+     "parts_const_model": {
+      "lamp_bounce": 6.9,
+      "ambient": 43.3
+     }
+    },
+    "subject @1.2m / face_toward_desk_wall": {
+     "lux_const_model": 98.0,
+     "lux_gather_model": 135.1,
+     "lux_range": [
+      98.0,
+      135.0
+     ],
+     "parts_const_model": {
+      "tube_light": 54.0,
+      "lamp_bounce": 0.7,
+      "ambient": 43.3
+     }
+    },
+    "subject @1.2m / face_toward_room": {
+     "lux_const_model": 43.3,
+     "lux_gather_model": 21.4,
+     "lux_range": [
+      21.0,
+      43.0
+     ],
+     "parts_const_model": {
+      "ambient": 43.3
+     }
+    },
+    "subject @1.2m / face_side_plus": {
+     "lux_const_model": 83.2,
+     "lux_gather_model": 104.5,
+     "lux_range": [
+      83.0,
+      104.0
+     ],
+     "parts_const_model": {
+      "tube_light": 40.0,
+      "ambient": 43.3
+     }
+    },
+    "subject @1.2m / face_side_minus": {
+     "lux_const_model": 43.5,
+     "lux_gather_model": 21.4,
+     "lux_range": [
+      21.0,
+      44.0
+     ],
+     "parts_const_model": {
+      "ambient": 43.3
+     }
+    },
+    "subject @1.2m / up": {
+     "lux_const_model": 98.2,
+     "lux_gather_model": 134.9,
+     "lux_range": [
+      98.0,
+      135.0
+     ],
+     "parts_const_model": {
+      "tube_light": 55.0,
+      "ambient": 43.3
+     }
+    }
+   }
+  }
+ },
+ "sources": [
+  {
+   "id": "tube_light",
+   "type": "linear LED batten (tube light), wall-mounted",
+   "on": {
+    "A": true,
+    "B": true
+   },
+   "geometry": {
+    "kind": "segment",
+    "p0_m": [
+     -0.1929,
+     2.1834,
+     -1.7658
+    ],
+    "p1_m": [
+     0.8848,
+     2.1822,
+     -1.7423
+    ],
+    "length_m": 1.078,
+    "wall_normal": [
+     -0.0218,
+     0.0,
+     0.9998
+    ],
+    "end_spread_m": {
+     "p0": 0.021585196118345768,
+     "p1": 0.0,
+     "n_obs": [
+      3,
+      1
+     ]
+    }
+   },
+   "position_m": [
+    0.346,
+    2.1828,
+    -1.754
+   ],
+   "height_m": 2.183,
+   "emission": {
+    "model": "line source: I0*sin(angle to tube axis) + I0_iso*halfspace (wall side blocked)"
+   },
+   "cct": {
+    "halo_patch_K": [
+     4720.0,
+     5080.0
+    ],
+    "unmixed_fit_K": [
+     4400.0,
+     6680.0
+    ],
+    "estimate_K": 5500,
+    "range_K": [
+     4700,
+     6700
+    ],
+    "note": "halo patches are tube+ambient mixtures (lower bound); fit unmixing is noisy (session A unresolved/greenish). AWB undone with Apple's MakerNote ColorTemperature; off-white paint biases all values a little warm"
+   },
+   "per_session": {
+    "A": {
+     "on": true,
+     "flux_lm_const_model": 910.0,
+     "flux_lm_gather_model": 2077.0,
+     "flux_lm_range": [
+      910.0,
+      2077.0
+     ],
+     "I0_cd_const_model": {
+      "tube_light": 0.0,
+      "tube_light_iso": 144.8
+     }
+    },
+    "B": {
+     "on": true,
+     "flux_lm_const_model": 1490.0,
+     "flux_lm_gather_model": 2701.0,
+     "flux_lm_range": [
+      1490.0,
+      2701.0
+     ],
+     "I0_cd_const_model": {
+      "tube_light": 0.0,
+      "tube_light_iso": 237.1
+     }
+    }
+   },
+   "evidence": "saturated in IMG_7280/7281/7285 (session A); not in frame in session B, ON in B inferred from the fitted wall shading (LOO-validated) and from Apple AWB ~5070 K in B photos that face away from the lamp"
+  },
+  {
+   "id": "desk_lamp",
+   "type": "LED desk lamp, ring-shaped head (~15 cm), warm white",
+   "on": {
+    "A": true,
+    "B": true
+   },
+   "geometry": {
+    "kind": "disk",
+    "radius_m": 0.065,
+    "head_axis": "down (head roughly horizontal in IMG_7287/7290/7291)"
+   },
+   "position_m": [
+    -0.8903,
+    1.0603,
+    -1.6533
+   ],
+   "height_m": 1.06,
+   "position_check": "triangulated from session A (reproj <3 px); re-projects onto the ring head in all session-B photos -> not moved",
+   "cct": {
+    "halo_patch_K": [
+     2987.0,
+     3302.0
+    ],
+    "unmixed_fit_K": [
+     null,
+     2082.0
+    ],
+    "estimate_K": 2700,
+    "range_K": [
+     2100,
+     3300
+    ]
+   },
+   "per_session": {
+    "A": {
+     "on": true,
+     "flux_lm_const_model": 20.0,
+     "flux_lm_gather_model": 6.0,
+     "flux_lm_range": [
+      6.0,
+      20.0
+     ],
+     "I0_cd_const_model": {
+      "desk_lamp": 6.3,
+      "lamp_bounce": 1.6
+     }
+    },
+    "B": {
+     "on": true,
+     "flux_lm_const_model": 15.0,
+     "flux_lm_gather_model": 15.0,
+     "flux_lm_range": [
+      15.0,
+      15.0
+     ],
+     "I0_cd_const_model": {
+      "desk_lamp": 4.9,
+      "lamp_bounce": 19.4
+     }
+    }
+   },
+   "intensity_caveat": "poorly constrained: the wall right behind the lamp is clipped in every photo and the desk (where the down-light lands) is glossy and cluttered; the fitted flux is what reaches the walls (a lower bound). Typical lamps of this kind are 200-500 lm.",
+   "bounce": {
+    "note": "light bounced up from the white lamp base/tray, modelled as an upward disk on the desk",
+    "position_m": [
+     -0.8903,
+     0.7875,
+     -1.6533
+    ],
+    "per_session": {
+     "A": {
+      "I0_cd": 1.6245115856140064,
+      "flux_lm": 5.103553663036469,
+      "flux_ratio_to_lamp": 0.25893635032370266,
+      "note": "upward Lambertian disk on the desk under the lamp = lamp light bounced off the white base/tray/desk"
+     },
+     "B": {
+      "I0_cd": 19.420282811531823,
+      "flux_lm": 61.01061781134451,
+      "flux_ratio_to_lamp": 3.9984286099550483,
+      "note": "upward Lambertian disk on the desk under the lamp = lamp light bounced off the white base/tray/desk"
+     }
+    }
+   }
+  },
+  {
+   "id": "fairy_lights",
+   "type": "LED fairy-light string (warm white), on the floor under the desk",
+   "on": {
+    "A": true,
+    "B": true
+   },
+   "geometry": {
+    "kind": "point_cluster",
+    "n_points": 18,
+    "extent_m": [
+     0.7374,
+     0.2259,
+     0.7872
+    ],
+    "points_m": [
+     [
+      -0.4019,
+      0.2021,
+      -1.2382
+     ],
+     [
+      -0.521,
+      0.1227,
+      -1.296
+     ],
+     [
+      -0.4099,
+      0.2897,
+      -0.8122
+     ],
+     [
+      -0.5585,
+      0.0442,
+      -1.4106
+     ],
+     [
+      -0.5439,
+      0.0433,
+      -1.4141
+     ],
+     [
+      -1.0177,
+      0.0271,
+      -0.9155
+     ],
+     [
+      -0.9772,
+      0.0114,
+      -0.9715
+     ],
+     [
+      -1.1267,
+      0.0057,
+      -0.8029
+     ],
+     [
+      -0.8984,
+      0.0188,
+      -0.9529
+     ],
+     [
+      -0.4319,
+      0.0198,
+      -1.331
+     ],
+     [
+      -0.962,
+      0.0067,
+      -0.8532
+     ],
+     [
+      -1.0842,
+      -0.0045,
+      -0.7434
+     ],
+     [
+      -1.1524,
+      -0.0106,
+      -0.6249
+     ],
+     [
+      -0.9653,
+      0.0077,
+      -0.9573
+     ],
+     [
+      -1.0201,
+      0.0221,
+      -0.9108
+     ],
+     [
+      -1.1297,
+      0.006,
+      -0.8062
+     ],
+     [
+      -0.956,
+      0.0049,
+      -0.8472
+     ],
+     [
+      -1.145,
+      -0.0108,
+      -0.619
+     ]
+    ]
+   },
+   "position_m": [
+    -0.9637,
+    0.0151,
+    -0.9132
+   ],
+   "cct": {
+    "estimate_K": 2700,
+    "note": "warm white by eye; too small to measure"
+   },
+   "per_session": {
+    "A": {
+     "on": true,
+     "flux_lm_upper_bound": 627.0
+    },
+    "B": {
+     "on": true,
+     "flux_lm_upper_bound": 0.0
+    }
+   },
+   "note": "visible as point sources on the floor under the desk in both sessions; contributes ~0 to wall/face illuminance"
+  },
+  {
+   "id": "ring_light",
+   "type": "LED ring light on stand (~30 cm ring)",
+   "on": {
+    "A": false,
+    "B": false
+   },
+   "geometry": {
+    "kind": "ring",
+    "radius_m": 0.15
+   },
+   "position_m": [
+    0.349,
+    1.6099,
+    -1.3445
+   ],
+   "reproj_px": {
+    "IMG_7280": 16.660034156815954,
+    "IMG_7281": 8.684400876335562,
+    "IMG_7285": 19.44554553304743
+   },
+   "note": "OFF in every photo (unsaturated grey diffuser). It is the obvious key light for recording."
+  },
+  {
+   "id": "monitor",
+   "type": "computer monitor / TV (off in all photos)",
+   "on": {
+    "A": false,
+    "B": false
+   },
+   "geometry": {
+    "kind": "point"
+   },
+   "position_m": [
+    -0.1531,
+    1.0191,
+    -1.7508
+   ],
+   "note": "screen black in all photos"
+  },
+  {
+   "id": "window",
+   "type": "glazed balcony door + transom (window), west/east unknown",
+   "geometry": {
+    "kind": "rect",
+    "corners_m": [
+     [
+      -2.8491,
+      2.4823,
+      1.2306
+     ],
+     [
+      -2.824,
+      2.4824,
+      0.0826
+     ],
+     [
+      -2.8248,
+      0.0824,
+      0.118
+     ],
+     [
+      -2.8512,
+      0.133,
+      1.3296
+     ]
+    ],
+    "width_m": 1.181,
+    "height_m": 2.376
+   },
+   "position_m": [
+    -2.8373,
+    1.295,
+    0.6902
+   ],
+   "normal_into_room": [
+    0.9998,
+    0.0,
+    0.0218
+   ],
+   "on": {
+    "A": "dusk (17:44, sky glow)",
+    "B": "night (19:03, dark)"
+   },
+   "per_session": {
+    "A": {
+     "luminance_cd_m2": 1.45,
+     "cct_K": 4320.0,
+     "duv": -0.010111786233186287,
+     "note": "photometric, through the glass; ~10x darker than the lit walls -> negligible"
+    },
+    "B": {
+     "luminance_cd_m2": null,
+     "note": "not photographed; after dusk"
+    }
+   }
+  }
+ ],
+ "colour_summary": {
+  "mired_gap_lamp_minus_tube_same_photo_halo": [
+   102.4,
+   91.0,
+   116.9
+  ],
+  "note": "WB-independent: measured inside one photo. Halo patches are mixtures, so the true gap is larger (fit unmixing: ~330 mired)"
+ },
+ "validation": {
+  "calibration_within_session_ev": {
+   "n_cell_obs": 1577,
+   "median_abs_dev_ev": 0.09667372658950146,
+   "p90_abs_dev_ev": 0.26017479745179123,
+   "median_abs_dev_pct": 6.930523128423927
+  },
+  "calibration_B_minus_A_ev": {
+   "n_cells": 547,
+   "median": 0.37385528795279743,
+   "p10": 0.07543450895817962,
+   "p90": 0.5265530475598706
+  },
+  "loo_rms_ev": {
+   "A": {
+    "IMG_7280": 0.165,
+    "IMG_7281": 0.259,
+    "IMG_7282": 0.768,
+    "IMG_7283": 0.206,
+    "IMG_7284": 0.393,
+    "IMG_7285": 0.241
+   },
+   "B": {
+    "IMG_7287": 0.374,
+    "IMG_7288": 0.207,
+    "IMG_7289": 0.247,
+    "IMG_7290": 0.392,
+    "IMG_7291": 0.363,
+    "IMG_7292": 0.712,
+    "IMG_7293": 0.498
+   }
+  },
+  "rerender": {
+   "IMG_7280": {
+    "all_pixels_albedo_from_other_views": {
+     "median_abs_log2": 0.20231492044458857,
+     "frac_within_0p5ev": 0.7570218183898744,
+     "coverage": 0.9485212385607837
+    },
+    "matte_pixels_shading_only": {
+     "median_abs_log2": 0.12373486384190702,
+     "bias_log2": 0.044076983727740465
+    }
+   },
+   "IMG_7285": {
+    "all_pixels_albedo_from_other_views": {
+     "median_abs_log2": 0.27153495185911586,
+     "frac_within_0p5ev": 0.6610843227491905,
+     "coverage": 0.9280548820835524
+    },
+    "matte_pixels_shading_only": {
+     "median_abs_log2": 0.19975256013304485,
+     "bias_log2": 0.13757629166019078
+    }
+   }
+  }
+ },
+ "generated": "2026-11-30T19:58:40"
+}
