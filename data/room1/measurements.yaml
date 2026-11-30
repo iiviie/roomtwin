@@ -1,0 +1,33 @@
+# Tape-measure ground truth for room1, consumed by `python -m roomtwin.verify outputs/room1`.
+# Every entry is reported as predicted vs true (+ % error) for each reconstruction method.
+# Pixel coordinates are FULL-resolution, EXIF-oriented (as shown by any normal image viewer), x right, y down.
+#
+# A point can be given as:
+#   {image: IMG_7283, px: [x, y]}                         lifted onto the visible surface (depth map / nearest points)
+#   {image: IMG_7283, px: [x, y], mode: floor}            ray intersected with the fitted floor plane (best for floor points)
+#   {px: {IMG_7280: [x, y], IMG_7283: [x, y]}}            same physical point clicked in >=2 photos -> triangulated (most robust)
+#   lid_TL | lid_TR | lid_BR | lid_BL | lid_center        built-in MacBook-lid landmarks
+#
+# Entry forms:
+#   - {name: ..., image: IMG_7283, p1: [x, y], p2: [x, y], true_m: 0.80, mode: floor}   # both points in one photo
+#   - {name: ..., a: <point>, b: <point>, true_m: 1.23}                                   # two named 3D landmarks
+#   - {name: ..., height_of: <point>, true_m: 0.62}                                       # height of a point above the floor
+#
+# Examples (commented out - replace with your own measurements):
+#   - name: door_opening_width
+#     image: IMG_7283
+#     p1: [2080, 1966]
+#     p2: [2620, 2300]
+#     mode: floor
+#     true_m: 0.81
+#   - name: desk_top_height
+#     height_of: {image: IMG_7280, px: [3000, 2860]}
+#     true_m: 0.75
+#   - name: lid_to_floor
+#     height_of: lid_center
+#     true_m: 0.60
+#   - name: wardrobe_width
+#     a: {px: {IMG_7280: [240, 1210], IMG_7285: [10, 1300]}}
+#     b: {px: {IMG_7280: [1560, 1230], IMG_7285: [1050, 1500]}}
+#     true_m: 1.20
+measurements: []

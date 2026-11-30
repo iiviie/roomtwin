@@ -16,8 +16,10 @@ KNOWN_OBJECTS = {
 
 
 def lid_corners_3d(name: str):
-    """3D lid-top corners in the object frame (origin at lid centre, x=width, y=depth toward front, z=up)."""
+    """3D lid-top corners in a right-handed object frame: origin at lid centre, +x along the width
+    (hinge-left -> hinge-right), +y toward the hinge, +z up. Order TL(hinge-left), TR(hinge-right),
+    BR(front-right), BL(front-left) — same convention as roomtwin.pnp."""
     import numpy as np
     o = KNOWN_OBJECTS[name]
     w, d = o["width_m"] / 2, o["depth_m"] / 2
-    return np.array([[-w, -d, 0.0], [w, -d, 0.0], [w, d, 0.0], [-w, d, 0.0]])
+    return np.array([[-w, d, 0.0], [w, d, 0.0], [w, -d, 0.0], [-w, -d, 0.0]])

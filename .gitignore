@@ -14,3 +14,5 @@ viewer/test/*.ply
 outputs/**/*.png
 outputs/**/*.jpg
 envs/
+outputs/**/viewer_imgs/
+outputs/**/report_assets/

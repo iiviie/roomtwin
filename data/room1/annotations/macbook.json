@@ -1,0 +1,476 @@
+{
+ "object": "macbook_pro_14_2021",
+ "corner_order": [
+  "TL_hinge_left",
+  "TR_hinge_right",
+  "BR_front_right",
+  "BL_front_left"
+ ],
+ "corner_order_definition": "TL(hinge-left), TR(hinge-right), BR(front-right), BL(front-left) as seen from above, hinge = back edge",
+ "coords": "full-resolution EXIF-oriented pixels (x right, y down), OpenCV pixel-centre convention",
+ "method": "rough corners by eye, refined: straight-line fits to the 4 top-face edges (middle 76% of each edge), intersected",
+ "images": {
+  "IMG_7280": {
+   "corners": [
+    [
+     1871.61,
+     3767.85
+    ],
+    [
+     2275.12,
+     3931.1
+    ],
+    [
+     1967.31,
+     4102.75
+    ],
+    [
+     1565.09,
+     3914.06
+    ]
+   ],
+   "rough": [
+    [
+     1873,
+     3773
+    ],
+    [
+     2269,
+     3935
+    ],
+    [
+     1968,
+     4099
+    ],
+    [
+     1578,
+     3913
+    ]
+   ],
+   "alt_corners_max_gradient": [
+    [
+     1871.63,
+     3767.86
+    ],
+    [
+     2279.88,
+     3933.03
+    ],
+    [
+     1971.7,
+     4104.83
+    ],
+    [
+     1564.96,
+     3914.07
+    ]
+   ],
+   "edge_fit_rms_px": [
+    0.253,
+    0.136,
+    0.276,
+    0.203
+   ],
+   "edge_inlier_frac": [
+    0.762,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "rough_to_refined_px": [
+    5.3,
+    7.3,
+    3.8,
+    13.0
+   ],
+   "width": 4284,
+   "height": 5712,
+   "notes": "leaf (blurry) points to near-left edge => front; ports (SD/TB/HDMI) on near-right edge => right side. Camera at front-right."
+  },
+  "IMG_7281": {
+   "corners": [
+    [
+     1365.8,
+     2400.82
+    ],
+    [
+     1515.3,
+     2459.38
+    ],
+    [
+     1401.28,
+     2524.89
+    ],
+    [
+     1253.06,
+     2456.69
+    ]
+   ],
+   "rough": [
+    [
+     1367,
+     2404
+    ],
+    [
+     1515,
+     2462
+    ],
+    [
+     1404,
+     2531
+    ],
+    [
+     1257,
+     2456
+    ]
+   ],
+   "alt_corners_max_gradient": [
+    [
+     1365.83,
+     2400.83
+    ],
+    [
+     1519.14,
+     2460.89
+    ],
+    [
+     1404.74,
+     2526.55
+    ],
+    [
+     1252.67,
+     2456.81
+    ]
+   ],
+   "edge_fit_rms_px": [
+    0.399,
+    0.157,
+    0.408,
+    0.302
+   ],
+   "edge_inlier_frac": [
+    0.838,
+    0.797,
+    0.975,
+    0.956
+   ],
+   "rough_to_refined_px": [
+    3.4,
+    2.6,
+    6.7,
+    4.0
+   ],
+   "width": 3024,
+   "height": 4032,
+   "notes": "ultrawide, logo unresolvable (lid ~250 px); same viewpoint family as IMG_7280 (desk behind lid), assigned identically."
+  },
+  "IMG_7282": {
+   "corners": [
+    [
+     3131.55,
+     4078.09
+    ],
+    [
+     3373.26,
+     4579.53
+    ],
+    [
+     2707.69,
+     4627.53
+    ],
+    [
+     2579.45,
+     4115.86
+    ]
+   ],
+   "rough": [
+    [
+     3145,
+     4080
+    ],
+    [
+     3368,
+     4580
+    ],
+    [
+     2705,
+     4630
+    ],
+    [
+     2585,
+     4115
+    ]
+   ],
+   "alt_corners_max_gradient": [
+    [
+     3131.63,
+     4078.19
+    ],
+    [
+     3376.12,
+     4585.45
+    ],
+    [
+     2708.76,
+     4633.08
+    ],
+    [
+     2579.37,
+     4115.42
+    ]
+   ],
+   "edge_fit_rms_px": [
+    0.316,
+    0.311,
+    0.339,
+    0.441
+   ],
+   "edge_inlier_frac": [
+    0.856,
+    0.994,
+    0.775,
+    0.819
+   ],
+   "rough_to_refined_px": [
+    13.6,
+    5.3,
+    3.7,
+    5.6
+   ],
+   "width": 4284,
+   "height": 5712,
+   "notes": "leaf points image-left => front = left edge; SD/TB/HDMI ports visible on near (bottom) edge => right side. Camera on the right side."
+  },
+  "IMG_7283": {
+   "corners": [
+    [
+     2040.57,
+     3925.11
+    ],
+    [
+     1384.87,
+     3239.82
+    ],
+    [
+     2023.81,
+     3006.59
+    ],
+    [
+     2720.12,
+     3575.3
+    ]
+   ],
+   "rough": [
+    [
+     2032,
+     3935
+    ],
+    [
+     1391,
+     3252
+    ],
+    [
+     2011,
+     3012
+    ],
+    [
+     2701,
+     3576
+    ]
+   ],
+   "alt_corners_max_gradient": [
+    [
+     2035.34,
+     3927.82
+    ],
+    [
+     1380.72,
+     3241.77
+    ],
+    [
+     2020.49,
+     3003.91
+    ],
+    [
+     2720.22,
+     3575.23
+    ]
+   ],
+   "edge_fit_rms_px": [
+    0.223,
+    0.668,
+    0.365,
+    0.259
+   ],
+   "edge_inlier_frac": [
+    1.0,
+    0.775,
+    0.744,
+    1.0
+   ],
+   "rough_to_refined_px": [
+    13.1,
+    13.6,
+    13.9,
+    19.1
+   ],
+   "width": 4284,
+   "height": 5712,
+   "notes": "leaf clearly points image-right => front = far-right edge; round headphone jack on near edge => left side. Camera at hinge-left."
+  },
+  "IMG_7284": {
+   "corners": [
+    [
+     1691.78,
+     4658.66
+    ],
+    [
+     2307.89,
+     3832.17
+    ],
+    [
+     3071.15,
+     4060.75
+    ],
+    [
+     2589.81,
+     5036.32
+    ]
+   ],
+   "rough": [
+    [
+     1707,
+     4645
+    ],
+    [
+     2315,
+     3842
+    ],
+    [
+     3057,
+     4060
+    ],
+    [
+     2600,
+     5050
+    ]
+   ],
+   "alt_corners_max_gradient": [
+    [
+     1691.78,
+     4658.67
+    ],
+    [
+     2307.88,
+     3832.18
+    ],
+    [
+     3071.13,
+     4060.69
+    ],
+    [
+     2589.93,
+     5036.39
+    ]
+   ],
+   "edge_fit_rms_px": [
+    0.365,
+    0.396,
+    0.529,
+    0.293
+   ],
+   "edge_inlier_frac": [
+    0.969,
+    0.988,
+    0.594,
+    1.0
+   ],
+   "rough_to_refined_px": [
+    20.5,
+    12.1,
+    14.2,
+    17.1
+   ],
+   "width": 4284,
+   "height": 5712,
+   "notes": "leaf clearly points down-right => front = right edge. Camera at front-left (looks at mattress = hinge-right)."
+  },
+  "IMG_7285": {
+   "corners": [
+    [
+     2309.13,
+     4770.81
+    ],
+    [
+     2942.78,
+     4958.79
+    ],
+    [
+     2736.57,
+     5451.97
+    ],
+    [
+     2067.63,
+     5198.24
+    ]
+   ],
+   "rough": [
+    [
+     2300,
+     4780
+    ],
+    [
+     2935,
+     4960
+    ],
+    [
+     2750,
+     5450
+    ],
+    [
+     2078,
+     5200
+    ]
+   ],
+   "alt_corners_max_gradient": [
+    [
+     2309.15,
+     4770.78
+    ],
+    [
+     2942.79,
+     4958.76
+    ],
+    [
+     2736.6,
+     5451.9
+    ],
+    [
+     2067.59,
+     5198.31
+    ]
+   ],
+   "edge_fit_rms_px": [
+    0.34,
+    0.148,
+    0.291,
+    0.233
+   ],
+   "edge_inlier_frac": [
+    0.836,
+    1.0,
+    0.863,
+    1.0
+   ],
+   "rough_to_refined_px": [
+    13.0,
+    7.9,
+    13.6,
+    10.5
+   ],
+   "width": 4284,
+   "height": 5712,
+   "notes": "leaf clearly points down => front = bottom (near) edge. Camera at front-right, above."
+  }
+ }
+}

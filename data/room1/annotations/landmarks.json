@@ -1,0 +1,13 @@
+{
+ "description": "Pixel landmarks (full-res EXIF-oriented px) used by roomtwin.verify for plausibility measurements. mode 'floor' = intersect the pixel ray with the fitted floor plane (robust, no dense depth needed); 'surface' = lift with the method's depth map / nearest points. expected_m is a plausibility range from building/product conventions, NOT ground truth and never used for tuning.",
+ "measurements": [
+  {"name": "door_opening_width_floor", "image": "IMG_7283", "p1": [2080, 1966], "p2": [2620, 2300], "mode": "floor",
+   "expected_m": [0.75, 1.0], "note": "hallway door: inner face of hinge-side jamb at the threshold -> opposite wall edge at the threshold (Indian standard leaf 0.75-0.9 m; opposite side has no visible frame so may read a bit wide). Door height not measurable: top of the frame is out of frame in every view."},
+  {"name": "plank_width_a", "image": "IMG_7283", "p1": [656, 4345], "p2": [1158, 4124], "mode": "floor",
+   "expected_m": [0.12, 0.25], "note": "open end-joint gap spanning one plank between its two long seams"},
+  {"name": "plank_width_b", "image": "IMG_7280", "p1": [1768, 5511], "p2": [2071, 5275], "mode": "floor",
+   "expected_m": [0.12, 0.25], "note": "end-joint gap spanning one plank"},
+  {"name": "plank_width_c", "image": "IMG_7280", "p1": [2474, 5582], "p2": [2740, 5339], "mode": "floor",
+   "expected_m": [0.12, 0.25], "note": "end-joint gap spanning one plank"}
+ ]
+}

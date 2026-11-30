@@ -1,0 +1,610 @@
+"""The judge: self-verification of every reconstruction in outputs/<scene>/<method>/recon.npz.
+
+python -m roomtwin.verify outputs/room1 [--scene data/room1] [--no-ply]
+  -> outputs/room1/report.json, outputs/room1/report.md  (+ metric.ply / metric_transform.json per method)
+
+Per method:
+  scale-free   : triangulated lid aspect vs 1.413, planarity, corner angles, corner reprojection per view
+  scale        : MacBook scale from width / depth / joint Sim3 ; leave-one-view-out stability
+  cameras      : Sim3-align camera centres to the independent per-image PnP poses -> rot (deg) / pos (cm) errors,
+                 plus 'anchored' errors (no fitting: recon cameras expressed in the triangulated-lid frame)
+  cross-scale  : native metric scale vs MacBook scale; per-view depth-map scale at lid pixels vs PnP depth
+  plausibility : floor flatness, lid height, ceiling height, wall angles/room dims, door width, plank widths
+                 (reported only - never used for tuning)
+  ground truth : data/<scene>/measurements.yaml (tape measure) predicted vs true
+"""
+from __future__ import annotations
+import argparse
+import json
+import math
+import time
+from pathlib import Path
+
+import numpy as np
+import yaml
+
+from .recon_format import load_recon, camera_centers  # noqa: F401
+from .scale import run as scale_run, triangulate_lid, lid_metrics, load_ann, stem, TRUE_W, TRUE_D
+from .align import umeyama, align_cameras, align_cameras_rot_first, apply_sim3, rot_angle_deg, transform_cameras
+from .geometry import (pixel_ray, ray_plane, lift_pixel, depth_index, find_ceiling, find_walls, wall_angles, subsample,
+                       projection_matrix, triangulate_refine)
+from .pnp import run_all as pnp_run_all, lid_object_points, project
+
+
+def _f(x, nd=3):
+    if x is None:
+        return None
+    if isinstance(x, (np.floating, np.integer)):
+        x = x.item()
+    if isinstance(x, float):
+        return round(x, nd) if math.isfinite(x) else None
+    return x
+
+
+def _clean(o):
+    if isinstance(o, dict):
+        return {str(k): _clean(v) for k, v in o.items()}
+    if isinstance(o, (list, tuple)):
+        return [_clean(v) for v in o]
+    if isinstance(o, np.ndarray):
+        return _clean(o.tolist())
+    if isinstance(o, (np.floating, float)):
+        return _f(float(o), 5)
+    if isinstance(o, (np.integer,)):
+        return int(o)
+    if isinstance(o, np.bool_):
+        return bool(o)
+    return o
+
+
+def _depth_key(rec, name):
+    if f"depth_{name}" in rec:
+        return f"depth_{name}"
+    return next((k for k in rec if k.startswith("depth_") and stem(k[6:]) == name), None)
+
+
+# ----------------------------------------------------------------------------- point specs
+class MetricScene:
+    """A recon brought to the metric gravity frame (floor y=0, +y up)."""
+
+    def __init__(self, rec, s, R, t, lid_X_metric):
+        self.rec = rec
+        self.s, self.R, self.t = s, R, t
+        self.names = [stem(n) for n in rec["names"]]
+        self.idx = {n: i for i, n in enumerate(self.names)}
+        self.Rc, self.tc = transform_cameras(s, R, t, rec["R"], rec["t"])
+        P = rec["points"].astype(np.float64)
+        P = P[np.all(np.isfinite(P), 1)]
+        self.P = apply_sim3(s, R, t, subsample(P, 600_000, np.random.default_rng(0)))
+        self.lid = lid_X_metric
+        self.floor_n, self.floor_d = np.array([0.0, 1.0, 0.0]), 0.0
+
+    def cam(self, name):
+        i = self.idx[name]
+        return self.rec["K"][i], self.Rc[i], self.tc[i], int(self.rec["width"][i]), int(self.rec["height"][i])
+
+    def depth(self, name):
+        k = _depth_key(self.rec, name)
+        if k is None:
+            return None, None
+        dk = "depthK_" + k[len("depth_"):]
+        return self.rec[k].astype(np.float64) * self.s, (self.rec[dk] if dk in self.rec else None)
+
+    def point(self, spec, default_image=None, default_mode="surface"):
+        """Resolve a point spec to a metric 3D point. Returns (X, info)."""
+        if isinstance(spec, str):
+            names = ["lid_TL", "lid_TR", "lid_BR", "lid_BL"]
+            if spec in names:
+                return self.lid[names.index(spec)], dict(source="lid")
+            if spec == "lid_center":
+                return self.lid.mean(0), dict(source="lid")
+            raise ValueError(f"unknown landmark {spec}")
+        if isinstance(spec, (list, tuple)):
+            spec = dict(px=spec)
+        px = spec["px"]
+        mode = spec.get("mode", default_mode)
+        if isinstance(px, dict):  # multi-view triangulation
+            use = [n for n in px if n in self.idx]
+            if len(use) < 2:
+                return None, dict(source="triangulate", error="need >=2 views present in recon")
+            Ps = [projection_matrix(*self.cam(n)[:3]) for n in use]
+            X, e = triangulate_refine(Ps, [px[n] for n in use])
+            return X, dict(source="triangulate", reproj_px=e.round(2).tolist())
+        img = spec.get("image", default_image)
+        if img not in self.idx:
+            return None, dict(error=f"{img} not in recon")
+        K, R, t, w, h = self.cam(img)
+        if mode == "floor":
+            C, d = pixel_ray(K, R, t, px)
+            X = ray_plane(C, d, self.floor_n, self.floor_d)
+            return X, dict(source="floor_ray")
+        D, DK = self.depth(img)
+        X, info = lift_pixel(K, R, t, px, w, h, points=self.P, depth=D, depthK=DK)
+        return X, info
+
+    def measure(self, m):
+        if "height_of" in m:
+            X, info = self.point(m["height_of"], m.get("image"), m.get("mode", "surface"))
+            if X is None:
+                return None, info
+            return float(X @ self.floor_n + self.floor_d), info
+        if "a" in m:
+            A, ia = self.point(m["a"], m.get("image"), m.get("mode", "surface"))
+            B, ib = self.point(m["b"], m.get("image"), m.get("mode", "surface"))
+        else:
+            A, ia = self.point(dict(image=m["image"], px=m["p1"], mode=m.get("mode", "surface")))
+            B, ib = self.point(dict(image=m["image"], px=m["p2"], mode=m.get("mode", "surface")))
+        if A is None or B is None:
+            return None, dict(a=ia, b=ib)
+        return float(np.linalg.norm(A - B)), dict(a=ia, b=ib)
+
+
+# ----------------------------------------------------------------------------- per-method checks
+def camera_agreement(rec, pnp, lid_X_recon, s_lid):
+    """Compare recon cameras with independent PnP poses (lid frame, metres)."""
+    names = [stem(n) for n in rec["names"]]
+    common = [n for n in names if n in pnp["views"]]
+    if len(common) < 3:
+        return dict(n=len(common), note="need >=3 common views")
+    idx = {n: i for i, n in enumerate(names)}
+    Rs = np.array([rec["R"][idx[n]] for n in common])
+    Cs = camera_centers(Rs, np.array([rec["t"][idx[n]] for n in common]))
+    Rd = np.array([pnp["views"][n]["R"] for n in common])
+    Cd = np.array([pnp["views"][n]["C"] for n in common])
+    a = align_cameras(Rs, Cs, Rd, Cd)
+    b = align_cameras_rot_first(Rs, Cs, Rd, Cd)
+    # anchored: map recon -> lid frame via the triangulated lid (Sim3 to the lid model), no camera fitting
+    s_a, R_a, t_a = umeyama(lid_X_recon, lid_object_points())
+    Ca = apply_sim3(s_a, R_a, t_a, Cs)
+    anch_pos = np.linalg.norm(Ca - Cd, axis=1)
+    anch_rot = np.array([rot_angle_deg(R_ @ R_a.T, Rd_) for R_, Rd_ in zip(Rs, Rd)])
+    per = {n: dict(sim3_rot_deg=a["rot_err_deg"][k], sim3_pos_cm=a["pos_err"][k] * 100,
+                   anchored_rot_deg=anch_rot[k], anchored_pos_cm=anch_pos[k] * 100,
+                   pnp_dist_m=float(np.linalg.norm(Cd[k]))) for k, n in enumerate(common)}
+    return dict(
+        n=len(common), views=common,
+        sim3_scale_from_cameras=a["s"], sim3_scale_vs_lid_scale_pct=(a["s"] / s_lid - 1) * 100,
+        rot_err_deg_median=float(np.median(a["rot_err_deg"])), rot_err_deg_max=float(a["rot_err_deg"].max()),
+        pos_err_cm_median=float(np.median(a["pos_err"]) * 100), pos_err_cm_max=float(a["pos_err"].max() * 100),
+        rotfirst_scale=b["s"], rotfirst_rot_err_deg_median=float(np.median(b["rot_err_deg"])),
+        rotfirst_pos_err_cm_median=float(np.median(b["pos_err"]) * 100),
+        anchored_rot_err_deg_median=float(np.median(anch_rot)), anchored_rot_err_deg_max=float(anch_rot.max()),
+        anchored_pos_err_cm_median=float(np.median(anch_pos) * 100), anchored_pos_err_cm_max=float(anch_pos.max() * 100),
+        per_view=per)
+
+
+def depth_scale_check(rec, pnp):
+    """Per view: PnP metric z of interior lid points / method depth-map z at the same pixels."""
+    names = [stem(n) for n in rec["names"]]
+    obj = lid_object_points()
+    w, d = obj[1, 0], obj[0, 1]
+    # dense grid over the inner 80 % of the lid (median is robust to holes / patch artefacts)
+    inner = np.array([[fx * w, fy * d, 0.0] for fx in np.linspace(-0.8, 0.8, 17) for fy in np.linspace(-0.8, 0.8, 13)])
+    out = {}
+    for i, n in enumerate(names):
+        key = _depth_key(rec, n)
+        if key is None or n not in pnp["views"]:
+            continue
+        D = rec[key].astype(np.float64)
+        dK = rec.get("depthK_" + key[len("depth_"):])
+        v = pnp["views"][n]
+        K, R, t = np.array(v["K"]), np.array(v["R"]), np.array(v["t"])
+        uv, z = project(K, R, t, inner)
+        W, H = int(rec["width"][i]), int(rec["height"][i])
+        h, wd = D.shape
+        q = depth_index(uv, rec["K"][i], W, H, D.shape, dK)
+        xs = np.clip(np.round(q[:, 0]).astype(int), 0, wd - 1)
+        ys = np.clip(np.round(q[:, 1]).astype(int), 0, h - 1)
+        dz = D[ys, xs]
+        ok = np.isfinite(dz) & (dz > 0)
+        if ok.sum() < 3:
+            continue
+        ratio = z[ok] / dz[ok]
+        med = float(np.median(ratio))
+        out[n] = dict(pnp_over_depth=med, mad_pct=float(np.median(np.abs(ratio / med - 1)) * 148.26),
+                      outlier_frac_10pct=float(np.mean(np.abs(ratio / med - 1) > 0.10)), n=int(ok.sum()))
+    if not out:
+        return None
+    r = np.array([v["pnp_over_depth"] for v in out.values()])
+    return dict(per_view=out, median=float(np.median(r)), spread_pct=float(np.std(r) / np.mean(r) * 100),
+                max_outlier_frac=float(max(v["outlier_frac_10pct"] for v in out.values())))
+
+
+def leave_one_out(rec, ann, s_all, aspect_all):
+    names = [stem(n) for n in rec["names"]]
+    use = [n for n in ann if n in names]
+    out = {}
+    for n in use:
+        if len(use) - 1 < 2:
+            break
+        try:
+            X, _, _ = triangulate_lid(rec, ann, exclude=(n,))
+        except Exception as e:  # noqa
+            out[n] = dict(error=str(e))
+            continue
+        m = lid_metrics(X)
+        out[n] = dict(scale=m["s_sim3"], scale_change_pct=(m["s_sim3"] / s_all - 1) * 100,
+                      aspect_err_pct=m["aspect_err_pct"])
+    ch = [abs(v["scale_change_pct"]) for v in out.values() if "scale_change_pct" in v]
+    return dict(per_view=out, max_abs_scale_change_pct=max(ch) if ch else None)
+
+
+def plausibility(ms: MetricScene, landmarks, floor_info):
+    P = ms.P
+    h = P[:, 1]
+    res = dict(floor=floor_info)
+    res["lid_height_above_floor_m"] = float(ms.lid.mean(0)[1])
+    ceil = find_ceiling(P, np.array([0, 1.0, 0]), 0.0)
+    res["ceiling"] = ceil
+    hmax = (ceil["height_m"] - 0.25) if ceil.get("found") else None
+    walls = find_walls(P, np.array([0, 1.0, 0]), h, hmin=0.3, hmax=hmax)
+    # "main walls": the 4 largest wall-like vertical planes (furniture faces are usually smaller)
+    wl = [w for w in walls if w["is_wall_like"] and w["extent_h_m"] > 1.5][:4]
+    res["vertical_planes"] = [dict(normal=w["n"], d=w["d"], frac=w["frac"], extent_h_m=w["extent_h_m"],
+                                   extent_v_m=w["extent_v_m"], wall_like=w["is_wall_like"], main=any(w is x for x in wl))
+                              for w in walls]
+    ang = wall_angles(wl)
+    res["wall_pair_angles"] = ang
+    non_par = [a for a in ang if a["angle_deg"] > 45]
+    res["main_wall_angle_deg"] = non_par[0]["angle_deg"] if non_par else None
+    res["wall_manhattan_dev_deg_max"] = max([a["manhattan_dev_deg"] for a in ang], default=None)
+    res["room_dims_parallel_walls_m"] = [a["parallel_sep_m"] for a in ang if a["parallel_sep_m"] and a["parallel_sep_m"] > 1.5]
+    lm = {}
+    for m in landmarks:
+        try:
+            v, info = ms.measure(m)
+        except Exception as e:  # noqa
+            v, info = None, dict(error=str(e))
+        exp = m.get("expected_m")
+        lm[m["name"]] = dict(value_m=v, expected_m=exp,
+                             in_range=(None if v is None or exp is None else bool(exp[0] <= v <= exp[1])), info=info)
+    res["landmarks"] = lm
+    planks = [v["value_m"] for k, v in lm.items() if k.startswith("plank") and v["value_m"]]
+    res["plank_width_mean_m"] = float(np.mean(planks)) if planks else None
+    res["plank_width_spread_m"] = float(np.ptp(planks)) if len(planks) > 1 else None
+    return res
+
+
+def ground_truth(ms: MetricScene, meas):
+    out = []
+    for m in meas or []:
+        try:
+            v, info = ms.measure(m)
+        except Exception as e:  # noqa
+            v, info = None, dict(error=str(e))
+        tm = m.get("true_m")
+        out.append(dict(name=m.get("name"), pred_m=v, true_m=tm,
+                        err_m=(None if v is None or tm is None else v - tm),
+                        err_pct=(None if v is None or not tm else (v / tm - 1) * 100), info=info))
+    return out
+
+
+def verify_method(method_dir, ann_path, pnp, landmarks, meas, write_ply=True):
+    t0 = time.time()
+    rec = load_recon(method_dir)
+    rep = dict(method=Path(method_dir).name, native_metric=bool(rec["metric"]),
+               n_views=len(rec["names"]), n_points=int(len(rec["points"])))
+    meta_p = Path(method_dir) / "meta.json"
+    if meta_p.exists():
+        try:
+            rep["meta"] = json.loads(meta_p.read_text())
+        except Exception:  # noqa
+            pass
+    try:
+        out, r, rec = scale_run(method_dir, ann_path, write=True, write_ply=write_ply)
+    except Exception as e:  # noqa  (e.g. single-view depth methods without a multi-view rig)
+        rep["partial"] = f"no multi-view lid triangulation: {type(e).__name__}: {e}"
+        ds = depth_scale_check(rec, pnp)
+        rep["depth_scale_at_lid"] = ds
+        if ds is not None and rec["metric"]:
+            rep["scale"] = dict(native_depth_over_pnp=1.0 / ds["median"], native_metric_err_pct=(1.0 / ds["median"] - 1) * 100)
+        rep["runtime_s"] = time.time() - t0
+        return rep
+    ann = load_ann(ann_path)
+    m = r["metrics"]
+    s = r["scale"]
+    allerr = np.concatenate([v for v in r["reproj"].values()])
+    rep["scale_free"] = dict(
+        lid_aspect=m["aspect"], lid_aspect_true=TRUE_W / TRUE_D, lid_aspect_err_pct=m["aspect_err_pct"],
+        lid_planarity_rel=m["planarity_rel"], lid_corner_angles_deg=m["corner_angles_deg"],
+        lid_sim3_resid_mm=m["sim3_resid_mm"], width_hinge_vs_front_pct=(m["width_hinge"] / m["width_front"] - 1) * 100,
+        corner_reproj_px={k: v for k, v in r["reproj"].items()},
+        corner_reproj_px_median=float(np.median(allerr)), corner_reproj_px_max=float(allerr.max()),
+        views_used=r["used"])
+    # native (or quasi-metric raw) units: metric flag, or a meta 'raw_scale' claim (e.g. MASt3R metric checkpoint)
+    meta = rep.get("meta") or {}
+    rs = json.dumps(meta.get("raw_scale", "")).lower()
+    quasi = bool(rec["metric"]) or bool(meta.get("quasi_metric")) or (
+        ("quasi" in rs or "metre" in rs or "meter" in rs) and "arbitrary" not in rs)
+    rep["native_or_quasi_metric"] = quasi
+    rep["scale"] = dict(scale=s, scale_width=m["s_width"], scale_depth=m["s_depth"],
+                        width_vs_depth_pct=(m["s_width"] / m["s_depth"] - 1) * 100,
+                        native_over_macbook=(1.0 / s) if quasi else None,
+                        native_metric_err_pct=((1.0 / s - 1) * 100) if quasi else None)
+    # scale error bars: corner noise (1 px MC) and edge-definition ambiguity (alt corners)
+    rng = np.random.default_rng(0)
+    ss = []
+    for _ in range(100):
+        an = {k: v + rng.normal(0, 1.0, v.shape) for k, v in ann.items()}
+        Xn, _, _ = triangulate_lid(rec, an, check_baseline=False)
+        ss.append(lid_metrics(Xn)["s_sim3"])
+    rep["scale"]["mc_1px_std_pct"] = float(np.std(ss) / s * 100)
+    try:
+        aj = json.loads(Path(ann_path).read_text())["images"]
+        alt = {k: np.array(v["alt_corners_max_gradient"]) for k, v in aj.items() if "alt_corners_max_gradient" in v}
+        if len(alt) >= 2:
+            Xa, _, _ = triangulate_lid(rec, alt, check_baseline=False)
+            rep["scale"]["alt_edge_definition_change_pct"] = float((lid_metrics(Xa)["s_sim3"] / s - 1) * 100)
+    except Exception:  # noqa
+        pass
+    rep["leave_one_out"] = leave_one_out(rec, ann, s, m["aspect_err_pct"])
+    rep["cameras_vs_pnp"] = camera_agreement(rec, pnp, r["X"], s)
+    ds = depth_scale_check(rec, pnp)
+    if ds is not None:
+        ds["vs_macbook_scale_pct"] = (ds["median"] / s - 1) * 100
+    rep["depth_scale_at_lid"] = ds
+    dk = [k for k in rec if k.startswith("depth_")]
+    rep["reproj_flag_px"] = float(max(10.0, 2 * np.max(rec["width"]) / rec[dk[0]].shape[1])) if dk else 10.0
+    lidX_m = np.array(out["lid"]["corners_metric"])
+    ms = MetricScene(rec, s, np.array(out["R"]), np.array(out["t"]), lidX_m)
+    rep["plausibility"] = plausibility(ms, landmarks, out["floor"])
+    rep["ground_truth"] = ground_truth(ms, meas)
+    rep["transform"] = dict(scale=s, R=out["R"], t=out["t"])
+    rep["runtime_s"] = time.time() - t0
+    return rep
+
+
+# ----------------------------------------------------------------------------- report
+def _fmt(v, nd=2, pct=False):
+    if v is None:
+        return "–"
+    if isinstance(v, bool):
+        return "yes" if v else "no"
+    if isinstance(v, (int, np.integer)):
+        return str(v)
+    try:
+        return f"{v:+.{nd}f}%" if pct else f"{v:.{nd}f}"
+    except Exception:  # noqa
+        return str(v)
+
+
+def write_markdown(report, path):
+    L = []
+    L.append(f"# roomtwin verification report — {report['scene']}\n")
+    L.append(f"Generated {report['generated']}. Reference: MacBook Pro 14\" lid {TRUE_W*100:.2f} x {TRUE_D*100:.2f} cm "
+             f"(aspect {TRUE_W/TRUE_D:.4f}). Plausibility numbers are reported, never tuned to.\n")
+    an = report.get("annotation")
+    if an:
+        L.append("## Lid corner annotation\n")
+        L.append("Rough corners by eye, refined by straight-line fits to the 4 top-face edges (rounded corners ignored) and intersected. "
+                 "'edge-def Δ' = corner shift if the strongest gradient is used instead of the first one from the lid interior "
+                 "(top face vs. bright rim on near edges) – a bound on edge-definition ambiguity.\n")
+        L.append("| view | edge-fit RMS px (4 edges) | inlier frac | edge-def Δ px (4 corners) | notes |")
+        L.append("|---|---|---|---|---|")
+        for n, v in an["images"].items():
+            dd = (np.linalg.norm(np.array(v["corners"]) - np.array(v["alt_corners_max_gradient"]), axis=1).round(1).tolist()
+                  if "alt_corners_max_gradient" in v else "–")
+            L.append(f"| {n} | {v.get('edge_fit_rms_px')} | {v.get('edge_inlier_frac')} | {dd} | {v.get('notes', '')} |")
+        L.append("")
+    pn = report["pnp"]
+    L.append("## Independent per-image PnP on the lid (no reconstruction)\n")
+    L.append("| view | reproj RMS px | dist to lid m | cam height above lid m | free-focal f/EXIF | MC ±1px: pos cm / rot ° | f ±3%: pos cm | edge-definition alt: pos cm |")
+    L.append("|---|---|---|---|---|---|---|---|")
+    for n, v in pn["views"].items():
+        L.append(f"| {n} | {v['rms_px']:.2f} | {v['distance_to_lid_m']:.3f} | {v['height_above_lid_m']:.3f} | "
+                 f"{v['free_focal']['f_ratio_vs_exif']:.3f} (±{100*v['free_focal']['f_sigma_rel_per_px']:.1f}%/px) | "
+                 f"{v['monte_carlo_1px']['C_err_rms_cm']:.2f} / {v['monte_carlo_1px']['rot_err_rms_deg']:.2f} | "
+                 f"{max(s['dC_cm'] for s in v['focal_pm3pct'].values()):.2f} | "
+                 f"{(v.get('corner_def_alt_max_gradient') or {}).get('dC_cm', float('nan')):.2f} |")
+    L.append("")
+    ms = report["methods"]
+    if not ms:
+        L.append("_No reconstructions found yet._\n")
+    else:
+        L.append("## Summary\n")
+        cols = ["method", "native metric", "views", "MacBook scale", "s_w vs s_d", "native/MacBook", "lid aspect err",
+                "scale σ 1px / edge-def", "planarity", "corner reproj med/max px", "cam rot ° med/max", "cam pos cm med/max", "anchored pos cm med",
+                "cam-Sim3 vs lid scale", "LOO max Δscale", "depth-map scale vs MacBook", "lid→floor m", "ceiling m",
+                "floor RMS cm", "wall Manhattan dev °", "door width m", "plank width m"]
+        L.append("| " + " | ".join(cols) + " |")
+        L.append("|" + "---|" * len(cols))
+        for name, r in ms.items():
+            if "error" in r:
+                L.append(f"| {name} | ERROR: {r['error']} |")
+                continue
+            if "partial" in r:
+                ds = r.get("depth_scale_at_lid")
+                L.append(f"| {name} | {_fmt(r['native_metric'])} | {r['n_views']} | – (no rig: {r['partial'][:60]}) | – | "
+                         f"{_fmt(1/ds['median'], 3) if ds else '–'} (depth@lid) |" + " – |" * (len(cols) - 6))
+                continue
+            sf, sc, ca, pl = r["scale_free"], r["scale"], r["cameras_vs_pnp"], r["plausibility"]
+            ds = r.get("depth_scale_at_lid")
+            fl = pl.get("floor") or {}
+            row = [name, _fmt(r["native_metric"]) + (" (quasi)" if r.get("native_or_quasi_metric") and not r["native_metric"] else ""), str(len(sf["views_used"])), _fmt(sc["scale"], 4),
+                   _fmt(sc["width_vs_depth_pct"], 2, True), _fmt(sc["native_over_macbook"], 3),
+                   _fmt(sf["lid_aspect_err_pct"], 2, True),
+                   f"{_fmt(sc.get('mc_1px_std_pct'),2)}% / {_fmt(sc.get('alt_edge_definition_change_pct'),2,True)}",
+                   _fmt(sf["lid_planarity_rel"], 4),
+                   f"{_fmt(sf['corner_reproj_px_median'],1)}/{_fmt(sf['corner_reproj_px_max'],1)}",
+                   f"{_fmt(ca.get('rot_err_deg_median'),2)}/{_fmt(ca.get('rot_err_deg_max'),2)}",
+                   f"{_fmt(ca.get('pos_err_cm_median'),1)}/{_fmt(ca.get('pos_err_cm_max'),1)}",
+                   _fmt(ca.get("anchored_pos_err_cm_median"), 1),
+                   _fmt(ca.get("sim3_scale_vs_lid_scale_pct"), 2, True),
+                   _fmt(r["leave_one_out"].get("max_abs_scale_change_pct"), 2, True),
+                   _fmt(ds["vs_macbook_scale_pct"], 1, True) if ds else "–",
+                   _fmt(pl.get("lid_height_above_floor_m"), 3),
+                   (_fmt(pl["ceiling"]["height_m"], 3) if (pl.get("ceiling") or {}).get("found") else ">" + _fmt((pl.get("ceiling") or {}).get("max_point_height_p999_m"), 2) + " (no plane)"),
+                   _fmt((fl.get("rms_band_5cm_m") or 0) * 100 if fl.get("found") else None, 2),
+                   _fmt(pl.get("wall_manhattan_dev_deg_max"), 1),
+                   _fmt((pl["landmarks"].get("door_opening_width_floor") or {}).get("value_m"), 3),
+                   _fmt(pl.get("plank_width_mean_m"), 3)]
+            L.append("| " + " | ".join(row) + " |")
+        L.append("")
+        L.append("Column notes: *MacBook scale* = metres per recon unit from a Sim3 fit of the rigid lid model to the "
+                 "triangulated corners; *s_w vs s_d* = width-derived vs depth-derived scale; *native/MacBook* = 1/scale "
+                 "for methods claiming metres (1.000 = perfect native metric); *cam rot/pos* = per-camera error after Sim3-"
+                 "aligning recon camera centres to PnP centres; *anchored* = recon cameras put in the triangulated-lid frame "
+                 "with no camera fitting; *depth-map scale* = PnP metric depth of lid pixels / method depth (after MacBook "
+                 "scaling should be ~0%).\n")
+        for name, r in ms.items():
+            if "error" in r:
+                continue
+            L.append(f"### {name}\n")
+            ds = r.get("depth_scale_at_lid")
+            if ds:
+                L.append("- depth map vs PnP at lid pixels (PnP z / method z, per view): " + ", ".join(
+                    f"{k}: {v['pnp_over_depth']:.4f} (holes/outliers {100*v['outlier_frac_10pct']:.0f}%)" for k, v in ds["per_view"].items()) +
+                    (f"  -> native depth error {(1/ds['median']-1)*100:+.1f}%" if r.get("native_or_quasi_metric") else ""))
+            if "partial" in r:
+                L.append(f"- {r['partial']}\n")
+                continue
+            sf, pl = r["scale_free"], r["plausibility"]
+            L.append(f"- corner reprojection px per view: " + ", ".join(f"{k}: {np.round(v,1).tolist()}" for k, v in sf["corner_reproj_px"].items()))
+            L.append(f"- lid corner angles °: {np.round(sf['lid_corner_angles_deg'],2).tolist()}; Sim3 residual mm: {np.round(sf['lid_sim3_resid_mm'],1).tolist()}")
+            L.append(f"- leave-one-out scale change %: " + ", ".join(f"{k}: {v.get('scale_change_pct', float('nan')):+.2f}" for k, v in r["leave_one_out"]["per_view"].items()))
+            ca = r["cameras_vs_pnp"]
+            if "per_view" in ca:
+                L.append("- cameras vs PnP (Sim3 rot°/pos cm | anchored rot°/pos cm): " + ", ".join(
+                    f"{k}: {v['sim3_rot_deg']:.2f}/{v['sim3_pos_cm']:.1f} | {v['anchored_rot_deg']:.2f}/{v['anchored_pos_cm']:.1f}" for k, v in ca["per_view"].items()))
+            fl = pl.get("floor") or {}
+            if fl.get("found"):
+                L.append(f"- floor: RMS {fl['rms_band_5cm_m']*100:.2f} cm (±5 cm band), lid tilt vs floor {fl.get('lid_tilt_vs_floor_deg', float('nan')):.2f}°")
+            c = pl.get("ceiling") or {}
+            if c.get("found"):
+                L.append(f"- ceiling: {c['height_m']:.3f} m (p10–p90 {c['height_p10_p90'][0]:.3f}–{c['height_p10_p90'][1]:.3f}), {c['n_inliers']} inliers, {c['area_m2']:.1f} m² covered, tilt vs floor {c['angle_to_floor_deg']:.1f}°")
+            else:
+                L.append(f"- ceiling: NOT found ({c.get('reason')}); highest reconstructed point (p99.9) {_fmt(c.get('max_point_height_p999_m'),2)} m = lower bound")
+            if pl.get("vertical_planes"):
+                L.append("- vertical planes (frac, extent h×v m, wall-like): " + "; ".join(
+                    f"{w['frac']:.2f}, {w['extent_h_m']:.1f}×{w['extent_v_m']:.1f}, {'MAIN' if w['main'] else ('Y' if w['wall_like'] else 'n')}" for w in pl["vertical_planes"]))
+                L.append("- main-wall pair angles °: " + ", ".join(f"{a['i']}-{a['j']}: {a['angle_deg']:.1f}" + (f" (sep {a['parallel_sep_m']:.2f} m)" if a['parallel_sep_m'] else "") for a in pl["wall_pair_angles"]))
+            L.append("- landmarks: " + "; ".join(f"{k} = {_fmt(v['value_m'],3)} m (expected {v['expected_m']})" for k, v in pl["landmarks"].items()))
+            if r["ground_truth"]:
+                L.append("- **tape-measure ground truth**: " + "; ".join(
+                    f"{g['name']}: pred {_fmt(g['pred_m'],3)} vs true {g['true_m']} ({_fmt(g['err_pct'],1,True)})" for g in r["ground_truth"]))
+            L.append("")
+    if report.get("cross_method"):
+        cm = report["cross_method"]
+        L.append("## Cross-method\n")
+        L.append(f"- MacBook-scaled ceiling heights: {cm.get('ceiling_heights')}")
+        L.append(f"- MacBook-scaled lid heights above floor: {cm.get('lid_heights')}")
+        L.append(f"- camera-centre spread across methods after metric alignment (cm, per view, max pairwise): {cm.get('camera_spread_cm')}")
+        L.append(f"- median distance of each method's metric cameras from the cross-method median camera (cm): {cm.get('camera_dev_from_consensus_cm_median')}")
+        L.append(f"- MacBook scales (metres per recon unit): {cm.get('scales')}")
+    if report.get("flags"):
+        L.append("\n## Flags\n")
+        for f in report["flags"]:
+            L.append(f"- {f}")
+    Path(path).write_text("\n".join(L) + "\n")
+
+
+def flags_for(name, r):
+    fl = []
+    if "error" in r:
+        return [f"{name}: failed ({r['error']})"]
+    if "partial" in r:
+        ds = r.get("depth_scale_at_lid")
+        out = [f"{name}: {r['partial']}"]
+        if ds and r["native_metric"] and abs(1 / ds["median"] - 1) > 0.05:
+            out.append(f"{name}: native depth at the lid off by {(1/ds['median']-1)*100:+.1f}% vs PnP")
+        return out
+    sf, sc, ca = r["scale_free"], r["scale"], r["cameras_vs_pnp"]
+    if abs(sf["lid_aspect_err_pct"]) > 2:
+        fl.append(f"{name}: lid aspect off by {sf['lid_aspect_err_pct']:+.1f}% (>2%) -> recon distorted or intrinsics off")
+    if abs(sc["width_vs_depth_pct"]) > 2:
+        fl.append(f"{name}: width- vs depth-derived scale differ by {sc['width_vs_depth_pct']:+.1f}%")
+    thr = r.get("reproj_flag_px", 10.0)
+    if sf["corner_reproj_px_max"] > thr:
+        fl.append(f"{name}: lid corner reprojection up to {sf['corner_reproj_px_max']:.1f} full-res px with the recon's cameras "
+                  f"(flag threshold {thr:.0f} px = max(10, 2 working-res px))")
+    if ca.get("rot_err_deg_max") is not None and ca["rot_err_deg_max"] > 3:
+        fl.append(f"{name}: camera rotation disagrees with PnP by up to {ca['rot_err_deg_max']:.1f}°")
+    if ca.get("pos_err_cm_max") is not None and ca["pos_err_cm_max"] > 15:
+        fl.append(f"{name}: camera position disagrees with PnP by up to {ca['pos_err_cm_max']:.0f} cm")
+    if ca.get("sim3_scale_vs_lid_scale_pct") is not None and abs(ca["sim3_scale_vs_lid_scale_pct"]) > 3:
+        fl.append(f"{name}: camera-Sim3 scale vs lid scale differ by {ca['sim3_scale_vs_lid_scale_pct']:+.1f}%")
+    ds = r.get("depth_scale_at_lid")
+    if ds:
+        bad = {k: v["outlier_frac_10pct"] for k, v in ds["per_view"].items() if v["outlier_frac_10pct"] > 0.05}
+        if bad:
+            fl.append(f"{name}: depth map on the lid has >10%-off pixels (holes / patch artefacts) in " +
+                      ", ".join(f"{k} {100*v:.0f}%" for k, v in bad.items()))
+        if abs(ds.get("vs_macbook_scale_pct", 0)) > 3:
+            fl.append(f"{name}: depth-map scale at the lid differs from the MacBook scale by {ds['vs_macbook_scale_pct']:+.1f}%")
+    loo = r["leave_one_out"].get("max_abs_scale_change_pct")
+    if loo is not None and loo > 2:
+        fl.append(f"{name}: leave-one-view-out scale changes up to {loo:.1f}%")
+    if sc.get("native_metric_err_pct") is not None and abs(sc["native_metric_err_pct"]) > 5:
+        fl.append(f"{name}: native metric scale off from MacBook scale by {sc['native_metric_err_pct']:+.1f}%")
+    return fl
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("root", nargs="?", default="outputs/room1")
+    ap.add_argument("--scene", default=None, help="default: data/<basename(root)>")
+    ap.add_argument("--no-ply", action="store_true")
+    ap.add_argument("--mc", type=int, default=300)
+    ap.add_argument("--methods", nargs="*", default=None)
+    a = ap.parse_args(argv)
+    root = Path(a.root)
+    scene = Path(a.scene or f"data/{root.name}")
+    ann_path = scene / "annotations" / "macbook.json"
+    lm_path = scene / "annotations" / "landmarks.json"
+    landmarks = json.loads(lm_path.read_text())["measurements"] if lm_path.exists() else []
+    meas_path = scene / "measurements.yaml"
+    meas = (yaml.safe_load(meas_path.read_text()) or {}).get("measurements") if meas_path.exists() else []
+    pnp = pnp_run_all(scene, ann_path, mc_n=a.mc)
+    report = dict(scene=str(scene), generated=time.strftime("%Y-%m-%d %H:%M:%S"),
+                  annotation=json.loads(ann_path.read_text()), pnp=pnp, methods={}, flags=[])
+    dirs = sorted(p.parent for p in root.glob("*/recon.npz"))
+    if a.methods:
+        dirs = [d for d in dirs if d.name in a.methods]
+    for d in dirs:
+        print(f"[verify] {d.name} ...", flush=True)
+        try:
+            r = verify_method(d, ann_path, pnp, landmarks, meas, write_ply=not a.no_ply)
+        except Exception as e:  # noqa
+            import traceback
+            traceback.print_exc()
+            r = dict(error=f"{type(e).__name__}: {e}")
+        report["methods"][d.name] = r
+        report["flags"] += flags_for(d.name, r)
+    # cross-method summaries
+    ok = {k: v for k, v in report["methods"].items() if "error" not in v and "partial" not in v}
+    if ok:
+        cm = dict(ceiling_heights={k: ((v["plausibility"].get("ceiling") or {}).get("height_m") if (v["plausibility"].get("ceiling") or {}).get("found") else None) for k, v in ok.items()},
+                  lid_heights={k: v["plausibility"].get("lid_height_above_floor_m") for k, v in ok.items()},
+                  scales={k: v["scale"]["scale"] for k, v in ok.items()})
+        # camera centres in each method's metric frame -> spread per view
+        cams = {}
+        for k in ok:
+            mt = json.loads((root / k / "metric_transform.json").read_text()) if (root / k / "metric_transform.json").exists() else None
+            if mt:
+                for n, c in mt["cameras_metric"].items():
+                    cams.setdefault(n, []).append(np.array(c["C"]))
+        cm["camera_spread_cm"] = {n: round(float(max(np.linalg.norm(a_ - b_) for a_ in v for b_ in v)) * 100, 1)
+                                  for n, v in cams.items() if len(v) > 1}
+        # per-method distance of each metric camera centre from the cross-method median (robust consensus)
+        dev = {}
+        for k in ok:
+            mt_p = root / k / "metric_transform.json"
+            if not mt_p.exists():
+                continue
+            mt = json.loads(mt_p.read_text())
+            dd = [np.linalg.norm(np.array(c["C"]) - np.median(np.array(cams[n]), 0)) for n, c in mt["cameras_metric"].items()
+                  if len(cams.get(n, [])) > 2]
+            if dd:
+                dev[k] = round(float(np.median(dd)) * 100, 1)
+        cm["camera_dev_from_consensus_cm_median"] = dev
+        report["cross_method"] = cm
+    root.mkdir(parents=True, exist_ok=True)
+    (root / "report.json").write_text(json.dumps(_clean(report), indent=1))
+    write_markdown(report, root / "report.md")
+    print(f"wrote {root/'report.json'} and {root/'report.md'}")
+    for f in report["flags"]:
+        print("FLAG", f)
+
+
+if __name__ == "__main__":
+    main()
