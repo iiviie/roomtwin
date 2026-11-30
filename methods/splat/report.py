@@ -72,7 +72,7 @@ def publish(method_dir, run, post=None):
         brush_args=st.get("brush_args"), steps=st.get("steps"), train_s=st.get("train_s"), init_points=st.get("init_points"),
         metrics=dict(train=ev.get("train"), holdout=ev.get("holdout"),
                      per_view={k: {kk: v[kk] for kk in ("split", "psnr", "ssim")} for k, v in ev["views"].items()}),
-        lid_height_m=ev["lid_height_m_median"], novel_views=ev.get("novel"))
+        lid_height_m=ev["lid_height_m_median"], splat_scale=ev.get("splat_scale"), novel_views=ev.get("novel"))
     (dst / "stats.json").write_text(json.dumps(stats, indent=1))
     return dst, stats
 

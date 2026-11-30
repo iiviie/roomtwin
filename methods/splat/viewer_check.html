@@ -1,0 +1,24 @@
+<!doctype html>
+<!-- Smoke test that a published splat loads in a standard web viewer (@mkkellogg/gaussian-splats-3d).
+     Serve the repo root (python3 -m http.server 8770) and open
+     http://localhost:8770/methods/splat/viewer_check.html?src=outputs/room1/best/splat/scene.splat
+     Camera: 26 mm-equiv, at the room centre 1.4 m high looking at the desk (metric frame, y up). -->
+<html><head><meta charset="utf-8"><title>splat check</title>
+<style>html,body{margin:0;height:100%;background:#000}#msg{position:fixed;top:4px;left:6px;color:#0f0;font:12px monospace}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+"@mkkellogg/gaussian-splats-3d":"https://cdn.jsdelivr.net/npm/@mkkellogg/gaussian-splats-3d@0.4.7/build/gaussian-splats-3d.module.js"}}</script>
+</head><body><div id="msg">loading…</div>
+<script type="module">
+import * as GS from '@mkkellogg/gaussian-splats-3d';
+const q = new URLSearchParams(location.search);
+const src = '../../' + (q.get('src') || 'outputs/room1/best/splat/scene.splat');
+const eye = (q.get('eye') || '0.1,1.4,0.3').split(',').map(Number);
+const look = (q.get('look') || '-0.27,1.0,-1.75').split(',').map(Number);
+const viewer = new GS.Viewer({cameraUp: [0, 1, 0], initialCameraPosition: eye, initialCameraLookAt: look,
+  sharedMemoryForWorkers: false, gpuAcceleratedSort: false, sceneRevealMode: GS.SceneRevealMode.Instant});
+viewer.camera.fov = 2 * Math.atan((34.62 / 2 / 26) / (innerWidth / innerHeight)) * 180 / Math.PI; // 26 mm-equiv horizontal
+viewer.camera.updateProjectionMatrix(); window.viewer = viewer;
+viewer.addSplatScene(src, {showLoadingUI: false, progressiveLoad: false})
+  .then(() => { viewer.start(); document.getElementById('msg').textContent = 'loaded ' + src + ' splats=' + viewer.getSplatMesh().getSplatCount(); window.__loaded = true; })
+  .catch(e => { document.getElementById('msg').textContent = 'ERROR ' + e; window.__error = String(e); });
+</script></body></html>
