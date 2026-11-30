@@ -34,7 +34,7 @@ import cv2
 import numpy as np
 import open3d as o3d
 
-from .fuse_common import (load_views, scene_of, unproject, project, depth_normals, depth_edges, bilinear,
+from .fuse_common import (load_views, scene_of, unproject, project, depth_normals, depth_edges, rel_jump, bilinear,
                           write_ply_points)
 from .fuse_mono import load_mono, mono_at, align, local_correct
 
@@ -45,9 +45,11 @@ DEFAULT = dict(
     mono_key="depth_exif",
     align_model="poly2",
     local_corr=True,         # edge-aware (bilateral-grid) spread of the residual to trusted multi-view depth
-    local_sigma_px=12.0,     # at 768 px width
+    local_sigma_px="48,12",     # spatial sigma(s) in px at 1024 px long side; "48,12" = coarse-to-fine
     local_sigma_logd=0.03,
-    edge_dilate=1,
+    local_target="conf",
+    floor_prior=0.03,         # >0: near-floor up-facing pixels (|y| < this, m) are pulled to the y=0 floor plane  # trusted (confident + multi-view consistent) | conf (confident only)
+    edge_dilate=0,           # A/B: dilating depth-edge masks by 1 px shrank objects (lid 29.3 vs 30.6 cm) for no gain
     conf_min=1.5,            # MASt3R conf threshold for trusted multi-view pixels
     edge_thr=0.03,
     min_cos=0.12,            # grazing-angle cut (cos between surface normal and view ray)
@@ -62,7 +64,7 @@ DEFAULT = dict(
     trunc_vox=4.0,
     tile_res=160,
     holdout="",              # comma-separated view names left out of fusion (novel-view evaluation)
-    poisson_depth=10,
+    poisson_depth=9,         # depth 10 on 2M points ran >12 min then aborted inside PoissonRecon (o3d 0.20)
     poisson_trim=0.02,
     min_component_tris=2000,
     color="bestview",        # bestview | tsdf
@@ -94,6 +96,19 @@ VARIANTS = {
     "mono_poly2_tsdfcolor": dict(color="tsdf", expo_norm=False),
     "depthpro_poly2": dict(mono_model="depthpro"),
     "default": dict(),
+    "default_dil1": dict(edge_dilate=1),
+    "default_nofloor": dict(floor_prior=0.0),
+    "default_strict": dict(allow_single=False),
+    "default_tau2": dict(tau=0.02),
+    "default_trusted12": dict(local_target="trusted", local_sigma_px="12"),
+    "default_nolocal": dict(local_corr=False),
+    "default_nosession": dict(latest_session_wins=False),
+    "default_tsdfcolor": dict(color="tsdf", expo_norm=False),
+    "default_poisson": dict(fusion="poisson"),
+    "default_ho82": dict(holdout="IMG_7282"),
+    "default_ho84": dict(holdout="IMG_7284"),
+    "raw_mv_tsdf_ho82": dict(depth="mv", consistency=False, min_cos=0.0, color="tsdf", expo_norm=False, holdout="IMG_7282"),
+    "raw_mv_tsdf_ho84": dict(depth="mv", consistency=False, min_cos=0.0, color="tsdf", expo_norm=False, holdout="IMG_7284"),
 }
 
 
@@ -103,8 +118,11 @@ def log(*a):
 
 # ----------------------------------------------------------------------------- consistency
 def consistency_counts(views, D, M, tau, step=1):
-    """agree / violate counts per pixel of every view (see module doc)."""
+    """agree / violate counts per pixel of every view (see module doc).  The tolerance in view j is
+    tau + (local relative depth step of D_j, capped at 5 %), so grazing surfaces are not penalised for the
+    nearest-pixel lookup."""
     out = []
+    slack = [np.minimum(rel_jump(np.where(m, d, 0) + (~m) * 1e3), 0.05) for d, m in zip(D, M)]
     for i, vi in enumerate(views):
         agree = np.zeros(D[i].shape, np.int16)
         viol = np.zeros(D[i].shape, np.int16)
@@ -123,8 +141,9 @@ def consistency_counts(views, D, M, tau, step=1):
             dj = D[j][vi_[k], ui[k]]
             mj = M[j][vi_[k], ui[k]]
             rel = (z[k] - dj) / np.maximum(dj, 1e-6)
-            a = mj & (np.abs(rel) < tau)
-            b = mj & (rel < -tau)
+            tol = tau + slack[j][vi_[k], ui[k]]
+            a = mj & (np.abs(rel) < tol)
+            b = mj & (rel < -tol)
             s = mj
             agree.ravel()[idx[k[a]]] += 1
             viol.ravel()[idx[k[b]]] += 1
@@ -162,13 +181,31 @@ def prepare_depths(views, cfg, scene):
         if v.name not in mono:
             log(f"  {v.name}: no mono depth -> multi-view depth only")
             D.append(Dmv[k]); M.append(Mmv[k]); continue
-        Dm, Mm = mono_at(v, mono, cfg["edge_thr"])
+        Dm, Mm = mono_at(v, mono, cfg["edge_thr"], cfg["edge_dilate"])
         Da, ai = align(v, Dm, Mm, Dmv[k], Mtrust[k], cfg["align_model"])
         info["per_view"][v.name]["align"] = ai
         if Da is None:
             D.append(Dmv[k]); M.append(Mmv[k]); continue
         if cfg["local_corr"]:
-            Da, li = local_correct(Da, Mm, Dmv[k], Mtrust[k], cfg["local_sigma_px"] * v.w / 768, cfg["local_sigma_logd"])
+            li = []
+            Dt = Dmv[k].copy()
+            Mt = (Mtrust[k] if cfg["local_target"] == "trusted" else Mmv[k]).copy()
+            if cfg["floor_prior"] > 0:
+                # floor prior: pixels that are already near-floor (|y| < floor_prior) and face up get the
+                # ray / floor-plane (y=0, from the metric frame's floor fit) depth as their correction target
+                X = unproject(Da, v.K, v.R, v.t)
+                n, _ = depth_normals(cv2.medianBlur(Da, 5), v.K)
+                up = (n @ v.R)[..., 1]                      # world-frame normal . +y
+                Fl = Mm & (np.abs(X[..., 1]) < cfg["floor_prior"]) & (np.abs(up) > 0.95)
+                rd = (X - v.C) / np.maximum(Da[..., None], 1e-6)     # world ray per unit z
+                with np.errstate(divide="ignore", invalid="ignore"):
+                    zf = -v.C[1] / rd[..., 1]
+                Fl &= np.isfinite(zf) & (zf > 0)
+                Dt[Fl] = zf[Fl]; Mt |= Fl
+                info["per_view"][v.name]["floor_prior_frac"] = float(Fl.mean())
+            for sp in str(cfg["local_sigma_px"]).split(","):   # coarse-to-fine, e.g. "48,12"
+                Da, l1 = local_correct(Da, Mm, Dt, Mt, float(sp) * max(v.w, v.h) / 1024, cfg["local_sigma_logd"])
+                li.append(l1)
             info["per_view"][v.name]["local_corr"] = li
         if cfg["depth"] == "hybrid":
             dis = Mtrust[k] & (np.abs(Dmv[k] - Da) / Da > cfg["tau"])
@@ -192,7 +229,9 @@ def clean_depths(views, D, M, cfg, info):
         cc = consistency_counts(views, D, out, cfg["tau"])
         new = []
         for v, m, (a, vi, s, al, vl) in zip(views, out, cc):
-            keep = m & (((a >= cfg["n_agree"]) & (a >= vi)) | (cfg["allow_single"] & (s == 0)))
+            # keep unless more views see through the point than support it; points no other view can judge
+            # (out of view / occluded everywhere) are kept with allow_single
+            keep = m & (vi <= a) & ((a >= cfg["n_agree"]) | (cfg["allow_single"] & (a == 0) & (vi == 0)))
             if cfg["latest_session_wins"]:
                 # moved objects: a later session looking through this point (and none agreeing) removes it
                 moved = m & (vl >= 1) & (al == 0)
@@ -200,7 +239,7 @@ def clean_depths(views, D, M, cfg, info):
                 info["per_view"].setdefault(v.name, {})["moved_drop_frac"] = float(moved.mean())
             pv = info["per_view"].setdefault(v.name, {})
             pv.update(valid_frac=float(m.mean()), kept_frac=float(keep.mean()),
-                      agree_frac=float((m & (a >= 1)).mean()), single_frac=float((m & (s == 0)).mean()),
+                      agree_frac=float((m & (a >= 1)).mean()), single_frac=float((m & (a == 0) & (vi == 0)).mean()),
                       violate_drop_frac=float((m & (vi > a)).mean()))
             new.append(keep)
         out = new
@@ -259,7 +298,7 @@ def poisson_fuse(P, C, N, cfg):
     pc = o3d.geometry.PointCloud(o3d.utility.Vector3dVector(P))
     pc.colors = o3d.utility.Vector3dVector(C / 255.0)
     pc.normals = o3d.utility.Vector3dVector(N)
-    pc = pc.voxel_down_sample(cfg["voxel"] / 2)
+    pc = pc.voxel_down_sample(cfg["voxel"])
     mesh, dens = o3d.geometry.TriangleMesh.create_from_point_cloud_poisson(pc, depth=cfg["poisson_depth"])
     dens = np.asarray(dens)
     mesh.remove_vertices_by_mask(dens < np.quantile(dens, cfg["poisson_trim"]))
@@ -302,20 +341,29 @@ def raycast_depth(scene, v, w=None, h=None):
     return z, ans, K
 
 
-def vertex_colors_bestview(mesh, views, cfg, info):
+def vertex_colors_bestview(mesh, views, cfg, info, D=None, M=None):
     Vt = np.asarray(mesh.vertices); Nv = np.asarray(mesh.vertex_normals)
     tm = o3d.t.geometry.TriangleMesh.from_legacy(mesh)
     scene = o3d.t.geometry.RaycastingScene(); scene.add_triangles(tm)
     nV, nW = len(Vt), len(views)
     S = np.zeros((nV, nW), np.float32)
+    S_strict = np.zeros((nV, nW), np.uint8)
     Cs = np.zeros((nV, nW, 3), np.float32)
     for k, v in enumerate(views):
         zr, _, _ = raycast_depth(scene, v)
         u, vv, z = project(Vt, v.K, v.R, v.t)
         ok = (z > 0.05) & (u >= 0) & (u <= v.w - 1) & (vv >= 0) & (vv <= v.h - 1)
         idx = np.flatnonzero(ok)
-        zr_s = zr[np.round(vv[idx]).astype(int), np.round(u[idx]).astype(int)]
-        vis = np.abs(z[idx] - zr_s) < np.maximum(0.02, 0.01 * z[idx])
+        ui, vi_ = np.round(u[idx]).astype(int), np.round(vv[idx]).astype(int)
+        zr_s = zr[vi_, ui]
+        tol = np.maximum(0.02, 0.01 * z[idx])
+        vis = np.abs(z[idx] - zr_s) < tol
+        if D is not None:
+            # the view must itself have observed this surface (its own fused-in depth agrees): rejects occlusion
+            # boundaries of the coarse mesh and objects that moved between capture sessions (ghost textures)
+            dk = D[k][vi_, ui]; mk = M[k][vi_, ui]
+            strict = vis & mk & (np.abs(z[idx] - dk) < tol)
+            S_strict[idx[strict], k] = 1
         idx = idx[vis]
         ray = Vt[idx] - v.C
         ray /= np.linalg.norm(ray, axis=1, keepdims=True)
@@ -330,6 +378,10 @@ def vertex_colors_bestview(mesh, views, cfg, info):
         uf = (u[idx] + 0.5) * (v.W_full / v.w) * sx - 0.5
         vf = (vv[idx] + 0.5) * (v.H_full / v.h) * sx - 0.5
         Cs[idx, k] = bilinear(img, uf, vf)
+    if D is not None:
+        has = S_strict.any(1)
+        S = np.where(has[:, None], S * S_strict, S)   # vertices no view strictly sees keep the lenient set
+        info["vertices_strict_visible_frac"] = float(has.mean())
     seen = S > 0
     gains = np.ones((nW, 3))
     if cfg["expo_norm"]:
@@ -434,7 +486,7 @@ def run(method_dir, out_dir=None, cfg=None, variant="default", evaluate=True, ra
     gains = np.ones((len(views), 3))
     S = None
     if cfg["color"] == "bestview":
-        mesh, gains, S = vertex_colors_bestview(mesh, views, cfg, info)
+        mesh, gains, S = vertex_colors_bestview(mesh, views, cfg, info, D, M)
     t3 = time.time()
     Pc, Cc, pst = clean_points(P, C, Sc, Vi, mesh, views, gains, cfg)
     info["points"] = pst

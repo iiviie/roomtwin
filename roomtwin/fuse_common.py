@@ -168,6 +168,20 @@ def depth_normals(D, K):
     return n, np.abs(cos)
 
 
+def rel_jump(D):
+    """Max relative depth difference to the 8 neighbours (per pixel)."""
+    Dp = np.pad(D, 1, mode="edge")
+    h, w = D.shape
+    jump = np.zeros_like(D)
+    for dy in (-1, 0, 1):
+        for dx in (-1, 0, 1):
+            if dx == 0 and dy == 0:
+                continue
+            nb = Dp[1 + dy:1 + dy + h, 1 + dx:1 + dx + w]
+            jump = np.maximum(jump, np.abs(nb - D) / np.maximum(np.minimum(nb, D), 1e-6))
+    return jump
+
+
 def depth_edges(D, rel_thr=0.03, dilate=1):
     """Mask of depth discontinuities (max relative jump to 8-neighbours > rel_thr), dilated."""
     Dp = np.pad(D, 1, mode="edge")

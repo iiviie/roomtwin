@@ -140,24 +140,24 @@ class PointGeom:
         ok = (z > 0.05) & (u > -0.5) & (u < w - 0.5) & (vv > -0.5) & (vv < h - 0.5)
         u, vv, z, C = np.round(u[ok]).astype(np.int64), np.round(vv[ok]).astype(np.int64), z[ok], self.C[ok]
         r = np.clip(np.round(K[0, 0] * self.radius / z - 0.5), 0, rmax).astype(np.int64)
+        groups = [(rr, np.flatnonzero(r == rr)) for rr in range(rmax + 1)]
         zb = np.full(h * w, np.inf)
-        for dy in range(-rmax, rmax + 1):
-            for dx in range(-rmax, rmax + 1):
-                m = (r >= max(abs(dx), abs(dy)))
-                uu, vy = u[m] + dx, vv[m] + dy
-                ok2 = (uu >= 0) & (uu < w) & (vy >= 0) & (vy < h)
-                np.minimum.at(zb, vy[ok2] * w + uu[ok2], z[m][ok2])
         img = np.zeros((h * w, 3), np.float32)
-        best = np.full(h * w, np.inf)
-        for dy in range(-rmax, rmax + 1):
-            for dx in range(-rmax, rmax + 1):
-                m = (r >= max(abs(dx), abs(dy)))
-                uu, vy = u[m] + dx, vv[m] + dy
-                ok2 = (uu >= 0) & (uu < w) & (vy >= 0) & (vy < h)
-                pix = vy[ok2] * w + uu[ok2]
-                zz = z[m][ok2]
-                win = zz <= zb[pix] * 1.0 + 1e-9
-                img[pix[win]] = C[m][ok2][win]
+        for pass_ in (0, 1):   # 0: z-buffer, 1: colour of the front-most splat
+            for rr, g in groups:
+                if not len(g):
+                    continue
+                ug, vg, zg = u[g], vv[g], z[g]
+                for dy in range(-rr, rr + 1):
+                    for dx in range(-rr, rr + 1):
+                        uu, vy = ug + dx, vg + dy
+                        ok2 = (uu >= 0) & (uu < w) & (vy >= 0) & (vy < h)
+                        pix = vy[ok2] * w + uu[ok2]
+                        if pass_ == 0:
+                            np.minimum.at(zb, pix, zg[ok2])
+                        else:
+                            win = zg[ok2] <= zb[pix] + 1e-9
+                            img[pix[win]] = C[g][ok2][win]
         hit = np.isfinite(zb)
         zb[~hit] = 0
         return zb.reshape(h, w), img.reshape(h, w, 3), hit.reshape(h, w)
@@ -191,6 +191,11 @@ def render_scores(render, hit, photo):
         return dict(hole_pct=100.0)
     hole = 100 * (1 - cov.mean())
     l1 = float(np.abs(render[cov] - photo[cov].astype(np.float32)).mean())
+    # exposure-compensated L1: per-channel gain render->photo fitted on the covered pixels (exposure
+    # normalisation across views deliberately changes absolute colours, which plain L1 would punish)
+    rc, pc = render[cov].astype(np.float32), photo[cov].astype(np.float32)
+    g = np.array([np.median(pc[:, c] + 1) / np.median(rc[:, c] + 1) for c in range(3)])
+    l1g = float(np.abs(np.clip(rc * g, 0, 255) - pc).mean())
     gr, gp = _gray(render).astype(np.float32), _gray(photo).astype(np.float32)
     def gm(g):
         g = cv2.GaussianBlur(g, (3, 3), 0)
@@ -206,7 +211,7 @@ def render_scores(render, hit, photo):
     P = float((dp[er] <= 2).mean()) if er.any() else 0.0
     R = float((dr[ep] <= 2).mean()) if ep.any() else 0.0
     F = 2 * P * R / (P + R) if P + R > 0 else 0.0
-    return dict(hole_pct=float(hole), L1=l1, gradNCC=ncc, edgeP=P, edgeR=R, edgeF=F)
+    return dict(hole_pct=float(hole), L1=l1, L1g=l1g, gradNCC=ncc, edgeP=P, edgeR=R, edgeF=F)
 
 
 def render_all(geom, views, holdout=()):
@@ -217,7 +222,7 @@ def render_all(geom, views, holdout=()):
         photo = cv2.resize(v.rgb, (w, h), interpolation=cv2.INTER_AREA)
         res[v.name] = render_scores(img, hit, photo)
         imgs[v.name] = np.where(hit[..., None], img, np.array([255, 0, 255], np.float32)).astype(np.uint8)  # holes magenta
-    keys = ["hole_pct", "L1", "gradNCC", "edgeF"]
+    keys = ["hole_pct", "L1", "L1g", "gradNCC", "edgeF"]
     def mean(names):
         rr = [res[n] for n in names]
         return {k: float(np.mean([r[k] for r in rr if r.get(k) is not None])) for k in keys} if rr else None
@@ -254,7 +259,25 @@ def metric_checks(geom, views, T, walls, meas):
     for wl in walls:
         r = P @ wl["n"] + wl["d"]
         m = (np.abs(r) < 0.08) & (y > 0.3) & (y < 2.3)
-        ws.append(_band_stats(r[m]))
+        st = _band_stats(r[m])
+        if st is not None:
+            # refit this geometry's own wall plane (vertical, robust) -> thickness about its own plane + tilt
+            Q = P[m]; rr = r[m]
+            n0 = np.asarray(wl["n"], float)
+            for _ in range(4):
+                inl = np.abs(rr - np.median(rr)) < 0.03
+                c = Q[inl].mean(0)
+                A = Q[inl][:, [0, 2]] - c[[0, 2]]
+                _, _, Vt = np.linalg.svd(A, full_matrices=False)
+                n = np.array([Vt[-1][0], 0.0, Vt[-1][1]])
+                n = n if n @ n0 > 0 else -n
+                rr = (Q - c) @ n
+            own = rr
+            st["own_sigma_cm"] = float(np.median(np.abs(own - np.median(own))) * 1.4826 * 100)
+            st["own_p05_p95_cm"] = float((np.percentile(own, 95) - np.percentile(own, 5)) * 100)
+            st["tilt_vs_ref_deg"] = float(np.degrees(np.arccos(np.clip(abs(n @ n0), -1, 1))))
+            st["offset_vs_ref_cm"] = float(((c @ n0) + wl["d"]) * 100)
+        ws.append(st)
     out["walls"] = ws
     # lid
     L = np.array(T["lid"]["corners_metric"])

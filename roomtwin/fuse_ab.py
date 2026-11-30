@@ -26,17 +26,19 @@ def row(name, ev, geom):
     hs = m.get("heights") or {}
     lid = m.get("lid") or {}
     return dict(
-        variant=name, geom=geom, hole=r.get("hole_pct"), L1=r.get("L1"), gradNCC=r.get("gradNCC"), edgeF=r.get("edgeF"),
+        variant=name, geom=geom, hole=r.get("hole_pct"), L1=r.get("L1"), L1g=r.get("L1g"), gradNCC=r.get("gradNCC"), edgeF=r.get("edgeF"),
         floor_sigma=_g(m, "floor", "sigma_cm"), floor_p5_95=_g(m, "floor", "p05_p95_cm"), floor_med=_g(m, "floor", "median_cm"),
         wall_sigma=float(np.mean([w["sigma_cm"] for w in walls])) if walls else None,
         wall_p5_95=float(np.mean([w["p05_p95_cm"] for w in walls])) if walls else None,
+        wall_own_sigma=float(np.mean([w.get("own_sigma_cm", np.nan) for w in walls])) if walls else None,
+        wall_off_max=float(np.max([abs(w.get("offset_vs_ref_cm", np.nan)) for w in walls])) if walls else None,
         lid_h=lid.get("surface_height_cm"), lid_sigma=_g(lid, "offset_from_triangulated_plane", "sigma_cm"),
         lid_w=lid.get("width_cm"), lid_d=lid.get("depth_cm"),
         desk_br=_g(hs, "desk_top_height_back_right", "median_cm"), desk_fr=_g(hs, "desk_top_height_front_right", "median_cm"),
         ceiling=m.get("ceiling_m"))
 
 
-COLS = ["variant", "geom", "hole", "L1", "gradNCC", "edgeF", "floor_sigma", "floor_p5_95", "wall_sigma", "wall_p5_95",
+COLS = ["variant", "geom", "hole", "L1", "L1g", "gradNCC", "edgeF", "floor_sigma", "floor_p5_95", "wall_sigma", "wall_own_sigma", "wall_off_max",
         "lid_h", "lid_sigma", "lid_w", "lid_d", "desk_fr", "desk_br", "ceiling"]
 
 
@@ -73,9 +75,14 @@ def main(argv=None):
         ev = info.get("eval") or {}
         rows = [r for r in rows if r["variant"] != n]
         if "render_raw" in ev:
-            rows = [r for r in rows if r["geom"] != "raw"]
-            rows.insert(0, row("raw union (input)", ev, "raw"))
-            have_raw = True
+            if ev.get("holdout"):
+                tag = f"raw union (input, without {','.join(ev['holdout'])})"
+                rows = [r for r in rows if r["variant"] != tag]
+                rows.append(row(tag, ev, "raw"))
+            else:
+                rows = [r for r in rows if r["variant"] != "raw union (input)"]
+                rows.insert(0, row("raw union (input)", ev, "raw"))
+                have_raw = True
         rows.append(row(n, ev, "mesh"))
         if "render_textured" in ev:
             rows.append(row(n, ev, "textured"))

@@ -35,11 +35,11 @@ def load_mono(scene, model="moge2", key="depth_exif"):
     return out
 
 
-def mono_at(view, mono, edge_thr=0.03):
+def mono_at(view, mono, edge_thr=0.03, dilate=1):
     d, m = mono[view.name]
     D = cv2.resize(d, (view.w, view.h), interpolation=cv2.INTER_NEAREST)
     M = cv2.resize(m.astype(np.uint8), (view.w, view.h), interpolation=cv2.INTER_NEAREST) > 0
-    M &= ~depth_edges(np.where(M, D, 0) + (~M) * 1e3, edge_thr, dilate=1)
+    M &= ~depth_edges(np.where(M, D, 0) + (~M) * 1e3, edge_thr, dilate=dilate)
     return D, M
 
 
