@@ -4,10 +4,12 @@ python methods/splat/make_masks.py outputs/room1/best --out outputs/room1/best/s
 
 room1: session A (IMG_7280-7285) is the canonical state (MacBook on the air purifier). Session B (IMG_7287-7293,
 ~1.5 h later) moved the MacBook onto the desk and the purifier next to the suitcase. In B views we ignore
- - the desk MacBook: its lid quad (metric_transform.json rulers.desk.corners_metric) extruded 2.5 cm down,
+ - (only with --macbook) the desk MacBook: its lid quad (metric_transform.json rulers.desk.corners_metric) extruded 2.5 cm down,
    padded 2 cm, projected with the metric cameras;
  - IMG_7293's far band (y < 30 % of the frame: suitcase / tripod / purifier at its session-B spot); the rest of the
    room is covered by session A, B views are only there to sharpen the desk.
+A/B (docs/splats.md): masking the desk MacBook is NOT recommended - session A photos also show a closed laptop at
+that spot, so the masked splat lost it (held-out IMG_7285 render showed a grey smear instead of the laptop).
 """
 from __future__ import annotations
 import argparse, json
@@ -25,6 +27,7 @@ def main(argv=None):
     ap.add_argument("method_dir")
     ap.add_argument("--out", required=True)
     ap.add_argument("--pad", type=float, default=0.02)
+    ap.add_argument("--macbook", action="store_true", help="also mask the desk MacBook in session-B views")
     a = ap.parse_args(argv)
     md, out = Path(a.method_dir), Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -35,14 +38,14 @@ def main(argv=None):
     box = np.concatenate([Cp + [0, 0.01, 0], Cp - [0, 0.025, 0]])  # lid top + 1 cm .. base - 2.5 cm
     cams = {c["name"]: c for c in json.loads((md / "cams.json").read_text())}
     for name in SESSION_B:
-        if name not in cams:
+        if name not in cams or not (a.macbook or name in FAR_BANDS):
             continue
         c = cams[name]
         W, H = c["width"], c["height"]
         m = Image.new("L", (W, H), 255)
         d = ImageDraw.Draw(m)
         pc = box @ np.array(c["R"]).T + np.array(c["t"])
-        if (pc[:, 2] > 0.05).all():
+        if a.macbook and (pc[:, 2] > 0.05).all():
             uv = (pc @ np.array(c["K"]).T)[:, :2] / pc[:, 2:3]
             hull = uv[ConvexHull(uv).vertices]
             d.polygon([tuple(p) for p in hull], fill=0)
