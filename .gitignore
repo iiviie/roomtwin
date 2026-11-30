@@ -16,3 +16,7 @@ outputs/**/*.jpg
 envs/
 outputs/**/viewer_imgs/
 outputs/**/report_assets/
+# 3DGS (roomtwin/export_colmap.py, methods/splat): exported photos/depth and splat files stay local; stats are tracked
+outputs/**/colmap_export/
+outputs/**/splat/*
+!outputs/**/splat/stats.json
