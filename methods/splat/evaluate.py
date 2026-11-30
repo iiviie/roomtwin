@@ -40,6 +40,17 @@ def to_u8(x):
     return (np.clip(x, 0, 1) * 255 + 0.5).astype(np.uint8)
 
 
+def splat_scale_check(g, lid=(0.0, 0.485, 0.0), r=0.08):
+    """Metric-frame sanity from the splat centres themselves: MacBook-lid top (opaque splats within r of the lid
+    centre, 0.3-0.7 m high -> 90th percentile height) and floor (opaque splats below 0.1 m -> median height)."""
+    m = g["means"]; op = 1 / (1 + np.exp(-g["opacity"]))
+    near = (np.hypot(m[:, 0] - lid[0], m[:, 2] - lid[2]) < r) & (m[:, 1] > 0.3) & (m[:, 1] < 0.7) & (op > 0.3)
+    flo = (np.abs(m[:, 1]) < 0.1) & (op > 0.3)
+    return dict(lid_top_m=float(np.percentile(m[near, 1], 90)) if near.sum() > 20 else None, lid_n=int(near.sum()),
+                floor_median_y_m=float(np.median(m[flo, 1])) if flo.any() else None,
+                bbox_p1_p99=np.percentile(m, [1, 99], 0).round(3).tolist())
+
+
 def evaluate(ply, export_dir, out=None, scale=0.5, device=None, novel=False, lid_xyz=(0.0, 0.49, 0.0), save_imgs=True,
              lid_views=None):
     """lid_views: views in which the MacBook sits at lid_xyz (room1: session A only; it moved in session B)."""
@@ -49,7 +60,7 @@ def evaluate(ply, export_dir, out=None, scale=0.5, device=None, novel=False, lid
     r = Renderer(g, device)
     out = Path(out) if out else Path(ply).parent / "eval"
     out.mkdir(parents=True, exist_ok=True)
-    res = dict(ply=str(ply), n_splats=int(len(g["means"])), scale=scale, views={})
+    res = dict(ply=str(ply), n_splats=int(len(g["means"])), scale=scale, views={}, splat_scale=splat_scale_check(g))
     lid = np.asarray(lid_xyz, float)
     for c in meta["views"]:
         W, H = round(c["width"] * scale), round(c["height"] * scale)
