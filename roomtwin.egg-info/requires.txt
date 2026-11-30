@@ -1,9 +1,0 @@
-numpy
-pillow
-opencv-python
-scipy
-trimesh
-exifread
-pyyaml
-torch
-torchvision

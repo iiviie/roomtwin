@@ -10,3 +10,4 @@ data/**/images/
 data/**/cache/
 .DS_Store
 viewer/test/*.ply
+*.egg-info/
