@@ -42,28 +42,38 @@ TARGET = 518
 
 
 # ----------------------------------------------------------------------------- preprocessing
-def preprocess(photos):
-    sizes = []
+def preprocess(photos, rotate_portrait=False):
+    """rotate_portrait: portrait photos are rotated 90 deg clockwise BEFORE resizing/padding (per view), so a mixed
+    portrait/landscape set becomes an all-landscape batch (rotating an image = rolling its camera by 90 deg about
+    the optical axis, a perfectly valid camera). geo then refers to the rotated image; see unrotate_views."""
+    sizes, rots = [], []
     for p in photos:
-        if p.height >= p.width:
+        rot = bool(rotate_portrait and p.height > p.width)
+        rots.append(rot)
+        pw, ph = (p.height, p.width) if rot else (p.width, p.height)
+        if ph >= pw:
             h = TARGET
-            w = int(round(p.width * TARGET / p.height / PATCH)) * PATCH
+            w = int(round(pw * TARGET / ph / PATCH)) * PATCH
         else:
             w = TARGET
-            h = int(round(p.height * TARGET / p.width / PATCH)) * PATCH
+            h = int(round(ph * TARGET / pw / PATCH)) * PATCH
         sizes.append((w, h))
     Wp = max(s[0] for s in sizes)
     Hp = max(s[1] for s in sizes)
     imgs, geo = [], []
-    for p, (w, h) in zip(photos, sizes):
-        rgb = Image.fromarray(p.load_rgb()).resize((w, h), Image.Resampling.BICUBIC)
+    for p, (w, h), rot in zip(photos, sizes, rots):
+        im = p.load_rgb()
+        if rot:
+            im = np.ascontiguousarray(np.rot90(im, k=-1))  # clockwise
+        rgb = Image.fromarray(im).resize((w, h), Image.Resampling.BICUBIC)
         a = np.asarray(rgb, np.float32) / 255.0
         canvas = np.ones((Hp, Wp, 3), np.float32)  # white pad, like VGGT "pad" mode
         px, py = (Wp - w) // 2, (Hp - h) // 2
         canvas[py:py + h, px:px + w] = a
         imgs.append(canvas.transpose(2, 0, 1))
-        geo.append([px, py, w, h, w / p.width, h / p.height])  # px,py,w,h,sx,sy
-    return np.stack(imgs), np.array(geo, np.float64), (Hp, Wp)
+        pw, ph = (p.height, p.width) if rot else (p.width, p.height)
+        geo.append([px, py, w, h, w / pw, h / ph])  # px,py,w,h,sx,sy  (of the possibly rotated image)
+    return np.stack(imgs), np.array(geo, np.float64), (Hp, Wp), np.array(rots)
 
 
 # VGGT was trained on H/W in [0.33, 1] (landscape/square, width 518). Portrait input is out of
@@ -75,6 +85,49 @@ RZ = np.array([[0.0, -1.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]])
 
 def rot_cw(chw):  # (C,H,W) -> (C,W,H), clockwise
     return np.ascontiguousarray(np.rot90(chw, k=-1, axes=(1, 2)))
+
+
+def unrotate_views(out, rots, geo):
+    """Per-view inverse of the clockwise pre-rotation (mixed orientation sets). World frame is NOT changed.
+    For a rotated view: x_rot = RZ x_orig -> R = RZ^T R_rot, t = RZ^T t_rot; intrinsics/maps rotated back.
+    Model-res maps of a rotated view are cropped to its content (w,h), un-rotated, and returned in a dict
+    (shapes differ per view). geo is rewritten to describe the un-rotated (original orientation) image."""
+    E, Kr = out["extrinsic"].astype(np.float64), out["intrinsic"].astype(np.float64)
+    o = {k: [] for k in ("extrinsic", "intrinsic", "depth", "depth_conf", "world_points", "world_points_conf")}
+    geo2 = geo.copy()
+    for i, rot in enumerate(rots):
+        px, py, w, h, sx, sy = geo[i]
+        px, py, w, h = int(px), int(py), int(w), int(h)
+        sl = (slice(py, py + h), slice(px, px + w))
+        K = Kr[i].copy()
+        K[0, 2] -= px  # intrinsics of the cropped (content-only) model-res image
+        K[1, 2] -= py
+        R, t = E[i, :, :3], E[i, :, 3]
+        maps = {k: out[k][i][sl] for k in ("depth", "depth_conf", "world_points", "world_points_conf")}
+        if rot:  # rotated image is (h,w) with h = original width; original model-res image is (w, h) -> H0 = w
+            H0 = w
+            R, t = RZ.T @ R, RZ.T @ t
+            Ko = np.eye(3)
+            Ko[0, 0], Ko[1, 1] = K[1, 1], K[0, 0]
+            Ko[0, 2] = K[1, 2]
+            Ko[1, 2] = (H0 - 1) - K[0, 2]
+            K = Ko
+            maps = {k: np.ascontiguousarray(np.rot90(v, k=1, axes=(0, 1))) for k, v in maps.items()}
+            geo2[i] = [0, 0, h, w, sy, sx]
+        else:
+            geo2[i] = [0, 0, w, h, sx, sy]
+        o["extrinsic"].append(np.concatenate([R, t[:, None]], 1).astype(np.float32))
+        o["intrinsic"].append(K.astype(np.float32))
+        for k, v in maps.items():
+            o[k].append(v)
+    res = dict(out)
+    res["extrinsic"] = np.stack(o["extrinsic"])
+    res["intrinsic"] = np.stack(o["intrinsic"])
+    for k in ("depth", "depth_conf", "world_points", "world_points_conf"):
+        res[k] = np.empty(len(o[k]), dtype=object)
+        for i, v in enumerate(o[k]):
+            res[k][i] = v
+    return res, geo2
 
 
 def unrotate_outputs(out, H):
@@ -101,13 +154,16 @@ def unrotate_outputs(out, H):
 
 
 # ----------------------------------------------------------------------------- inference
-def infer(image_dir: Path, out_dir: Path, device_pref: str, dtype_name: str):
+def infer(image_dir: Path, out_dir: Path, device_pref: str, dtype_name: str, names=None):
     import torch
     from vggt.models.vggt import VGGT
 
     photos = load_photos(image_dir)
-    imgs, geo, (Hp, Wp) = preprocess(photos)
-    rotate = Hp > Wp
+    if names:
+        photos = [p for p in photos if p.name in set(names)]
+    mixed = len({p.height > p.width for p in photos}) > 1
+    imgs, geo, (Hp, Wp), rots = preprocess(photos, rotate_portrait=mixed)
+    rotate = (not mixed) and Hp > Wp  # all-portrait set: rotate the whole batch (legacy path)
     if rotate:
         imgs = np.stack([rot_cw(x) for x in imgs])
     Hin, Win = imgs.shape[-2:]
@@ -163,12 +219,16 @@ def infer(image_dir: Path, out_dir: Path, device_pref: str, dtype_name: str):
     if rotate:
         raw_rot = {f"rotated_{k}": out[k] for k in ("extrinsic", "intrinsic", "pose_enc")}
         out = unrotate_outputs(out, Hp)
+    if mixed:
+        raw_rot = {f"rotated_{k}": out[k] for k in ("extrinsic", "intrinsic", "pose_enc")}
+        out, geo = unrotate_views(out, rots, geo)
     out_dir.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(
         out_dir / "raw_preds.npz", **out, **raw_rot, geo=geo, padded_hw=np.array([Hp, Wp]),
-        names=np.array([p.name for p in photos]),
+        names=np.array([p.name for p in photos]), per_view_rotated_cw=rots,
         run_info=np.array(json.dumps(dict(device=device, dtype=dtype_name, load_s=t_load,
                                           infer_s=t_inf, caveats=caveats, rotated_cw=bool(rotate),
+                                          per_view_rotation=bool(mixed),
                                           model_input_wh=[int(Win), int(Hin)]))))
 
 
@@ -183,10 +243,12 @@ def model_to_full_K(Kp, g):
     return K
 
 
-def convert(image_dir: Path, out_dir: Path, conf_pct: float, conf_min: float, total_runtime=None):
-    raw = np.load(out_dir / "raw_preds.npz")
+def convert(image_dir: Path, out_dir: Path, conf_pct: float, conf_min: float, total_runtime=None, names=None):
+    raw = dict(np.load(out_dir / "raw_preds.npz", allow_pickle=True))
     info = json.loads(str(raw["run_info"]))
     photos = load_photos(image_dir)
+    if names:
+        photos = [p for p in photos if p.name in set(names)]
     names = [p.name for p in photos]
     assert names == list(raw["names"]), "image set changed since inference"
     geo = raw["geo"]
@@ -258,6 +320,8 @@ def convert(image_dir: Path, out_dir: Path, conf_pct: float, conf_min: float, to
         device=info["device"], dtype=info["dtype"],
         input_resolution_wh=info.get("model_input_wh"),
         rotated_cw_for_inference=info.get("rotated_cw", False),
+        per_view_rotated_cw=({n: bool(r) for n, r in zip(names, raw["per_view_rotated_cw"])}
+                             if info.get("per_view_rotation") else None),
         depth_map_resolution_wh={n: [int(g[2]), int(g[3])] for n, g in zip(names, geo)},
         preprocessing=("EXIF-oriented, resized (no crop) so long side=518, short side rounded to multiple "
                        "of 14; padded (white, centred) only if shapes differ. depth_/conf_ maps cover the "
@@ -275,7 +339,10 @@ def convert(image_dir: Path, out_dir: Path, conf_pct: float, conf_min: float, to
             "Portrait photos were rotated 90deg clockwise for inference (VGGT trains on H/W in [0.33,1]); "
             "outputs rotated back. A first run fed the portrait 392x518 input directly and gave fx/fy ~0.75 "
             "(~=W/H, i.e. model predicted fov_w~=fov_h) -> clearly out of distribution, discarded."]
-            if info.get("rotated_cw") else []) + [
+            if info.get("rotated_cw") else []) + ([
+            "Mixed portrait/landscape set: each portrait photo was rotated 90deg clockwise on its own (camera roll), "
+            "so the batch is all-landscape 518x392; poses/intrinsics/maps of those views rotated back per view."]
+            if info.get("per_view_rotation") else []) + [
             "VGGT predicts a centred principal point (cx=W/2, cy=H/2) and separate fov_h/fov_w; fx,fy "
             "reported independently (small anisotropy is expected from the 392/4284 vs 518/5712 resize).",
             "Scale is arbitrary (VGGT normalises scene scale); metric scaling is done elsewhere.",
@@ -303,16 +370,17 @@ def main():
     ap.add_argument("--dtype", default="fp32", choices=["fp32", "bf16", "fp16"])
     ap.add_argument("--conf-pct", type=float, default=40.0, help="drop lowest X%% depth-conf pixels")
     ap.add_argument("--conf-min", type=float, default=1.5, help="absolute min depth conf (expp1 => >=1)")
+    ap.add_argument("--names", nargs="*", default=None, help="subset of image stems (default: all in --images)")
     a = ap.parse_args()
     t0 = time.time()
     img_dir, out_dir = Path(a.images), Path(a.out)
     if a.stage in ("all", "infer"):
-        infer(img_dir, out_dir, a.device, a.dtype)
+        infer(img_dir, out_dir, a.device, a.dtype, a.names)
     if a.stage in ("all", "convert"):
         rt = time.time() - t0 if a.stage == "all" else None
         if rt is None and (out_dir / "meta.json").exists():
             rt = json.loads((out_dir / "meta.json").read_text()).get("runtime_s")
-        convert(img_dir, out_dir, a.conf_pct, a.conf_min, rt)
+        convert(img_dir, out_dir, a.conf_pct, a.conf_min, rt, a.names)
 
 
 if __name__ == "__main__":
