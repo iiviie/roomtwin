@@ -1,6 +1,6 @@
 # Lighting estimate — auto report
 
-method dir: `outputs/room1/best`; generated 2026-11-30T19:58:40
+method dir: `outputs/room1/best`; generated 2026-11-30T20:03:40
 
 ## Exposures
 

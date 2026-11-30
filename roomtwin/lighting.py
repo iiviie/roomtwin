@@ -765,6 +765,9 @@ def run(method_dir, out_dir, images="data/room1/images", reduce=8, render_reduce
     R["illuminance"] = illuminance_report(fits, geo, tracer, planes, cams, views, cal)
     R["illuminance_gather_model"] = illuminance_report(fits_gather, geo, tracer, planes, cams, views, cal)
 
+    # ---- (4b) coarse illuminance grid at subject height (for framing decisions / a viewer overlay)
+    R["grid_1p2m"] = {s_: illuminance_grid(f, geo, tracer, planes, out, s_) for s_, f in fits.items()}
+
     # ---- (5) re-render check images
     R["render_check"] = {}
     for s, f in fits.items():
@@ -1274,6 +1277,61 @@ def illuminance_report(fits, geo, tracer, planes, cams, views, cal):
     return out
 
 
+def illuminance_grid(f, geo, tracer, planes, out, s, step=0.3, y=1.2):
+    """Illuminance on the 4 vertical faces of a small cube at height y on a horizontal grid inside the room walls
+    (+ the direct-light 'key' direction). Ambient (const model) is added to every face."""
+    walls = [p for p in planes if p["kind"] == "wall"]
+    xs = [p["d"] * p["n"][0] for p in walls if abs(p["n"][0]) > 0.9]
+    zs = [p["d"] * p["n"][2] for p in walls if abs(p["n"][2]) > 0.9]
+    # wall n.x = d with n pointing into the room: x >= d (n=+x) or x <= -d (n=-x)
+    xlo = max([p["d"] for p in walls if p["n"][0] > 0.9], default=-3.0)
+    xhi = min([-p["d"] for p in walls if p["n"][0] < -0.9], default=3.0)
+    zlo = max([p["d"] for p in walls if p["n"][2] > 0.9], default=-3.0)
+    zhi = min([-p["d"] for p in walls if p["n"][2] < -0.9], default=3.0)
+    gx = np.arange(xlo + step / 2, xhi, step); gz = np.arange(zlo + step / 2, zhi, step)
+    X, Z = np.meshgrid(gx, gz)
+    P = np.stack([X.ravel(), np.full(X.size, y), Z.ravel()], 1)
+    srcs = make_sources(geo, lamp_axis=np.array(f["lamp_axis"]), which=s)
+    srcs["lamp_bounce"] = make_bounce(geo, tracer)
+    dirs = {"+x": [1, 0, 0], "-x": [-1, 0, 0], "+z": [0, 0, 1], "-z": [0, 0, -1], "up": [0, 1, 0]}
+    E = {}
+    for k_, d_ in dirs.items():
+        Nn = np.broadcast_to(np.array(d_, float), P.shape)
+        e = np.zeros(len(P))
+        for k in ("tube_light", "tube_light_iso", "desk_lamp", "lamp_bounce"):
+            if srcs.get(k) is not None and f["I0_cd"].get(k, 0) > 0:
+                e += srcs[k].g(P, Nn, tracer, eps=0.0) * f["I0_cd"][k]
+        E[k_] = e
+    key = np.stack([E["+x"] - E["-x"], np.zeros(len(P)), E["+z"] - E["-z"]], 1)  # horizontal direct-light vector
+    amb = f["E_ambient_lux"]
+    # figure
+    try:
+        import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
+        fig, ax = plt.subplots(1, 2, figsize=(12, 5))
+        for a_, (lab, val) in zip(ax, (("max vertical illuminance (lux), direct + ambient", np.max([E[k] for k in ("+x", "-x", "+z", "-z")], 0) + amb),
+                                       ("contrast: brightest / darkest vertical face", (np.max([E[k] for k in ("+x", "-x", "+z", "-z")], 0) + amb) /
+                                        (np.min([E[k] for k in ("+x", "-x", "+z", "-z")], 0) + amb)))):
+            im = a_.imshow(val.reshape(X.shape), origin="lower", extent=[gx[0] - step / 2, gx[-1] + step / 2, gz[0] - step / 2, gz[-1] + step / 2], cmap="magma")
+            a_.quiver(X.ravel(), Z.ravel(), -key[:, 0], -key[:, 2], color="cyan", scale=None, width=0.004)
+            t = geo["tube_light"]; a_.plot([t["p0"][0], t["p1"][0]], [t["p0"][2], t["p1"][2]], "y-", lw=4, label="tube")
+            lp = geo["desk_lamp"]["position"]; a_.plot(lp[0], lp[2], "o", color="orange", label="desk lamp")
+            if geo.get("ring_light", {}).get("position") is not None:
+                rp = geo["ring_light"]["position"]; a_.plot(rp[0], rp[2], "s", color="magenta", mfc="none", label="ring light (off)")
+            if "window" in geo:
+                c = geo["window"]["corners"]; a_.plot(c[:2, 0], c[:2, 2], "c-", lw=4, label="window")
+            a_.set_title(f"session {s}: {lab}", fontsize=9); a_.set_xlabel("x (m)"); a_.set_ylabel("z (m)"); a_.set_aspect("equal")
+            plt.colorbar(im, ax=a_, fraction=0.04)
+        ax[0].legend(fontsize=7, loc="lower right")
+        fig.suptitle("top view at 1.2 m (desk wall at the bottom, window on the left); arrows = direction the direct light travels (away from its source)", fontsize=9)
+        fig.tight_layout(); fig.savefig(out / f"illuminance_map_1p2m_{s}.png", dpi=110); plt.close(fig)
+    except Exception as e:  # pragma: no cover
+        log("grid figure failed:", e)
+    return dict(y_m=y, step_m=step, x_m=np.round(gx, 3), z_m=np.round(gz, 3), ambient_lux=round(amb, 1),
+                direct_lux_by_face={k: np.round(v.reshape(X.shape), 1) for k, v in E.items()},
+                note="direct only per face (+x,-x,+z,-z vertical faces, up = horizontal); add ambient_lux for the total. "
+                     "Grid ignores furniture occupying the point.")
+
+
 def render_view(v, f, geo, tracer, cal, reduce_img, alb_views):
     """Lambertian re-render of view v with fitted lights. Returns photo L, render L (albedo from OTHER views),
     shading-only render (constant wall albedo), masks."""
@@ -1428,7 +1486,9 @@ def build_lights_json(R, geo, fits, sess):
         src.append(dict(id="fairy_lights", type=fl["type"], on={s: True for s in sessions},
                         geometry=dict(kind="point_cluster", n_points=fl["n_points"], extent_m=fl["extent"], points_m=fl["points"]),
                         position_m=fl["centre"], cct=dict(estimate_K=2700, note="warm white by eye; too small to measure"),
-                        per_session={s: dict(on=True, flux_lm_upper_bound=round(f["alternatives"]["with_fairy_term"]["fairy_flux_lm_if_isotropic"], 0))
+                        per_session={s: dict(on=True, flux_lm=None,
+                                             note="not measurable: a free fairy term is degenerate with lamp/ambient "
+                                                  f"(alt fit gives {f['alternatives']['with_fairy_term']['fairy_flux_lm_if_isotropic']:.0f} lm, not physical)")
                                      for s, f in fits.items()},
                         note="visible as point sources on the floor under the desk in both sessions; contributes ~0 to wall/face illuminance"))
     rl = geo["ring_light"]
@@ -1456,6 +1516,7 @@ def build_lights_json(R, geo, fits, sess):
                          note="absolute lux/lm scale with 1/wall_albedo and the exposure calibration (+-0.1 EV within a session, "
                               "~0.4 EV between sessions); relative numbers (which source dominates, ratios between positions) are more reliable"),
         sessions=sessions, sources=src,
+        grid_1p2m=R.get("grid_1p2m"),
         colour_summary=dict(mired_gap_lamp_minus_tube_same_photo_halo=gap,
                             note="WB-independent: measured inside one photo. Halo patches are mixtures, so the true gap is larger (fit unmixing: ~330 mired)"),
         validation=dict(calibration_within_session_ev=R["calibration"]["exif"]["within_session"],
