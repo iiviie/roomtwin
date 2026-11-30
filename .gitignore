@@ -26,7 +26,7 @@ target/
 outputs/**/splat_difix_work/
 outputs/**/splat_difix/*
 !outputs/**/splat_difix/stats.json
-outputs/**/compare/geomreg/
+outputs/**/compare/difix/
 # methods/splat_geomreg: splats, priors, renders stay local; only stats.json is tracked
 outputs/**/splat_geomreg/*
 !outputs/**/splat_geomreg/stats.json
