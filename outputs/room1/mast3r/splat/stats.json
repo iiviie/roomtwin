@@ -1,0 +1,142 @@
+{
+ "source_run": "dense_reg",
+ "post": "needles",
+ "trainer": "brush 0.3.0 (prebuilt aarch64-apple-darwin, wgpu/Metal)",
+ "frame": "metric: metres, floor y=0, +y up (same as metric.ply / cams.json)",
+ "format": {
+  "ply": "standard 3DGS PLY (INRIA layout: f_dc, f_rest SH3, opacity logit, log scales, rot wxyz)",
+  "splat": "antimatter15 .splat, SH0, 387912 splats with opacity >= 0.02"
+ },
+ "files": {
+  "scene.ply": 96428147,
+  "scene.splat": 12413184,
+  "scene_raw.ply": 94749179
+ },
+ "n_splats": 388817,
+ "train_views": 5,
+ "holdout": [
+  "IMG_7282"
+ ],
+ "brush_args": "--max-splats 600000 --growth-stop-iter 2500 --growth-grad-threshold 0.0002",
+ "steps": 5000,
+ "train_s": 746.0,
+ "init_points": 400000,
+ "metrics": {
+  "train": {
+   "psnr": 26.650281010020443,
+   "ssim": 0.8929400324821473,
+   "psnr_covered": 26.907032646516747,
+   "coverage": 0.9831316666666666
+  },
+  "holdout": {
+   "psnr": 9.344708648754352,
+   "ssim": 0.3822082281112671,
+   "psnr_covered": 15.20648816740713,
+   "coverage": 0.7744145833333334
+  },
+  "per_view": {
+   "IMG_7280": {
+    "split": "train",
+    "psnr": 26.23997393713792,
+    "ssim": 0.879285991191864
+   },
+   "IMG_7281": {
+    "split": "train",
+    "psnr": 24.895299717312135,
+    "ssim": 0.8590525984764099
+   },
+   "IMG_7282": {
+    "split": "holdout",
+    "psnr": 9.344708648754352,
+    "ssim": 0.3822082281112671
+   },
+   "IMG_7283": {
+    "split": "train",
+    "psnr": 28.561574732365692,
+    "ssim": 0.9081420302391052
+   },
+   "IMG_7284": {
+    "split": "train",
+    "psnr": 26.325995090850114,
+    "ssim": 0.911361575126648
+   },
+   "IMG_7285": {
+    "split": "train",
+    "psnr": 27.22856157243637,
+    "ssim": 0.906857967376709
+   }
+  }
+ },
+ "lid_height_m": 0.4827931011319384,
+ "splat_scale": {
+  "lid_top_m": 0.4955660402774811,
+  "lid_n": 184,
+  "floor_median_y_m": 0.0006328851450234652,
+  "bbox_p1_p99": [
+   [
+    -2.843,
+    -0.403,
+    -1.86
+   ],
+   [
+    2.359,
+    2.867,
+    1.469
+   ]
+  ]
+ },
+ "novel_views": {
+  "centre_to_desk": {
+   "eye": [
+    0.1,
+    1.4,
+    0.3
+   ],
+   "target": [
+    -0.27,
+    1.0,
+    -1.75
+   ],
+   "coverage": 0.9550444878472222
+  },
+  "centre_to_wardrobe": {
+   "eye": [
+    0.6,
+    1.4,
+    0.1
+   ],
+   "target": [
+    -2.4,
+    1.1,
+    -0.3
+   ],
+   "coverage": 0.7225455729166667
+  },
+  "desk_to_room": {
+   "eye": [
+    -0.3,
+    1.25,
+    -1.2
+   ],
+   "target": [
+    1.6,
+    0.8,
+    0.9
+   ],
+   "coverage": 0.7346831597222222
+  },
+  "door_overview": {
+   "eye": [
+    1.7,
+    1.8,
+    1.1
+   ],
+   "target": [
+    -0.8,
+    0.7,
+    -1.0
+   ],
+   "coverage": 0.9159288194444445
+  }
+ }
+}

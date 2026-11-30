@@ -1,0 +1,170 @@
+{
+ "source_run": "final_all13",
+ "post": "needles",
+ "trainer": "brush 0.3.0 (prebuilt aarch64-apple-darwin, wgpu/Metal)",
+ "frame": "metric: metres, floor y=0, +y up (same as metric.ply / cams.json)",
+ "format": {
+  "ply": "standard 3DGS PLY (INRIA layout: f_dc, f_rest SH3, opacity logit, log scales, rot wxyz)",
+  "splat": "antimatter15 .splat, SH0, 419998 splats with opacity >= 0.02"
+ },
+ "files": {
+  "scene.ply": 104255275,
+  "scene.splat": 13439936,
+  "scene_raw.ply": 102610811
+ },
+ "n_splats": 420378,
+ "train_views": 13,
+ "holdout": [],
+ "brush_args": "--max-splats 600000 --growth-stop-iter 3500 --growth-grad-threshold 0.0002",
+ "steps": 7000,
+ "train_s": 1056.4,
+ "init_points": 400000,
+ "metrics": {
+  "train": {
+   "psnr": 26.541712270104412,
+   "ssim": 0.9016006588935852,
+   "psnr_covered": 26.724561864019336,
+   "coverage": 0.9856395833333333
+  },
+  "holdout": null,
+  "per_view": {
+   "IMG_7280": {
+    "split": "train",
+    "psnr": 26.81249941976702,
+    "ssim": 0.8961020708084106
+   },
+   "IMG_7281": {
+    "split": "train",
+    "psnr": 25.79897608745318,
+    "ssim": 0.872401773929596
+   },
+   "IMG_7282": {
+    "split": "train",
+    "psnr": 26.73646428687885,
+    "ssim": 0.9047831892967224
+   },
+   "IMG_7283": {
+    "split": "train",
+    "psnr": 28.640610879196288,
+    "ssim": 0.9192500710487366
+   },
+   "IMG_7284": {
+    "split": "train",
+    "psnr": 26.618757993312826,
+    "ssim": 0.9158117771148682
+   },
+   "IMG_7285": {
+    "split": "train",
+    "psnr": 25.495476507671874,
+    "ssim": 0.8972178101539612
+   },
+   "IMG_7287": {
+    "split": "train",
+    "psnr": 27.75240436984971,
+    "ssim": 0.9272843599319458
+   },
+   "IMG_7288": {
+    "split": "train",
+    "psnr": 27.73098966861399,
+    "ssim": 0.924369752407074
+   },
+   "IMG_7289": {
+    "split": "train",
+    "psnr": 28.715636024181336,
+    "ssim": 0.9302634596824646
+   },
+   "IMG_7290": {
+    "split": "train",
+    "psnr": 26.511945490510897,
+    "ssim": 0.9144987463951111
+   },
+   "IMG_7291": {
+    "split": "train",
+    "psnr": 28.650771384321168,
+    "ssim": 0.929232120513916
+   },
+   "IMG_7292": {
+    "split": "train",
+    "psnr": 29.49651434834091,
+    "ssim": 0.9385091066360474
+   },
+   "IMG_7293": {
+    "split": "train",
+    "psnr": 16.081213051259382,
+    "ssim": 0.7510843276977539
+   }
+  }
+ },
+ "lid_height_m": 0.47670565263927056,
+ "splat_scale": {
+  "lid_top_m": 0.48991772532463074,
+  "lid_n": 168,
+  "floor_median_y_m": 0.003815104253590107,
+  "bbox_p1_p99": [
+   [
+    -2.819,
+    -0.139,
+    -1.845
+   ],
+   [
+    2.249,
+    2.866,
+    1.388
+   ]
+  ]
+ },
+ "novel_views": {
+  "centre_to_desk": {
+   "eye": [
+    0.1,
+    1.4,
+    0.3
+   ],
+   "target": [
+    -0.27,
+    1.0,
+    -1.75
+   ],
+   "coverage": 0.9909971788194445
+  },
+  "centre_to_wardrobe": {
+   "eye": [
+    0.6,
+    1.4,
+    0.1
+   ],
+   "target": [
+    -2.4,
+    1.1,
+    -0.3
+   ],
+   "coverage": 0.96142578125
+  },
+  "desk_to_room": {
+   "eye": [
+    -0.3,
+    1.25,
+    -1.2
+   ],
+   "target": [
+    1.6,
+    0.8,
+    0.9
+   ],
+   "coverage": 0.7570486111111111
+  },
+  "door_overview": {
+   "eye": [
+    1.7,
+    1.8,
+    1.1
+   ],
+   "target": [
+    -0.8,
+    0.7,
+    -1.0
+   ],
+   "coverage": 0.9579286024305556
+  }
+ }
+}
