@@ -22,3 +22,13 @@ outputs/**/splat/*
 !outputs/**/splat/stats.json
 outputs/**/*.log
 target/
+# methods/splat_difix: pseudo views / datasets / splats are derived from the room photos -> local only
+outputs/**/splat_difix_work/
+outputs/**/splat_difix/*
+!outputs/**/splat_difix/stats.json
+outputs/**/compare/geomreg/
+# methods/splat_geomreg: splats, priors, renders stay local; only stats.json is tracked
+outputs/**/splat_geomreg/*
+!outputs/**/splat_geomreg/stats.json
+outputs/**/splat_geomreg_work/
+outputs/**/compare/geomreg/
