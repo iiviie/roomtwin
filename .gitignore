@@ -11,3 +11,6 @@ data/**/cache/
 .DS_Store
 viewer/test/*.ply
 *.egg-info/
+outputs/**/*.png
+outputs/**/*.jpg
+envs/
