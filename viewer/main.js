@@ -1490,8 +1490,16 @@ function buildPreviewLights() {
   const amb = first(pickNum(ss.ambient_indirect_lux), pickNum(ss.indirect_ambient_lux)) ?? 30;
   const ambK = pickNum(ss.mixed_ambient_cct_K);
   previewLights.add(new THREE.AmbientLight(ambK ? lightColor(ambK, wbK) : 0xffffff, amb));
-  // exposure: under the ambient term alone a photo-textured surface looks like its texture
-  L.exposureBase = Math.PI / Math.max(5, amb);
+  // auto exposure from the illuminance estimated at the room centre (1 m high): ambient + sum of I / d^2,
+  // so a mid-grey surface there renders mid-grey (a photo-textured one roughly as in the photo)
+  const probe = S.bounds ? new THREE.Vector3(S.bounds.center.x, 1.0, S.bounds.center.z) : new THREE.Vector3(0, 1, 0);
+  let E = amb;
+  for (const l of previewLights.children) {
+    if (!l.isLight || l.isAmbientLight) continue;
+    const I = l.isRectAreaLight ? l.intensity * l.width * l.height : l.intensity;
+    E += I / Math.max(0.25, l.position.distanceToSquared(probe));
+  }
+  L.exposureBase = 0.9 * Math.PI / Math.max(5, E);
   renderer.toneMappingExposure = L.exposureBase * 2 ** L.ev;
 }
 function applyMaterials() {
