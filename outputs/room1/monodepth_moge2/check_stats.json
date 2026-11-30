@@ -1,0 +1,80 @@
+{
+ "IMG_7280": {
+  "focal_pred": 4164.160648345947,
+  "focal_exif": 4290.606017802147,
+  "depth_p5_p50_p95": [
+   1.8446431040763855,
+   3.165275454521179,
+   4.219625544548035
+  ],
+  "ratio_vs_mapanything": 0.9447964429855347,
+  "ratio_exif_vs_mapanything": 0.9709482192993164,
+  "ratio_vs_mapanything_K": 0.9881682395935059,
+  "ratio_exif_vs_mapanything_K": 1.0131765604019165
+ },
+ "IMG_7281": {
+  "focal_pred": 1540.7500305175781,
+  "focal_exif": 1630.8185769021736,
+  "depth_p5_p50_p95": [
+   0.9950464725494385,
+   2.1015008687973022,
+   3.827322363853454
+  ],
+  "ratio_vs_mapanything": 0.8324191570281982,
+  "ratio_exif_vs_mapanything": 0.8538642525672913,
+  "ratio_vs_mapanything_K": 0.8344188332557678,
+  "ratio_exif_vs_mapanything_K": 0.8558744788169861
+ },
+ "IMG_7282": {
+  "focal_pred": 4058.494037628174,
+  "focal_exif": 4290.606017802147,
+  "depth_p5_p50_p95": [
+   1.5379032909870147,
+   2.618005156517029,
+   4.2670892715454105
+  ],
+  "ratio_vs_mapanything": 1.0644505023956299,
+  "ratio_exif_vs_mapanything": 1.1143709421157837,
+  "ratio_vs_mapanything_K": 1.0465227365493774,
+  "ratio_exif_vs_mapanything_K": 1.095482587814331
+ },
+ "IMG_7283": {
+  "focal_pred": 4209.395301818848,
+  "focal_exif": 4290.606017802147,
+  "depth_p5_p50_p95": [
+   1.1879393994808196,
+   2.0448310375213623,
+   4.03436095714569
+  ],
+  "ratio_vs_mapanything": 1.0050108432769775,
+  "ratio_exif_vs_mapanything": 1.0240757465362549,
+  "ratio_vs_mapanything_K": 1.0183236598968506,
+  "ratio_exif_vs_mapanything_K": 1.0343561172485352
+ },
+ "IMG_7284": {
+  "focal_pred": 4141.247119903564,
+  "focal_exif": 4290.606017802147,
+  "depth_p5_p50_p95": [
+   1.1286935448646545,
+   2.514140486717224,
+   3.363692581653595
+  ],
+  "ratio_vs_mapanything": 1.0296481847763062,
+  "ratio_exif_vs_mapanything": 1.059112548828125,
+  "ratio_vs_mapanything_K": 1.0331707000732422,
+  "ratio_exif_vs_mapanything_K": 1.0584651231765747
+ },
+ "IMG_7285": {
+  "focal_pred": 4053.549171447754,
+  "focal_exif": 4290.606017802147,
+  "depth_p5_p50_p95": [
+   1.980338716506958,
+   2.642419934272766,
+   3.3869001269340515
+  ],
+  "ratio_vs_mapanything": 0.9590322375297546,
+  "ratio_exif_vs_mapanything": 1.0109798908233643,
+  "ratio_vs_mapanything_K": 0.9592688083648682,
+  "ratio_exif_vs_mapanything_K": 1.0128052234649658
+ }
+}

@@ -72,6 +72,21 @@ Scale-free checks first; a method can't pass these by being re-scaled.
 
 Full numbers: `outputs/room1/report.md`.
 
+## From point cloud to a usable model (room1, 13 photos)
+
+The raw MASt3R cloud is accurate but noisy and full of holes. Four stages turn it into something to frame shots in;
+each keeps the metric frame (floor y=0, metres) and has its own A/B log in `docs/`.
+
+| stage | what it does | result | doc |
+|---|---|---|---|
+| **Fusion** (`roomtwin.fuse`) | MoGe-2 monocular depth aligned to MASt3R per view (log-scale fit + local correction), floor prior, multi-view consistency (later session wins for moved objects), tiled TSDF at 1.5 cm, best-view photo textures | holes 8.5–14% → ~5% per view, edge-F 0.63 → 0.72; walls move ≤ 0.4 cm, desk MacBook 78.98 vs 78.86 cm triangulated; thin objects (fan, stand, cables) lost | [docs/fusion.md](docs/fusion.md) |
+| **Room shell** (`roomtwin.shell`) | Manhattan wall / floor / ceiling planes, free-space carving, door & window openings, photo-projected textures; `scene.glb` = shell + fused furniture | L-shaped room 3.85 × 3.13 m main area (4.98 m long), 13.6 m², ceiling 2.86 m, door 0.81 m | [docs/shell.md](docs/shell.md) |
+| **Gaussian splats** (`methods/splat`) | Brush 0.3.0 on Metal, init from the metric cloud, 13 views, 7k steps (~18 min on an M1 Pro), needle pruning | 420k splats, train PSNR 26.5 / SSIM 0.90, held-out view 18.4 dB; most photo-like novel views of the photographed half of the room; lid top at 49.0 cm (truth 48.6) | [docs/splats.md](docs/splats.md) |
+| **Lighting** (`roomtwin.lighting`) | EXIF photometry (ISO / shutter / aperture → luminance), light sources triangulated across photos, colour temperature from the iPhone's white balance, inverse Lambertian fit | tube light ~5500 K, desk lamp ~2700 K, fairy lights on; ring light and monitor off; window on the left wall; face illuminance ~75–135 lx (approximate, ±~0.1 EV calibration spread) | [docs/lighting.md](docs/lighting.md) |
+
+Which to use in the viewer: **Splat** looks most like the photos; **Scene** (mesh) is clean, measurable, and supports
+the lighting preview; **Points** is the raw, most honest geometry.
+
 ### Ground truth so far (room1)
 
 No tape measure was available, so: purifier = Honeywell Air Touch V2 spec height (47 cm) + 1.55 cm MacBook;

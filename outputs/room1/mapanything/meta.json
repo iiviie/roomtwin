@@ -1,0 +1,123 @@
+{
+  "method": "mapanything",
+  "model": "facebook/map-anything-apache",
+  "device": "mps",
+  "amp": "bf16",
+  "runtime_s": 18.2,
+  "load_s": 128.0,
+  "n_points": 1143018,
+  "model_res": [
+    392,
+    518
+  ],
+  "preprocessing": [
+    {
+      "sx": 0.0915032679738562,
+      "sy": 0.09156162464985994,
+      "ox": 0,
+      "oy": 2,
+      "rw": 392,
+      "rh": 523
+    },
+    {
+      "sx": 0.12962962962962962,
+      "sy": 0.1297123015873016,
+      "ox": 0,
+      "oy": 2,
+      "rw": 392,
+      "rh": 523
+    },
+    {
+      "sx": 0.0915032679738562,
+      "sy": 0.09156162464985994,
+      "ox": 0,
+      "oy": 2,
+      "rw": 392,
+      "rh": 523
+    },
+    {
+      "sx": 0.0915032679738562,
+      "sy": 0.09156162464985994,
+      "ox": 0,
+      "oy": 2,
+      "rw": 392,
+      "rh": 523
+    },
+    {
+      "sx": 0.0915032679738562,
+      "sy": 0.09156162464985994,
+      "ox": 0,
+      "oy": 2,
+      "rw": 392,
+      "rh": 523
+    },
+    {
+      "sx": 0.0915032679738562,
+      "sy": 0.09156162464985994,
+      "ox": 0,
+      "oy": 2,
+      "rw": 392,
+      "rh": 523
+    }
+  ],
+  "metric_scaling_factor": [
+    1.6028940677642822,
+    1.6028940677642822,
+    1.6028940677642822,
+    1.6028940677642822,
+    1.6028940677642822,
+    1.6028940677642822
+  ],
+  "intrinsics_input": "none (predicted)",
+  "focal_vs_exif": {
+    "IMG_7280": {
+      "fx_pred": 4863.44970703125,
+      "fy_pred": 4872.43115234375,
+      "cx_pred": 2152.94873046875,
+      "cy_pred": 2866.115966796875,
+      "f_exif": 4290.606017802147,
+      "ratio": 1.1335111373200704
+    },
+    "IMG_7281": {
+      "fx_pred": 1630.3763427734375,
+      "fy_pred": 1618.867919921875,
+      "cx_pred": 1514.6893310546875,
+      "cy_pred": 2021.9547119140625,
+      "f_exif": 1630.8185769021736,
+      "ratio": 0.9997288269001839
+    },
+    "IMG_7282": {
+      "fx_pred": 3850.1953125,
+      "fy_pred": 3753.51318359375,
+      "cx_pred": 2127.514404296875,
+      "cy_pred": 2872.158935546875,
+      "f_exif": 4290.606017802147,
+      "ratio": 0.8973546619114317
+    },
+    "IMG_7283": {
+      "fx_pred": 4478.3330078125,
+      "fy_pred": 4499.556640625,
+      "cx_pred": 2148.44482421875,
+      "cy_pred": 2869.23046875,
+      "f_exif": 4290.606017802147,
+      "ratio": 1.0437530244518969
+    },
+    "IMG_7284": {
+      "fx_pred": 4336.3251953125,
+      "fy_pred": 4347.62841796875,
+      "cx_pred": 2141.532958984375,
+      "cy_pred": 2887.767333984375,
+      "f_exif": 4290.606017802147,
+      "ratio": 1.0106556456874995
+    },
+    "IMG_7285": {
+      "fx_pred": 4336.28466796875,
+      "fy_pred": 4358.91357421875,
+      "cx_pred": 2149.606689453125,
+      "cy_pred": 2870.15576171875,
+      "f_exif": 4290.606017802147,
+      "ratio": 1.010646200088537
+    }
+  },
+  "notes": "World frame = view 0 camera frame (MapAnything convention). Points are masked (non-ambiguous + edge mask), from all views at model res. depth_<name>/conf_<name> are at model res (Wt x Ht) = full image resized by (sx,sy) then cropped by (ox,oy); depthK_<name> is the model-res K (pixel-index convention). recon K is full-res, continuous convention (cx=W/2 style)."
+}

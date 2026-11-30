@@ -1,0 +1,179 @@
+{
+  "method": "monodepth_moge2",
+  "device": "mps",
+  "runtime_s": 64.8,
+  "max_side": 1536,
+  "weights": "Ruicheng/moge-2-vitl-normal",
+  "focal_vs_exif": {
+    "IMG_7280": {
+      "fx_pred_full": 4164.160648345947,
+      "fy_pred_full": 4164.160648345947,
+      "f_exif_full": 4290.606017802147,
+      "ratio_pred_over_exif": 0.9705297179625523,
+      "lens": "iPhone 16 back dual wide camera 5.96mm f/1.6",
+      "depth_res": [
+        1152,
+        1536
+      ],
+      "median_depth_m": 3.1652755737304688,
+      "median_depth_exif_m": 3.2399539947509766
+    },
+    "IMG_7281": {
+      "fx_pred_full": 1540.7500305175781,
+      "fy_pred_full": 1540.7500305175781,
+      "f_exif_full": 1630.8185769021736,
+      "ratio_pred_over_exif": 0.9447709587931691,
+      "lens": "iPhone 16 back dual wide camera 2.22mm f/2.2",
+      "depth_res": [
+        1152,
+        1536
+      ],
+      "median_depth_m": 2.101500988006592,
+      "median_depth_exif_m": 2.1575722694396973
+    },
+    "IMG_7282": {
+      "fx_pred_full": 4058.494037628174,
+      "fy_pred_full": 4058.494037628174,
+      "f_exif_full": 4290.606017802147,
+      "ratio_pred_over_exif": 0.9459022853156599,
+      "lens": "iPhone 16 back dual wide camera 5.96mm f/1.6",
+      "depth_res": [
+        1152,
+        1536
+      ],
+      "median_depth_m": 2.6180052757263184,
+      "median_depth_exif_m": 2.738889694213867
+    },
+    "IMG_7283": {
+      "fx_pred_full": 4209.395301818848,
+      "fy_pred_full": 4209.395301818848,
+      "f_exif_full": 4290.606017802147,
+      "ratio_pred_over_exif": 0.981072436936333,
+      "lens": "iPhone 16 back dual wide camera 5.96mm f/1.6",
+      "depth_res": [
+        1152,
+        1536
+      ],
+      "median_depth_m": 2.0448310375213623,
+      "median_depth_exif_m": 2.0761563777923584
+    },
+    "IMG_7284": {
+      "fx_pred_full": 4141.247119903564,
+      "fy_pred_full": 4141.247119903564,
+      "f_exif_full": 4290.606017802147,
+      "ratio_pred_over_exif": 0.9651893235410387,
+      "lens": "iPhone 16 back dual wide camera 5.96mm f/1.6",
+      "depth_res": [
+        1152,
+        1536
+      ],
+      "median_depth_m": 2.5141406059265137,
+      "median_depth_exif_m": 2.577589988708496
+    },
+    "IMG_7285": {
+      "fx_pred_full": 4053.549171447754,
+      "fy_pred_full": 4053.549171447754,
+      "f_exif_full": 4290.606017802147,
+      "ratio_pred_over_exif": 0.9447497986599513,
+      "lens": "iPhone 16 back dual wide camera 5.96mm f/1.6",
+      "depth_res": [
+        1152,
+        1536
+      ],
+      "median_depth_m": 2.6424198150634766,
+      "median_depth_exif_m": 2.7828221321105957
+    },
+    "IMG_7287": {
+      "fx_pred_full": 3447.8144130706787,
+      "fy_pred_full": 3447.8144130706787,
+      "f_exif_full": 4290.606017802147,
+      "ratio_pred_over_exif": 0.803572828352302,
+      "lens": "iPhone 16 back dual wide camera 5.96mm f/1.6",
+      "depth_res": [
+        1536,
+        1152
+      ],
+      "median_depth_m": 1.131399154663086,
+      "median_depth_exif_m": 1.4092917442321777
+    },
+    "IMG_7288": {
+      "fx_pred_full": 3419.645290374756,
+      "fy_pred_full": 3419.645290374756,
+      "f_exif_full": 4290.606017802147,
+      "ratio_pred_over_exif": 0.7970075267191419,
+      "lens": "iPhone 16 back dual wide camera 5.96mm f/1.6",
+      "depth_res": [
+        1536,
+        1152
+      ],
+      "median_depth_m": 1.137336254119873,
+      "median_depth_exif_m": 1.4279861450195312
+    },
+    "IMG_7289": {
+      "fx_pred_full": 3892.417713165283,
+      "fy_pred_full": 3892.417713165283,
+      "f_exif_full": 4290.606017802147,
+      "ratio_pred_over_exif": 0.9071953232282942,
+      "lens": "iPhone 16 back dual wide camera 5.96mm f/1.6",
+      "depth_res": [
+        1152,
+        1536
+      ],
+      "median_depth_m": 1.3868751525878906,
+      "median_depth_exif_m": 1.5142402648925781
+    },
+    "IMG_7290": {
+      "fx_pred_full": 3646.2289276123047,
+      "fy_pred_full": 3646.2289276123047,
+      "f_exif_full": 4290.606017802147,
+      "ratio_pred_over_exif": 0.84981676539019,
+      "lens": "iPhone 16 back dual wide camera 5.96mm f/1.6",
+      "depth_res": [
+        1152,
+        1536
+      ],
+      "median_depth_m": 0.9140785336494446,
+      "median_depth_exif_m": 1.0550527572631836
+    },
+    "IMG_7291": {
+      "fx_pred_full": 3891.4353675842285,
+      "fy_pred_full": 3891.4353675842285,
+      "f_exif_full": 4290.606017802147,
+      "ratio_pred_over_exif": 0.9069663705868775,
+      "lens": "iPhone 16 back dual wide camera 5.96mm f/1.6",
+      "depth_res": [
+        1536,
+        1152
+      ],
+      "median_depth_m": 1.3496127128601074,
+      "median_depth_exif_m": 1.4790358543395996
+    },
+    "IMG_7292": {
+      "fx_pred_full": 3771.693614959717,
+      "fy_pred_full": 3771.693614959717,
+      "f_exif_full": 4290.606017802147,
+      "ratio_pred_over_exif": 0.8790584824872264,
+      "lens": "iPhone 16 back dual wide camera 5.96mm f/1.6",
+      "depth_res": [
+        1152,
+        1536
+      ],
+      "median_depth_m": 0.8462158441543579,
+      "median_depth_exif_m": 0.9334278106689453
+    },
+    "IMG_7293": {
+      "fx_pred_full": 4205.021957397461,
+      "fy_pred_full": 4205.021957397461,
+      "f_exif_full": 4290.606017802147,
+      "ratio_pred_over_exif": 0.9800531533192306,
+      "lens": "iPhone 16 back dual wide camera 5.96mm f/1.6",
+      "depth_res": [
+        1536,
+        1152
+      ],
+      "median_depth_m": 1.7157459259033203,
+      "median_depth_exif_m": 1.7194626331329346
+    }
+  },
+  "notes": "Per-image metric monocular depth: Apple Depth Pro and MoGe-2 (Ruicheng/moge-2-vitl-normal).\n\nUsage (wrap in the GPU lock):\n  python3 roomtwin/gpulock.py -- envs/monodepth/bin/python methods/monodepth/run.py --model depthpro\n  python3 roomtwin/gpulock.py -- envs/monodepth/bin/python methods/monodepth/run.py --model moge2\n\nOutput: outputs/<scene>/monodepth_<model>/depths.npz + meta.json\n  depth_<name>       (h,w) float32  metric z-depth [m] using the model's OWN predicted focal (pure model claim)\n  depth_exif_<name>  (h,w) float32  metric z-depth [m] when the EXIF focal is imposed (Depth Pro: exact rescale\n                                    depth*f_exif/f_pred; MoGe-2: second pass with fov_x from EXIF)\n  focal_<name>       ()  predicted fx at FULL oriented resolution [px]\n  focal_exif_<name>  ()  EXIF prior fx at full res [px]\n  mask_<name>        (h,w) bool (MoGe valid mask; Depth Pro: all True)\n  K_<name>           (3,3) predicted K at the depth-map resolution (continuous convention, cx=w/2 style)\n  scale_<name>       ()   full_res_px / depth_map_px  (depth map is a uniform resize of the full image, no crop)\nDepth maps are at the inference resolution (long side --max_side), a uniform resize of the full oriented image.\n"
+}

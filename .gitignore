@@ -20,3 +20,4 @@ outputs/**/report_assets/
 outputs/**/colmap_export/
 outputs/**/splat/*
 !outputs/**/splat/stats.json
+outputs/**/*.log

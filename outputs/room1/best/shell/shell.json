@@ -1906,7 +1906,14 @@
   },
   "texel_m": 0.005
  },
- "combined_scene": null,
+ "combined_scene": {
+  "path": "outputs/room1/best/shell/scene.glb",
+  "fused_mesh": "outputs/room1/best/fused/mesh.ply",
+  "faces_in": 685471,
+  "faces_kept": 223782,
+  "margin_m": 0.06,
+  "note": "furniture = fused mesh minus everything within 6 cm of the shell or outside the room"
+ },
  "check": {
   "render_vs_depth": {
    "IMG_7280": {

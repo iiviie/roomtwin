@@ -1,0 +1,130 @@
+{
+  "method": "colmap",
+  "variant": "sift_bruteforce",
+  "pycolmap_version": "4.2.1",
+  "features": "sift",
+  "matcher": "bruteforce",
+  "max_image_size": 3200,
+  "fix_intrinsics": false,
+  "runtime_s": 295.2,
+  "runtime_breakdown_s": {
+    "extract": 120.4,
+    "match": 172.9,
+    "map": 1.0
+  },
+  "keypoints": {
+    "IMG_7280": 16641,
+    "IMG_7283": 16620,
+    "IMG_7282": 20607,
+    "IMG_7285": 25756,
+    "IMG_7284": 27953,
+    "IMG_7281": 16581
+  },
+  "verified_inliers_per_pair": {
+    "IMG_7280-IMG_7283": 360,
+    "IMG_7280-IMG_7282": 1052,
+    "IMG_7280-IMG_7285": 1705,
+    "IMG_7280-IMG_7284": 465,
+    "IMG_7280-IMG_7281": 2041,
+    "IMG_7283-IMG_7282": 747,
+    "IMG_7283-IMG_7285": 197,
+    "IMG_7283-IMG_7284": 1573,
+    "IMG_7282-IMG_7285": 909,
+    "IMG_7282-IMG_7284": 171,
+    "IMG_7282-IMG_7281": 431,
+    "IMG_7285-IMG_7284": 268,
+    "IMG_7285-IMG_7281": 409,
+    "IMG_7284-IMG_7281": 175
+  },
+  "models_registered_counts": [
+    6
+  ],
+  "n_views": 6,
+  "status": "OK",
+  "registered_views": 6,
+  "registered_names": [
+    "IMG_7280",
+    "IMG_7281",
+    "IMG_7282",
+    "IMG_7283",
+    "IMG_7284",
+    "IMG_7285"
+  ],
+  "unregistered_names": [],
+  "n_points": 976,
+  "mean_reproj_error_px": 1.071670412746927,
+  "median_track_length": 3.0,
+  "focal_estimates": {
+    "IMG_7280": {
+      "colmap_f_px": 4320.898791518138,
+      "exif_f_px": 4290.606017802147,
+      "ratio": 1.0070602552623809,
+      "k1": -0.007748966872320319,
+      "camera_id": 1
+    },
+    "IMG_7281": {
+      "colmap_f_px": 1581.9403019723102,
+      "exif_f_px": 1630.8185769021736,
+      "ratio": 0.9700283798442434,
+      "k1": -0.03535793009475056,
+      "camera_id": 2
+    },
+    "IMG_7282": {
+      "colmap_f_px": 4320.898791518138,
+      "exif_f_px": 4290.606017802147,
+      "ratio": 1.0070602552623809,
+      "k1": -0.007748966872320319,
+      "camera_id": 1
+    },
+    "IMG_7283": {
+      "colmap_f_px": 4320.898791518138,
+      "exif_f_px": 4290.606017802147,
+      "ratio": 1.0070602552623809,
+      "k1": -0.007748966872320319,
+      "camera_id": 1
+    },
+    "IMG_7284": {
+      "colmap_f_px": 4320.898791518138,
+      "exif_f_px": 4290.606017802147,
+      "ratio": 1.0070602552623809,
+      "k1": -0.007748966872320319,
+      "camera_id": 1
+    },
+    "IMG_7285": {
+      "colmap_f_px": 4320.898791518138,
+      "exif_f_px": 4290.606017802147,
+      "ratio": 1.0070602552623809,
+      "k1": -0.007748966872320319,
+      "camera_id": 1
+    }
+  },
+  "raw_scale": "arbitrary (SfM gauge); metric=False",
+  "caveats": [
+    "Sparse points only (COLMAP dense MVS needs CUDA; not available on this Mac).",
+    "SIMPLE_RADIAL k1 is NOT represented in recon.npz (K only); |k1| is small for iPhone JPEGs.",
+    "Only the largest model is exported; unregistered views are omitted from names/K/R/t."
+  ],
+  "cross_check_vs_mast3r": {
+    "similarity_scale_colmap_to_mast3r": 0.3467,
+    "camera_centre_residual_mast3r_units": {
+      "IMG_7280": 0.04,
+      "IMG_7281": 0.09,
+      "IMG_7282": 0.039,
+      "IMG_7283": 0.014,
+      "IMG_7284": 0.014,
+      "IMG_7285": 0.03
+    },
+    "rotation_diff_deg": {
+      "IMG_7280": 0.69,
+      "IMG_7281": 0.73,
+      "IMG_7282": 0.43,
+      "IMG_7283": 1.16,
+      "IMG_7284": 0.91,
+      "IMG_7285": 0.64
+    }
+  },
+  "fallbacks_tried": [
+    "ALIKED+LightGlue via pycolmap 4.2.1 built-in: unavailable (wheel built without ONNX: \"ALIKED feature extraction requires ONNX support\"); not needed since SIFT registered 6/6."
+  ],
+  "sift_options": "DSP-SIFT + affine shape, max_image_size 3200, max_num_features 16384, guided matching, CPU"
+}
