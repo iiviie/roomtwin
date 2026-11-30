@@ -21,6 +21,7 @@ seen texel of the same chart (no black).
 from __future__ import annotations
 
 import time
+from pathlib import Path
 
 import cv2
 import numpy as np
@@ -35,7 +36,7 @@ def log(*a):
 
 # ----------------------------------------------------------------------------- z-buffers
 class ZBuffers:
-    """Per-view z-buffer (and furniture-silhouette distance) of the model, at `long` px on the long side."""
+    """Per-view z-buffer (and distance to depth discontinuities) of the model, at `long` px on the long side."""
 
     def __init__(self, cams, shell_parts, furn_VF, long=1536, sil_px=14):
         import open3d as o3d
@@ -43,7 +44,7 @@ class ZBuffers:
         ids = {}
         for name, V, F in shell_parts:
             ids[rs.add_triangles(o3d.core.Tensor(V.astype(np.float32)), o3d.core.Tensor(F.astype(np.uint32)))] = name
-        fid = rs.add_triangles(o3d.core.Tensor(furn_VF[0].astype(np.float32)), o3d.core.Tensor(furn_VF[1].astype(np.uint32)))
+        rs.add_triangles(o3d.core.Tensor(furn_VF[0].astype(np.float32)), o3d.core.Tensor(furn_VF[1].astype(np.uint32)))
         self.rs = rs
         self.maps = {}
         for c in cams:
@@ -56,10 +57,15 @@ class ZBuffers:
             rays = np.concatenate([np.broadcast_to(c.C, d.shape), d], 1).astype(np.float32)
             r = rs.cast_rays(o3d.core.Tensor(rays))
             z = r["t_hit"].numpy().reshape(h, w)
-            g = r["geometry_ids"].numpy().reshape(h, w)
-            furn = np.isfinite(z) & (g == fid)
-            dist = distance_transform_edt(~furn).astype(np.float32) if furn.any() else np.full((h, w), 1e4, np.float32)
             z = np.where(np.isfinite(z), z, 1e3).astype(np.float32)
+            # depth discontinuities (object silhouettes against what is behind them): texels seen close to one
+            # are down-weighted in that view - the fused silhouettes are only good to ~1-2 cm
+            zp = np.pad(z, 1, mode="edge")
+            jump = np.zeros_like(z)
+            for dy, dx in ((0, 1), (2, 1), (1, 0), (1, 2)):
+                jump = np.maximum(jump, np.abs(zp[dy:dy + h, dx:dx + w] - z) / z)
+            edges = jump > 0.03
+            dist = distance_transform_edt(~edges).astype(np.float32) if edges.any() else np.full((h, w), 1e4, np.float32)
             self.maps[c.name] = dict(z=z, K=K, w=w, h=h, sil=dist, sil_px=sil_px * long / 1536)
 
     def visibility(self, cam, X, tol_abs=0.02, tol_rel=0.01):
@@ -369,8 +375,12 @@ _LAMA = None
 def lama_model(path):
     global _LAMA
     if _LAMA is None:
+        import os
         import torch
-        dev = torch.device("mps" if torch.backends.mps.is_available() else "cpu")
+        # CPU by default: on the shared 16 GB machine the MPS run aborted the process twice (no Python error,
+        # presumably GPU memory pressure from other jobs); CPU is ~3x slower but cannot take the process down.
+        want = os.environ.get("CLEANROOM_LAMA_DEVICE", "cpu")
+        dev = torch.device("mps" if want == "mps" and torch.backends.mps.is_available() else "cpu")
         try:
             m = torch.jit.load(str(path), map_location="cpu").eval().to(dev)
             _LAMA = (m, dev)
@@ -383,7 +393,26 @@ def lama_model(path):
 
 def lama_inpaint(img, hole, model_path, max_side=1024):
     """LaMa (big-lama torchscript) at <= max_side, result pasted back into `hole` only (upsampled; the hole
-    borders are feathered over 2 texels). img uint8/float (h,w,3), hole bool."""
+    borders are feathered over 2 texels). img uint8/float (h,w,3), hole bool. Runs in a child process
+    (roomtwin/cleanroom_lama.py)."""
+    import os
+    import subprocess
+    import sys
+    import tempfile
+    with tempfile.TemporaryDirectory() as td:
+        fi, fo = os.path.join(td, "in.npz"), os.path.join(td, "out.npz")
+        np.savez(fi, img=np.asarray(img, np.float32), hole=np.asarray(hole, bool), model=str(model_path),
+                 max_side=max_side)
+        env = dict(os.environ)
+        env["PYTHONPATH"] = str(Path(__file__).resolve().parents[1]) + os.pathsep + env.get("PYTHONPATH", "")
+        r = subprocess.run([sys.executable, "-m", "roomtwin.cleanroom_lama", fi, fo], env=env,
+                           capture_output=True, text=True)
+        if r.returncode != 0 or not os.path.exists(fo):
+            raise RuntimeError(f"LaMa child failed ({r.returncode}): {r.stderr[-500:]}")
+        return np.load(fo)["img"]
+
+
+def lama_inpaint_inproc(img, hole, model_path, max_side=1024):
     import torch
     m, dev = lama_model(model_path)
     h, w = hole.shape

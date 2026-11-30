@@ -64,11 +64,11 @@ def metric_checks(glb, method_dir):
         V = trimesh.transform_points(np.asarray(m.vertices), Tm)
         F = np.asarray(m.faces)
         name = str(node).lower()
-        if name.startswith("ceiling"):
+        if name == "ceiling":
             out["ceiling_height_m"] = round(float(np.median(V[:, 1])), 4)
-        elif name.startswith("floor"):
+        elif name == "floor":
             out["floor_y_m"] = round(float(np.median(V[:, 1])), 4)
-        elif name.startswith(("wall", "backdrop")):
+        elif name.startswith(("wall", "backdrop", "floor", "ceiling")):
             continue
         else:
             n = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])
@@ -110,6 +110,7 @@ def main(argv=None):
     ap.add_argument("--tag", default="eval")
     ap.add_argument("--only", default="", help="comma list of photo/novel names to render")
     ap.add_argument("--metric-only", action="store_true", help="only the metric checks of every --model")
+    ap.add_argument("--previews", default=None, help="also save the first model's novel renders here, one jpg each")
     a = ap.parse_args(argv)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -141,6 +142,8 @@ def main(argv=None):
         for lab, r in models:
             rgb, z, hit, _ = r.render(K, c.R, c.t, w, h, ss=a.ss, bg=(255, 0, 255))
             sc = scores(rgb, hit, photo)
+            sn = r.last_seen
+            sc["synth_pct"] = round(100 * float((sn == 0).sum() / max((sn >= 0).sum(), 1)), 2) if (sn >= 0).any() else None
             res["photo"][c.name][lab] = sc
             row.append(label(rgb, f"{lab} psnr {sc['psnr']} ssim {sc['ssim']}"))
         sheet = np.concatenate(row, 1)
@@ -156,7 +159,13 @@ def main(argv=None):
         res["novel"][name] = {}
         for lab, r in models:
             rgb, z, hit, _ = r.render(K, R, t, W, H, ss=a.ss, bg=(255, 0, 255))
-            res["novel"][name][lab] = dict(hole_pct=round(100 * float(1 - hit.mean()), 3))
+            sn = r.last_seen
+            res["novel"][name][lab] = dict(hole_pct=round(100 * float(1 - hit.mean()), 3),
+                                           synth_pct=round(100 * float((sn == 0).sum() / max((sn >= 0).sum(), 1)), 2)
+                                           if (sn >= 0).any() else None)
+            if a.previews and lab == models[0][0]:
+                Path(a.previews).mkdir(parents=True, exist_ok=True)
+                cv2.imwrite(str(Path(a.previews) / f"{name}.jpg"), rgb[..., ::-1], [cv2.IMWRITE_JPEG_QUALITY, 90])
             row.append(label(rgb, f"{lab}: {name}"))
         sheet = np.concatenate(row, 1)
         cv2.imwrite(str(out / "views" / f"{a.tag}_novel_{name}.jpg"), sheet[..., ::-1], [cv2.IMWRITE_JPEG_QUALITY, 88])
@@ -171,6 +180,10 @@ def main(argv=None):
         nv = [v[lab]["hole_pct"] for v in res["novel"].values()]
         if nv:
             summ.setdefault(lab, {})["novel_hole_pct"] = round(float(np.mean(nv)), 3)
+        for kind in ("photo", "novel"):
+            sp = [v[lab].get("synth_pct") for v in res[kind].values() if v[lab].get("synth_pct") is not None]
+            if sp:
+                summ.setdefault(lab, {})[f"{kind}_synth_pct"] = round(float(np.mean(sp)), 2)
     res["mean"] = summ
     (out / f"{a.tag}.json").write_text(json.dumps(res, indent=1))
     print(json.dumps(summ, indent=1))

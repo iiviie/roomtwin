@@ -154,11 +154,8 @@ class GLBRenderer:
                 mat = vis.material
                 img = getattr(mat, "baseColorTexture", None) or getattr(mat, "image", None)
                 if img is not None:
-                    part["tex"] = np.asarray(img.convert("RGB")).astype(np.float32)
+                    part["tex"] = np.asarray(img.convert("RGB"))          # uint8, sampled as float on the fly
                     part["uv"] = np.asarray(vis.uv, np.float64)
-                    fac = getattr(mat, "baseColorFactor", None)
-                    if fac is not None:
-                        part["tex"] *= np.asarray(fac[:3], np.float32) / 255.0 if np.max(fac) > 1 else np.asarray(fac[:3], np.float32)
                 else:
                     part["col"] = np.tile(np.asarray(getattr(mat, "baseColorFactor", [200, 200, 200, 255])[:3], np.float32), (len(V), 1))
             else:
@@ -170,6 +167,18 @@ class GLBRenderer:
             part["fn"] = n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
             self.parts.append(part)
         self.n_tris = int(sum(len(p["F"]) for p in self.parts))
+        # optional "was this texel photographed" masks next to the GLB: textures/<part>_seen.png (clean room),
+        # textures/<part>_mask.png (shell), textures/furniture_atlas_seen.png (clean-room furniture)
+        if not isinstance(path_or_scene, trimesh.Scene):
+            tdir = Path(path_or_scene).parent / "textures"
+            for p in self.parts:
+                for cand in (f"{p['name']}_seen.png", f"{p['name']}_mask.png",
+                             "furniture_atlas_seen.png" if p["name"] == "furniture" else None):
+                    if cand and (tdir / cand).exists() and p["tex"] is not None:
+                        m = np.asarray(Image.open(tdir / cand).convert("L"))
+                        if m.shape[:2] == p["tex"].shape[:2]:
+                            p["seen"] = m
+                            break
 
     def cast(self, K, R, t, w, h):
         import open3d as o3d
@@ -195,6 +204,7 @@ class GLBRenderer:
         rgb = np.zeros((W * H, 3), np.float32)
         rgb[:] = bg
         pidx = np.full(W * H, -1, np.int64)
+        seen = np.full(W * H, -1.0, np.float32)     # 1 photographed, 0 synthesised, -1 unknown / no hit
         gid_to_part = {p["gid"]: k for k, p in enumerate(self.parts)}
         for g in np.unique(gid[hit]):
             k = gid_to_part[int(g)]
@@ -218,6 +228,10 @@ class GLBRenderer:
                 x = (uv[:, 0] % 1.0) * tw - 0.5
                 y = (1 - (uv[:, 1] % 1.0)) * th - 0.5
                 rgb[m] = sample_bilinear(p["tex"], x, y)
+                if p.get("seen") is not None:
+                    xi = np.clip(np.round(x).astype(np.int64), 0, tw - 1)
+                    yi = np.clip(np.round(y).astype(np.int64), 0, th - 1)
+                    seen[m] = (p["seen"][yi, xi] > 127).astype(np.float32)
             else:
                 c = p["col"]
                 rgb[m] = c[tri[:, 0]] * w0 + c[tri[:, 1]] * w1 + c[tri[:, 2]] * w2
@@ -225,6 +239,7 @@ class GLBRenderer:
         z = np.where(hit, tt, 0.0)
         rgb = rgb.reshape(H, W, 3)
         hitm = hit.reshape(H, W).astype(np.float32)
+        self.last_seen = seen.reshape(H, W)[::ss, ::ss] if ss > 1 else seen.reshape(H, W)
         if ss > 1:
             rgb = cv2.resize(rgb, (w, h), interpolation=cv2.INTER_AREA)
             hitm = cv2.resize(hitm, (w, h), interpolation=cv2.INTER_AREA)
@@ -244,6 +259,6 @@ def sample_bilinear(img, x, y):
     y0 = np.floor(y).astype(np.int64)
     fx = (x - x0)[:, None]
     fy = (y - y0)[:, None]
-    a = img[y0, x0] * (1 - fx) + img[y0, x0 + 1] * fx
-    b = img[y0 + 1, x0] * (1 - fx) + img[y0 + 1, x0 + 1] * fx
+    a = img[y0, x0].astype(np.float32) * (1 - fx) + img[y0, x0 + 1].astype(np.float32) * fx
+    b = img[y0 + 1, x0].astype(np.float32) * (1 - fx) + img[y0 + 1, x0 + 1].astype(np.float32) * fx
     return a * (1 - fy) + b * fy

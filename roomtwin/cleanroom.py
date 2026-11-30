@@ -7,7 +7,7 @@ python3 roomtwin/gpulock.py -- envs/cleanroom/bin/python -m roomtwin.cleanroom o
 Inputs (all in the metric frame of <method_dir>, nothing is rescaled): <method_dir>/shell/shell.json (planes,
 polygon, openings), the fused mesh (default <method_dir>/fused_ab/default_nosession/mesh.ply = session-A state of
 the moved objects, the canonical state also used by methods/splat), cams.json + the photos.
-Outputs: scene.glb (nodes floor / ceiling / wall<i> / backdrop_* single-sided towards the room, furniture
+Outputs: scene.glb (nodes floor / ceiling / wall<i> / *_door4* single-sided towards the room, furniture
 double-sided), textures/<surface>.jpg + <surface>_seen.png (255 = photographed, 0 = filled) +
 <surface>_filled_by.txt, furniture_atlas.jpg + furniture_atlas_seen.png, stats.json, previews/.
 See docs/cleanroom.md.
@@ -46,7 +46,9 @@ def load_geo(md):
 def backdrop_surfaces(geo, depth=1.2):
     """Short 'corridor' box behind every cut door: floor, ceiling at door height+, two side walls and an end wall,
     all facing the room-side viewer, so looking through the door shows a closed, photo-textured space instead of
-    the void. Depth beyond the door is a modelling choice (not measured) and is flagged in stats.json."""
+    the void. Depth beyond the door is a modelling choice (not measured) and is flagged in stats.json.
+    Named wall_door<i>_* / floor_door<i> / ceiling_door<i> so the viewer treats them like the shell (single-sided,
+    x-ray cut-away, ceiling toggle) - otherwise their outsides block the dollhouse view."""
     out = []
     UP = np.array([0.0, 1.0, 0.0])
     for o in geo.get("openings", []):
@@ -61,20 +63,20 @@ def backdrop_surfaces(geo, depth=1.2):
         P0 = A + s0 * U                   # door-left bottom (on the wall plane)
         Wd = s1 - s0
         Hc = min(geo["H"], y1 + 0.35)
-        nm = f"backdrop_door{o['wall']}"
+        nm = f"door{o['wall']}"
         # end wall (faces the room: normal = n)
         E0 = P0 + out_dir * depth
-        out.append(dict(name=f"{nm}_end", kind="wall", O=E0, U=U, V=UP.copy(), Lu=Wd, Lv=Hc, n=n.copy(),
+        out.append(dict(name=f"wall_{nm}_end", kind="wall", O=E0, U=U, V=UP.copy(), Lu=Wd, Lv=Hc, n=n.copy(),
                         poly=np.array([[0, 0], [Wd, 0], [Wd, Hc], [0, Hc]]), holes=[]))
         # side walls: left one faces +U, right one faces -U
-        out.append(dict(name=f"{nm}_left", kind="wall", O=P0 + out_dir * depth, U=-out_dir, V=UP.copy(), Lu=depth, Lv=Hc,
+        out.append(dict(name=f"wall_{nm}_left", kind="wall", O=P0 + out_dir * depth, U=-out_dir, V=UP.copy(), Lu=depth, Lv=Hc,
                         n=U.copy(), poly=np.array([[0, 0], [depth, 0], [depth, Hc], [0, Hc]]), holes=[]))
-        out.append(dict(name=f"{nm}_right", kind="wall", O=P0 + Wd * U, U=out_dir, V=UP.copy(), Lu=depth, Lv=Hc,
+        out.append(dict(name=f"wall_{nm}_right", kind="wall", O=P0 + Wd * U, U=out_dir, V=UP.copy(), Lu=depth, Lv=Hc,
                         n=-U.copy(), poly=np.array([[0, 0], [depth, 0], [depth, Hc], [0, Hc]]), holes=[]))
         # floor and ceiling of the box (texture frame: U along the door, V outward)
-        out.append(dict(name=f"{nm}_floor", kind="floor", O=P0, U=U, V=out_dir, Lu=Wd, Lv=depth, n=UP.copy(),
+        out.append(dict(name=f"floor_{nm}", kind="floor", O=P0, U=U, V=out_dir, Lu=Wd, Lv=depth, n=UP.copy(),
                         poly=np.array([[0, 0], [Wd, 0], [Wd, depth], [0, depth]]), holes=[]))
-        out.append(dict(name=f"{nm}_ceiling", kind="ceiling", O=P0 + Hc * UP, U=U, V=out_dir, Lu=Wd, Lv=depth, n=-UP,
+        out.append(dict(name=f"ceiling_{nm}", kind="ceiling", O=P0 + Hc * UP, U=U, V=out_dir, Lu=Wd, Lv=depth, n=-UP,
                         poly=np.array([[0, 0], [Wd, 0], [Wd, depth], [0, depth]]), holes=[]))
     for s in out:
         s["d"] = float(-s["n"] @ s["O"])
@@ -173,6 +175,12 @@ def _fill_and_store(s, tex, obs, labels, inside, fill, wall_med, out_dir, textur
         if not obs.any():
             c = wall_med if wall_med is not None else np.array([200.0, 195, 185])
             tex = np.ones((h, w, 3), np.float32) * c
+        if fill != "none" and obs.any():
+            # the outermost texels of every observed region are the least reliable (furniture colour bleeding past
+            # the fused silhouettes, vignetted image borders): re-synthesise a 4-texel (1.6 cm) rim as well, so the
+            # fill does not extend dark fringes into the wall
+            from scipy.ndimage import binary_erosion
+            obs = obs & binary_erosion(obs | ~inside, iterations=4)
         hole = inside & ~obs
         method = "none"
         if hole.any():
@@ -319,11 +327,21 @@ def main(argv=None):
         gains={n: np.round(g, 4).tolist() for n, g in zip(names, gains)}, gain_pairs=len(pairs),
         furniture_geometry=finfo, furniture_texture=fbinfo, surfaces=pinfo,
         filled_regions_note="texels no photo saw are synthesised (fill_method per surface) and marked 0 in "
-                            "textures/<surface>_seen.png; backdrop_* surfaces (behind the door) are a modelled "
+                            "textures/<surface>_seen.png; *_door4* surfaces (behind the door) are a modelled "
                             "1.2 m corridor box, not measured",
         glb=dict(path=str(path), bytes=path.stat().st_size,
                  triangles=int(len(F2) + sum(len(surface_mesh(s)[1]) for s in surfs))),
         timing=timing)
+    try:
+        from roomtwin.cleanroom_eval import metric_checks
+        stats["metric_checks"] = dict(
+            this=metric_checks(path, md),
+            reference_input_fused_mesh=metric_checks(str(fused).replace(".ply", ".glb"), md)
+            if Path(str(fused).replace(".ply", ".glb")).exists() else None,
+            note="same measurement code on both; shell planes (walls, floor, ceiling) are taken unchanged from "
+                 "shell/shell.json")
+    except Exception as e:   # pragma: no cover
+        stats["metric_checks"] = dict(error=str(e)[:300])
     (out / "stats.json").write_text(json.dumps(stats, indent=1))
     log(f"wrote {path} ({path.stat().st_size / 1e6:.1f} MB), total {timing['total_s']} s")
 
