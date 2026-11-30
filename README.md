@@ -42,9 +42,10 @@ Scale-free checks first; a method can't pass these by being re-scaled.
 
 | method | lid aspect err | camera rot err (med) | camera pos err vs MacBook-PnP (med) | leave-one-out scale Δ | ceiling | notes |
 |---|---|---|---|---|---|---|
-| **MASt3R** (sparse GA, EXIF K) | +0.46% | 0.40° | 1.3 cm | 0.23% | 2.86 m | best overall; walls 88.6–89.4° apart |
+| **MASt3R, 13 views** (2 rulers) | +0.30% | 0.49° | 0.9 cm | – | 2.86 m | **current best** — purifier ruler vs desk ruler agree to 0.5% (no scale drift); walls 0.8° from square |
+| MASt3R, 6 views (sparse GA, EXIF K) | +0.46% | 0.40° | 1.3 cm | 0.23% | 2.86 m | best overall; walls 88.6–89.4° apart |
 | COLMAP (DSP-SIFT) | +0.32% | 0.60° | 2.7 cm | 0.26% | – | accurate but only ~1k points |
-| VGGT | −0.70% | 1.3° | 2.5 cm | 1.0% | – | fast (44 s), looser cameras |
+| VGGT | −0.70% | 1.3° | 2.5 cm | 1.0% | – | fast (44 s), looser cameras; with 13 views its two rulers disagree by 3.3% (drift) |
 | MapAnything (EXIF K) | −0.27% | 2.4° | 7.0 cm | – | 3.33 m | better with K, still internally stretched (camera vs lid scale −8%) |
 | MapAnything (no K) | +0.36% | 3.0° | 12.7 cm | 2.1% | 3.53 m | internally distorted; native scale 10% small |
 
@@ -61,3 +62,7 @@ desk = user estimate of 2.3–2.4 MacBook widths (71.9–75.0 cm).
 | VGGT | 47.6 cm (−2.0%) | 72.8 cm (−0.9%) | 76.1 cm (+3.5%) |
 | COLMAP | 49.4 cm (+1.7%) | 76.9 cm (+4.6%) | 80.8 cm (+10.0%) |
 | MapAnything (K) | 56.3 cm (+15.9%) | 82.2 cm (+11.9%) | 87.4 cm (+19.0%) |
+
+**Desk height, settled by the second ruler.** In the 13-photo set the MacBook lies flat on the desk, so it measures the
+desk directly: MASt3R puts the lid top at 78.9 cm above the floor, i.e. the desk top at ≈77.3 cm (≈2.47 MacBook widths).
+The earlier "2.3–2.4 MacBooks" estimate was a few cm low; the desk-ruler-only scale gives the same answer (+4.8% vs the estimate), so this is not scale drift.
