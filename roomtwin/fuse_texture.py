@@ -79,6 +79,8 @@ def textured_glb(mesh, views, S_vert, gains, path, tex_long=3072, quality=88):
                            geom_name="untextured")
     # JPEG-compress textures inside the GLB (trimesh writes PNG by default -> huge)
     _export_glb_jpeg(scene, path, quality)
+    np.savez_compressed(str(path).replace(".glb", "_texlabels.npz"), labels=lab.astype(np.int16),
+                        gains=np.asarray(gains, np.float32), names=np.array([v.name for v in views]))
     return stats
 
 

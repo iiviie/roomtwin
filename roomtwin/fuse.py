@@ -17,7 +17,7 @@ Pipeline (each step switchable for A/B, see VARIANTS / docs/fusion.md):
       agree   = |z - D_j| / D_j < tau           (supports the point)
       violate = z < D_j (1 - tau)               (the other view looks *through* the point -> floater / moved object)
     keep if agree >= n_agree and agree >= violate, or (allow_single) seen by no other view at all
- 4. TSDF fusion (Open3D ScalableTSDFVolume) -> marching cubes, or screened Poisson on the filtered cloud
+ 4. TSDF fusion (tiled Open3D UniformTSDFVolume) -> marching cubes, or screened Poisson on the filtered cloud
  5. mesh cleanup: drop small connected components
  6. colour: per-vertex blend of the views that see the vertex (visibility by ray casting the fused mesh),
     weighted by (cos * focal / depth)^p so the most frontal / highest-resolution view dominates (sharp, few seams),
@@ -36,7 +36,7 @@ import open3d as o3d
 
 from .fuse_common import (load_views, scene_of, unproject, project, depth_normals, depth_edges, bilinear,
                           write_ply_points)
-from .fuse_mono import load_mono, mono_at, align
+from .fuse_mono import load_mono, mono_at, align, local_correct
 
 DEFAULT = dict(
     work_long=1024,
@@ -44,17 +44,24 @@ DEFAULT = dict(
     mono_model="moge2",
     mono_key="depth_exif",
     align_model="poly2",
+    local_corr=True,         # edge-aware (bilateral-grid) spread of the residual to trusted multi-view depth
+    local_sigma_px=12.0,     # at 768 px width
+    local_sigma_logd=0.03,
+    edge_dilate=1,
     conf_min=1.5,            # MASt3R conf threshold for trusted multi-view pixels
     edge_thr=0.03,
     min_cos=0.12,            # grazing-angle cut (cos between surface normal and view ray)
     max_depth=8.0,
     tau=0.03,                # relative depth agreement tolerance
     n_agree=1,
+    latest_session_wins=True,  # moved objects between capture sessions: keep the latest state
     allow_single=True,
     consistency=True,
     fusion="tsdf",           # tsdf | poisson | none
     voxel=0.015,
     trunc_vox=4.0,
+    tile_res=160,
+    holdout="",              # comma-separated view names left out of fusion (novel-view evaluation)
     poisson_depth=10,
     poisson_trim=0.02,
     min_component_tris=2000,
@@ -71,9 +78,13 @@ DEFAULT = dict(
 VARIANTS = {
     "raw_mv_tsdf": dict(depth="mv", consistency=False, min_cos=0.0, color="tsdf", expo_norm=False),
     "mv_tsdf": dict(depth="mv", allow_single=False),
-    "mono_scale": dict(align_model="scale"),
-    "mono_affine": dict(align_model="affine"),
-    "mono_poly2": dict(),
+    "mono_scale": dict(align_model="scale", local_corr=False),
+    "mono_affine": dict(align_model="affine", local_corr=False),
+    "mono_poly2": dict(local_corr=False),
+    "mono_poly2_local": dict(),
+    "mono_poly2_local_nodil": dict(edge_dilate=0),
+    "mono_poly2_local_tau15": dict(tau=0.015),
+    "mono_poly2g": dict(align_model="poly2g", local_corr=False),
     "mono_poly2_nocons": dict(consistency=False),
     "mono_poly2_strict": dict(allow_single=False),
     "hybrid_poly2": dict(depth="hybrid"),
@@ -98,6 +109,8 @@ def consistency_counts(views, D, M, tau, step=1):
         agree = np.zeros(D[i].shape, np.int16)
         viol = np.zeros(D[i].shape, np.int16)
         seen = np.zeros(D[i].shape, np.int16)
+        agree_l = np.zeros(D[i].shape, np.int16)   # from views of a LATER capture session
+        viol_l = np.zeros(D[i].shape, np.int16)
         idx = np.flatnonzero(M[i].ravel())
         X = unproject(D[i], vi.K, vi.R, vi.t).reshape(-1, 3)[idx]
         for j, vj in enumerate(views):
@@ -116,7 +129,10 @@ def consistency_counts(views, D, M, tau, step=1):
             agree.ravel()[idx[k[a]]] += 1
             viol.ravel()[idx[k[b]]] += 1
             seen.ravel()[idx[k[s]]] += 1
-        out.append((agree, viol, seen))
+            if vj.session > vi.session:
+                agree_l.ravel()[idx[k[a]]] += 1
+                viol_l.ravel()[idx[k[b]]] += 1
+        out.append((agree, viol, seen, agree_l, viol_l))
     return out
 
 
@@ -133,7 +149,7 @@ def prepare_depths(views, cfg, scene):
         Dmv.append(d); Mmv.append(m)
     # trusted multi-view pixels: confident and consistent with >=1 other view
     cc = consistency_counts(views, Dmv, Mmv, cfg["tau"])
-    Mtrust = [m & (a >= 1) & (a >= vi) for m, (a, vi, s) in zip(Mmv, cc)]
+    Mtrust = [m & (a >= 1) & (a >= vi) & ((vl == 0) | (al > 0)) for m, (a, vi, s, al, vl) in zip(Mmv, cc)]
     for v, m, mt in zip(views, Mmv, Mtrust):
         info["per_view"][v.name] = dict(mv_conf_frac=float(m.mean()), mv_trusted_frac=float(mt.mean()))
     if cfg["depth"] == "mv":
@@ -151,6 +167,9 @@ def prepare_depths(views, cfg, scene):
         info["per_view"][v.name]["align"] = ai
         if Da is None:
             D.append(Dmv[k]); M.append(Mmv[k]); continue
+        if cfg["local_corr"]:
+            Da, li = local_correct(Da, Mm, Dmv[k], Mtrust[k], cfg["local_sigma_px"] * v.w / 768, cfg["local_sigma_logd"])
+            info["per_view"][v.name]["local_corr"] = li
         if cfg["depth"] == "hybrid":
             dis = Mtrust[k] & (np.abs(Dmv[k] - Da) / Da > cfg["tau"])
             Da = np.where(dis, Dmv[k], Da)
@@ -164,7 +183,7 @@ def prepare_depths(views, cfg, scene):
 def clean_depths(views, D, M, cfg, info):
     out = []
     for v, d, m in zip(views, D, M):
-        m = m & ~depth_edges(np.where(m, d, 0) + (~m) * 1e3, cfg["edge_thr"], 1)
+        m = m & ~depth_edges(np.where(m, d, 0) + (~m) * 1e3, cfg["edge_thr"], cfg["edge_dilate"])
         if cfg["min_cos"] > 0:
             _, cos = depth_normals(cv2.medianBlur(d, 5), v.K)
             m &= cos > cfg["min_cos"]
@@ -172,8 +191,13 @@ def clean_depths(views, D, M, cfg, info):
     if cfg["consistency"]:
         cc = consistency_counts(views, D, out, cfg["tau"])
         new = []
-        for v, m, (a, vi, s) in zip(views, out, cc):
+        for v, m, (a, vi, s, al, vl) in zip(views, out, cc):
             keep = m & (((a >= cfg["n_agree"]) & (a >= vi)) | (cfg["allow_single"] & (s == 0)))
+            if cfg["latest_session_wins"]:
+                # moved objects: a later session looking through this point (and none agreeing) removes it
+                moved = m & (vl >= 1) & (al == 0)
+                keep &= ~moved
+                info["per_view"].setdefault(v.name, {})["moved_drop_frac"] = float(moved.mean())
             pv = info["per_view"].setdefault(v.name, {})
             pv.update(valid_frac=float(m.mean()), kept_frac=float(keep.mean()),
                       agree_frac=float((m & (a >= 1)).mean()), single_frac=float((m & (s == 0)).mean()),
@@ -184,19 +208,39 @@ def clean_depths(views, D, M, cfg, info):
 
 
 # ----------------------------------------------------------------------------- fusion
-def tsdf_fuse(views, D, M, cfg):
-    vol = o3d.pipelines.integration.ScalableTSDFVolume(
-        voxel_length=cfg["voxel"], sdf_trunc=cfg["voxel"] * cfg["trunc_vox"],
-        color_type=o3d.pipelines.integration.TSDFVolumeColorType.RGB8)
+def tsdf_fuse(views, D, M, cfg, P=None):
+    """TSDF fusion over tiles of Open3D UniformTSDFVolume (the hash-map ScalableTSDFVolume / VoxelBlockGrid return
+    empty meshes in this Open3D 0.20 arm64 build).  Tiles share their boundary voxel plane, so marching cubes is
+    seamless after merging duplicated vertices; tiles without input points are skipped."""
+    vox, N = cfg["voxel"], int(cfg["tile_res"])
+    step = (N - 1) * vox
+    lo = np.percentile(P, 0.05, 0) - 3 * vox
+    hi = np.percentile(P, 99.95, 0) + 3 * vox
+    nt = np.ceil((hi - lo) / step).astype(int)
+    occ = set(map(tuple, np.floor((P[::7] - lo) / step).astype(int).tolist()))
+    intr, ims = [], []
     for v, d, m in zip(views, D, M):
         dd = np.where(m, d, 0).astype(np.float32)
-        rgbd = o3d.geometry.RGBDImage.create_from_color_and_depth(
+        ims.append(o3d.geometry.RGBDImage.create_from_color_and_depth(
             o3d.geometry.Image(np.ascontiguousarray(v.rgb)), o3d.geometry.Image(dd), depth_scale=1.0,
-            depth_trunc=cfg["max_depth"], convert_rgb_to_intensity=False)
-        intr = o3d.camera.PinholeCameraIntrinsic(v.w, v.h, v.K[0, 0], v.K[1, 1], v.K[0, 2], v.K[1, 2])
+            depth_trunc=cfg["max_depth"], convert_rgb_to_intensity=False))
         E = np.eye(4); E[:3, :3] = v.R; E[:3, 3] = v.t
-        vol.integrate(rgbd, intr, E)
-    mesh = vol.extract_triangle_mesh()
+        intr.append((o3d.camera.PinholeCameraIntrinsic(v.w, v.h, v.K[0, 0], v.K[1, 1], v.K[0, 2], v.K[1, 2]), E))
+    mesh = o3d.geometry.TriangleMesh()
+    for ix in range(nt[0]):
+        for iy in range(nt[1]):
+            for iz in range(nt[2]):
+                if not any((ix + a, iy + b, iz + c) in occ for a in (-1, 0) for b in (-1, 0) for c in (-1, 0)):
+                    continue
+                org = lo + np.array([ix, iy, iz]) * step
+                vol = o3d.pipelines.integration.UniformTSDFVolume(
+                    length=N * vox, resolution=N, sdf_trunc=vox * cfg["trunc_vox"],
+                    color_type=o3d.pipelines.integration.TSDFVolumeColorType.RGB8, origin=org)
+                for im, (K, E) in zip(ims, intr):
+                    vol.integrate(im, K, E)
+                mesh += vol.extract_triangle_mesh()
+                del vol
+    mesh.merge_close_vertices(vox * 1e-3)
     return mesh
 
 
@@ -220,15 +264,9 @@ def poisson_fuse(P, C, N, cfg):
     dens = np.asarray(dens)
     mesh.remove_vertices_by_mask(dens < np.quantile(dens, cfg["poisson_trim"]))
     # Poisson closes the volume: drop surface far from any input point
-    pcd_tree = o3d.geometry.KDTreeFlann(pc)
-    Vt = np.asarray(mesh.vertices)
-    far = np.zeros(len(Vt), bool)
-    dmax = 2.5 * cfg["voxel"]
-    pts = np.asarray(pc.points)
-    for i in range(len(Vt)):
-        _, idx, _ = pcd_tree.search_knn_vector_3d(Vt[i], 1)
-        far[i] = np.sum((pts[idx[0]] - Vt[i]) ** 2) > dmax * dmax
-    mesh.remove_vertices_by_mask(far)
+    from scipy.spatial import cKDTree
+    dist, _ = cKDTree(np.asarray(pc.points)).query(np.asarray(mesh.vertices), k=1, workers=4)
+    mesh.remove_vertices_by_mask(dist > 2.5 * cfg["voxel"])
     return mesh
 
 
@@ -372,8 +410,12 @@ def run(method_dir, out_dir=None, cfg=None, variant="default", evaluate=True, ra
     out.mkdir(parents=True, exist_ok=True)
     scene_name = scene_of(md)
     log(f"{md} -> {out}  variant={variant}")
-    views, T, rec = load_views(md, cfg["work_long"])
-    info = dict(method_dir=str(md), variant=variant, config=cfg, n_views=len(views), names=[v.name for v in views])
+    views_all, T, rec = load_views(md, cfg["work_long"])
+    hold = [h for h in str(cfg.get("holdout") or "").split(",") if h]
+    views = [v for v in views_all if v.name not in hold]
+    info = dict(method_dir=str(md), variant=variant, config=cfg, n_views=len(views), names=[v.name for v in views],
+                sessions={v.name: v.session for v in views},
+                holdout=hold)
     D, M, dinfo = prepare_depths(views, cfg, scene_name)
     info.update(dinfo)
     M = clean_depths(views, D, M, cfg, info)
@@ -381,7 +423,7 @@ def run(method_dir, out_dir=None, cfg=None, variant="default", evaluate=True, ra
     P, C, N, Sc, Vi = gather_points(views, D, M)
     info["n_filtered_pixels"] = int(len(P))
     if cfg["fusion"] == "tsdf":
-        mesh = tsdf_fuse(views, D, M, cfg)
+        mesh = tsdf_fuse(views, D, M, cfg, P)
     elif cfg["fusion"] == "poisson":
         mesh = poisson_fuse(P, C.astype(np.float64), N, cfg)
     else:
@@ -411,9 +453,28 @@ def run(method_dir, out_dir=None, cfg=None, variant="default", evaluate=True, ra
         f"{info['timing_s']['total']} s")
     if evaluate:
         from .fuse_eval import evaluate_dir
-        info["eval"] = evaluate_dir(md, out, views=views, T=T, raw_baseline=raw_baseline)
+        raw_pts = None
+        if hold:  # input baseline without the held-out view: union of the remaining views' raw depth pixels
+            raw_pts = raw_union_from_depths(views, cfg)
+        info["eval"] = evaluate_dir(md, out, views=views_all, T=T, raw_baseline=raw_baseline or bool(hold),
+                                    raw_points=raw_pts, holdout=hold)
     (out / "stats.json").write_text(json.dumps(_clean(info), indent=1))
     return info
+
+
+def raw_union_from_depths(views, cfg, min_conf=1.5):
+    P, C = [], []
+    for v in views:
+        if v.mv_depth is None:
+            continue
+        d, c = v.extra["mv_depth_native"], v.extra["mv_conf_native"]
+        h, w = d.shape
+        K = v.K_full.copy(); K[0] *= w / v.W_full; K[1] *= h / v.H_full
+        K[0, 2] = v.K_full[0, 2] * w / v.W_full - 0.5; K[1, 2] = v.K_full[1, 2] * h / v.H_full - 0.5
+        m = c > min_conf
+        P.append(unproject(d, K, v.R, v.t)[m])
+        C.append(cv2.resize(v.rgb, (w, h), interpolation=cv2.INTER_AREA)[m])
+    return np.concatenate(P), np.concatenate(C)
 
 
 def write_glb(mesh, path):

@@ -57,8 +57,13 @@ class MeshGeom:
     def samples(self, n=1_500_000):
         area = self.mesh.get_surface_area()
         k = int(min(n, max(200_000, area * 1e4)))
-        pc = self.mesh.sample_points_uniformly(k, seed=0) if hasattr(o3d.geometry.TriangleMesh, "sample_points_uniformly") else None
-        return np.asarray(pc.points)
+        rng = np.random.default_rng(0)
+        A = self.V[self.F]
+        ar = 0.5 * np.linalg.norm(np.cross(A[:, 1] - A[:, 0], A[:, 2] - A[:, 0]), axis=1)
+        f = rng.choice(len(self.F), k, p=ar / ar.sum())
+        r1, r2 = rng.random(k), rng.random(k)
+        s = np.sqrt(r1)
+        return (1 - s)[:, None] * A[f, 0] + (s * (1 - r2))[:, None] * A[f, 1] + (s * r2)[:, None] * A[f, 2]
 
     def render(self, v, w, h):
         K = _K_eval(v, w, h)
@@ -84,6 +89,40 @@ class MeshGeom:
         ray = o3d.core.Tensor(np.r_[v.C, d][None].astype(np.float32))
         t = float(self.scene.cast_rays(ray)["t_hit"].numpy()[0])
         return v.C + t * d if np.isfinite(t) else None
+
+
+class TexturedMeshGeom(MeshGeom):
+    """Mesh rendered the way mesh.glb looks: each face sampled from its assigned photo (fuse_texture labels)."""
+    kind = "textured"
+
+    def __init__(self, mesh, labels, gains, label_names, views, tex_long=2048):
+        super().__init__(mesh)
+        self.labels = labels
+        byname = {v.name: v for v in views}
+        self.src = [byname.get(str(n)) for n in label_names]
+        self.gains = gains
+        self.imgs = [v.photo.load_rgb(max_side=tex_long) if v is not None else None for v in self.src]
+
+    def render(self, v, w, h):
+        z, img, hit = super().render(v, w, h)
+        K = _K_eval(v, w, h)
+        E = np.eye(4); E[:3, :3] = v.R; E[:3, 3] = v.t
+        rays = self.scene.create_rays_pinhole(o3d.core.Tensor(K), o3d.core.Tensor(E), w, h)
+        ans = self.scene.cast_rays(rays)
+        t = ans["t_hit"].numpy(); r = rays.numpy(); pid = ans["primitive_ids"].numpy()
+        for k, src in enumerate(self.src):
+            if src is None:
+                continue
+            m = hit & (self.labels[np.where(hit, pid, 0)] == k)
+            if not m.any():
+                continue
+            X = r[m][:, :3] + t[m][:, None] * r[m][:, 3:]
+            u, vv, _ = project(X, src.K_full, src.R, src.t)
+            im = self.imgs[k]
+            s = im.shape[1] / src.W_full
+            from .fuse_common import bilinear
+            img[m] = np.clip(bilinear(im, u * s - 0.5, vv * s - 0.5) * self.gains[k][None], 0, 255)
+        return z, img, hit
 
 
 class PointGeom:
@@ -170,16 +209,21 @@ def render_scores(render, hit, photo):
     return dict(hole_pct=float(hole), L1=l1, gradNCC=ncc, edgeP=P, edgeR=R, edgeF=F)
 
 
-def render_all(geom, views, out_png_dir=None, tag=""):
+def render_all(geom, views, holdout=()):
     w, h = EVAL_WH
     res, imgs = {}, {}
     for v in views:
         z, img, hit = geom.render(v, w, h)
         photo = cv2.resize(v.rgb, (w, h), interpolation=cv2.INTER_AREA)
         res[v.name] = render_scores(img, hit, photo)
-        imgs[v.name] = np.where(hit[..., None], img, 0).astype(np.uint8)
+        imgs[v.name] = np.where(hit[..., None], img, np.array([255, 0, 255], np.float32)).astype(np.uint8)  # holes magenta
     keys = ["hole_pct", "L1", "gradNCC", "edgeF"]
-    res["mean"] = {k: float(np.mean([r[k] for n, r in res.items() if r.get(k) is not None])) for k in keys}
+    def mean(names):
+        rr = [res[n] for n in names]
+        return {k: float(np.mean([r[k] for r in rr if r.get(k) is not None])) for k in keys} if rr else None
+    res["mean"] = mean([v.name for v in views if v.name not in holdout])
+    if holdout:
+        res["mean_holdout"] = mean([v.name for v in views if v.name in holdout])
     return res, imgs
 
 
@@ -274,31 +318,42 @@ def _montage(rows, labels, path, scale=0.5):
     cv2.imwrite(str(path), cv2.cvtColor(im, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, 88])
 
 
-def evaluate_dir(md, fused_dir, views=None, T=None, raw_baseline=True, write_pngs=True):
+def evaluate_dir(md, fused_dir, views=None, T=None, raw_baseline=True, write_pngs=True, raw_points=None, holdout=()):
     md, fd = Path(md), Path(fused_dir)
     if views is None:
         views, T, _ = load_views(md, 1024, with_mv=False)
     meas = yaml.safe_load((ROOT / "data" / scene_of(md) / "measurements.yaml").read_text()).get("measurements")
     P_raw, C_raw = raw_union(md, T)
-    walls = reference_walls(P_raw)
+    walls_src = P_raw
+    if raw_points is not None:
+        P_raw, C_raw = raw_points
+    walls = reference_walls(walls_src)
     geoms = {}
     mesh = o3d.io.read_triangle_mesh(str(fd / "mesh.ply"))
     geoms["mesh"] = MeshGeom(mesh)
+    tl = fd / "mesh_texlabels.npz"
+    if tl.exists():
+        z = np.load(tl)
+        if len(z["labels"]) == len(mesh.triangles):
+            geoms["textured"] = TexturedMeshGeom(mesh, z["labels"], z["gains"], z["names"], views)
     pc = o3d.io.read_point_cloud(str(fd / "points.ply"))
     geoms["points"] = PointGeom(np.asarray(pc.points), np.asarray(pc.colors) * 255, 0.004)
     if raw_baseline:
         geoms["raw"] = PointGeom(P_raw, C_raw, 0.006)
-    res = dict(eval_wh=EVAL_WH)
+    res = dict(eval_wh=EVAL_WH, holdout=list(holdout))
     imgs = {}
     for k, g in geoms.items():
-        r, im = render_all(g, views)
+        r, im = render_all(g, views, holdout)
         res[f"render_{k}"] = r
         imgs[k] = im
-        res[f"metric_{k}"] = metric_checks(g, views, T, walls, meas)
-        print(f"[fuse_eval] {k}: render mean {json.dumps({a: round(b, 3) for a, b in r['mean'].items()})}", flush=True)
+        if k != "textured":  # same geometry as "mesh"
+            res[f"metric_{k}"] = metric_checks(g, views, T, walls, meas)
+        print(f"[fuse_eval] {k}: render mean {json.dumps({a: round(b, 3) for a, b in r['mean'].items()})}"
+              + (f" holdout {json.dumps({a: round(b, 3) for a, b in r['mean_holdout'].items()})}" if holdout else ""),
+              flush=True)
     if write_pngs:
         rd = fd / "renders"; rd.mkdir(exist_ok=True)
-        order = [k for k in ("raw", "mesh", "points") if k in imgs]
+        order = [k for k in ("raw", "mesh", "textured", "points") if k in imgs]
         for v in views:
             photo = cv2.resize(v.rgb, EVAL_WH, interpolation=cv2.INTER_AREA)
             _montage([[photo] + [imgs[k][v.name] for k in order]], ["photo"] + order, rd / f"{v.name}.jpg", 0.75)

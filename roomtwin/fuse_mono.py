@@ -115,3 +115,36 @@ def align(view, Dm, Mm, Dt, Mt, model="poly2", rng=None, max_samples=80_000):
     info["params"] = params
     full = np.where(Mm, full, 0).astype(np.float32)
     return full, info
+
+
+def local_correct(D, M, Dt, Mt, sigma_px=12.0, sigma_logd=0.03, shrink=0.5, clip=0.1):
+    """Edge-aware residual correction after the global fit: the log-ratio between the trusted multi-view depth and
+    the aligned mono depth is spread with a cross-bilateral filter (spatial Gaussian sigma_px, range Gaussian on
+    log mono depth sigma_logd, implemented as a bilateral grid of depth layers), so a local monocular bias (e.g. an
+    object placed too far relative to the floor) is corrected also where the multi-view depth has holes, without
+    leaking across depth discontinuities.  Where no trusted pixels are near, the correction fades to 0."""
+    w = (M & Mt & (Dt > 0) & (D > 0)).astype(np.float32)
+    g = np.log(np.maximum(D, 1e-3)).astype(np.float32)
+    r = np.zeros_like(D, dtype=np.float32)
+    ok = w > 0
+    r[ok] = np.clip(np.log(Dt[ok] / D[ok]), -clip, clip)
+    lo, hi = np.percentile(g[M], [0.1, 99.9]) if M.any() else (0, 1)
+    centres = np.arange(lo - sigma_logd, hi + 2 * sigma_logd, sigma_logd)
+    num = np.zeros_like(r); den = np.zeros_like(r)
+    k = int(3 * sigma_px) * 2 + 1
+    for c in centres:
+        wl = np.exp(-0.5 * ((g - c) / sigma_logd) ** 2).astype(np.float32)
+        if wl[M].max(initial=0) < 1e-3:
+            continue
+        nl = cv2.GaussianBlur(w * wl * r, (k, k), sigma_px)
+        dl = cv2.GaussianBlur(w * wl, (k, k), sigma_px)
+        num += wl * nl; den += wl * dl
+    corr = num / np.maximum(den, 1e-6)
+    # den ~ local density of trusted px at this depth; fade the correction where support is low
+    alpha = den / (den + shrink * 0.05)
+    corr *= alpha
+    out = np.where(M, D * np.exp(corr), 0).astype(np.float32)
+    info = dict(corr_abs_median_pct=float(np.median(np.abs(corr[M])) * 100) if M.any() else None,
+                corr_abs_p95_pct=float(np.percentile(np.abs(corr[M]), 95) * 100) if M.any() else None,
+                support_frac=float((alpha[M] > 0.5).mean()) if M.any() else None)
+    return out, info

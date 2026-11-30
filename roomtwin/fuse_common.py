@@ -33,6 +33,7 @@ class View:
     photo: object = None
     mv_depth: np.ndarray | None = None   # multi-view (method) depth, metric z, at working res (nearest-upsampled)
     mv_conf: np.ndarray | None = None
+    session: int = 0                     # capture session (EXIF time gap > 20 min starts a new one)
     extra: dict = field(default_factory=dict)
 
     @property
@@ -95,7 +96,34 @@ def load_views(method_dir, work_long=1024, images_dir=None, with_mv=True):
             v.extra["mv_depth_native"] = d
             v.extra["mv_conf_native"] = rec.get(f"conf_{n}")
         views.append(v)
+    for v, sidx in zip(views, sessions([v.photo for v in views])):
+        v.session = sidx
     return views, T, rec
+
+
+def sessions(photos, gap_s=20 * 60):
+    """Session index per photo from EXIF DateTimeOriginal (sorted by time; a gap > gap_s starts a new session)."""
+    import exifread
+    from datetime import datetime
+    ts = []
+    for p in photos:
+        try:
+            with open(p.path, "rb") as fh:
+                t = exifread.process_file(fh, details=False, stop_tag="DateTimeOriginal").get("EXIF DateTimeOriginal")
+            ts.append(datetime.strptime(str(t), "%Y:%m:%d %H:%M:%S").timestamp())
+        except Exception:  # noqa
+            ts.append(None)
+    if any(t is None for t in ts):
+        return [0] * len(photos)
+    order = np.argsort(ts)
+    out = [0] * len(photos)
+    s = 0
+    for a, b in zip(order[:-1], order[1:]):
+        out[a] = s
+        if ts[b] - ts[a] > gap_s:
+            s += 1
+        out[b] = s
+    return out
 
 
 def pixel_grid(w, h):
@@ -170,11 +198,20 @@ def bilinear(img, u, v):
             + (1 - a) * b * I[v0 + 1, u0] + a * b * I[v0 + 1, u0 + 1])
 
 
-def write_ply_points(path, P, C=None, N=None):
-    import open3d as o3d
-    pc = o3d.geometry.PointCloud(o3d.utility.Vector3dVector(np.asarray(P, np.float64)))
+def write_ply_points(path, P, C=None):
+    """Compact binary PLY: float32 x,y,z (+ uchar red,green,blue) -- what three.js PLYLoader expects."""
+    P = np.asarray(P, np.float32)
+    dt = [("x", "<f4"), ("y", "<f4"), ("z", "<f4")]
     if C is not None:
-        pc.colors = o3d.utility.Vector3dVector(np.asarray(C, np.float64) / 255.0)
-    if N is not None:
-        pc.normals = o3d.utility.Vector3dVector(np.asarray(N, np.float64))
-    o3d.io.write_point_cloud(str(path), pc, write_ascii=False)
+        dt += [("red", "u1"), ("green", "u1"), ("blue", "u1")]
+    a = np.empty(len(P), dtype=dt)
+    a["x"], a["y"], a["z"] = P[:, 0], P[:, 1], P[:, 2]
+    if C is not None:
+        C = np.clip(np.asarray(C), 0, 255).astype(np.uint8)
+        a["red"], a["green"], a["blue"] = C[:, 0], C[:, 1], C[:, 2]
+    hdr = "ply\nformat binary_little_endian 1.0\nelement vertex %d\n" % len(P)
+    hdr += "".join("property %s %s\n" % ("float" if t == "<f4" else "uchar", n) for n, t in dt)
+    hdr += "end_header\n"
+    with open(path, "wb") as fh:
+        fh.write(hdr.encode())
+        fh.write(a.tobytes())
