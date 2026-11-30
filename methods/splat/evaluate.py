@@ -40,7 +40,9 @@ def to_u8(x):
     return (np.clip(x, 0, 1) * 255 + 0.5).astype(np.uint8)
 
 
-def evaluate(ply, export_dir, out=None, scale=0.5, device=None, novel=False, lid_xyz=(0.0, 0.49, 0.0), save_imgs=True):
+def evaluate(ply, export_dir, out=None, scale=0.5, device=None, novel=False, lid_xyz=(0.0, 0.49, 0.0), save_imgs=True,
+             lid_views=None):
+    """lid_views: views in which the MacBook sits at lid_xyz (room1: session A only; it moved in session B)."""
     export_dir = Path(export_dir)
     meta = json.loads((export_dir / "cameras.json").read_text())
     g = load_ply(ply)
@@ -61,7 +63,7 @@ def evaluate(ply, export_dir, out=None, scale=0.5, device=None, novel=False, lid
         pc = R @ lid + t
         uv = (K @ pc)[:2] / pc[2]
         lid_h = None
-        if 0 <= uv[0] < W and 0 <= uv[1] < H:
+        if (lid_views is None or c["name"] in lid_views) and pc[2] > 0 and 0 <= uv[0] < W and 0 <= uv[1] < H:
             ui, vi = int(uv[0]), int(uv[1])
             d = float(np.median(o["depth"][max(vi - 2, 0):vi + 3, max(ui - 2, 0):ui + 3]))
             X = R.T @ (np.linalg.inv(K) @ np.array([uv[0], uv[1], 1.0]) * d - t)

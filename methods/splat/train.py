@@ -12,13 +12,14 @@ Run from the repo root.
 """
 from __future__ import annotations
 import argparse, json, re, shlex, subprocess, sys, time
+import numpy as np
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT)); sys.path.insert(0, str(Path(__file__).resolve().parent))
 from roomtwin.export_colmap import export  # noqa: E402
 from evaluate import evaluate  # noqa: E402
-from carve import carve_mask  # noqa: E402
+from carve import carve_mask, needle_mask  # noqa: E402
 from gsrender import load_ply, save_ply, subset  # noqa: E402
 
 BRUSH = ROOT / "third_party/brush/brush-app-aarch64-apple-darwin/brush_app"
@@ -38,11 +39,17 @@ def main(argv=None):
     ap.add_argument("--max-points", type=int, default=400_000)
     ap.add_argument("--timeout-min", type=float, default=20)
     ap.add_argument("--brush-args", default="")
-    ap.add_argument("--carve", action="store_true", help="also write + evaluate a depth-carved scene")
+    ap.add_argument("--post", default="needles", help="comma list of post-processes to write + evaluate: "
+                    "carve (depth free-space), needles (ray-aligned streaks), carve+needles")
+    ap.add_argument("--carve", action="store_true", help="shorthand: add carve and carve+needles to --post")
     ap.add_argument("--no-train", action="store_true", help="evaluate the init cloud as splats (baseline)")
     ap.add_argument("--eval-scale", type=float, default=0.5)
+    ap.add_argument("--lid-views", default=",".join(f"IMG_{i}" for i in range(7280, 7286)),
+                    help="views where the MacBook lies on the purifier (scale check); room1 session A")
     a = ap.parse_args(argv)
     split = lambda s: [x for x in s.split(",") if x]
+    if a.carve:
+        a.post = ",".join(dict.fromkeys(split(a.post) + ["carve", "carve+needles"]))
 
     md = Path(a.method_dir)
     run = md / "splat" / "runs" / a.name
@@ -55,7 +62,6 @@ def main(argv=None):
                  n_train_views=n_train, n_holdout=n_hold, holdout=split(a.holdout), init_points=n_init,
                  steps=a.steps, max_side=a.max_side, cloud=a.cloud, brush_args=a.brush_args)
     if a.no_train:
-        import numpy as np
         from gsrender import SH_C0
         P = np.loadtxt(data / "sparse/0/points3D.txt", comments="#", usecols=range(7))
         N = len(P)
@@ -98,22 +104,30 @@ def main(argv=None):
 
     def ev(ply, out):
         # rendering is run in-process on CPU to stay off the shared GPU (lock-free, ~3 s / view at half res)
-        return evaluate(ply, data, out, scale=a.eval_scale, device="cpu", novel=True)
+        return evaluate(ply, data, out, scale=a.eval_scale, device="cpu", novel=True,
+                        lid_views=set(split(a.lid_views)))
     stats["eval"] = ev(run / "scene.ply", run / "eval")
-    if a.carve:
-        g = load_ply(run / "scene.ply")
-        keep, info = carve_mask(g["means"], data)
-        save_ply(run / "scene_carved.ply", subset(g, keep))
-        stats["carve"] = info
-        stats["eval_carved"] = ev(run / "scene_carved.ply", run / "eval_carved")
+    g = None
+    for post in split(a.post):
+        g = g or load_ply(run / "scene.ply")
+        keep = np.ones(len(g["means"]), bool)
+        info = {}
+        if "carve" in post:
+            k, i = carve_mask(g["means"], data); keep &= k; info["carve"] = i["pruned"]
+        if "needles" in post:
+            k, i = needle_mask(g); keep &= k; info["needles"] = i["pruned"]
+        info["kept"] = int(keep.sum())
+        tag = post.replace("+", "_")
+        save_ply(run / f"scene_{tag}.ply", subset(g, keep))
+        stats.setdefault("post", {})[post] = dict(pruned=info, eval=ev(run / f"scene_{tag}.ply", run / f"eval_{tag}"))
     (run / "stats.json").write_text(json.dumps(stats, indent=1))
     s = stats["eval"]
     print(f"[{a.name}] splats {s['n_splats']} train PSNR {s['train']['psnr']:.2f} SSIM {s['train']['ssim']:.3f} | "
           f"holdout {s.get('holdout', {}).get('psnr', float('nan')):.2f} / {s.get('holdout', {}).get('ssim', float('nan')):.3f} "
           f"| lid h {s['lid_height_m_median']:.3f} m | train {stats['train_s']} s")
-    if "eval_carved" in stats:
-        s = stats["eval_carved"]
-        print(f"[{a.name}+carve] pruned {stats['carve']['pruned']} -> train {s['train']['psnr']:.2f}/{s['train']['ssim']:.3f} "
+    for post, p in stats.get("post", {}).items():
+        s = p["eval"]
+        print(f"[{a.name}+{post}] pruned {p['pruned']} -> train {s['train']['psnr']:.2f}/{s['train']['ssim']:.3f} "
               f"holdout {s.get('holdout', {}).get('psnr', float('nan')):.2f}/{s.get('holdout', {}).get('ssim', float('nan')):.3f}")
 
 

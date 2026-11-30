@@ -7,6 +7,7 @@ roomtwin.export_colmap into <export>/depth/, TRAIN views only) as free-space evi
 lies clearly IN FRONT of the surface a training camera sees at that pixel (z < d_min - max(rel*d_min, abs), with
 d_min = 7x7 min-filtered depth so object edges never count) occupies space that camera looked through ->
 floater. Pruned if that happens in >= --min-viol views, or in >= half of the views that see it (when >= 1).
+--needles additionally removes elongated ray-aligned splats (see needle_mask).
 """
 from __future__ import annotations
 import argparse, json
@@ -55,15 +56,29 @@ def carve_mask(means, export_dir, rel=0.10, abs_m=0.08, min_viol=2, conf_thr=1.5
     return ~prune, dict(n=int(N), pruned=int(prune.sum()), unseen=int((seen == 0).sum()))
 
 
+def needle_mask(g, ratio=6.0, min_len=0.04):
+    """Keep-mask that drops 'needles': splats whose longest axis is > min_len (m) and > ratio x the middle axis.
+    Sparse-view training grows these along viewing rays (light streaks in the mirror / window in novel views);
+    flat discs (thin third axis) are normal surface splats and are kept."""
+    s = np.sort(np.exp(g["scales"]), 1)
+    bad = (s[:, 2] > min_len) & (s[:, 2] > ratio * s[:, 1])
+    return ~bad, dict(n=int(len(s)), pruned=int(bad.sum()))
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("ply"); ap.add_argument("export_dir"); ap.add_argument("out")
     ap.add_argument("--rel", type=float, default=0.10)
     ap.add_argument("--abs", type=float, default=0.08)
     ap.add_argument("--min-viol", type=int, default=2)
+    ap.add_argument("--needles", action="store_true", help="also drop needle splats (needle_mask)")
     a = ap.parse_args(argv)
     g = load_ply(a.ply)
     keep, info = carve_mask(g["means"], a.export_dir, a.rel, a.abs, a.min_viol)
+    if a.needles:
+        k2, i2 = needle_mask(g)
+        keep &= k2
+        info["needles"] = i2["pruned"]
     save_ply(a.out, subset(g, keep))
     print(json.dumps(info))
 
