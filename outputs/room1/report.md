@@ -1,6 +1,6 @@
 # roomtwin verification report — data/room1
 
-Generated 2026-11-30 18:26:01. Reference: MacBook Pro 14" lid 31.26 x 22.12 cm (aspect 1.4132). Plausibility numbers are reported, never tuned to.
+Generated 2026-11-30 18:40:55. Reference: MacBook Pro 14" lid 31.26 x 22.12 cm (aspect 1.4132). Plausibility numbers are reported, never tuned to.
 
 ## Lid corner annotation
 
@@ -20,11 +20,11 @@ Rough corners by eye, refined by straight-line fits to the 4 top-face edges (rou
 | view | reproj RMS px | dist to lid m | cam height above lid m | free-focal f/EXIF | MC ±1px: pos cm / rot ° | f ±3%: pos cm | edge-definition alt: pos cm |
 |---|---|---|---|---|---|---|---|
 | IMG_7280 | 0.42 | 2.335 | 1.067 | 1.053 (±7.5%/px) | 0.95 / 0.23 | 6.55 | 2.07 |
-| IMG_7281 | 0.27 | 2.423 | 1.111 | 1.028 (±20.1%/px) | 2.68 / 0.63 | 6.67 | 4.71 |
-| IMG_7282 | 0.90 | 1.680 | 0.935 | 1.029 (±1.6%/px) | 0.49 / 0.17 | 4.05 | 1.16 |
+| IMG_7281 | 0.27 | 2.423 | 1.111 | 1.028 (±20.1%/px) | 2.66 / 0.62 | 6.67 | 4.71 |
+| IMG_7282 | 0.90 | 1.680 | 0.935 | 1.029 (±1.6%/px) | 0.48 / 0.17 | 4.05 | 1.16 |
 | IMG_7283 | 1.51 | 1.176 | 0.745 | 1.006 (±1.5%/px) | 0.29 / 0.14 | 3.44 | 0.71 |
 | IMG_7284 | 2.20 | 1.107 | 0.792 | 1.037 (±0.9%/px) | 0.27 / 0.14 | 2.89 | 0.01 |
-| IMG_7285 | 0.34 | 2.037 | 1.596 | 0.989 (±2.1%/px) | 0.98 / 0.27 | 5.02 | 0.03 |
+| IMG_7285 | 0.34 | 2.037 | 1.596 | 0.989 (±2.1%/px) | 0.97 / 0.27 | 5.02 | 0.03 |
 
 ## Summary
 
@@ -32,6 +32,7 @@ Rough corners by eye, refined by straight-line fits to the 4 top-face edges (rou
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | colmap | no | 6 | 0.3367 | -0.32% | – | +0.32% | 0.05% / -0.30% | 0.0001 | 11.2/27.6 | 0.60/1.13 | 2.7/6.9 | 3.3 | +0.06% | +0.26% | – | 0.494 | >2.25 (no plane) | 0.69 | – | 0.729 | 0.183 |
 | mapanything | yes | 6 | 1.1072 | -0.36% | 0.903 | +0.36% | 0.05% / -0.30% | 0.0016 | 86.6/218.2 | 2.95/3.33 | 12.7/29.0 | 13.5 | -13.36% | +2.07% | -8.4% | 0.611 | 3.526 | 2.23 | 1.9 | 0.775 | 0.202 |
+| mapanything_K | yes | 6 | 1.0494 | +0.27% | 0.953 | -0.27% | 0.05% / -0.30% | 0.0009 | 43.5/131.7 | 2.38/2.66 | 11.2/29.5 | 7.0 | -8.18% | +1.21% | -3.0% | 0.563 | 3.334 | 1.83 | 2.3 | 0.763 | 0.193 |
 | mast3r | no (quasi) | 6 | 0.9797 | -0.46% | 1.021 | +0.46% | 0.05% / -0.30% | 0.0002 | 6.6/12.1 | 0.40/0.67 | 1.3/2.4 | 2.1 | -0.83% | +0.23% | -1.2% | 0.489 | 2.859 | 1.37 | 2.0 | 0.759 | 0.182 |
 | vggt | no | 6 | 2.9423 | +0.71% | – | -0.70% | 0.05% / -0.29% | 0.0013 | 32.0/109.0 | 1.34/2.55 | 2.5/3.9 | 6.6 | +2.23% | +1.01% | +2.0% | 0.476 | >2.70 (no plane) | 1.64 | 3.5 | 0.778 | 0.180 |
 
@@ -62,6 +63,19 @@ Column notes: *MacBook scale* = metres per recon unit from a Sim3 fit of the rig
 - main-wall pair angles °: 0-1: 89.3, 0-2: 88.1, 0-3: 0.2 (sep 0.05 m), 1-2: 1.2 (sep 4.11 m), 1-3: 89.5, 2-3: 88.4
 - landmarks: door_opening_width_floor = 0.775 m (expected [0.75, 1.0]); plank_width_a = 0.199 m (expected [0.12, 0.25]); plank_width_b = 0.205 m (expected [0.12, 0.25]); plank_width_c = 0.202 m (expected [0.12, 0.25])
 
+### mapanything_K
+
+- depth map vs PnP at lid pixels (PnP z / method z, per view): IMG_7280: 1.0160 (holes/outliers 0%), IMG_7281: 0.8622 (holes/outliers 0%), IMG_7282: 1.0963 (holes/outliers 0%), IMG_7283: 1.0207 (holes/outliers 0%), IMG_7284: 1.0539 (holes/outliers 0%), IMG_7285: 1.0128 (holes/outliers 0%)  -> native depth error -1.8%
+- corner reprojection px per view: IMG_7280: [25.2, 39.2, 35.8, 39.1], IMG_7281: [44.7, 57.9, 70.0, 65.1], IMG_7282: [101.6, 124.0, 131.7, 121.7], IMG_7283: [31.4, 31.3, 36.6, 42.4], IMG_7284: [58.8, 71.5, 86.6, 78.1], IMG_7285: [29.5, 40.1, 27.5, 34.4]
+- lid corner angles °: [88.25, 91.61, 87.94, 92.2]; Sim3 residual mm: [2.7, 2.7, 3.3, 3.5]
+- leave-one-out scale change %: IMG_7280: +0.35, IMG_7281: +0.12, IMG_7282: -0.75, IMG_7283: +0.15, IMG_7284: -1.21, IMG_7285: +0.31
+- cameras vs PnP (Sim3 rot°/pos cm | anchored rot°/pos cm): IMG_7280: 2.51/12.5 | 1.12/7.3, IMG_7281: 2.26/29.5 | 1.28/53.3, IMG_7282: 2.12/20.1 | 0.98/10.8, IMG_7283: 2.66/7.3 | 0.62/1.5, IMG_7284: 2.05/9.9 | 1.33/4.1, IMG_7285: 2.51/9.7 | 1.16/6.7
+- floor: RMS 1.83 cm (±5 cm band), lid tilt vs floor 0.33°
+- ceiling: 3.334 m (p10–p90 3.264–3.358), 24752 inliers, 13.9 m² covered, tilt vs floor 2.6°
+- vertical planes (frac, extent h×v m, wall-like): 0.15, 3.9×2.8, MAIN; 0.10, 3.7×2.6, MAIN; 0.09, 3.0×1.7, MAIN; 0.08, 4.5×2.8, MAIN; 0.06, 5.6×2.6, Y
+- main-wall pair angles °: 0-1: 88.6, 0-2: 89.9, 0-3: 2.1 (sep 0.00 m), 1-2: 1.6 (sep 3.90 m), 1-3: 89.3, 2-3: 87.7
+- landmarks: door_opening_width_floor = 0.763 m (expected [0.75, 1.0]); plank_width_a = 0.192 m (expected [0.12, 0.25]); plank_width_b = 0.194 m (expected [0.12, 0.25]); plank_width_c = 0.192 m (expected [0.12, 0.25])
+
 ### mast3r
 
 - depth map vs PnP at lid pixels (PnP z / method z, per view): IMG_7280: 0.9696 (holes/outliers 0%), IMG_7281: 0.9523 (holes/outliers 0%), IMG_7282: 0.9761 (holes/outliers 3%), IMG_7283: 0.9661 (holes/outliers 41%), IMG_7284: 0.9682 (holes/outliers 43%), IMG_7285: 0.9669 (holes/outliers 0%)  -> native depth error +3.4%
@@ -90,11 +104,11 @@ Column notes: *MacBook scale* = metres per recon unit from a Sim3 fit of the rig
 
 ## Cross-method
 
-- MacBook-scaled ceiling heights: {'colmap': None, 'mapanything': 3.5262710619224493, 'mast3r': 2.8593249837237185, 'vggt': None}
-- MacBook-scaled lid heights above floor: {'colmap': 0.49369476434731596, 'mapanything': 0.611489915544688, 'mast3r': 0.48902851190130064, 'vggt': 0.47596151791552277}
+- MacBook-scaled ceiling heights: {'colmap': None, 'mapanything': 3.5262710619224493, 'mapanything_K': 3.3340004855814485, 'mast3r': 2.8593249837237185, 'vggt': None}
+- MacBook-scaled lid heights above floor: {'colmap': 0.49369476434731596, 'mapanything': 0.611489915544688, 'mapanything_K': 0.5628980950614086, 'mast3r': 0.48902851190130064, 'vggt': 0.47596151791552277}
 - camera-centre spread across methods after metric alignment (cm, per view, max pairwise): {'IMG_7280': 38.4, 'IMG_7281': 85.5, 'IMG_7282': 18.8, 'IMG_7283': 14.4, 'IMG_7284': 13.7, 'IMG_7285': 32.8}
-- median distance of each method's metric cameras from the cross-method median camera (cm): {'colmap': 2.1, 'mapanything': 18.7, 'mast3r': 1.5, 'vggt': 6.9}
-- MacBook scales (metres per recon unit): {'colmap': 0.3367080502281197, 'mapanything': 1.1072248834650453, 'mast3r': 0.9796800173868898, 'vggt': 2.9422702239502274}
+- median distance of each method's metric cameras from the cross-method median camera (cm): {'colmap': 2.7, 'mapanything': 17.6, 'mapanything_K': 7.1, 'mast3r': 2.1, 'vggt': 7.9}
+- MacBook scales (metres per recon unit): {'colmap': 0.3367080502281197, 'mapanything': 1.1072248834650453, 'mapanything_K': 1.0494452222468162, 'mast3r': 0.9796800173868898, 'vggt': 2.9422702239502274}
 
 ## Flags
 
@@ -106,5 +120,8 @@ Column notes: *MacBook scale* = metres per recon unit from a Sim3 fit of the rig
 - mapanything: depth-map scale at the lid differs from the MacBook scale by -8.4%
 - mapanything: leave-one-view-out scale changes up to 2.1%
 - mapanything: native metric scale off from MacBook scale by -9.7%
+- mapanything_K: lid corner reprojection up to 131.7 full-res px with the recon's cameras (flag threshold 22 px = max(10, 2 working-res px))
+- mapanything_K: camera position disagrees with PnP by up to 30 cm
+- mapanything_K: camera-Sim3 scale vs lid scale differ by -8.2%
 - mast3r: depth map on the lid has >10%-off pixels (holes / patch artefacts) in IMG_7283 41%, IMG_7284 43%
 - vggt: lid corner reprojection up to 109.0 full-res px with the recon's cameras (flag threshold 22 px = max(10, 2 working-res px))
