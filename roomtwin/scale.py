@@ -264,16 +264,25 @@ def run(method_dir, ann_path="data/room1/annotations/macbook.json", write=True, 
         cameras_metric={n: dict(R=Rc[i].tolist(), t=tc[i].tolist(), C=(-Rc[i].T @ tc[i]).tolist()) for i, n in enumerate(names)},
     )
     # per-placement rulers (each from its own image set) + joint scale
+    Psub = rec["points"][r["finite_mask"]].astype(np.float64)
+    Psub = apply_sim3(s, R, t, subsample(Psub, 400_000, np.random.default_rng(1)))
     rul = {}
     for p, v in r["rulers"].items():
         mp = v["metrics"]
         Xm = apply_sim3(s, R, t, v["X"])
+        # local floor check: floor-band points (|y| < 6 cm) within 1.2 m horizontally of this lid -> their median
+        # height is the global floor plane's local offset (non-planar / tilted floor would bias lid heights)
+        dh = np.linalg.norm(Psub[:, [0, 2]] - Xm.mean(0)[[0, 2]], axis=1)
+        fl = Psub[(dh < 1.2) & (np.abs(Psub[:, 1]) < 0.06), 1]
+        local_floor = dict(n=int(len(fl)), median_y_m=(float(np.median(fl)) if len(fl) >= 200 else None))
         rul[p] = dict(scale=mp["s_sim3"], scale_vs_joint_pct=(mp["s_sim3"] / s - 1) * 100,
                       scale_width=mp["s_width"], scale_depth=mp["s_depth"], aspect_err_pct=mp["aspect_err_pct"],
                       planarity_rel=mp["planarity_rel"], sim3_resid_mm=mp["sim3_resid_mm"],
                       joint_resid_mm=r["joint_resid_mm"][p].tolist(), views_used=v["used"],
                       corners_metric=Xm.tolist(), center_metric=Xm.mean(0).tolist(),
-                      height_above_floor_m=float(Xm.mean(0)[1]),
+                      height_above_floor_m=float(Xm.mean(0)[1]), local_floor_within_1p2m=local_floor,
+                      height_above_local_floor_m=(float(Xm.mean(0)[1] - local_floor["median_y_m"])
+                                                  if local_floor["median_y_m"] is not None else None),
                       reproj_px={k: e.round(3).tolist() for k, e in v["reproj"].items()})
     out["scale_mode"] = "joint (pooled LS over placements)" if len(rul) > 1 else "single placement"
     out["frame_placement"] = r["frame_placement"]
