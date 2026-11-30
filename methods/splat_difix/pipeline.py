@@ -122,20 +122,130 @@ def cmd_render(a):
 
 
 def cmd_fix(a):
+    """Runs the fixer in chunks of --chunk images, each under its own gpulock acquisition (lets other jobs
+    interleave; the fixer skips outputs that already exist, so it is resumable)."""
     out = WORK / a.exp / f"pseudo_r{a.round}"
+    n = len(json.loads((out / "manifest.json").read_text())["items"])
+    while len(list((out / "fixed").glob("*.png"))) < n if (out / "fixed").exists() else True:
+        before = len(list((out / "fixed").glob("*.png"))) if (out / "fixed").exists() else 0
+        cmd = [sys.executable, str(GPULOCK), "--", sys.executable, str(HERE / "fixer.py"), str(out / "manifest.json"),
+               "--in", str(out / "render"), "--ref", str(out / "ref"), "--out", str(out / "fixed"), "--dtype", a.dtype,
+               "--max-items", str(a.chunk)]
+        print(" ".join(cmd), flush=True)
+        if subprocess.call(cmd) != 0 or len(list((out / "fixed").glob("*.png"))) == before:
+            sys.exit("fixer failed / made no progress")
+
+
+def cmd_postfix(a):
+    """Difix as a pure 2D post-process on an eval's 8 novel 1280x720 renders (not 3D-consistent; comparison only):
+    eval/<tag>/postfix/{render,ref,fixed}; the diffusion runs at --long (default 1024 -> 1024x576)."""
+    from evaluate import NOVEL, lens_K
+    ev = WORK / a.exp / "eval" / a.tag
+    out = ev / "postfix"
+    for d in ("render", "ref"):
+        (out / d).mkdir(parents=True, exist_ok=True)
+    reals = real_views(a.exp)
+    r = Renderer(load_ply(a.ply), "cpu")
+    items = []
+    for nm, cam in {**NOVEL, **EVAL_EXTRA}.items():
+        R, t = look_at(cam["eye"], cam["target"])
+        o = r.render(lens_K(256, 144), R, t, 256, 144)
+        ref, score = choose_ref(o, lens_K(256, 144), R, t, reals)
+        im = Image.open(ev / f"novel_{nm}.png").convert("RGB")
+        im.save(out / "render" / f"{nm}.png")
+        ph = Image.open(WORK / a.exp / "data_real" / ref["image"]).convert("RGB")
+        # centre-crop the photo to 16:9 so the reference is not distorted
+        W, H = ph.size; h = round(W * 9 / 16)
+        if h <= H:
+            ph = ph.crop((0, (H - h) // 2, W, (H - h) // 2 + h))
+        ph.resize(im.size, Image.LANCZOS).save(out / "ref" / f"{nm}.png")
+        items.append(dict(name=nm, ref=ref["name"], ref_score=round(score, 3)))
+    (out / "manifest.json").write_text(json.dumps(dict(src=str(a.ply), items=items), indent=1))
     cmd = [sys.executable, str(GPULOCK), "--", sys.executable, str(HERE / "fixer.py"), str(out / "manifest.json"),
-           "--in", str(out / "render"), "--ref", str(out / "ref"), "--out", str(out / "fixed"), "--dtype", a.dtype]
+           "--in", str(out / "render"), "--ref", str(out / "ref"), "--out", str(out / "fixed"), "--dtype", a.dtype,
+           "--long", str(a.res)]
     print(" ".join(cmd), flush=True)
     sys.exit(subprocess.call(cmd))
 
 
-def pseudo_items(exp, rounds, mask_mode):
+def cmd_holdfix(a):
+    """Difix post-process on the held-out view(s): render at 768 px long side, fix (ref = best training photo),
+    then PSNR / SSIM / LPIPS of render vs photo and fixed vs photo -> eval/<tag>/holdfix/metrics.json."""
+    import torch, lpips
+    from gsrender import psnr, ssim
+    meta = json.loads((WORK / a.exp / "data_real/cameras.json").read_text())
+    reals = [v for v in meta["views"] if v["split"] == "train"]
+    out = WORK / a.exp / "eval" / a.tag / "holdfix"
+    for d in ("render", "ref", "gt"):
+        (out / d).mkdir(parents=True, exist_ok=True)
+    r = Renderer(load_ply(a.ply), "cpu")
+    items = []
+    for c in [v for v in meta["views"] if v["split"] == "holdout"]:
+        sc = 768 / max(c["width"], c["height"])
+        W, H = round(c["width"] * sc), round(c["height"] * sc)
+        K = np.array(c["K"]); K[0] *= W / c["width"]; K[1] *= H / c["height"]
+        R, t = np.array(c["R"]), np.array(c["t"])
+        o = r.render(K, R, t, W, H)
+        ref, score = choose_ref(o, K, R, t, reals)
+        Image.fromarray((np.clip(o["rgb"], 0, 1) * 255 + 0.5).astype(np.uint8)).save(out / "render" / f"{c['name']}.png")
+        Image.open(WORK / a.exp / "data_real" / ref["image"]).convert("RGB").resize((W, H), Image.LANCZOS).save(out / "ref" / f"{c['name']}.png")
+        Image.open(WORK / a.exp / "data_real" / c["image"]).convert("RGB").resize((W, H), Image.LANCZOS).save(out / "gt" / f"{c['name']}.png")
+        items.append(dict(name=c["name"], ref=ref["name"]))
+    (out / "manifest.json").write_text(json.dumps(dict(src=str(a.ply), items=items), indent=1))
+    cmd = [sys.executable, str(GPULOCK), "--", sys.executable, str(HERE / "fixer.py"), str(out / "manifest.json"),
+           "--in", str(out / "render"), "--ref", str(out / "ref"), "--out", str(out / "fixed"), "--dtype", a.dtype]
+    if subprocess.call(cmd) != 0:
+        sys.exit("fixer failed")
+    net = lpips.LPIPS(net="alex", verbose=False)
+    T = lambda x: torch.as_tensor(x, dtype=torch.float32).permute(2, 0, 1)[None] * 2 - 1
+    res = {}
+    for it in items:
+        n = it["name"]
+        gt = np.asarray(Image.open(out / "gt" / f"{n}.png")) / 255.0
+        res[n] = {}
+        for k in ("render", "fixed"):
+            x = np.asarray(Image.open(out / k / f"{n}.png").convert("RGB")) / 255.0
+            with torch.no_grad():
+                res[n][k] = dict(psnr=psnr(x, gt), ssim=ssim(x, gt), lpips=float(net(T(x), T(gt))))
+        res[n]["ref"] = it["ref"]
+    (out / "metrics.json").write_text(json.dumps(res, indent=1))
+    print(json.dumps(res, indent=1))
+
+
+def score_fixed(d):
+    """Per pseudo view: LPIPS(render, fixed) = how much Difix changed it, and the render's mean horizontal
+    gradient (featureless renders = camera inside a floater / against a blurry blob -> Difix invents content)."""
+    import torch, lpips
+    sc_path = d / "scores.json"
+    sc = json.loads(sc_path.read_text()) if sc_path.exists() else {}
+    net = None
+    T = lambda x: torch.as_tensor(x, dtype=torch.float32).permute(2, 0, 1)[None] * 2 - 1
+    for it in json.loads((d / "manifest.json").read_text())["items"]:
+        n = it["name"]
+        if n in sc or not (d / "fixed" / f"{n}.png").exists():
+            continue
+        net = net or lpips.LPIPS(net="alex", verbose=False)
+        a = np.asarray(Image.open(d / "render" / f"{n}.png").convert("RGB")) / 255.0
+        b = np.asarray(Image.open(d / "fixed" / f"{n}.png").convert("RGB")) / 255.0
+        with torch.no_grad():
+            sc[n] = dict(lpips_change=round(float(net(T(a), T(b))), 4),
+                         render_grad=round(float(np.abs(np.diff(a.mean(2), axis=1)).mean()), 5))
+    sc_path.write_text(json.dumps(sc, indent=1))
+    return sc
+
+
+def pseudo_items(exp, rounds, mask_mode, max_change=0.3, min_grad=0.005):
     items = []
     for k in rounds:
         d = WORK / exp / f"pseudo_r{k}"
+        sc = score_fixed(d)
         for it in json.loads((d / "manifest.json").read_text())["items"]:
             img = d / "fixed" / f"{it['name']}.png"
             if not img.exists():
+                continue
+            s_ = sc[it["name"]]
+            if s_["lpips_change"] > max_change or s_["render_grad"] < min_grad:
+                print(f"drop {it['name']}: {s_}")
                 continue
             items.append(dict(it, name=f"ps{k}_{it['name']}", image=img,
                               mask=(d / "mask" / f"{it['name']}.png") if mask_mode == "covered" else None))
@@ -151,7 +261,7 @@ def cmd_finetune(a, control=False):
     else:
         init = prev_ply(exp, rnd)
     rounds = [int(x) for x in a.rounds_used.split(",")] if a.rounds_used else list(range(1, rnd + 1))
-    ps = [] if control else pseudo_items(exp, rounds, a.mask_mode)
+    ps = [] if control else pseudo_items(exp, rounds, a.mask_mode, a.max_change)
     name = (f"ctrl{rnd}" if control else f"r{rnd}") + (a.suffix or "")
     data, n = build_dataset(WORK / exp / "data_real", WORK / exp / f"data_{name}", init, ps, a.real_repeat)
     print(f"{name}: {n} training images ({len(ps)} pseudo), init {init}")
@@ -160,7 +270,8 @@ def cmd_finetune(a, control=False):
     ply, s = run_brush(data, WORK / exp / name, a.steps, args, timeout_min=a.timeout_min)
     (WORK / exp / name / "train_s.json").write_text(json.dumps(dict(
         steps=a.steps, train_s=s, args=args, init=str(init), n_images=n, n_pseudo=len(ps), rounds=rounds,
-        real_repeat=a.real_repeat, mask_mode=a.mask_mode)))
+        real_repeat=a.real_repeat, mask_mode=a.mask_mode, max_change=a.max_change,
+        pseudo=[p["name"] for p in ps])))
     print(ply, s)
 
 
@@ -204,7 +315,7 @@ def cmd_eval(a):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("exp")
-    ap.add_argument("stage", choices=["export", "base", "render", "fix", "finetune", "control", "eval"])
+    ap.add_argument("stage", choices=["export", "base", "render", "fix", "finetune", "control", "eval", "postfix", "holdfix"])
     ap.add_argument("--holdout", default="IMG_7285")
     ap.add_argument("--steps", type=int, default=7000)
     ap.add_argument("--timeout-min", type=float, default=24)
@@ -216,17 +327,19 @@ def main(argv=None):
     ap.add_argument("--min-cov", type=float, default=0.6)
     ap.add_argument("--min-ref", type=float, default=0.3)
     ap.add_argument("--device", default="cpu")
-    ap.add_argument("--dtype", default="fp32")
+    ap.add_argument("--dtype", default="fp16")
+    ap.add_argument("--chunk", type=int, default=16, help="fix: images per gpulock acquisition")
     ap.add_argument("--real-repeat", type=int, default=2)
     ap.add_argument("--rounds-used", default="")
     ap.add_argument("--mask-mode", default="covered", choices=["covered", "none"])
     ap.add_argument("--growth-stop", type=int)
+    ap.add_argument("--max-change", type=float, default=0.3, help="drop pseudo views Difix changed more (LPIPS)")
     ap.add_argument("--suffix", default="")
     ap.add_argument("--ply")
     ap.add_argument("--tag")
     a = ap.parse_args(argv)
     (WORK / a.exp).mkdir(parents=True, exist_ok=True)
-    {"export": cmd_export, "base": cmd_base, "render": cmd_render, "fix": cmd_fix, "eval": cmd_eval,
+    {"export": cmd_export, "base": cmd_base, "render": cmd_render, "fix": cmd_fix, "eval": cmd_eval, "postfix": cmd_postfix, "holdfix": cmd_holdfix,
      "finetune": cmd_finetune, "control": lambda a: cmd_finetune(a, control=True)}[a.stage](a)
 
 
