@@ -22,3 +22,29 @@ No LiDAR, no depth sensor: just images + EXIF + a known object.
 Status: work in progress. See `docs/` for the method log and A/B results.
 
 Room photos are not committed (see `.gitignore`); put your own in `data/<scene>/images/`.
+
+## Quick start
+
+```bash
+uv venv --python 3.12 .venv && uv pip install --python .venv -e . pytest
+# 1. a reconstruction back-end (each has its own env under envs/, see methods/<name>/run.py)
+python3 roomtwin/gpulock.py -- envs/mast3r/bin/python methods/mast3r/run.py
+# 2. annotate the reference object's lid corners once (data/<scene>/annotations/macbook.json), then
+.venv/bin/python -m roomtwin.verify outputs/room1          # scale + align + verify every method -> report.md
+.venv/bin/python -m roomtwin.export_viewer outputs/room1/mast3r
+# 3. view
+python3 -m http.server 8770   # open http://localhost:8770/viewer/?ply=outputs/room1/mast3r/metric.ply
+```
+
+## A/B results on room1 (6 photos, MacBook Pro 14" as the ruler)
+
+Scale-free checks first; a method can't pass these by being re-scaled.
+
+| method | lid aspect err | camera rot err (med) | camera pos err vs MacBook-PnP (med) | leave-one-out scale Δ | ceiling | notes |
+|---|---|---|---|---|---|---|
+| **MASt3R** (sparse GA, EXIF K) | +0.46% | 0.40° | 1.3 cm | 0.23% | 2.86 m | best overall; walls 88.6–89.4° apart |
+| COLMAP (DSP-SIFT) | +0.32% | 0.60° | 2.7 cm | 0.26% | – | accurate but only ~1k points |
+| VGGT | −0.70% | 1.3° | 2.5 cm | 1.0% | – | fast (44 s), looser cameras |
+| MapAnything (no K) | +0.36% | 3.0° | 12.7 cm | 2.1% | 3.53 m | internally distorted; native scale 10% small |
+
+Full numbers: `outputs/room1/report.md`.
