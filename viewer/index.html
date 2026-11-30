@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>roomtwin viewer</title>
+<link rel="stylesheet" href="style.css?v=6">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<div id="app">
+  <aside id="panel">
+    <header class="brand">
+      <div class="logo">roomtwin</div>
+      <div class="sub" id="sceneName">loading…</div>
+    </header>
+
+    <section>
+      <h2>Scene</h2>
+      <div class="row" id="methodRow" hidden>
+        <label for="methodSel">Reconstruction</label>
+        <select id="methodSel"></select>
+      </div>
+      <div class="stat" id="sceneStat">–</div>
+      <div class="row">
+        <label for="ptSize">Point size</label>
+        <input type="range" id="ptSize" min="2" max="40" step="1" value="10">
+        <span class="val" id="ptSizeVal">10 mm</span>
+      </div>
+      <div class="row">
+        <label for="clipY">Ceiling cut</label>
+        <input type="range" id="clipY" min="50" max="400" step="5" value="400">
+        <span class="val" id="clipYVal">off</span>
+      </div>
+      <div class="checks">
+        <label><input type="checkbox" id="chkGrid" checked> Floor grid</label>
+        <label><input type="checkbox" id="chkFrusta" checked> Photo cams</label>
+        <label><input type="checkbox" id="chkRound" checked> Round points</label>
+      </div>
+      <div class="btns">
+        <button id="btnOverview" title="Cut away the ceiling and look at the room from above">Overview</button>
+        <button id="btnInside" title="Stand in the middle of the room at the current height">Inside view</button>
+        <label class="filebtn" title="Open a local .ply point cloud or cameras .json">Open file…<input type="file" id="fileOpen" accept=".ply,.json" multiple hidden></label>
+      </div>
+    </section>
+
+    <section>
+      <h2>Navigate</h2>
+      <div class="seg" id="modeSeg">
+        <button data-mode="orbit" class="on">Orbit</button>
+        <button data-mode="walk">Walk</button>
+      </div>
+      <div class="row">
+        <label for="camH">Camera height</label>
+        <input type="range" id="camH" min="10" max="300" step="1" value="140">
+        <input type="number" class="num" id="camHNum" min="0" max="400" step="1" value="140"><span class="unit">cm</span>
+      </div>
+      <div class="btns">
+        <button id="btnLevel" title="Pitch to 0° (level tripod head)">Level</button>
+        <button id="btnLock" title="Walk mode: capture the mouse for FPS-style looking (Esc releases)">Mouse-look</button>
+      </div>
+      <p class="hint" id="navHint"></p>
+    </section>
+
+    <section>
+      <h2>Recording camera</h2>
+      <div class="seg" id="lensSeg">
+        <button data-mm="13">0.5×</button>
+        <button data-mm="26" class="on">1×</button>
+        <button data-mm="52">2×</button>
+      </div>
+      <div class="row">
+        <label for="lensMm">Focal (35 mm eq)</label>
+        <input type="number" class="num wide" id="lensMm" min="8" max="300" step="1" value="26"><span class="unit">mm</span>
+      </div>
+      <div class="seg" id="aspectSeg">
+        <button data-aspect="16:9" class="on" title="Landscape video">16:9</button>
+        <button data-aspect="9:16" title="Portrait video (Reels/Shorts/TikTok)">9:16</button>
+        <button data-aspect="4:3" title="Photo">4:3</button>
+        <button data-aspect="1:1">1:1</button>
+      </div>
+      <div class="checks">
+        <label><input type="checkbox" id="chkThirds" checked> Thirds grid</label>
+      </div>
+      <div class="row">
+        <label for="letterbox">Letterbox</label>
+        <input type="range" id="letterbox" min="0" max="100" step="1" value="82">
+        <span class="val" id="letterboxVal">82%</span>
+      </div>
+      <div class="stat" id="fovStat">–</div>
+    </section>
+
+    <section>
+      <h2>Shots</h2>
+      <div class="row tight">
+        <input type="text" id="bmName" placeholder="Shot name, e.g. desk wide" maxlength="60">
+        <button id="btnBmSave" class="primary">Save</button>
+      </div>
+      <ul class="list" id="bmList"></ul>
+      <div class="btns">
+        <button id="btnCopyShot" title="Copy a plain-English description of the current shot">Copy description</button>
+        <button id="btnBmExport">Export</button>
+        <label class="filebtn">Import<input type="file" id="bmImport" accept=".json" hidden></label>
+      </div>
+      <textarea id="shotDesc" readonly hidden></textarea>
+    </section>
+
+    <section>
+      <h2>Measure</h2>
+      <div class="btns">
+        <button id="btnMeasure" title="Click two points in the cloud (M)">Measure (M)</button>
+        <button id="btnRef" title="Click a landmark (e.g. the purifier); the camera position is then also shown relative to it (R)">Set landmark (R)</button>
+        <button id="btnClearMeas">Clear</button>
+      </div>
+      <ul class="list" id="measList"></ul>
+    </section>
+
+    <section id="photoSection">
+      <h2>Source photos</h2>
+      <ul class="list" id="camList"><li class="empty">No cameras loaded</li></ul>
+      <div class="row">
+        <label for="photoOpacity">Photo overlay</label>
+        <input type="range" id="photoOpacity" min="0" max="100" step="1" value="50">
+        <span class="val" id="photoOpacityVal">50%</span>
+      </div>
+      <div class="btns">
+        <button id="btnExitPhoto" disabled>Exit photo view</button>
+      </div>
+    </section>
+  </aside>
+
+  <main id="stage">
+    <canvas id="c"></canvas>
+    <img id="photoOverlay" alt="" hidden>
+    <div id="frame"><div id="thirds"><i></i><i></i><i></i><i></i></div><div id="frameTag"></div></div>
+    <div id="labels"></div>
+    <div id="hud"></div>
+    <div id="toolTip" hidden></div>
+    <div id="minimapWrap" title="Click to place the camera, drag to aim it">
+      <canvas id="minimap"></canvas>
+    </div>
+    <div id="pad" title="Hold to move (works in both modes)">
+      <div class="padgrid">
+        <button data-act="turnL" title="Turn left (←)">⟲</button>
+        <button data-act="fwd" title="Forward (W)">▲</button>
+        <button data-act="turnR" title="Turn right (→)">⟳</button>
+        <button data-act="left" title="Step left (A)">◀</button>
+        <button data-act="back" title="Back (S)">▼</button>
+        <button data-act="right" title="Step right (D)">▶</button>
+      </div>
+      <div class="padcol">
+        <button data-act="up" title="Raise camera (E)">H+</button>
+        <button data-act="down" title="Lower camera (Q)">H−</button>
+      </div>
+      <div class="padcol">
+        <button data-act="lookU" title="Tilt up (↑)">↑</button>
+        <button data-act="lookD" title="Tilt down (↓)">↓</button>
+      </div>
+    </div>
+    <div id="toast"></div>
+    <div id="loading"><div class="spinner"></div><div id="loadingText">Loading…</div></div>
+  </main>
+</div>
+<script type="module" src="main.js?v=6"></script>
+</body>
+</html>

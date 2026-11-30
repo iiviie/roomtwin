@@ -9,3 +9,4 @@ outputs/**/*.glb
 data/**/images/
 data/**/cache/
 .DS_Store
+viewer/test/*.ply
