@@ -66,8 +66,8 @@ session (1 577 cell observations):
 | bv | 0.18 EV (13.5 %) | 0.40 EV |
 
 So EXIF exposure is the better calibration (Apple's Bv is +0.1…+0.8 EV off the exposure-implied Bv, photo
-dependent). Per-photo offsets are ≤ ±0.2 EV in A (IMG_7283 −0.21), up to ±0.35 EV in the B close-ups.
-**Between sessions** the same cells read **+0.39 EV brighter in B** (p10–p90 +0.10…+0.68). No extra source is
+dependent). Per-photo offsets are ≤ ±0.2 EV in A (IMG_7283 −0.21), up to ±0.26 EV in the B close-ups.
+**Between sessions** the same cells read **+0.37 EV brighter in B** (p10–p90 +0.08…+0.53). No extra source is
 visible in B and the window was brighter in A, so most of this is probably Apple's scene-dependent
 processing (B photos are close-ups dominated by the bright lamp area). Treat absolute levels as ±0.4 EV.
 JPEG headroom is small: the wall saturates at only ~2× its typical luminance (A: L_sat ≈ 21 cd/m²), so
@@ -91,9 +91,9 @@ Fit quality (rms of log2 residual; LOO = fit on the other photos of the session,
 
 | | const model | gather model |
 |---|---|---|
-| session A fit / LOO median | 0.18 EV / 0.23 EV (IMG_7282 0.77, a window-alcove view) | 0.53 / 0.54 EV |
+| session A fit / LOO median | 0.18 EV / 0.25 EV (IMG_7282 0.77, a window-alcove view) | 0.53 / 0.65 EV |
 | session B fit / LOO median | 0.33 EV / 0.37 EV | 0.35 / 0.43 EV |
-| beats "constant wall luminance" baseline in LOO | 8 of 13 photos | 7 of 13 |
+| beats "constant wall luminance" baseline in LOO | 8 of 13 photos | 5 of 13 |
 
 With the albedo left free, the gather model wants ρ ≈ 1.3 (impossible) — the photographed surroundings are too
 dark to explain the walls by inter-reflection, i.e. tone mapping compresses the bright areas and/or direct light
@@ -161,20 +161,21 @@ taken from the *other* photos | shading-only render (wall albedo) | log2 error m
 
 - **Today the room is lit by one cool overhead-ish source and a warm practical.** The tube (2.18 m high, on the
   desk wall, above/right of the monitor) is the only real key: a person sitting at the desk facing the
-  monitor gets ~75–135 lx on the face, from the front-right and ~50° above (hard top light, eye-socket shadows).
+  monitor gets ~75–135 lx on the face, from the front-right (~35° to the right) and ~37° above (top light, eye-socket shadows).
   The desk lamp points down: it lights the desk (a warm pool) and the wall behind it, but contributes ~0 to a
   face at 1.2 m. About half of all light is bounce (40 lx everywhere, very flat).
 - **Backlight trap**: if you sit with your back to the desk wall and film from the room, the tube and the warm
-  lamp glow are behind you; your face gets only the bounce (~20–45 lx) while the wall behind you reads
-  42–50 lx plus the clipped lamp/tube hot spots ⇒ face 1–1.5 stops under the background, silhouette-ish.
-  Facing the desk wall (camera on the desk/monitor) is the lit direction (face 2–4× the room behind you).
+  lamp glow are behind you; your face gets only the bounce (~20–45 lx) while the wall behind you gets
+  27–50 lx plus the clipped lamp glow and tube in frame ⇒ face ~0.5–1 stop under the background and blown hot
+  spots behind the head — a backlit look.
+  Facing the desk wall (camera on the desk/monitor) is the lit direction (face 1.8–6× brighter than the back of the head).
 - **Colour mismatch**: tube ~5 500 K vs lamp ~2 700 K (≥ 100 mired, probably ~300) in the same frame. On camera
   the lamp side of a face/wall goes orange when WB is set for the tube, and the tube side goes blue if WB is set
   for the lamp. Either switch the lamp off / out of frame for clean skin tones, or match them (CTO gel on the key,
   or set the lamp to its cool mode if it has one). After dusk there is no daylight to mix in (window 1.4 cd/m²
   at 17:44, dark at 19:03); in daytime the window would add a third, cool colour from the left.
 - **The ring light is OFF in every photo** — it is already standing in the right place (right of the monitor,
-  ring centre 1.61 m high, ~0.6 m in front of the desk wall). Turned on and set near 5 000–5 600 K it becomes a
+  ring centre 1.61 m high, ~0.45 m in front of the desk wall). Turned on and set near 5 000–5 600 K it becomes a
   soft frontal key that matches the tube; then the lamp is the only warm source left (use it as a practical in
   the background, or switch it off).
 - **Window**: on the left wall (x ≈ −2.85 m) in an alcove; framing toward −x (from the desk side looking at the
@@ -188,7 +189,7 @@ taken from the *other* photos | shading-only render (wall albedo) | log2 error m
 ## What limits accuracy
 
 - iPhone JPEGs are tone-mapped (Smart HDR, local): luminance is only proportional to scene luminance up to a smooth,
-  scene-dependent gain (±0.1 EV within a session measured here; +0.4 EV between sessions). Headroom is ~1 EV
+  scene-dependent gain (±0.1 EV within a session measured here; +0.37 EV between sessions). Headroom is ~1 EV
   above the walls, so all emitters and the area around the lamp are clipped.
 - Absolute lux/lumens need the wall albedo (assumed 0.75, 0.6–0.85).
 - The light-transport model is a few analytic emitters + one indirect term on a Poisson mesh of a 13-photo
