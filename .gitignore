@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+third_party/
+outputs/**/*.npz
+outputs/**/*.ply
+outputs/**/*.glb
+# Room photos are personal: kept local by default, not pushed to the public repo
+data/**/images/
+data/**/cache/
+.DS_Store

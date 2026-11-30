@@ -1,0 +1,7 @@
+name: room1
+images: images/            # IMG_7280..7285, iPhone 16; IMG_7281 is the 0.5x ultrawide
+reference_object:
+  type: macbook_pro_14_2021  # MacBookPro18,3, closed, lying on the air purifier, never moved between shots
+  visible_in: all
+notes: |
+  Bedroom in an apartment. Wardrobe, desk + monitor, ring light, floor mattress, door to hallway, window/balcony door.
