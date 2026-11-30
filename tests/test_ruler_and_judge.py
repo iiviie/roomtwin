@@ -187,3 +187,83 @@ def test_verify_depth_only_method(scene, tmp_path):
     r = json.loads((root / "report.json").read_text())["methods"]["mono"]
     assert "partial" in r
     assert abs(r["scale"]["native_metric_err_pct"] - 8.0) < 0.5
+
+
+# ----------------------------------------------------------------------------- multi-placement rulers
+def _two_placement(tmp_path, drift_b=1.0):
+    comb, a, b, ca, cb = synth.two_placement_scene(drift_b=drift_b)
+    sim = synth.random_sim3(3)
+    synth.write_recon(comb, tmp_path / "m", sim, with_depth=False)
+    ann = tmp_path / "ann.json"
+    synth.write_placement_annotations(ann, {"purifier": ca, "desk": cb}, a["K"], primary="purifier")
+    return comb, a, b, sim, ann
+
+
+def test_annotation_readers_legacy_and_placements(scene, tmp_path):
+    from roomtwin.annotate import load_annotations, load_placements, load_all_views
+    from roomtwin.scale import load_rulers, load_ann, primary_placement
+    legacy = tmp_path / "legacy.json"
+    synth.write_annotations(scene, legacy, synth.project_corners(scene))
+    assert list(load_rulers(legacy)) == ["default"] and primary_placement(legacy) == "default"
+    assert set(load_ann(legacy)) == set(scene["names"])
+    _, a, b, _, ann = _two_placement(tmp_path)
+    assert set(load_annotations(ann)) == set(a["names"])  # legacy readers only see the primary placement
+    pl = load_placements(ann)
+    assert set(pl) == {"purifier", "desk"} and set(pl["desk"]) == set(b["names"])
+    allv = load_all_views(ann)
+    assert len(allv) == 12 and allv[b["names"][0]]["placement"] == "desk"
+
+
+def test_two_placements_scale_agree_and_frame(tmp_path):
+    comb, a, b, sim, ann = _two_placement(tmp_path)
+    out, r, rec = scale_run(tmp_path / "m", ann)
+    assert set(out["rulers"]) == {"purifier", "desk"}
+    assert out["frame_placement"] == "purifier"
+    for p in ("purifier", "desk"):
+        assert abs(out["rulers"][p]["scale"] * sim[0] - 1) < 0.005, p
+        assert len(out["rulers"][p]["views_used"]) == 6
+    assert abs(out["scale"] * sim[0] - 1) < 0.004
+    assert abs(out["ruler_disagreement_pct"]["desk_vs_purifier"]) < 0.8
+    # metric frame from the primary (purifier) lid; heights of both lids above the floor
+    assert abs(out["rulers"]["purifier"]["height_above_floor_m"] - synth.LID_HEIGHT) < 0.01
+    assert abs(out["rulers"]["desk"]["height_above_floor_m"] - 0.75) < 0.01
+    lidm = np.array(out["lid"]["corners_metric"])
+    assert np.linalg.norm(lidm.mean(0)[[0, 2]]) < 1e-6
+
+
+def test_two_placements_detect_scale_drift(tmp_path):
+    """B half of the recon 5 % too big -> desk ruler scale ~4.8 % smaller than the purifier ruler; joint in between."""
+    comb, a, b, sim, ann = _two_placement(tmp_path, drift_b=1.05)
+    out, r, rec = scale_run(tmp_path / "m", ann, write_ply=False)
+    d = out["ruler_disagreement_pct"]["desk_vs_purifier"]
+    assert abs(d - (1 / 1.05 - 1) * 100) < 0.8, d
+    sA, sB = out["rulers"]["purifier"]["scale"], out["rulers"]["desk"]["scale"]
+    assert min(sA, sB) < out["scale"] < max(sA, sB)
+
+
+def test_verify_two_placements(tmp_path):
+    from roomtwin import verify
+    comb, a, b, sim, _ = _two_placement(tmp_path)
+    root = tmp_path / "outputs" / "syn"
+    synth.write_recon(comb, root / "two", sim, with_depth=False)
+    scn = tmp_path / "data" / "syn"
+    synth.write_placement_annotations(scn / "annotations" / "macbook.json",
+                                      {"purifier": synth.project_corners(a, 0.3), "desk": synth.project_corners(b, 0.3)},
+                                      a["K"], primary="purifier")
+    (scn / "annotations" / "ruler_checks.yaml").write_text(
+        "measurements:\n  - {name: desk_lid, height_of: lid_center@desk, true_m: 0.75}\n")
+    (scn / "measurements.yaml").write_text("measurements:\n  - {name: lid_height, height_of: lid_center, true_m: 0.62}\n")
+    verify.main([str(root), "--scene", str(scn), "--mc", "5"])
+    r = json.loads((root / "report.json").read_text())["methods"]["two"]
+    assert set(r["rulers"]) == {"purifier", "desk"}
+    d = r["ruler_disagreement"]["desk_vs_purifier"]
+    assert abs(d["pct"]) < 1 and d["sigma_1px_pct"] > 0
+    for p in ("purifier", "desk"):
+        ca = r["rulers"][p]["cameras_vs_pnp"]
+        assert ca["n"] == 6 and ca["rot_err_deg_max"] < 0.5 and ca["pos_err_cm_max"] < 3, (p, ca)
+    assert r["cameras_vs_pnp"]["n"] == 12
+    gt = {g["name"]: g for g in r["ground_truth"]}
+    assert abs(gt["desk_lid"]["err_m"]) < 0.01 and abs(gt["lid_height"]["err_m"]) < 0.01
+    assert set(gt["desk_lid"]["err_pct_by_ruler"]) == {"purifier", "desk"}
+    md = (root / "report.md").read_text()
+    assert "scale-drift test" in md and "desk vs purifier" in md

@@ -10,6 +10,13 @@
 4. Writes <method_dir>/metric.ply (scaled, aligned points) and metric_transform.json
    (x_metric = scale * R @ x_recon + t), also for natively metric methods (so scales can be compared).
 
+Multiple placements ("rulers"): the MacBook may have been moved between capture sessions. Each
+placement is triangulated ONLY from its own image set (see roomtwin.annotate); the per-placement
+Sim3 scales are reported separately and combined into one JOINT scale = pooled least-squares fit of
+one scale + an independent rigid pose per placement (== the single-ruler Umeyama scale when there is
+one placement, so legacy results are unchanged). The metric frame (origin / +x) is defined by the
+primary placement (annotation 'primary_placement') if the recon contains it, else the first one.
+
 CLI: python -m roomtwin.scale outputs/room1/<method> [--ann data/room1/annotations/macbook.json]
 """
 from __future__ import annotations
@@ -35,8 +42,66 @@ def stem(n):
 
 
 def load_ann(path):
+    """Legacy: corners of the primary placement only ({name: (4,2)})."""
     d = json.loads(Path(path).read_text())
     return {k: np.array(v["corners"], float) for k, v in d["images"].items()}
+
+
+def load_rulers(path, key="corners"):
+    """{placement: {name: (4,2)}} (legacy single-placement file -> {'default': ...}).
+    key: 'corners' | 'alt_corners_outer_edge' | 'alt_corners_max_gradient'."""
+    from .annotate import load_placements
+    return load_placements(path, key)
+
+
+def primary_placement(path):
+    d = json.loads(Path(path).read_text())
+    return d.get("primary_placement", next(iter(d.get("placements", {"default": None}))))
+
+
+def is_rulers(ann):
+    return bool(ann) and isinstance(next(iter(ann.values())), dict)
+
+
+def as_rulers(ann):
+    return ann if is_rulers(ann) else {"default": ann}
+
+
+def pooled_scale(Xs):
+    """One scale + independent rotation/translation per placement, least squares to the rigid lid model.
+    Xs: {placement: (4,3) recon corners}. Returns s, {placement: (R, t)}, {placement: resid_mm (4,)}."""
+    obj = lid_object_points()
+    oc = obj - obj.mean(0)
+    num, den, rots = 0.0, 0.0, {}
+    for p, X in Xs.items():
+        Xc = X - X.mean(0)
+        U, D, Vt = np.linalg.svd(oc.T @ Xc)
+        E = np.eye(3)
+        if np.linalg.det(U) * np.linalg.det(Vt) < 0:
+            E[2, 2] = -1
+        rots[p] = U @ E @ Vt
+        num += float(np.trace(np.diag(D) @ E))
+        den += float((Xc ** 2).sum())
+    s = num / den
+    poses, resid = {}, {}
+    for p, X in Xs.items():
+        t = obj.mean(0) - s * rots[p] @ X.mean(0)
+        poses[p] = (rots[p], t)
+        resid[p] = np.linalg.norm(apply_sim3(s, rots[p], t, X) - obj, axis=1) * 1000
+    return s, poses, resid
+
+
+def triangulate_rulers(rec, rulers, exclude=(), check_baseline=True):
+    """Per placement: triangulate from that placement's own views only. Returns ({p: dict}, {p: reason})."""
+    out, skipped = {}, {}
+    for p, ann in rulers.items():
+        try:
+            X, err, used = triangulate_lid(rec, ann, exclude=exclude, check_baseline=check_baseline)
+        except ValueError as e:
+            skipped[p] = str(e)
+            continue
+        out[p] = dict(X=X, reproj=err, used=used, metrics=lid_metrics(X))
+    return out, skipped
 
 
 def recon_views(rec):
@@ -146,11 +211,17 @@ def write_ply_file(path, P, C=None):
         f.write(arr.tobytes())
 
 
-def metric_scale(rec, ann, rng=None):
-    """Everything needed to bring a recon to the metric gravity frame. Returns dict incl. transform."""
-    X, err, used = triangulate_lid(rec, ann)
-    m = lid_metrics(X)
-    s = m["s_sim3"]
+def metric_scale(rec, ann, rng=None, frame_placement=None):
+    """Everything needed to bring a recon to the metric gravity frame. Returns dict incl. transform.
+    ann: {name: corners} (single ruler) or {placement: {name: corners}} (multi-placement)."""
+    rulers = as_rulers(ann)
+    tri, skipped = triangulate_rulers(rec, rulers)
+    if not tri:
+        raise ValueError(f"no placement has >=2 annotated views in this recon: {skipped}")
+    fp = frame_placement if frame_placement in tri else next(iter(tri))
+    X, err, used = tri[fp]["X"], tri[fp]["reproj"], tri[fp]["used"]
+    m = tri[fp]["metrics"]
+    s, poses, resid = pooled_scale({p: v["X"] for p, v in tri.items()})
     P = rec["points"].astype(np.float64)
     finite = np.all(np.isfinite(P), axis=1)
     P = P[finite]
@@ -159,15 +230,16 @@ def metric_scale(rec, ann, rng=None):
     Rg, o, floor_info, lid_h = gravity_align(s * Psub, s * X, s * Cc, rng=rng)
     t = -Rg @ o
     return dict(X=X, reproj=err, used=used, metrics=m, scale=s, R=Rg, t=t, floor=floor_info,
-                lid_height_above_floor_m=lid_h, finite_mask=finite)
+                lid_height_above_floor_m=lid_h, finite_mask=finite,
+                frame_placement=fp, rulers=tri, rulers_skipped=skipped, joint_resid_mm=resid)
 
 
 def run(method_dir, ann_path="data/room1/annotations/macbook.json", write=True, write_ply=None):
     write_ply = write if write_ply is None else write_ply
     method_dir = Path(method_dir)
     rec = load_recon(method_dir)
-    ann = load_ann(ann_path)
-    r = metric_scale(rec, ann)
+    ann = load_rulers(ann_path)
+    r = metric_scale(rec, ann, frame_placement=primary_placement(ann_path))
     s, R, t = r["scale"], r["R"], r["t"]
     m = r["metrics"]
     names = [stem(n) for n in rec["names"]]
@@ -191,6 +263,26 @@ def run(method_dir, ann_path="data/room1/annotations/macbook.json", write=True, 
         lid_to_metric=dict(R=R_l.tolist(), t=t_l.tolist(), note="x_metric = R @ x_lid + t (lid frame of roomtwin.pnp)"),
         cameras_metric={n: dict(R=Rc[i].tolist(), t=tc[i].tolist(), C=(-Rc[i].T @ tc[i]).tolist()) for i, n in enumerate(names)},
     )
+    # per-placement rulers (each from its own image set) + joint scale
+    rul = {}
+    for p, v in r["rulers"].items():
+        mp = v["metrics"]
+        Xm = apply_sim3(s, R, t, v["X"])
+        rul[p] = dict(scale=mp["s_sim3"], scale_vs_joint_pct=(mp["s_sim3"] / s - 1) * 100,
+                      scale_width=mp["s_width"], scale_depth=mp["s_depth"], aspect_err_pct=mp["aspect_err_pct"],
+                      planarity_rel=mp["planarity_rel"], sim3_resid_mm=mp["sim3_resid_mm"],
+                      joint_resid_mm=r["joint_resid_mm"][p].tolist(), views_used=v["used"],
+                      corners_metric=Xm.tolist(), center_metric=Xm.mean(0).tolist(),
+                      height_above_floor_m=float(Xm.mean(0)[1]),
+                      reproj_px={k: e.round(3).tolist() for k, e in v["reproj"].items()})
+    out["scale_mode"] = "joint (pooled LS over placements)" if len(rul) > 1 else "single placement"
+    out["frame_placement"] = r["frame_placement"]
+    out["rulers"] = rul
+    out["rulers_skipped"] = r["rulers_skipped"]
+    if len(rul) > 1:
+        ks = list(rul)
+        out["ruler_disagreement_pct"] = {f"{b}_vs_{a}": (rul[b]["scale"] / rul[a]["scale"] - 1) * 100
+                                         for i, a in enumerate(ks) for b in ks[i + 1:]}
     if write_ply:
         P = rec["points"][r["finite_mask"]].astype(np.float64)
         col = rec["colors"][r["finite_mask"]] if "colors" in rec and len(rec["colors"]) == len(rec["points"]) else None
@@ -208,6 +300,9 @@ def main(argv=None):
     a = ap.parse_args(argv)
     out, _, _ = run(a.method_dir, a.ann)
     print(json.dumps({k: out[k] for k in ("method", "native_metric", "scale", "scale_width", "scale_depth")}, indent=1))
+    print("rulers", json.dumps({p: dict(scale=v["scale"], n=len(v["views_used"]), aspect_err_pct=v["aspect_err_pct"],
+                                        height_m=v["height_above_floor_m"]) for p, v in out["rulers"].items()}),
+          out.get("ruler_disagreement_pct"))
     print("lid", json.dumps({k: out["lid"][k] for k in ("aspect_err_pct", "planarity_rel", "height_above_floor_m")}))
 
 

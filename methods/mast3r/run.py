@@ -2,6 +2,9 @@
 
 Run (inference holds the shared GPU lock):
   python3 roomtwin/gpulock.py -- envs/mast3r/bin/python methods/mast3r/run.py --scene room1
+  # subset / other output dir (e.g. all 13 photos of both sessions):
+  python3 roomtwin/gpulock.py -- envs/mast3r/bin/python methods/mast3r/run.py --out outputs/room1/mast3r_13
+  # optional: --names IMG_7280 IMG_7281 ...   --variants exif   --drop-pairs-across a.txt (see --help)
 
 Three alignments share one cached set of pairwise forward passes:
   exif   : intrinsics initialised from EXIF, focal + principal point FROZEN   -> recon.npz (primary)
@@ -70,11 +73,27 @@ def main():
     ap.add_argument("--niter1", type=int, default=500)
     ap.add_argument("--niter2", type=int, default=500)
     ap.add_argument("--min_conf", type=float, default=1.5)
+    ap.add_argument("--images", default=None, help="default data/<scene>/images")
+    ap.add_argument("--out", default=None, help="default outputs/<scene>/mast3r")
+    ap.add_argument("--names", nargs="*", default=None, help="subset of image stems (default: all)")
+    ap.add_argument("--variants", nargs="*", default=["exif", "free", "model"],
+                    help="GA variants to run; 'exif' (primary, exported) is always run")
+    ap.add_argument("--groups", default=None,
+                    help="JSON {group: [stems]} (e.g. capture sessions). With --cross-pairs, controls pairs across groups")
+    ap.add_argument("--cross-pairs", default="all", choices=["all", "none"],
+                    help="'none' drops image pairs whose two views belong to different --groups (moved objects)")
     args = ap.parse_args()
 
-    out_dir = ROOT / "outputs" / args.scene / "mast3r"
+    out_dir = Path(args.out) if args.out else ROOT / "outputs" / args.scene / "mast3r"
+    if not out_dir.is_absolute():
+        out_dir = ROOT / out_dir
+    # forward-pass cache is keyed by image path -> shareable across subsets of the same scene
     cache = str(ROOT / "third_party" / "_cache" / f"mast3r_{args.scene}_{args.size}")
-    photos = load_photos(ROOT / "data" / args.scene / "images")
+    photos = load_photos(Path(args.images) if args.images else ROOT / "data" / args.scene / "images")
+    if args.names:
+        keep = set(args.names)
+        photos = [p for p in photos if p.name in keep]
+        assert len(photos) == len(keep), f"missing images: {keep - {p.name for p in photos}}"
     filelist = [str(p.path) for p in photos]
     names = [p.name for p in photos]
     t_start = time.time()
@@ -86,6 +105,12 @@ def main():
         # Our 3:4 photos land exactly on 384x512, so no crop; assert so K scaling stays a pure scale.
         assert abs(w / h - p.width / p.height) < 1e-3, (p.name, w, h, p.width, p.height)
     pairs = make_pairs(imgs, scene_graph="complete", prefilter=None, symmetrize=True)
+    n_pairs_all = len(pairs)
+    groups = json.loads(args.groups) if args.groups else None
+    if groups and args.cross_pairs == "none":
+        g_of = {n: g for g, ns in groups.items() for n in ns}
+        pairs = [p for p in pairs if g_of.get(names[p[0]["idx"]]) == g_of.get(names[p[1]["idx"]])]
+        print(f">> dropped cross-group pairs: {n_pairs_all} -> {len(pairs)}")
     print(f">> {len(imgs)} images, {len(pairs)} directed pairs, working res {work_hw[0][1]}x{work_hw[0][0]}")
 
     t0 = time.time()
@@ -110,6 +135,7 @@ def main():
 
     runs = {}
     variants = [("exif", exif_init, False, False), ("free", exif_init, True, True), ("model", {}, True, True)]
+    variants = [v for v in variants if v[0] == "exif" or v[0] in args.variants]
     for tag, init, opt_f, opt_pp in variants:
         print(f"\n========== GA variant: {tag} (opt_focal={opt_f}, opt_pp={opt_pp}) ==========")
         scene, t_ga = run_ga(filelist, pairs, None, cache, args.device, init, opt_f, opt_pp, args.niter1, args.niter2)
@@ -176,8 +202,10 @@ def main():
         "weights": WEIGHTS,
         "alignment": "mast3r.cloud_opt.sparse_ga.sparse_global_alignment (MASt3R-SfM style), complete graph, symmetrized",
         "n_views": len(names), "registered_views": len(names), "names": names,
-        "n_directed_pairs": len(pairs),
+        "n_directed_pairs": len(pairs), "n_directed_pairs_complete_graph": n_pairs_all,
+        "groups": groups, "cross_pairs": args.cross_pairs,
         "working_resolution_wh": [work_hw[0][1], work_hw[0][0]],
+        "working_resolution_wh_per_view": {n: [hw[1], hw[0]] for n, hw in zip(names, work_hw)},
         "device": args.device,
         "runtime_s": round(runtime, 1),
         "runtime_breakdown_s": {"model_load": round(t_load, 1), "pairwise_forward": round(t_fwd, 1),
@@ -188,12 +216,12 @@ def main():
         "exif_focal_px_work": exif_focal_work,
         "exif_focal_px_full": [float(p.K[0, 0]) for p in photos],
         "focal_estimates": {
-            "free_init_exif_px_work": meta_variants["free"]["focal_px_work"],
-            "free_init_exif_ratio_vs_exif": meta_variants["free"]["focal_ratio_vs_exif"],
+            "free_init_exif_px_work": meta_variants.get("free", {}).get("focal_px_work"),
+            "free_init_exif_ratio_vs_exif": meta_variants.get("free", {}).get("focal_ratio_vs_exif"),
             "network_raw_focal_px_work_before_GA": _RAW_FOCALS.get("base_focals"),
             "network_raw_ratio_vs_exif": [f / e for f, e in zip(_RAW_FOCALS.get("base_focals", []), exif_focal_work)],
-            "model_no_prior_px_work": meta_variants["model"]["focal_px_work"],
-            "model_no_prior_ratio_vs_exif": meta_variants["model"]["focal_ratio_vs_exif"],
+            "model_no_prior_px_work": meta_variants.get("model", {}).get("focal_px_work"),
+            "model_no_prior_ratio_vs_exif": meta_variants.get("model", {}).get("focal_ratio_vs_exif"),
         },
         "variants": meta_variants,
         "raw_scale": {
@@ -211,7 +239,7 @@ def main():
             "scene_bbox_extent_p2_p98_raw_units": (np.percentile(primary["points"], 98, 0)
                                                    - np.percentile(primary["points"], 2, 0)).tolist(),
         },
-        "outputs_extra": "depth_<name>/conf_<name> are at working resolution (384x512 portrait), not full res",
+        "outputs_extra": "depth_<name>/conf_<name> are at working resolution (384x512 portrait / 512x384 landscape), not full res",
         "caveats": [
             "Pose convention: R,t world->cam OpenCV; world frame = MASt3R's arbitrary frame (not gravity-aligned).",
             "K in recon.npz is the frozen EXIF prior rescaled to full res (principal point at image centre).",

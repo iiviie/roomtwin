@@ -113,19 +113,20 @@ def monte_carlo(corners_px, K, n=500, sigma=1.0, seed=0, obj=None):
 
 
 def run_all(scene="data/room1", ann_path=None, mc_n=500):
-    from .annotate import load_annotations
+    from .annotate import load_all_views
     scene = Path(scene)
-    ann = load_annotations(ann_path or scene / "annotations" / "macbook.json")
-    annj = json.loads(Path(ann_path or scene / "annotations" / "macbook.json").read_text())
+    # every annotated image of every placement; each PnP pose is in ITS placement's lid frame
+    entries = load_all_views(ann_path or scene / "annotations" / "macbook.json")
+    ann = {n: np.array(v["corners"], float) for n, v in entries.items()}
     img_dir = scene / "images"
     photos = {p.name: p for p in load_photos(img_dir)} if img_dir.exists() else {}
-    out = {"frame": "lid frame: origin lid top-face centre, +x width (left->right), +y toward hinge, +z up; metres",
+    out = {"frame": "lid frame (of the view's own placement): origin lid top-face centre, +x width (left->right), +y toward hinge, +z up; metres",
            "convention": "x_cam = R x_lid + t; C = -R^T t", "views": {}}
     for name, c in ann.items():
         if name in photos:
             K = photos[name].K
-        elif "K" in annj["images"][name]:  # synthetic / no images: intrinsics stored with the annotation
-            K = np.array(annj["images"][name]["K"], float)
+        elif "K" in entries[name]:  # synthetic / no images: intrinsics stored with the annotation
+            K = np.array(entries[name]["K"], float)
         else:
             continue
         p = solve_pnp(c, K)
@@ -139,21 +140,21 @@ def run_all(scene="data/room1", ann_path=None, mc_n=500):
             sens_f[f"{fr:.2f}"] = dict(dC_cm=float(np.linalg.norm(pf["C"] - p["C"]) * 100),
                                        drange_pct=float((np.linalg.norm(pf["C"]) / np.linalg.norm(p["C"]) - 1) * 100),
                                        drot_deg=rot_angle_deg(pf["R"], p["R"]), rms_px=pf["rms_px"])
-        alt = annj["images"][name].get("alt_corners_max_gradient")
+        alt = entries[name].get("alt_corners_outer_edge", entries[name].get("alt_corners_max_gradient"))
         alt_d = None
         if alt is not None:
             pa = solve_pnp(np.array(alt), K)
             alt_d = dict(dC_cm=float(np.linalg.norm(pa["C"] - p["C"]) * 100), drot_deg=rot_angle_deg(pa["R"], p["R"]))
         mc = monte_carlo(c, K, n=mc_n)
         out["views"][name] = dict(
-            K=K.tolist(), R=p["R"].tolist(), t=p["t"].tolist(), C=p["C"].tolist(),
+            placement=entries[name]["placement"], K=K.tolist(), R=p["R"].tolist(), t=p["t"].tolist(), C=p["C"].tolist(),
             distance_to_lid_m=float(np.linalg.norm(p["C"])), height_above_lid_m=float(p["C"][2]),
             reproj_px=p["reproj_px"].round(3).tolist(), rms_px=p["rms_px"], alt_ippe_rms_px=p["alt_rms_px"],
             corner_depth_m=p["depth_m"].round(4).tolist(),
             free_focal=dict(f_px=ff["f"], f_ratio_vs_exif=ff["f_ratio"], f_sigma_rel_per_px=ff["f_sigma_rel_per_px"],
                             rms_px=ff["rms_px"], C=ff["C"].tolist(),
                             dC_cm=float(np.linalg.norm(ff["C"] - p["C"]) * 100), drot_deg=rot_angle_deg(ff["R"], p["R"])),
-            focal_pm3pct=sens_f, corner_def_alt_max_gradient=alt_d, monte_carlo_1px=mc)
+            focal_pm3pct=sens_f, corner_def_alt=alt_d, monte_carlo_1px=mc)
     return out
 
 
@@ -171,7 +172,7 @@ def main(argv=None):
         print(f"{n:9s} {v['rms_px']:7.3f} {v['alt_ippe_rms_px'] or 0:7.1f} {v['distance_to_lid_m']:7.3f} {v['height_above_lid_m']:6.3f} "
               f"{v['free_focal']['f_ratio_vs_exif']:7.4f} {100*v['free_focal']['f_sigma_rel_per_px']:7.2f} "
               f"{v['monte_carlo_1px']['C_err_rms_cm']:8.2f} {v['monte_carlo_1px']['rot_err_rms_deg']:7.3f} "
-              f"{max(s['dC_cm'] for s in v['focal_pm3pct'].values()):10.2f} {(v['corner_def_alt_max_gradient'] or {}).get('dC_cm', 0):10.2f}")
+              f"{max(s['dC_cm'] for s in v['focal_pm3pct'].values()):10.2f} {(v['corner_def_alt'] or {}).get('dC_cm', 0):10.2f}")
     print("wrote", a.out)
 
 

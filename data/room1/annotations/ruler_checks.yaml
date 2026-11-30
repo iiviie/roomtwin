@@ -1,0 +1,10 @@
+# Ground-truth checks that refer to a specific MacBook placement (see macbook.json "placements").
+# Consumed by `python -m roomtwin.verify` together with data/room1/measurements.yaml (same entry format).
+# `lid_center@<placement>` = centre of that placement's triangulated lid top (only in recons that contain
+# >= 2 photos of that placement; otherwise reported as missing).
+measurements:
+  - name: desk_top_plus_lid  # session B: closed MacBook lying flat on the desk top; desk height = user estimate
+    height_of: lid_center@desk
+    true_m: 0.7505           # 0.735 (user: 2.3-2.4 MacBook widths = 71.9-75.0 cm) + 0.0155 lid thickness
+    tolerance_m: 0.03
+    source: user estimate of the desk height (MacBook stacking) + MacBook thickness

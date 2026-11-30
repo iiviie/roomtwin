@@ -11,7 +11,13 @@ Per method:
   cross-scale  : native metric scale vs MacBook scale; per-view depth-map scale at lid pixels vs PnP depth
   plausibility : floor flatness, lid height, ceiling height, wall angles/room dims, door width, plank widths
                  (reported only - never used for tuning)
-  ground truth : data/<scene>/measurements.yaml (tape measure) predicted vs true
+  ground truth : data/<scene>/measurements.yaml (tape measure) + data/<scene>/annotations/ruler_checks.yaml
+                 (checks that refer to a specific reference placement, e.g. `lid_center@desk`) predicted vs true
+  rulers       : multi-placement reference object (MacBook moved between sessions): every check above that
+                 involves the lid is done PER PLACEMENT with that placement's own image set; scale from each
+                 placement alone, their disagreement (scale-drift test, with 1-px Monte-Carlo sigma) and the joint
+                 scale used for the metric frame; ground truth predicted with each ruler alone and jointly
+                 (all metric lengths scale linearly with s)
 """
 from __future__ import annotations
 import argparse
@@ -24,7 +30,7 @@ import numpy as np
 import yaml
 
 from .recon_format import load_recon, camera_centers  # noqa: F401
-from .scale import run as scale_run, triangulate_lid, lid_metrics, load_ann, stem, TRUE_W, TRUE_D
+from .scale import (run as scale_run, triangulate_lid, lid_metrics, load_rulers, pooled_scale, stem, TRUE_W, TRUE_D)
 from .align import umeyama, align_cameras, align_cameras_rot_first, apply_sim3, rot_angle_deg, transform_cameras
 from .geometry import (pixel_ray, ray_plane, lift_pixel, depth_index, find_ceiling, find_walls, wall_angles, subsample,
                        projection_matrix, triangulate_refine)
@@ -67,7 +73,7 @@ def _depth_key(rec, name):
 class MetricScene:
     """A recon brought to the metric gravity frame (floor y=0, +y up)."""
 
-    def __init__(self, rec, s, R, t, lid_X_metric):
+    def __init__(self, rec, s, R, t, lid_X_metric, lids=None):
         self.rec = rec
         self.s, self.R, self.t = s, R, t
         self.names = [stem(n) for n in rec["names"]]
@@ -77,6 +83,7 @@ class MetricScene:
         P = P[np.all(np.isfinite(P), 1)]
         self.P = apply_sim3(s, R, t, subsample(P, 600_000, np.random.default_rng(0)))
         self.lid = lid_X_metric
+        self.lids = {k: np.asarray(v) for k, v in (lids or {}).items()}  # {placement: (4,3) metric corners}
         self.floor_n, self.floor_d = np.array([0.0, 1.0, 0.0]), 0.0
 
     def cam(self, name):
@@ -94,10 +101,17 @@ class MetricScene:
         """Resolve a point spec to a metric 3D point. Returns (X, info)."""
         if isinstance(spec, str):
             names = ["lid_TL", "lid_TR", "lid_BR", "lid_BL"]
-            if spec in names:
-                return self.lid[names.index(spec)], dict(source="lid")
-            if spec == "lid_center":
-                return self.lid.mean(0), dict(source="lid")
+            base, _, pl = spec.partition("@")  # e.g. lid_center@desk = lid of placement 'desk'
+            if pl:
+                if pl not in self.lids:
+                    return None, dict(source="lid", error=f"placement {pl} not triangulated in this recon")
+                lid = self.lids[pl]
+            else:
+                lid = self.lid
+            if base in names:
+                return lid[names.index(base)], dict(source="lid", placement=pl or "frame")
+            if base == "lid_center":
+                return lid.mean(0), dict(source="lid", placement=pl or "frame")
             raise ValueError(f"unknown landmark {spec}")
         if isinstance(spec, (list, tuple)):
             spec = dict(px=spec)
@@ -140,10 +154,11 @@ class MetricScene:
 
 
 # ----------------------------------------------------------------------------- per-method checks
-def camera_agreement(rec, pnp, lid_X_recon, s_lid):
-    """Compare recon cameras with independent PnP poses (lid frame, metres)."""
+def camera_agreement(rec, pnp, lid_X_recon, s_lid, views=None):
+    """Compare recon cameras with independent PnP poses (lid frame, metres).
+    views: restrict to these images (one placement: PnP poses of different placements live in different lid frames)."""
     names = [stem(n) for n in rec["names"]]
-    common = [n for n in names if n in pnp["views"]]
+    common = [n for n in names if n in pnp["views"] and (views is None or n in views)]
     if len(common) < 3:
         return dict(n=len(common), note="need >=3 common views")
     idx = {n: i for i, n in enumerate(names)}
@@ -210,10 +225,13 @@ def depth_scale_check(rec, pnp):
                 max_outlier_frac=float(max(v["outlier_frac_10pct"] for v in out.values())))
 
 
-def leave_one_out(rec, ann, s_all, aspect_all):
+def leave_one_out(rec, ann, s_all, aspect_all, others=None):
+    """Drop one view of this ruler at a time. others: {placement: X} of the OTHER rulers -> also report the
+    change of the joint (pooled) scale."""
     names = [stem(n) for n in rec["names"]]
     use = [n for n in ann if n in names]
     out = {}
+    s_joint = pooled_scale({**(others or {}), "_this": triangulate_lid(rec, ann)[0]})[0] if others else None
     for n in use:
         if len(use) - 1 < 2:
             break
@@ -225,6 +243,8 @@ def leave_one_out(rec, ann, s_all, aspect_all):
         m = lid_metrics(X)
         out[n] = dict(scale=m["s_sim3"], scale_change_pct=(m["s_sim3"] / s_all - 1) * 100,
                       aspect_err_pct=m["aspect_err_pct"])
+        if others:
+            out[n]["joint_scale_change_pct"] = (pooled_scale({**others, "_this": X})[0] / s_joint - 1) * 100
     ch = [abs(v["scale_change_pct"]) for v in out.values() if "scale_change_pct" in v]
     return dict(per_view=out, max_abs_scale_change_pct=max(ch) if ch else None)
 
@@ -300,17 +320,19 @@ def verify_method(method_dir, ann_path, pnp, landmarks, meas, write_ply=True):
             rep["scale"] = dict(native_depth_over_pnp=1.0 / ds["median"], native_metric_err_pct=(1.0 / ds["median"] - 1) * 100)
         rep["runtime_s"] = time.time() - t0
         return rep
-    ann = load_ann(ann_path)
+    rulers = {p: a for p, a in load_rulers(ann_path).items() if p in r["rulers"]}
+    fp = r["frame_placement"]
+    ann = rulers[fp]
     m = r["metrics"]
-    s = r["scale"]
-    allerr = np.concatenate([v for v in r["reproj"].values()])
+    s = r["scale"]  # joint (== frame placement's scale when there is a single ruler)
+    allerr = np.concatenate([v for rr in r["rulers"].values() for v in rr["reproj"].values()])
     rep["scale_free"] = dict(
         lid_aspect=m["aspect"], lid_aspect_true=TRUE_W / TRUE_D, lid_aspect_err_pct=m["aspect_err_pct"],
         lid_planarity_rel=m["planarity_rel"], lid_corner_angles_deg=m["corner_angles_deg"],
         lid_sim3_resid_mm=m["sim3_resid_mm"], width_hinge_vs_front_pct=(m["width_hinge"] / m["width_front"] - 1) * 100,
-        corner_reproj_px={k: v for k, v in r["reproj"].items()},
+        corner_reproj_px={k: v for rr in r["rulers"].values() for k, v in rr["reproj"].items()},
         corner_reproj_px_median=float(np.median(allerr)), corner_reproj_px_max=float(allerr.max()),
-        views_used=r["used"])
+        views_used=[v for rr in r["rulers"].values() for v in rr["used"]], frame_placement=fp)
     # native (or quasi-metric raw) units: metric flag, or a meta 'raw_scale' claim (e.g. MASt3R metric checkpoint)
     meta = rep.get("meta") or {}
     rs = json.dumps(meta.get("raw_scale", "")).lower()
@@ -321,34 +343,109 @@ def verify_method(method_dir, ann_path, pnp, landmarks, meas, write_ply=True):
                         width_vs_depth_pct=(m["s_width"] / m["s_depth"] - 1) * 100,
                         native_over_macbook=(1.0 / s) if quasi else None,
                         native_metric_err_pct=((1.0 / s - 1) * 100) if quasi else None)
-    # scale error bars: corner noise (1 px MC) and edge-definition ambiguity (alt corners)
+    # scale error bars: corner noise (1 px MC) and edge-definition ambiguity (alt corners), per ruler + joint
     rng = np.random.default_rng(0)
-    ss = []
+    ss = {p: [] for p in rulers}
+    ss["_joint"] = []
     for _ in range(100):
-        an = {k: v + rng.normal(0, 1.0, v.shape) for k, v in ann.items()}
-        Xn, _, _ = triangulate_lid(rec, an, check_baseline=False)
-        ss.append(lid_metrics(Xn)["s_sim3"])
-    rep["scale"]["mc_1px_std_pct"] = float(np.std(ss) / s * 100)
+        Xs = {}
+        for p, a in rulers.items():
+            an = {k: v + rng.normal(0, 1.0, v.shape) for k, v in a.items()}
+            Xs[p], _, _ = triangulate_lid(rec, an, check_baseline=False)
+            ss[p].append(lid_metrics(Xs[p])["s_sim3"])
+        ss["_joint"].append(pooled_scale(Xs)[0])
+    rep["scale"]["mc_1px_std_pct"] = float(np.std(ss["_joint"]) / s * 100)
+    alt_s = {}
     try:
-        aj = json.loads(Path(ann_path).read_text())["images"]
-        alt = {k: np.array(v["alt_corners_max_gradient"]) for k, v in aj.items() if "alt_corners_max_gradient" in v}
-        if len(alt) >= 2:
-            Xa, _, _ = triangulate_lid(rec, alt, check_baseline=False)
-            rep["scale"]["alt_edge_definition_change_pct"] = float((lid_metrics(Xa)["s_sim3"] / s - 1) * 100)
+        altr = load_rulers(ann_path, "alt_corners_outer_edge")
+        if not any(altr.values()):
+            altr = load_rulers(ann_path, "alt_corners_max_gradient")
+        Xa = {}
+        for p in rulers:
+            alt = altr.get(p, {})
+            if len([n for n in alt if n in rulers[p]]) >= 2:
+                Xa[p], _, _ = triangulate_lid(rec, {n: alt[n] for n in alt if n in rulers[p]}, check_baseline=False)
+                alt_s[p] = lid_metrics(Xa[p])["s_sim3"]
+        if len(Xa) == len(rulers):
+            rep["scale"]["alt_edge_definition_change_pct"] = float((pooled_scale(Xa)[0] / s - 1) * 100)
     except Exception:  # noqa
         pass
-    rep["leave_one_out"] = leave_one_out(rec, ann, s, m["aspect_err_pct"])
-    rep["cameras_vs_pnp"] = camera_agreement(rec, pnp, r["X"], s)
+    X_by = {p: v["X"] for p, v in r["rulers"].items()}
+    # ---- per-ruler (placement) checks: each with its own image set only
+    rr_rep = {}
+    for p, rr in r["rulers"].items():
+        mp = rr["metrics"]
+        sp = mp["s_sim3"]
+        others = {q: X for q, X in X_by.items() if q != p}
+        rr_rep[p] = dict(
+            views=rr["used"], n_views=len(rr["used"]), scale=sp, scale_vs_joint_pct=(sp / s - 1) * 100,
+            mc_1px_std_pct=float(np.std(ss[p]) / sp * 100),
+            alt_edge_definition_change_pct=(float((alt_s[p] / sp - 1) * 100) if p in alt_s else None),
+            scale_width=mp["s_width"], scale_depth=mp["s_depth"], width_vs_depth_pct=(mp["s_width"] / mp["s_depth"] - 1) * 100,
+            aspect_err_pct=mp["aspect_err_pct"], planarity_rel=mp["planarity_rel"], corner_angles_deg=mp["corner_angles_deg"],
+            sim3_resid_mm=mp["sim3_resid_mm"], joint_resid_mm=out["rulers"][p]["joint_resid_mm"],
+            corner_reproj_px={k: v for k, v in rr["reproj"].items()},
+            corner_reproj_px_median=float(np.median(np.concatenate(list(rr["reproj"].values())))),
+            corner_reproj_px_max=float(np.concatenate(list(rr["reproj"].values())).max()),
+            height_above_floor_m=out["rulers"][p]["height_above_floor_m"],
+            leave_one_out=leave_one_out(rec, rulers[p], sp, mp["aspect_err_pct"], others=others or None),
+            cameras_vs_pnp=camera_agreement(rec, pnp, rr["X"], sp, views=set(rr["used"])))
+    rep["rulers"] = rr_rep
+    if len(rr_rep) > 1:
+        ks = list(rr_rep)
+        dis = {}
+        for i, a in enumerate(ks):
+            for b in ks[i + 1:]:
+                d = (rr_rep[b]["scale"] / rr_rep[a]["scale"] - 1) * 100
+                sig = math.hypot(rr_rep[a]["mc_1px_std_pct"], rr_rep[b]["mc_1px_std_pct"])
+                dis[f"{b}_vs_{a}"] = dict(pct=d, sigma_1px_pct=sig, z=(d / sig if sig > 0 else None))
+        rep["ruler_disagreement"] = dis
+        w = {p: 1.0 / max(v["mc_1px_std_pct"], 1e-6) ** 2 for p, v in rr_rep.items()}
+        rep["scale"]["inverse_variance_scale"] = float(np.exp(sum(w[p] * np.log(v["scale"]) for p, v in rr_rep.items()) / sum(w.values())))
+    rep["rulers_skipped"] = r.get("rulers_skipped")
+    rep["leave_one_out"] = rr_rep[fp]["leave_one_out"] if len(rr_rep) == 1 else dict(
+        per_view={k: v for x in rr_rep.values() for k, v in x["leave_one_out"]["per_view"].items()},
+        max_abs_scale_change_pct=max((x["leave_one_out"]["max_abs_scale_change_pct"] or 0) for x in rr_rep.values()),
+        max_abs_joint_scale_change_pct=max([abs(v.get("joint_scale_change_pct", 0)) for x in rr_rep.values()
+                                            for v in x["leave_one_out"]["per_view"].values()] or [0]))
+    if len(rr_rep) == 1:
+        rep["cameras_vs_pnp"] = rr_rep[fp]["cameras_vs_pnp"]
+    else:  # pooled per-view errors over the placements (each aligned within its own placement)
+        pv = {k: v for x in rr_rep.values() for k, v in (x["cameras_vs_pnp"].get("per_view") or {}).items()}
+        def col(key):
+            return np.array([v[key] for v in pv.values()])
+        rep["cameras_vs_pnp"] = dict(
+            n=len(pv), views=list(pv), per_view=pv, note="Sim3/anchored alignment done separately per placement",
+            rot_err_deg_median=float(np.median(col("sim3_rot_deg"))), rot_err_deg_max=float(col("sim3_rot_deg").max()),
+            pos_err_cm_median=float(np.median(col("sim3_pos_cm"))), pos_err_cm_max=float(col("sim3_pos_cm").max()),
+            anchored_rot_err_deg_median=float(np.median(col("anchored_rot_deg"))), anchored_rot_err_deg_max=float(col("anchored_rot_deg").max()),
+            anchored_pos_err_cm_median=float(np.median(col("anchored_pos_cm"))), anchored_pos_err_cm_max=float(col("anchored_pos_cm").max()),
+            sim3_scale_vs_lid_scale_pct=float(max([x["cameras_vs_pnp"].get("sim3_scale_vs_lid_scale_pct", 0) for x in rr_rep.values()],
+                                                     key=abs)),
+            sim3_scale_vs_lid_scale_pct_per_placement={p: x["cameras_vs_pnp"].get("sim3_scale_vs_lid_scale_pct") for p, x in rr_rep.items()})
     ds = depth_scale_check(rec, pnp)
     if ds is not None:
         ds["vs_macbook_scale_pct"] = (ds["median"] / s - 1) * 100
+        place_of = {n: p for p, a in rulers.items() for n in a}
+        ds["per_placement_vs_own_ruler_pct"] = {
+            p: float((np.median([v["pnp_over_depth"] for n, v in ds["per_view"].items() if place_of.get(n) == p]) / rr_rep[p]["scale"] - 1) * 100)
+            for p in rr_rep if any(place_of.get(n) == p for n in ds["per_view"])}
     rep["depth_scale_at_lid"] = ds
     dk = [k for k in rec if k.startswith("depth_")]
     rep["reproj_flag_px"] = float(max(10.0, 2 * np.max(rec["width"]) / rec[dk[0]].shape[1])) if dk else 10.0
     lidX_m = np.array(out["lid"]["corners_metric"])
-    ms = MetricScene(rec, s, np.array(out["R"]), np.array(out["t"]), lidX_m)
+    ms = MetricScene(rec, s, np.array(out["R"]), np.array(out["t"]), lidX_m,
+                     lids={p: v["corners_metric"] for p, v in out["rulers"].items()})
     rep["plausibility"] = plausibility(ms, landmarks, out["floor"])
     rep["ground_truth"] = ground_truth(ms, meas)
+    # every metric length/height is linear in the scale (floor plane + origin are fixed in recon units), so the
+    # prediction with ruler p alone = joint prediction * s_p / s
+    for g in rep["ground_truth"]:
+        if g["pred_m"] is None:
+            continue
+        g["pred_by_ruler_m"] = {p: g["pred_m"] * v["scale"] / s for p, v in rr_rep.items()}
+        if g.get("true_m"):
+            g["err_pct_by_ruler"] = {p: (v / g["true_m"] - 1) * 100 for p, v in g["pred_by_ruler_m"].items()}
     rep["transform"] = dict(scale=s, R=out["R"], t=out["t"])
     rep["runtime_s"] = time.time() - t0
     return rep
@@ -379,23 +476,28 @@ def write_markdown(report, path):
         L.append("Rough corners by eye, refined by straight-line fits to the 4 top-face edges (rounded corners ignored) and intersected. "
                  "'edge-def Δ' = corner shift if the strongest gradient is used instead of the first one from the lid interior "
                  "(top face vs. bright rim on near edges) – a bound on edge-definition ambiguity.\n")
-        L.append("| view | edge-fit RMS px (4 edges) | inlier frac | edge-def Δ px (4 corners) | notes |")
-        L.append("|---|---|---|---|---|")
-        for n, v in an["images"].items():
-            dd = (np.linalg.norm(np.array(v["corners"]) - np.array(v["alt_corners_max_gradient"]), axis=1).round(1).tolist()
-                  if "alt_corners_max_gradient" in v else "–")
-            L.append(f"| {n} | {v.get('edge_fit_rms_px')} | {v.get('edge_inlier_frac')} | {dd} | {v.get('notes', '')} |")
+        L.append("Several placements = the object was moved between capture sessions; each placement is a separate ruler, "
+                 "triangulated only from its own images. 'edge-def Δ' uses the outer edge of the bright rim "
+                 "(`alt_corners_outer_edge`) when available.\n")
+        L.append("| view | placement | edge-fit RMS px (4 edges) | inlier frac | edge-def Δ px (4 corners) | notes |")
+        L.append("|---|---|---|---|---|---|")
+        groups = ({p: v["images"] for p, v in an["placements"].items()} if "placements" in an else {"default": an["images"]})
+        for pl, imgs in groups.items():
+            for n, v in imgs.items():
+                altk = "alt_corners_outer_edge" if "alt_corners_outer_edge" in v else "alt_corners_max_gradient"
+                dd = (np.linalg.norm(np.array(v["corners"]) - np.array(v[altk]), axis=1).round(1).tolist() if altk in v else "–")
+                L.append(f"| {n} | {pl} | {v.get('edge_fit_rms_px')} | {v.get('edge_inlier_frac')} | {dd} | {v.get('notes', '')} |")
         L.append("")
     pn = report["pnp"]
     L.append("## Independent per-image PnP on the lid (no reconstruction)\n")
-    L.append("| view | reproj RMS px | dist to lid m | cam height above lid m | free-focal f/EXIF | MC ±1px: pos cm / rot ° | f ±3%: pos cm | edge-definition alt: pos cm |")
-    L.append("|---|---|---|---|---|---|---|---|")
+    L.append("| view | reproj RMS px | dist to lid m | cam height above lid m | free-focal f/EXIF | MC ±1px: pos cm / rot ° | f ±3%: pos cm | edge-definition alt: pos cm | placement |")
+    L.append("|---|---|---|---|---|---|---|---|---|")
     for n, v in pn["views"].items():
         L.append(f"| {n} | {v['rms_px']:.2f} | {v['distance_to_lid_m']:.3f} | {v['height_above_lid_m']:.3f} | "
                  f"{v['free_focal']['f_ratio_vs_exif']:.3f} (±{100*v['free_focal']['f_sigma_rel_per_px']:.1f}%/px) | "
                  f"{v['monte_carlo_1px']['C_err_rms_cm']:.2f} / {v['monte_carlo_1px']['rot_err_rms_deg']:.2f} | "
                  f"{max(s['dC_cm'] for s in v['focal_pm3pct'].values()):.2f} | "
-                 f"{(v.get('corner_def_alt_max_gradient') or {}).get('dC_cm', float('nan')):.2f} |")
+                 f"{(v.get('corner_def_alt') or v.get('corner_def_alt_max_gradient') or {}).get('dC_cm', float('nan')):.2f} | {v.get('placement', '')} |")
     L.append("")
     ms = report["methods"]
     if not ms:
@@ -446,6 +548,7 @@ def write_markdown(report, path):
                  "aligning recon camera centres to PnP centres; *anchored* = recon cameras put in the triangulated-lid frame "
                  "with no camera fitting; *depth-map scale* = PnP metric depth of lid pixels / method depth (after MacBook "
                  "scaling should be ~0%).\n")
+        write_rulers_md(L, ms)
         for name, r in ms.items():
             if "error" in r:
                 continue
@@ -479,9 +582,20 @@ def write_markdown(report, path):
                     f"{w['frac']:.2f}, {w['extent_h_m']:.1f}×{w['extent_v_m']:.1f}, {'MAIN' if w['main'] else ('Y' if w['wall_like'] else 'n')}" for w in pl["vertical_planes"]))
                 L.append("- main-wall pair angles °: " + ", ".join(f"{a['i']}-{a['j']}: {a['angle_deg']:.1f}" + (f" (sep {a['parallel_sep_m']:.2f} m)" if a['parallel_sep_m'] else "") for a in pl["wall_pair_angles"]))
             L.append("- landmarks: " + "; ".join(f"{k} = {_fmt(v['value_m'],3)} m (expected {v['expected_m']})" for k, v in pl["landmarks"].items()))
+            for pl, x in (r.get("rulers") or {}).items():
+                if len(r["rulers"]) < 2:
+                    break
+                ca = x["cameras_vs_pnp"]
+                L.append(f"- ruler **{pl}** ({x['n_views']} views): scale {x['scale']:.4f} ({x['scale_vs_joint_pct']:+.2f}% vs joint), "
+                         f"aspect err {x['aspect_err_pct']:+.2f}%, corner angles {np.round(x['corner_angles_deg'],1).tolist()}, "
+                         f"joint-fit resid mm {np.round(x['joint_resid_mm'],1).tolist()}, lid centre {x['height_above_floor_m']:.3f} m above floor, "
+                         f"cams vs PnP rot {_fmt(ca.get('rot_err_deg_median'),2)}°/pos {_fmt(ca.get('pos_err_cm_median'),1)} cm med")
             if r["ground_truth"]:
                 L.append("- **tape-measure ground truth**: " + "; ".join(
-                    f"{g['name']}: pred {_fmt(g['pred_m'],3)} vs true {g['true_m']} ({_fmt(g['err_pct'],1,True)})" for g in r["ground_truth"]))
+                    f"{g['name']}: pred {_fmt(g['pred_m'],3)} vs true {g['true_m']} ({_fmt(g['err_pct'],1,True)})"
+                    + (" [by ruler: " + ", ".join(f"{p} {_fmt(v,1,True)}" for p, v in g["err_pct_by_ruler"].items()) + "]"
+                       if len(g.get("err_pct_by_ruler") or {}) > 1 else "")
+                    for g in r["ground_truth"]))
             L.append("")
     if report.get("cross_method"):
         cm = report["cross_method"]
@@ -496,6 +610,55 @@ def write_markdown(report, path):
         for f in report["flags"]:
             L.append(f"- {f}")
     Path(path).write_text("\n".join(L) + "\n")
+
+
+def write_rulers_md(L, ms):
+    multi = {k: v for k, v in ms.items() if len(v.get("rulers") or {}) > 1}
+    rows = {k: v for k, v in ms.items() if v.get("rulers")}
+    if not rows:
+        return
+    L.append("## Reference placements (rulers) — scale-drift test\n")
+    L.append("Each placement of the MacBook is triangulated only from the photos taken while it lay there. A recon whose "
+             "scale drifts across the room gives different scales from the two placements. σ = 1-px corner-noise Monte "
+             "Carlo; z = disagreement / combined σ; *joint* = one scale + one rigid pose per placement (pooled LS, "
+             "used for the metric frame); *edge-def* = scale change if the outer edge of the bright rim is used.\n")
+    cols = ["method", "ruler", "views", "scale (m/unit)", "σ 1px", "vs joint", "aspect err", "w vs d", "edge-def",
+            "LOO max Δ", "cam rot ° med", "cam pos cm med", "cam-Sim3 vs lid", "depth-map vs own ruler", "lid centre height m"]
+    L.append("| " + " | ".join(cols) + " |")
+    L.append("|" + "---|" * len(cols))
+    for k, r in rows.items():
+        ds = (r.get("depth_scale_at_lid") or {}).get("per_placement_vs_own_ruler_pct") or {}
+        for p, x in r["rulers"].items():
+            ca = x["cameras_vs_pnp"]
+            L.append("| " + " | ".join([k, p, str(x["n_views"]), _fmt(x["scale"], 4), f"{_fmt(x['mc_1px_std_pct'],2)}%",
+                                        _fmt(x["scale_vs_joint_pct"], 2, True), _fmt(x["aspect_err_pct"], 2, True),
+                                        _fmt(x["width_vs_depth_pct"], 2, True), _fmt(x["alt_edge_definition_change_pct"], 2, True),
+                                        _fmt(x["leave_one_out"].get("max_abs_scale_change_pct"), 2, True),
+                                        _fmt(ca.get("rot_err_deg_median"), 2), _fmt(ca.get("pos_err_cm_median"), 1),
+                                        _fmt(ca.get("sim3_scale_vs_lid_scale_pct"), 2, True), _fmt(ds.get(p), 1, True),
+                                        _fmt(x["height_above_floor_m"], 3)]) + " |")
+    L.append("")
+    if multi:
+        L.append("**Ruler agreement** (key scale-drift test):\n")
+        for k, r in multi.items():
+            for pair, d in (r.get("ruler_disagreement") or {}).items():
+                L.append(f"- {k}: {pair.replace('_vs_', ' vs ')} scale {d['pct']:+.2f}% (1-px σ {d['sigma_1px_pct']:.2f}%, "
+                         f"z = {_fmt(d['z'], 1)}); joint scale {r['scale']['scale']:.4f}, inverse-variance mean "
+                         f"{_fmt(r['scale'].get('inverse_variance_scale'), 4)}; leave-one-view-out max joint change "
+                         f"{_fmt(r['leave_one_out'].get('max_abs_joint_scale_change_pct'), 2, True)}")
+        L.append("")
+    gts = [(k, r) for k, r in rows.items() if r.get("ground_truth")]
+    if gts:
+        rulers = sorted({p for _, r in gts for p in r["rulers"]})
+        L.append("**Ground truth by ruler** (error % using each placement's scale alone, then joint):\n")
+        L.append("| method | measurement | true m | " + " | ".join(f"{p} only" for p in rulers) + " | joint pred m (err) |")
+        L.append("|---|---|---|" + "---|" * len(rulers) + "---|")
+        for k, r in gts:
+            for g in r["ground_truth"]:
+                e = g.get("err_pct_by_ruler") or {}
+                L.append(f"| {k} | {g['name']} | {g['true_m']} | " + " | ".join(_fmt(e.get(p), 1, True) for p in rulers)
+                         + f" | {_fmt(g['pred_m'], 3)} ({_fmt(g['err_pct'], 1, True)}) |")
+        L.append("")
 
 
 def flags_for(name, r):
@@ -534,6 +697,12 @@ def flags_for(name, r):
     loo = r["leave_one_out"].get("max_abs_scale_change_pct")
     if loo is not None and loo > 2:
         fl.append(f"{name}: leave-one-view-out scale changes up to {loo:.1f}%")
+    for pair, d in (r.get("ruler_disagreement") or {}).items():
+        if abs(d["pct"]) > 2 or (d.get("z") is not None and abs(d["z"]) > 3 and abs(d["pct"]) > 1):
+            fl.append(f"{name}: rulers disagree ({pair.replace('_vs_', ' vs ')} {d['pct']:+.1f}%, z={d['z']:.1f}) -> scale drift across the scene")
+    for p, x in (r.get("rulers") or {}).items():
+        if len(r["rulers"]) > 1 and abs(x["aspect_err_pct"]) > 2:
+            fl.append(f"{name}: ruler {p}: lid aspect off by {x['aspect_err_pct']:+.1f}%")
     if sc.get("native_metric_err_pct") is not None and abs(sc["native_metric_err_pct"]) > 5:
         fl.append(f"{name}: native metric scale off from MacBook scale by {sc['native_metric_err_pct']:+.1f}%")
     return fl
@@ -552,12 +721,15 @@ def main(argv=None):
     ann_path = scene / "annotations" / "macbook.json"
     lm_path = scene / "annotations" / "landmarks.json"
     landmarks = json.loads(lm_path.read_text())["measurements"] if lm_path.exists() else []
-    meas_path = scene / "measurements.yaml"
-    meas = (yaml.safe_load(meas_path.read_text()) or {}).get("measurements") if meas_path.exists() else []
+    meas = []
+    for mp_ in (scene / "measurements.yaml", scene / "annotations" / "ruler_checks.yaml"):
+        if mp_.exists():
+            meas += (yaml.safe_load(mp_.read_text()) or {}).get("measurements") or []
     pnp = pnp_run_all(scene, ann_path, mc_n=a.mc)
     report = dict(scene=str(scene), generated=time.strftime("%Y-%m-%d %H:%M:%S"),
                   annotation=json.loads(ann_path.read_text()), pnp=pnp, methods={}, flags=[])
-    dirs = sorted(p.parent for p in root.glob("*/recon.npz"))
+    # skip published aliases (e.g. outputs/<scene>/best/recon.npz -> ../<method>/recon.npz)
+    dirs = sorted(p.parent for p in root.glob("*/recon.npz") if not p.is_symlink())
     if a.methods:
         dirs = [d for d in dirs if d.name in a.methods]
     for d in dirs:

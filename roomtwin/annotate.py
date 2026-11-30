@@ -14,6 +14,19 @@ Workflow
    edge normal, middle 76 % of each edge so the rounded corners are ignored, RANSAC + least squares,
    2 passes) and intersects adjacent lines -> corners of the bounding rectangle, sub-pixel.
 
+Multiple placements ("rulers")
+------------------------------
+The object may be MOVED between capture sessions. Each placement is a separate rigid ruler that is
+valid only in its own image set (corners of different placements must never be triangulated together):
+    purifier : session A (IMG_7280-7285), MacBook lying on the air purifier mid-room
+    desk     : session B (IMG_7287-7293, ~1.5 h later), MacBook on the desk; purifier moved too
+macbook.json layout (backward compatible):
+    "images"            : the PRIMARY placement only (legacy readers keep working and only see session A)
+    "placements"        : {placement: {"session", "description", "images": {name: {...}}}}
+    "primary_placement" : name of the placement mirrored in "images" (defines the metric frame origin)
+Readers: load_annotations (legacy, primary only), load_placements ({placement: {name: corners}}),
+load_all_views (flat {name: corners} over all placements; for per-image PnP only).
+
 CLI:  python -m roomtwin.annotate [--scene data/room1] [--debug-dir outputs/room1/report_assets]
 writes data/<scene>/annotations/macbook.json and diagnostic overlays.
 """
@@ -39,7 +52,22 @@ ROUGH = {
     "IMG_7283": [[2032, 3935], [1391, 3252], [2011, 3012], [2701, 3576]],
     "IMG_7284": [[1707, 4645], [2315, 3842], [3057, 4060], [2600, 5050]],
     "IMG_7285": [[2300, 4780], [2935, 4960], [2750, 5450], [2078, 5200]],
+    # session B: MacBook on the desk (right part), rough corners read off gridded full-res crops
+    "IMG_7287": [[3623, 2527], [4670, 2541], [4838, 3192], [3669, 3192]],
+    "IMG_7288": [[3671, 2553], [4707, 2571], [4882, 3211], [3720, 3208]],
+    "IMG_7289": [[2498, 3494], [3162, 4222], [2218, 4542], [1762, 3670]],
+    "IMG_7290": [[2922, 1370], [3090, 850], [3770, 697], [3688, 1265]],
+    "IMG_7291": [[3578, 2070], [4634, 2119], [4783, 2502], [3561, 2419]],
+    "IMG_7292": [[2468, 4712], [2681, 3671], [3760, 3521], [4033, 4589]],
+    "IMG_7293": [[3621, 3396], [1551, 3599], [1544, 2458], [3250, 2413]],
 }
+PLACEMENTS = {
+    "purifier": dict(session="A", images=["IMG_7280", "IMG_7281", "IMG_7282", "IMG_7283", "IMG_7284", "IMG_7285"],
+                     description="session A: closed MacBook lying on the air purifier mid-room"),
+    "desk": dict(session="B", images=["IMG_7287", "IMG_7288", "IMG_7289", "IMG_7290", "IMG_7291", "IMG_7292", "IMG_7293"],
+                 description="session B (~1.5 h after A): closed MacBook on the desk (right part); the purifier was moved too"),
+}
+PRIMARY_PLACEMENT = "purifier"
 ROUGH_NOTES = {
     "IMG_7280": "leaf (blurry) points to near-left edge => front; ports (SD/TB/HDMI) on near-right edge => right side. Camera at front-right.",
     "IMG_7281": "ultrawide, logo unresolvable (lid ~250 px); same viewpoint family as IMG_7280 (desk behind lid), assigned identically.",
@@ -47,6 +75,13 @@ ROUGH_NOTES = {
     "IMG_7283": "leaf clearly points image-right => front = far-right edge; round headphone jack on near edge => left side. Camera at hinge-left.",
     "IMG_7284": "leaf clearly points down-right => front = right edge. Camera at front-left (looks at mattress = hinge-right).",
     "IMG_7285": "leaf clearly points down => front = bottom (near) edge. Camera at front-right, above.",
+    "IMG_7287": "desk, camera in front of the desk above the chair: logo upside-down, leaf points down => front = near edge; front lid notch visible on the near edge. TL = far-left.",
+    "IMG_7288": "same viewpoint family as IMG_7287 (slightly right): leaf points down => front = near edge. TL = far-left.",
+    "IMG_7289": "camera at the desk's front-right, looking down: leaf points image-left => front = left long edge (toward the chair); SD/HDMI/TB ports on the near short edge => right side (consistent). TL = far (top) corner.",
+    "IMG_7290": "camera at the left end of the desk looking along it: leaf points image-right => front = right edge (toward the chair); MagSafe/TB/TB/headphone jack on the near edge => left side (consistent). TL = near-left corner.",
+    "IMG_7291": "camera in front of the desk, low: leaf points down => front = near edge (lid notch visible). TL = far-left.",
+    "IMG_7292": "close, from the desk's left: leaf points image-right => front = right edge; MagSafe/TB/TB/headphone jack on the near edge => left side (consistent). TL = near-left corner.",
+    "IMG_7293": "camera behind the monitor looking into the room (purifier now by the suitcase): logo upright, leaf points up => front = far edge; hinge = near edge. TL = near-right.",
 }
 
 
@@ -98,7 +133,11 @@ def refine_corners(rgb, rough, *, mode="first", frac=(0.12, 0.88), n_samples=160
     """Refine 4 rough lid corners to the intersection of 4 fitted straight edge lines.
 
     mode 'first': first strong gradient going outward from the lid interior (top-face boundary);
-    mode 'max'  : strongest gradient in the window (sensitivity check).
+    mode 'max'  : strongest gradient in the window (sensitivity check; can jump to background texture,
+                  e.g. wood grain next to a far edge).
+    mode 'outer': the strongest gradient peak just OUTSIDE the first one, within the rim width
+                  (<= max(3 px, 1.5 % of the lid size)); falls back to the first peak. This is the
+                  'top face vs. outer edge of the bright rim' ambiguity only (preferred sensitivity check).
     Returns corners (4,2) and per-edge diagnostics.
     """
     rough = np.asarray(rough, float)
@@ -133,6 +172,15 @@ def refine_corners(rgb, rough, *, mode="first", frac=(0.12, 0.88), n_samples=160
                     continue
                 if mode == "max":
                     k = int(np.argmax(gm))
+                elif mode == "outer":
+                    pk = np.where((gm[1:-1] >= gm[:-2]) & (gm[1:-1] >= gm[2:]) & (gm[1:-1] >= rel_thresh * mx))[0] + 1
+                    if len(pk) == 0:
+                        continue
+                    k = int(pk[0])
+                    rim = int(round(max(3.0, 0.015 * size) / step))
+                    later = [q for q in pk[1:] if q - k <= rim]
+                    if later:
+                        k = int(max(later, key=lambda q: gm[q]))
                 else:
                     pk = np.where((gm[1:-1] >= gm[:-2]) & (gm[1:-1] >= gm[2:]) & (gm[1:-1] >= rel_thresh * mx))[0] + 1
                     if len(pk) == 0:
@@ -223,8 +271,34 @@ def draw_overlay(rgb, corners, diag, rough=None, title=""):
 
 
 def load_annotations(path):
+    """Legacy reader: corners of the PRIMARY placement only ({name: (4,2)})."""
     d = json.loads(Path(path).read_text())
     return {k: np.array(v["corners"], float) for k, v in d["images"].items()}
+
+
+def placement_entries(d):
+    """{placement: {name: entry-dict}} from a parsed macbook.json (legacy file -> one 'default' placement)."""
+    if "placements" in d:
+        return {p: v["images"] for p, v in d["placements"].items()}
+    return {"default": d["images"]}
+
+
+def load_placements(path, key="corners"):
+    """{placement: {name: (4,2) corners}}; key='alt_corners_max_gradient' for the edge-definition alternative."""
+    d = json.loads(Path(path).read_text())
+    return {p: {n: np.array(v[key], float) for n, v in imgs.items() if key in v}
+            for p, imgs in placement_entries(d).items()}
+
+
+def load_all_views(path):
+    """Flat {name: entry-dict} over all placements (each image belongs to exactly one placement)."""
+    d = json.loads(Path(path).read_text())
+    out = {}
+    for p, imgs in placement_entries(d).items():
+        for n, v in imgs.items():
+            assert n not in out, f"{n} annotated in two placements"
+            out[n] = dict(v, placement=p)
+    return out
 
 
 def main(argv=None):
@@ -239,27 +313,38 @@ def main(argv=None):
            "corner_order_definition": KNOWN_OBJECTS[OBJECT]["corner_order"],
            "coords": "full-resolution EXIF-oriented pixels (x right, y down), OpenCV pixel-centre convention",
            "method": "rough corners by eye, refined: straight-line fits to the 4 top-face edges (middle 76% of each edge), intersected",
-           "images": {}}
+           "primary_placement": PRIMARY_PLACEMENT,
+           "placements_note": "each placement is a separate rigid ruler, valid only within its own image set; 'images' mirrors the primary placement for legacy readers",
+           "images": {},
+           "placements": {p: dict(session=v["session"], description=v["description"], images={}) for p, v in PLACEMENTS.items()}}
+    place_of = {n: p for p, v in PLACEMENTS.items() for n in v["images"]}
     for ph in load_photos(scene / "images"):
         if ph.name not in ROUGH:
             continue
         rgb = ph.load_rgb()
         c, diag = refine_corners(rgb, ROUGH[ph.name], mode="first")
         cmax, _ = refine_corners(rgb, ROUGH[ph.name], mode="max")
-        out["images"][ph.name] = {
+        cout, _ = refine_corners(rgb, ROUGH[ph.name], mode="outer")
+        entry = {
             "corners": np.round(c, 2).tolist(),
             "rough": ROUGH[ph.name],
             "alt_corners_max_gradient": np.round(cmax, 2).tolist(),
+            "alt_corners_outer_edge": np.round(cout, 2).tolist(),
             "edge_fit_rms_px": [round(d["rms_px"], 3) for d in diag],
             "edge_inlier_frac": [round(d["n_inliers"] / max(d["n_points"], 1), 3) for d in diag],
             "rough_to_refined_px": np.round(np.linalg.norm(c - np.array(ROUGH[ph.name]), axis=1), 1).tolist(),
             "width": ph.width, "height": ph.height,
             "notes": ROUGH_NOTES.get(ph.name, ""),
         }
+        pl = place_of[ph.name]
+        out["placements"][pl]["images"][ph.name] = entry
+        if pl == PRIMARY_PLACEMENT:
+            out["images"][ph.name] = entry
         ov = draw_overlay(rgb, c, diag, ROUGH[ph.name], ph.name)
         cv2.imwrite(str(dbg / f"annot_{ph.name}.jpg"), ov, [cv2.IMWRITE_JPEG_QUALITY, 90])
-        print(ph.name, "rms", [round(d["rms_px"], 2) for d in diag], "moved", out["images"][ph.name]["rough_to_refined_px"],
-              "max-vs-first", np.round(np.linalg.norm(c - cmax, axis=1), 2).tolist())
+        print(ph.name, "rms", [round(d["rms_px"], 2) for d in diag], "moved", entry["rough_to_refined_px"],
+              "max-vs-first", np.round(np.linalg.norm(c - cmax, axis=1), 2).tolist(),
+              "outer-vs-first", np.round(np.linalg.norm(c - cout, axis=1), 2).tolist())
     ann = scene / "annotations"
     ann.mkdir(parents=True, exist_ok=True)
     (ann / "macbook.json").write_text(json.dumps(out, indent=1))

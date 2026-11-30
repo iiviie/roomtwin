@@ -37,11 +37,12 @@ def look_at(C, target, up=np.array([0, 0, 1.0]), roll=0.0):
     return R, -R @ C
 
 
-def make_scene(seed=0, n_cams=6, n_pts=60000, W=4284, H=5712, f=4290.6, lid_tilt_deg=1.0):
+def make_scene(seed=0, n_cams=6, n_pts=60000, W=4284, H=5712, f=4290.6, lid_tilt_deg=1.0, lid_xy=(0.3, -0.2),
+               lid_yaw_deg=35.0, lid_height=None, prefix="SYN"):
     rng = np.random.default_rng(seed)
     # lid pose in world: yaw + small tilt, centre at height LID_HEIGHT
-    R_lid = rot_z(np.radians(35)) @ rot_x(np.radians(lid_tilt_deg))
-    c_lid = np.array([0.3, -0.2, LID_HEIGHT])
+    R_lid = rot_z(np.radians(lid_yaw_deg)) @ rot_x(np.radians(lid_tilt_deg))
+    c_lid = np.array([lid_xy[0], lid_xy[1], LID_HEIGHT if lid_height is None else lid_height])
     lid_w = lid_object_points() @ R_lid.T + c_lid
     # room points
     pts = []
@@ -86,7 +87,36 @@ def make_scene(seed=0, n_cams=6, n_pts=60000, W=4284, H=5712, f=4290.6, lid_tilt
         ts.append(t)
         Cs.append(C)
     return dict(P=P, colors=cols, K=K, R=np.array(Rs), t=np.array(ts), C=np.array(Cs), lid=lid_w,
-                R_lid=R_lid, c_lid=c_lid, W=W, H=H, names=[f"SYN_{i:02d}" for i in range(n_cams)])
+                R_lid=R_lid, c_lid=c_lid, W=W, H=H, names=[f"{prefix}_{i:02d}" for i in range(n_cams)])
+
+
+def two_placement_scene(seed_a=0, seed_b=7, drift_b=1.0):
+    """Session A = make_scene (lid on the 'purifier'); session B = different cameras looking at the lid MOVED to
+    another spot (on a 'desk', 0.75 m high). Returns (combined scene for write_recon, corners_A, corners_B).
+    drift_b != 1 simulates a recon whose B part is scaled by drift_b about the B lid (scale drift)."""
+    a = make_scene(seed=seed_a)
+    b = make_scene(seed=seed_b, lid_xy=(-1.0, 1.2), lid_yaw_deg=-70.0, lid_height=0.75, prefix="SYB")
+    ca, cb = project_corners(a, 0.3), project_corners(b, 0.3)
+    Rb, tb = b["R"].copy(), b["t"].copy()
+    if drift_b != 1.0:  # world->cam of B cameras in a world dilated by drift_b about the B lid centre
+        c = b["c_lid"]
+        # x_cam = R (x - C); dilated world x' = c + k (x - c): camera centre C' = c + k (C - c), same R
+        Cb = c + drift_b * (b["C"] - c)
+        tb = -np.einsum("vij,vj->vi", Rb, Cb)
+        # the recon's B cameras see the TRUE corners, so the triangulated B lid is dilated by drift_b
+    comb = dict(a)
+    comb.update(R=np.concatenate([a["R"], Rb]), t=np.concatenate([a["t"], tb]), C=np.concatenate([a["C"], b["C"]]),
+                names=a["names"] + b["names"])
+    return comb, a, b, ca, cb
+
+
+def write_placement_annotations(path, placements, K, primary):
+    """placements: {name: {image: corners}} -> multi-placement macbook.json (legacy 'images' = primary)."""
+    ent = {p: {n: dict(corners=c.tolist(), K=K.tolist()) for n, c in cs.items()} for p, cs in placements.items()}
+    d = dict(object="macbook_pro_14_2021", primary_placement=primary, images=ent[primary],
+             placements={p: dict(images=v) for p, v in ent.items()})
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    Path(path).write_text(json.dumps(d))
 
 
 def project_corners(scene, noise_px=0.0, rng=None, K=None):
