@@ -1,0 +1,467 @@
+"""Clean + fuse a reconstruction's per-view depth maps into a coloured mesh and a clean point cloud.
+
+python -m roomtwin.fuse <method_dir> [--out <method_dir>/fused/] [--variant default] [--set key=value ...]
+  -> fused/mesh.ply, fused/mesh.glb, fused/points.ply, fused/stats.json     (metric, Y-up, floor y=0)
+
+Input: <method_dir>/recon.npz (cameras + depth_/conf_ maps, roomtwin.recon_format) and metric_transform.json.
+
+Pipeline (each step switchable for A/B, see VARIANTS / docs/fusion.md):
+ 1. per-view depth source at a common working resolution (default 768x1024):
+      mv     : the method's own multi-view depth (MASt3R: 16-px block artefacts, holes on white walls)
+      mono   : monocular depth (MoGe-2, EXIF field of view) aligned per view to the *trusted* multi-view depth
+               (confident + multi-view consistent pixels) with a robust low-order log-scale field
+               (roomtwin.fuse_mono) -> smooth complete walls, sharp object edges, metric from the cameras
+      hybrid : mono, but trusted multi-view depth wins where the two disagree
+ 2. per-pixel cleaning: depth-discontinuity (flying pixel) removal, grazing-angle removal
+ 3. multi-view geometric consistency: a pixel's 3D point is reprojected into every other view;
+      agree   = |z - D_j| / D_j < tau           (supports the point)
+      violate = z < D_j (1 - tau)               (the other view looks *through* the point -> floater / moved object)
+    keep if agree >= n_agree and agree >= violate, or (allow_single) seen by no other view at all
+ 4. TSDF fusion (Open3D ScalableTSDFVolume) -> marching cubes, or screened Poisson on the filtered cloud
+ 5. mesh cleanup: drop small connected components
+ 6. colour: per-vertex blend of the views that see the vertex (visibility by ray casting the fused mesh),
+    weighted by (cos * focal / depth)^p so the most frontal / highest-resolution view dominates (sharp, few seams),
+    sampled from 2048-px photos, after per-view per-channel exposure gains solved on shared vertices
+ 7. points.ply: surviving depth pixels, one per 5 mm voxel (best-scoring view), within 3 cm of the mesh
+"""
+from __future__ import annotations
+import argparse
+import json
+import time
+from pathlib import Path
+
+import cv2
+import numpy as np
+import open3d as o3d
+
+from .fuse_common import (load_views, scene_of, unproject, project, depth_normals, depth_edges, bilinear,
+                          write_ply_points)
+from .fuse_mono import load_mono, mono_at, align
+
+DEFAULT = dict(
+    work_long=1024,
+    depth="mono",            # mv | mono | hybrid
+    mono_model="moge2",
+    mono_key="depth_exif",
+    align_model="poly2",
+    conf_min=1.5,            # MASt3R conf threshold for trusted multi-view pixels
+    edge_thr=0.03,
+    min_cos=0.12,            # grazing-angle cut (cos between surface normal and view ray)
+    max_depth=8.0,
+    tau=0.03,                # relative depth agreement tolerance
+    n_agree=1,
+    allow_single=True,
+    consistency=True,
+    fusion="tsdf",           # tsdf | poisson | none
+    voxel=0.015,
+    trunc_vox=4.0,
+    poisson_depth=10,
+    poisson_trim=0.02,
+    min_component_tris=2000,
+    color="bestview",        # bestview | tsdf
+    color_power=4.0,
+    color_long=2048,
+    expo_norm=True,
+    texture=True,            # mesh.glb = photo-textured (view selection); mesh.ply keeps vertex colours
+    tex_long=3072,
+    points_voxel=0.005,
+    points_max_dist=0.03,
+)
+
+VARIANTS = {
+    "raw_mv_tsdf": dict(depth="mv", consistency=False, min_cos=0.0, color="tsdf", expo_norm=False),
+    "mv_tsdf": dict(depth="mv", allow_single=False),
+    "mono_scale": dict(align_model="scale"),
+    "mono_affine": dict(align_model="affine"),
+    "mono_poly2": dict(),
+    "mono_poly2_nocons": dict(consistency=False),
+    "mono_poly2_strict": dict(allow_single=False),
+    "hybrid_poly2": dict(depth="hybrid"),
+    "mono_poly2_v1cm": dict(voxel=0.01),
+    "mono_poly2_v2cm": dict(voxel=0.02),
+    "mono_poly2_poisson": dict(fusion="poisson"),
+    "mono_poly2_tsdfcolor": dict(color="tsdf", expo_norm=False),
+    "depthpro_poly2": dict(mono_model="depthpro"),
+    "default": dict(),
+}
+
+
+def log(*a):
+    print("[fuse]", *a, flush=True)
+
+
+# ----------------------------------------------------------------------------- consistency
+def consistency_counts(views, D, M, tau, step=1):
+    """agree / violate counts per pixel of every view (see module doc)."""
+    out = []
+    for i, vi in enumerate(views):
+        agree = np.zeros(D[i].shape, np.int16)
+        viol = np.zeros(D[i].shape, np.int16)
+        seen = np.zeros(D[i].shape, np.int16)
+        idx = np.flatnonzero(M[i].ravel())
+        X = unproject(D[i], vi.K, vi.R, vi.t).reshape(-1, 3)[idx]
+        for j, vj in enumerate(views):
+            if j == i:
+                continue
+            u, v, z = project(X, vj.K, vj.R, vj.t)
+            ui, vi_ = np.round(u).astype(np.int64), np.round(v).astype(np.int64)
+            ok = (z > 0.05) & (ui >= 0) & (ui < vj.w) & (vi_ >= 0) & (vi_ < vj.h)
+            k = np.flatnonzero(ok)
+            dj = D[j][vi_[k], ui[k]]
+            mj = M[j][vi_[k], ui[k]]
+            rel = (z[k] - dj) / np.maximum(dj, 1e-6)
+            a = mj & (np.abs(rel) < tau)
+            b = mj & (rel < -tau)
+            s = mj
+            agree.ravel()[idx[k[a]]] += 1
+            viol.ravel()[idx[k[b]]] += 1
+            seen.ravel()[idx[k[s]]] += 1
+        out.append((agree, viol, seen))
+    return out
+
+
+# ----------------------------------------------------------------------------- depth preparation
+def prepare_depths(views, cfg, scene):
+    info = dict(per_view={})
+    mv_ok = [v.mv_depth is not None for v in views]
+    Dmv, Mmv = [], []
+    for v in views:
+        if v.mv_depth is None:
+            Dmv.append(np.zeros((v.h, v.w), np.float32)); Mmv.append(np.zeros((v.h, v.w), bool)); continue
+        d = v.mv_depth
+        m = (v.mv_conf > cfg["conf_min"]) & (d > 0.05) & (d < cfg["max_depth"]) & ~depth_edges(d, cfg["edge_thr"], 1)
+        Dmv.append(d); Mmv.append(m)
+    # trusted multi-view pixels: confident and consistent with >=1 other view
+    cc = consistency_counts(views, Dmv, Mmv, cfg["tau"])
+    Mtrust = [m & (a >= 1) & (a >= vi) for m, (a, vi, s) in zip(Mmv, cc)]
+    for v, m, mt in zip(views, Mmv, Mtrust):
+        info["per_view"][v.name] = dict(mv_conf_frac=float(m.mean()), mv_trusted_frac=float(mt.mean()))
+    if cfg["depth"] == "mv":
+        return Dmv, Mmv, info
+    mono = load_mono(scene, cfg["mono_model"], cfg["mono_key"])
+    if mono is None:
+        raise SystemExit(f"monocular depth outputs/{scene}/monodepth_{cfg['mono_model']} missing")
+    D, M = [], []
+    for k, v in enumerate(views):
+        if v.name not in mono:
+            log(f"  {v.name}: no mono depth -> multi-view depth only")
+            D.append(Dmv[k]); M.append(Mmv[k]); continue
+        Dm, Mm = mono_at(v, mono, cfg["edge_thr"])
+        Da, ai = align(v, Dm, Mm, Dmv[k], Mtrust[k], cfg["align_model"])
+        info["per_view"][v.name]["align"] = ai
+        if Da is None:
+            D.append(Dmv[k]); M.append(Mmv[k]); continue
+        if cfg["depth"] == "hybrid":
+            dis = Mtrust[k] & (np.abs(Dmv[k] - Da) / Da > cfg["tau"])
+            Da = np.where(dis, Dmv[k], Da)
+            info["per_view"][v.name]["hybrid_mv_frac"] = float(dis.mean())
+        D.append(Da.astype(np.float32)); M.append(Mm & (Da > 0.05) & (Da < cfg["max_depth"]))
+        log(f"  {v.name}: align {cfg['align_model']} val MAD {ai['val_mad_pct']:.2f}% p90 {ai['val_p90_pct']:.2f}% "
+            f"(target {ai['target_frac'] * 100:.0f}% px, raw ratio {ai['raw_median_ratio']:.3f})")
+    return D, M, info
+
+
+def clean_depths(views, D, M, cfg, info):
+    out = []
+    for v, d, m in zip(views, D, M):
+        m = m & ~depth_edges(np.where(m, d, 0) + (~m) * 1e3, cfg["edge_thr"], 1)
+        if cfg["min_cos"] > 0:
+            _, cos = depth_normals(cv2.medianBlur(d, 5), v.K)
+            m &= cos > cfg["min_cos"]
+        out.append(m)
+    if cfg["consistency"]:
+        cc = consistency_counts(views, D, out, cfg["tau"])
+        new = []
+        for v, m, (a, vi, s) in zip(views, out, cc):
+            keep = m & (((a >= cfg["n_agree"]) & (a >= vi)) | (cfg["allow_single"] & (s == 0)))
+            pv = info["per_view"].setdefault(v.name, {})
+            pv.update(valid_frac=float(m.mean()), kept_frac=float(keep.mean()),
+                      agree_frac=float((m & (a >= 1)).mean()), single_frac=float((m & (s == 0)).mean()),
+                      violate_drop_frac=float((m & (vi > a)).mean()))
+            new.append(keep)
+        out = new
+    return out
+
+
+# ----------------------------------------------------------------------------- fusion
+def tsdf_fuse(views, D, M, cfg):
+    vol = o3d.pipelines.integration.ScalableTSDFVolume(
+        voxel_length=cfg["voxel"], sdf_trunc=cfg["voxel"] * cfg["trunc_vox"],
+        color_type=o3d.pipelines.integration.TSDFVolumeColorType.RGB8)
+    for v, d, m in zip(views, D, M):
+        dd = np.where(m, d, 0).astype(np.float32)
+        rgbd = o3d.geometry.RGBDImage.create_from_color_and_depth(
+            o3d.geometry.Image(np.ascontiguousarray(v.rgb)), o3d.geometry.Image(dd), depth_scale=1.0,
+            depth_trunc=cfg["max_depth"], convert_rgb_to_intensity=False)
+        intr = o3d.camera.PinholeCameraIntrinsic(v.w, v.h, v.K[0, 0], v.K[1, 1], v.K[0, 2], v.K[1, 2])
+        E = np.eye(4); E[:3, :3] = v.R; E[:3, 3] = v.t
+        vol.integrate(rgbd, intr, E)
+    mesh = vol.extract_triangle_mesh()
+    return mesh
+
+
+def gather_points(views, D, M, with_normals=True):
+    P, C, N, S, V = [], [], [], [], []
+    for k, (v, d, m) in enumerate(zip(views, D, M)):
+        X = unproject(d, v.K, v.R, v.t)
+        n, cos = depth_normals(cv2.medianBlur(d, 5), v.K)
+        nw = n @ v.R  # cam -> world (R^T n)
+        P.append(X[m]); C.append(v.rgb[m]); N.append(nw[m])
+        S.append((cos * v.K[0, 0] / np.maximum(d, 1e-3))[m]); V.append(np.full(m.sum(), k, np.int16))
+    return np.concatenate(P), np.concatenate(C), np.concatenate(N), np.concatenate(S), np.concatenate(V)
+
+
+def poisson_fuse(P, C, N, cfg):
+    pc = o3d.geometry.PointCloud(o3d.utility.Vector3dVector(P))
+    pc.colors = o3d.utility.Vector3dVector(C / 255.0)
+    pc.normals = o3d.utility.Vector3dVector(N)
+    pc = pc.voxel_down_sample(cfg["voxel"] / 2)
+    mesh, dens = o3d.geometry.TriangleMesh.create_from_point_cloud_poisson(pc, depth=cfg["poisson_depth"])
+    dens = np.asarray(dens)
+    mesh.remove_vertices_by_mask(dens < np.quantile(dens, cfg["poisson_trim"]))
+    # Poisson closes the volume: drop surface far from any input point
+    pcd_tree = o3d.geometry.KDTreeFlann(pc)
+    Vt = np.asarray(mesh.vertices)
+    far = np.zeros(len(Vt), bool)
+    dmax = 2.5 * cfg["voxel"]
+    pts = np.asarray(pc.points)
+    for i in range(len(Vt)):
+        _, idx, _ = pcd_tree.search_knn_vector_3d(Vt[i], 1)
+        far[i] = np.sum((pts[idx[0]] - Vt[i]) ** 2) > dmax * dmax
+    mesh.remove_vertices_by_mask(far)
+    return mesh
+
+
+def clean_mesh(mesh, cfg):
+    mesh.remove_duplicated_vertices(); mesh.remove_degenerate_triangles(); mesh.remove_unreferenced_vertices()
+    cl, n, _ = mesh.cluster_connected_triangles()
+    cl, n = np.asarray(cl), np.asarray(n)
+    drop = n[cl] < cfg["min_component_tris"]
+    st = dict(components=int(len(n)), components_kept=int((n >= cfg["min_component_tris"]).sum()),
+              tris_dropped_small=int(drop.sum()))
+    mesh.remove_triangles_by_mask(drop)
+    mesh.remove_unreferenced_vertices()
+    mesh.compute_vertex_normals()
+    return mesh, st
+
+
+# ----------------------------------------------------------------------------- colour
+def raycast_depth(scene, v, w=None, h=None):
+    w = w or v.w; h = h or v.h
+    K = v.K.copy()
+    if w != v.w:
+        K = K.copy(); K[0] *= w / v.w; K[1] *= h / v.h
+        K[0, 2] = (v.K[0, 2] + 0.5) * w / v.w - 0.5; K[1, 2] = (v.K[1, 2] + 0.5) * h / v.h - 0.5
+    E = np.eye(4); E[:3, :3] = v.R; E[:3, 3] = v.t
+    rays = scene.create_rays_pinhole(o3d.core.Tensor(K), o3d.core.Tensor(E), w, h)
+    ans = scene.cast_rays(rays)
+    t = ans["t_hit"].numpy()
+    r = rays.numpy()
+    with np.errstate(invalid="ignore"):
+        X = r[..., :3] + t[..., None] * r[..., 3:]
+        z = (X @ v.R.T + v.t)[..., 2]
+    z[~np.isfinite(z)] = 0
+    return z, ans, K
+
+
+def vertex_colors_bestview(mesh, views, cfg, info):
+    Vt = np.asarray(mesh.vertices); Nv = np.asarray(mesh.vertex_normals)
+    tm = o3d.t.geometry.TriangleMesh.from_legacy(mesh)
+    scene = o3d.t.geometry.RaycastingScene(); scene.add_triangles(tm)
+    nV, nW = len(Vt), len(views)
+    S = np.zeros((nV, nW), np.float32)
+    Cs = np.zeros((nV, nW, 3), np.float32)
+    for k, v in enumerate(views):
+        zr, _, _ = raycast_depth(scene, v)
+        u, vv, z = project(Vt, v.K, v.R, v.t)
+        ok = (z > 0.05) & (u >= 0) & (u <= v.w - 1) & (vv >= 0) & (vv <= v.h - 1)
+        idx = np.flatnonzero(ok)
+        zr_s = zr[np.round(vv[idx]).astype(int), np.round(u[idx]).astype(int)]
+        vis = np.abs(z[idx] - zr_s) < np.maximum(0.02, 0.01 * z[idx])
+        idx = idx[vis]
+        ray = Vt[idx] - v.C
+        ray /= np.linalg.norm(ray, axis=1, keepdims=True)
+        cos = np.clip(-(Nv[idx] * ray).sum(1), 0, 1)
+        S[idx, k] = cos * v.K[0, 0] / z[idx]
+        # colour from a higher-res copy of the photo
+        img = v.extra.get("rgb_hi")
+        if img is None:
+            img = v.photo.load_rgb(max_side=cfg["color_long"])
+            v.extra["rgb_hi"] = img
+        sx = img.shape[1] / v.W_full
+        uf = (u[idx] + 0.5) * (v.W_full / v.w) * sx - 0.5
+        vf = (vv[idx] + 0.5) * (v.H_full / v.h) * sx - 0.5
+        Cs[idx, k] = bilinear(img, uf, vf)
+    seen = S > 0
+    gains = np.ones((nW, 3))
+    if cfg["expo_norm"]:
+        gains = solve_gains(Cs, seen, info)
+        Cs = Cs * gains[None, :, :].astype(np.float32)
+    Wt = np.where(seen, (S / np.maximum(S.max(1, keepdims=True), 1e-9)) ** cfg["color_power"], 0)
+    wsum = Wt.sum(1)
+    col = (Cs * Wt[..., None]).sum(1) / np.maximum(wsum, 1e-9)[:, None]
+    unseen = wsum <= 0
+    info["vertices_unseen_frac"] = float(unseen.mean())
+    info["views_per_vertex_mean"] = float(seen.sum(1).mean())
+    old = np.asarray(mesh.vertex_colors) * 255 if mesh.has_vertex_colors() else np.full((nV, 3), 128.0)
+    col[unseen] = old[unseen]
+    mesh.vertex_colors = o3d.utility.Vector3dVector(np.clip(col, 0, 255) / 255.0)
+    return mesh, gains, S
+
+
+def solve_gains(Cs, seen, info, max_pairs=400_000):
+    """Per-view per-channel log gains g_k: minimise sum over vertices seen by k,l of (log c_k + g_k - log c_l - g_l)^2,
+    with mean(g) = 0.  Robust: ignore near-black / saturated samples, one IRLS-Huber pass."""
+    nV, nW, _ = Cs.shape
+    L = np.log(np.clip(Cs, 1, 255))
+    good = seen & (Cs.min(2) > 8) & (Cs.max(2) < 250)
+    rows, a, b = [], [], []
+    rng = np.random.default_rng(0)
+    for k in range(nW):
+        for l in range(k + 1, nW):
+            idx = np.flatnonzero(good[:, k] & good[:, l])
+            if len(idx) < 200:
+                continue
+            if len(idx) > max_pairs // max(nW, 1):
+                idx = rng.choice(idx, max_pairs // max(nW, 1), replace=False)
+            rows.append(idx); a += [k] * len(idx); b += [l] * len(idx)
+    if not rows:
+        return np.ones((nW, 3))
+    idx = np.concatenate(rows); a = np.array(a); b = np.array(b)
+    G = np.zeros((nW, 3))
+    for c in range(3):
+        y = L[idx, b, c] - L[idx, a, c]   # want g_a - g_b = y
+        A = np.zeros((len(idx) + 1, nW))
+        A[np.arange(len(idx)), a] = 1; A[np.arange(len(idx)), b] = -1
+        A[-1] = 1
+        yy = np.r_[y, 0]
+        w = np.ones(len(yy))
+        for _ in range(5):
+            sw = np.sqrt(w)
+            g, *_ = np.linalg.lstsq(A * sw[:, None], yy * sw, rcond=None)
+            r = np.abs(A @ g - yy)
+            w = np.where(r < 0.1, 1, 0.1 / np.maximum(r, 1e-9)); w[-1] = 100
+        G[:, c] = g
+    info["exposure_gains"] = np.exp(G).round(3).tolist()
+    return np.exp(G)
+
+
+# ----------------------------------------------------------------------------- clean points
+def clean_points(P, C, Sc, Vi, mesh, views, gains, cfg):
+    vox = np.floor(P / cfg["points_voxel"]).astype(np.int64)
+    key = (vox[:, 0] * 73856093) ^ (vox[:, 1] * 19349663) ^ (vox[:, 2] * 83492791)
+    order = np.lexsort((-Sc, key))
+    ks = key[order]
+    first = np.r_[True, ks[1:] != ks[:-1]]
+    sel = order[first]
+    P, C, Vi = P[sel], C[sel].astype(np.float32), Vi[sel]
+    C = np.clip(C * gains[Vi], 0, 255)
+    tm = o3d.t.geometry.TriangleMesh.from_legacy(mesh)
+    scene = o3d.t.geometry.RaycastingScene(); scene.add_triangles(tm)
+    dist = scene.compute_distance(o3d.core.Tensor(P.astype(np.float32))).numpy()
+    keep = dist < cfg["points_max_dist"]
+    return P[keep], C[keep].astype(np.uint8), dict(points_after_voxel=int(len(P)), points_kept=int(keep.sum()))
+
+
+# ----------------------------------------------------------------------------- main
+def run(method_dir, out_dir=None, cfg=None, variant="default", evaluate=True, raw_baseline=True):
+    t0 = time.time()
+    cfg = {**DEFAULT, **VARIANTS.get(variant, {}), **(cfg or {})}
+    md = Path(method_dir)
+    out = Path(out_dir) if out_dir else md / "fused"
+    out.mkdir(parents=True, exist_ok=True)
+    scene_name = scene_of(md)
+    log(f"{md} -> {out}  variant={variant}")
+    views, T, rec = load_views(md, cfg["work_long"])
+    info = dict(method_dir=str(md), variant=variant, config=cfg, n_views=len(views), names=[v.name for v in views])
+    D, M, dinfo = prepare_depths(views, cfg, scene_name)
+    info.update(dinfo)
+    M = clean_depths(views, D, M, cfg, info)
+    t1 = time.time()
+    P, C, N, Sc, Vi = gather_points(views, D, M)
+    info["n_filtered_pixels"] = int(len(P))
+    if cfg["fusion"] == "tsdf":
+        mesh = tsdf_fuse(views, D, M, cfg)
+    elif cfg["fusion"] == "poisson":
+        mesh = poisson_fuse(P, C.astype(np.float64), N, cfg)
+    else:
+        raise ValueError(cfg["fusion"])
+    t2 = time.time()
+    mesh, mst = clean_mesh(mesh, cfg)
+    info["mesh_cleanup"] = mst
+    gains = np.ones((len(views), 3))
+    S = None
+    if cfg["color"] == "bestview":
+        mesh, gains, S = vertex_colors_bestview(mesh, views, cfg, info)
+    t3 = time.time()
+    Pc, Cc, pst = clean_points(P, C, Sc, Vi, mesh, views, gains, cfg)
+    info["points"] = pst
+    info["mesh"] = dict(vertices=len(mesh.vertices), triangles=len(mesh.triangles),
+                        area_m2=float(mesh.get_surface_area()))
+    o3d.io.write_triangle_mesh(str(out / "mesh.ply"), mesh, write_ascii=False)
+    if S is not None and cfg["texture"]:
+        from .fuse_texture import textured_glb
+        info["texture"] = textured_glb(mesh, views, S, gains, out / "mesh.glb", cfg["tex_long"])
+    else:
+        write_glb(mesh, out / "mesh.glb")
+    write_ply_points(out / "points.ply", Pc, Cc)
+    info["timing_s"] = dict(depth_prep=round(t1 - t0, 1), fusion=round(t2 - t1, 1), colour=round(t3 - t2, 1),
+                            total=round(time.time() - t0, 1))
+    log(f"mesh {info['mesh']['vertices']} v / {info['mesh']['triangles']} f, points {pst['points_kept']}, "
+        f"{info['timing_s']['total']} s")
+    if evaluate:
+        from .fuse_eval import evaluate_dir
+        info["eval"] = evaluate_dir(md, out, views=views, T=T, raw_baseline=raw_baseline)
+    (out / "stats.json").write_text(json.dumps(_clean(info), indent=1))
+    return info
+
+
+def write_glb(mesh, path):
+    import trimesh
+    V = np.asarray(mesh.vertices); F = np.asarray(mesh.triangles)
+    C = (np.asarray(mesh.vertex_colors) * 255).astype(np.uint8) if mesh.has_vertex_colors() else None
+    tm = trimesh.Trimesh(V, F, vertex_colors=C, process=False)
+    tm.export(str(path))
+
+
+def _clean(o):
+    if isinstance(o, dict):
+        return {str(k): _clean(v) for k, v in o.items()}
+    if isinstance(o, (list, tuple)):
+        return [_clean(v) for v in o]
+    if isinstance(o, np.ndarray):
+        return _clean(o.tolist())
+    if isinstance(o, (np.floating,)):
+        return round(float(o), 5)
+    if isinstance(o, float):
+        return round(o, 5)
+    if isinstance(o, (np.integer,)):
+        return int(o)
+    if isinstance(o, np.bool_):
+        return bool(o)
+    return o
+
+
+def _parse_val(s):
+    for f in (int, float):
+        try:
+            return f(s)
+        except ValueError:
+            pass
+    return {"true": True, "false": False}.get(s.lower(), s)
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("method_dir")
+    ap.add_argument("--out", default=None)
+    ap.add_argument("--variant", default="default", choices=sorted(VARIANTS))
+    ap.add_argument("--set", nargs="*", default=[], help="override config: key=value")
+    ap.add_argument("--no-eval", action="store_true")
+    a = ap.parse_args(argv)
+    cfg = {k: _parse_val(v) for k, v in (s.split("=", 1) for s in a.set)}
+    run(a.method_dir, a.out, cfg, a.variant, evaluate=not a.no_eval)
+
+
+if __name__ == "__main__":
+    main()
