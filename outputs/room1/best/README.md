@@ -19,6 +19,8 @@ Why this one (see `outputs/room1/report.md`):
   (desk top ≈ 77.3 cm) vs the user's estimate 73.5 ± 3 cm (+5 %, also +4.8 % with the desk ruler alone, which lies
   on the desk itself, so this is not scale drift — the estimate is probably a few cm low; tape-measure it).
 - covers the desk side of the room far better than the 6-view run; ceiling 2.86 m, walls 89.4–89.7° apart.
+- runner-up VGGT on the same 13 photos (`outputs/room1/vggt_13`) fails the drift test: desk vs purifier ruler
+  +3.3 %, desk-lid aspect −3.4 %, camera rot up to 3.6° — internally distorted, not used.
 
 Caveats: moved objects are reconstructed twice (purifier at its session-A spot from A views and next to the
 suitcase from B views; the MacBook on the purifier and on the desk; chair / small desk items may be doubled).
