@@ -69,6 +69,7 @@ DEFAULT = dict(
     min_component_tris=2000,
     color="bestview",        # bestview | tsdf
     color_power=4.0,
+    colour_edge_px=3,        # colour/texture never sampled within this many px of a depth edge of that view
     color_long=2048,
     expo_norm=True,
     texture=True,            # mesh.glb = photo-textured (view selection); mesh.ply keeps vertex colours
@@ -105,6 +106,7 @@ VARIANTS = {
     "default_nosession": dict(latest_session_wins=False),
     "default_tsdfcolor": dict(color="tsdf", expo_norm=False),
     "default_poisson": dict(fusion="poisson"),
+    "default_trunc25": dict(trunc_vox=2.5),
     "default_ho82": dict(holdout="IMG_7282"),
     "default_ho84": dict(holdout="IMG_7284"),
     "raw_mv_tsdf_ho82": dict(depth="mv", consistency=False, min_cos=0.0, color="tsdf", expo_norm=False, holdout="IMG_7282"),
@@ -290,7 +292,10 @@ def gather_points(views, D, M, with_normals=True):
         n, cos = depth_normals(cv2.medianBlur(d, 5), v.K)
         nw = n @ v.R  # cam -> world (R^T n)
         P.append(X[m]); C.append(v.rgb[m]); N.append(nw[m])
-        S.append((cos * v.K[0, 0] / np.maximum(d, 1e-3))[m]); V.append(np.full(m.sum(), k, np.int16))
+        sc = cos * v.K[0, 0] / np.maximum(d, 1e-3)
+        near = depth_edges(np.where(m, d, 0) + (~m) * 1e3, 0.03, 3)
+        sc = np.where(near, 0.05 * sc, sc)   # near-edge pixels lose voxel ties (colour bleeding at silhouettes)
+        S.append(sc[m]); V.append(np.full(m.sum(), k, np.int16))
     return np.concatenate(P), np.concatenate(C), np.concatenate(N), np.concatenate(S), np.concatenate(V)
 
 
@@ -361,7 +366,10 @@ def vertex_colors_bestview(mesh, views, cfg, info, D=None, M=None):
         if D is not None:
             # the view must itself have observed this surface (its own fused-in depth agrees): rejects occlusion
             # boundaries of the coarse mesh and objects that moved between capture sessions (ghost textures)
-            dk = D[k][vi_, ui]; mk = M[k][vi_, ui]
+            if "colour_ok" not in v.extra:   # no colour from pixels near this view's own depth edges (bleeding)
+                v.extra["colour_ok"] = M[k] & ~depth_edges(np.where(M[k], D[k], 0) + (~M[k]) * 1e3,
+                                                           cfg["edge_thr"], cfg["colour_edge_px"])
+            dk = D[k][vi_, ui]; mk = v.extra["colour_ok"][vi_, ui]
             strict = vis & mk & (np.abs(z[idx] - dk) < tol)
             S_strict[idx[strict], k] = 1
         idx = idx[vis]

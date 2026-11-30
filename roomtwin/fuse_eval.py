@@ -279,28 +279,11 @@ def metric_checks(geom, views, T, walls, meas):
             st["offset_vs_ref_cm"] = float(((c @ n0) + wl["d"]) * 100)
         ws.append(st)
     out["walls"] = ws
-    # lid
-    L = np.array(T["lid"]["corners_metric"])
-    c0 = L[0]; ex = L[1] - L[0]; ey = L[3] - L[0]
-    W, Dd = np.linalg.norm(ex), np.linalg.norm(ey)
-    ex /= W; ey /= Dd
-    n = np.cross(ex, ey); n /= np.linalg.norm(n)
-    if n[1] < 0:
-        n = -n
-    q = P - c0
-    a, b, dn = q @ ex, q @ ey, q @ n
-    inside = (a > 0.02) & (a < W - 0.02) & (b > 0.02) & (b < Dd - 0.02) & (np.abs(dn) < 0.05)
-    lid = {}
-    if inside.sum() > 30:
-        lid["surface_height_cm"] = float(np.median(P[inside, 1]) * 100)
-        lid["offset_from_triangulated_plane"] = _band_stats(dn[inside])
-    near = (a > -0.08) & (a < W + 0.08) & (b > -0.08) & (b < Dd + 0.08) & (np.abs(dn - np.median(dn[inside]) if inside.any() else dn) < 0.01)
-    if near.sum() > 50:
-        lid["width_cm"] = float((np.percentile(a[near], 99) - np.percentile(a[near], 1)) * 100)
-        lid["depth_cm"] = float((np.percentile(b[near], 99) - np.percentile(b[near], 1)) * 100)
-    lid["true_cm"] = [31.26, 22.12]
-    lid["triangulated_height_cm"] = float(L[:, 1].mean() * 100)
-    out["lid"] = lid
+    # lid(s): the frame's lid, plus every MacBook placement ("rulers") of a multi-session reconstruction
+    out["lid"] = lid_check(P, np.array(T["lid"]["corners_metric"]))
+    if isinstance(T.get("rulers"), dict):
+        out["lids"] = {k: lid_check(P, np.array(r["corners_metric"])) for k, r in T["rulers"].items()
+                       if "corners_metric" in r}
     # pixel-lifted heights
     idx = {v.name: v for v in views}
     hs = {}
@@ -320,6 +303,31 @@ def metric_checks(geom, views, T, walls, meas):
     ceil = find_ceiling(P, np.array([0, 1.0, 0]), 0.0)
     out["ceiling_m"] = ceil.get("height_m") if ceil.get("found") else None
     return out
+
+
+def lid_check(P, L):
+    c0 = L[0]; ex = L[1] - L[0]; ey = L[3] - L[0]
+    W, Dd = np.linalg.norm(ex), np.linalg.norm(ey)
+    ex /= W; ey /= Dd
+    n = np.cross(ex, ey); n /= np.linalg.norm(n)
+    if n[1] < 0:
+        n = -n
+    q = P - c0
+    a, b, dn = q @ ex, q @ ey, q @ n
+    inside = (a > 0.02) & (a < W - 0.02) & (b > 0.02) & (b < Dd - 0.02) & (np.abs(dn) < 0.05)
+    lid = {}
+    if inside.sum() > 30:
+        lid["surface_height_cm"] = float(np.median(P[inside, 1]) * 100)
+        lid["offset_from_triangulated_plane"] = _band_stats(dn[inside])
+        near = (a > -0.08) & (a < W + 0.08) & (b > -0.08) & (b < Dd + 0.08) & (np.abs(dn - np.median(dn[inside])) < 0.01)
+        if near.sum() > 50:
+            lid["width_cm"] = float((np.percentile(a[near], 99) - np.percentile(a[near], 1)) * 100)
+            lid["depth_cm"] = float((np.percentile(b[near], 99) - np.percentile(b[near], 1)) * 100)
+    else:
+        lid["note"] = "no surface at this lid placement (e.g. object moved away in a later session)"
+    lid["true_cm"] = [31.26, 22.12]
+    lid["triangulated_height_cm"] = float(L[:, 1].mean() * 100)
+    return lid
 
 
 def raw_union(md, T):
@@ -391,6 +399,11 @@ def main(argv=None):
     fd = Path(a.fused) if a.fused else Path(a.method_dir) / "fused"
     res = evaluate_dir(a.method_dir, fd)
     (fd / "eval.json").write_text(json.dumps(res, indent=1, default=float))
+    sp = fd / "stats.json"
+    if sp.exists():   # refresh the eval block of the fusion stats
+        from .fuse import _clean
+        st = json.loads(sp.read_text()); st["eval"] = res
+        sp.write_text(json.dumps(_clean(st), indent=1))
 
 
 if __name__ == "__main__":
