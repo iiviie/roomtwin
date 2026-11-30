@@ -1,0 +1,300 @@
+{
+  "method": "vggt",
+  "model": "facebook/VGGT-1B",
+  "runtime_s": 160.9541449546814,
+  "model_load_s": 45.621845960617065,
+  "inference_s": 102.24574685096741,
+  "device": "mps",
+  "dtype": "fp32",
+  "input_resolution_wh": [
+    518,
+    392
+  ],
+  "rotated_cw_for_inference": false,
+  "per_view_rotated_cw": {
+    "IMG_7280": true,
+    "IMG_7281": true,
+    "IMG_7282": true,
+    "IMG_7283": true,
+    "IMG_7284": true,
+    "IMG_7285": true,
+    "IMG_7287": false,
+    "IMG_7288": false,
+    "IMG_7289": true,
+    "IMG_7290": true,
+    "IMG_7291": false,
+    "IMG_7292": true,
+    "IMG_7293": false
+  },
+  "depth_map_resolution_wh": {
+    "IMG_7280": [
+      392,
+      518
+    ],
+    "IMG_7281": [
+      392,
+      518
+    ],
+    "IMG_7282": [
+      392,
+      518
+    ],
+    "IMG_7283": [
+      392,
+      518
+    ],
+    "IMG_7284": [
+      392,
+      518
+    ],
+    "IMG_7285": [
+      392,
+      518
+    ],
+    "IMG_7287": [
+      518,
+      392
+    ],
+    "IMG_7288": [
+      518,
+      392
+    ],
+    "IMG_7289": [
+      392,
+      518
+    ],
+    "IMG_7290": [
+      392,
+      518
+    ],
+    "IMG_7291": [
+      518,
+      392
+    ],
+    "IMG_7292": [
+      392,
+      518
+    ],
+    "IMG_7293": [
+      518,
+      392
+    ]
+  },
+  "preprocessing": "EXIF-oriented, resized (no crop) so long side=518, short side rounded to multiple of 14; padded (white, centred) only if shapes differ. depth_/conf_ maps cover the full image FOV at depth_map_resolution; pixel (u,v) centre -> full-res ((u+0.5)*W/w-0.5, (v+0.5)*H/h-0.5).",
+  "points_source": "depth head + predicted cameras (unprojected), NOT the point head",
+  "conf_filter": {
+    "percentile": 40.0,
+    "min_conf": 1.5,
+    "threshold_used": 5.069633960723877
+  },
+  "n_points": 1583837,
+  "world_frame": "world = (unrotated) camera frame of first image (IMG_7280); arbitrary (non-metric) scale",
+  "metric": false,
+  "scene_scale_median_radius": 0.2775025963783264,
+  "pointhead_vs_depth_median_dist_rel": 0.04239054742709048,
+  "per_view": {
+    "IMG_7280": {
+      "lens": "iPhone 16 back dual wide camera 5.96mm f/1.6",
+      "focal_35mm_exif": 26.0,
+      "fx_vggt_fullres": 4297.8,
+      "fy_vggt_fullres": 4320.5,
+      "f_exif_prior_fullres": 4290.6,
+      "ratio_vggt_over_exif": 1.0043,
+      "cx_cy_fullres": [
+        2147.0,
+        2850.0
+      ],
+      "n_points": 124937,
+      "depth_median": 0.9496955275535583,
+      "pointhead_vs_depth_median_dist": 0.00430161594525212
+    },
+    "IMG_7281": {
+      "lens": "iPhone 16 back dual wide camera 2.22mm f/2.2",
+      "focal_35mm_exif": 14.0,
+      "fx_vggt_fullres": 1624.6,
+      "fy_vggt_fullres": 1614.6,
+      "f_exif_prior_fullres": 1630.8,
+      "ratio_vggt_over_exif": 0.9931,
+      "cx_cy_fullres": [
+        1515.4,
+        2011.6
+      ],
+      "n_points": 30438,
+      "depth_median": 0.6646525859832764,
+      "pointhead_vs_depth_median_dist": 0.01681517883846184
+    },
+    "IMG_7282": {
+      "lens": "iPhone 16 back dual wide camera 5.96mm f/1.6",
+      "focal_35mm_exif": 26.0,
+      "fx_vggt_fullres": 4195.7,
+      "fy_vggt_fullres": 4221.3,
+      "f_exif_prior_fullres": 4290.6,
+      "ratio_vggt_over_exif": 0.9809,
+      "cx_cy_fullres": [
+        2147.0,
+        2850.0
+      ],
+      "n_points": 79910,
+      "depth_median": 0.759876012802124,
+      "pointhead_vs_depth_median_dist": 0.004943977764939047
+    },
+    "IMG_7283": {
+      "lens": "iPhone 16 back dual wide camera 5.96mm f/1.6",
+      "focal_35mm_exif": 26.0,
+      "fx_vggt_fullres": 4241.3,
+      "fy_vggt_fullres": 4224.8,
+      "f_exif_prior_fullres": 4290.6,
+      "ratio_vggt_over_exif": 0.9866,
+      "cx_cy_fullres": [
+        2147.0,
+        2850.0
+      ],
+      "n_points": 81668,
+      "depth_median": 0.5850198864936829,
+      "pointhead_vs_depth_median_dist": 0.017144046852415915
+    },
+    "IMG_7284": {
+      "lens": "iPhone 16 back dual wide camera 5.96mm f/1.6",
+      "focal_35mm_exif": 26.0,
+      "fx_vggt_fullres": 4283.5,
+      "fy_vggt_fullres": 4307.8,
+      "f_exif_prior_fullres": 4290.6,
+      "ratio_vggt_over_exif": 1.0012,
+      "cx_cy_fullres": [
+        2147.0,
+        2850.0
+      ],
+      "n_points": 177197,
+      "depth_median": 0.7232478857040405,
+      "pointhead_vs_depth_median_dist": 0.01061437500640989
+    },
+    "IMG_7285": {
+      "lens": "iPhone 16 back dual wide camera 5.96mm f/1.6",
+      "focal_35mm_exif": 26.0,
+      "fx_vggt_fullres": 4242.9,
+      "fy_vggt_fullres": 4263.5,
+      "f_exif_prior_fullres": 4290.6,
+      "ratio_vggt_over_exif": 0.9913,
+      "cx_cy_fullres": [
+        2147.0,
+        2850.0
+      ],
+      "n_points": 126487,
+      "depth_median": 0.8043431043624878,
+      "pointhead_vs_depth_median_dist": 0.005584761241723926
+    },
+    "IMG_7287": {
+      "lens": "iPhone 16 back dual wide camera 5.96mm f/1.6",
+      "focal_35mm_exif": 26.0,
+      "fx_vggt_fullres": 4260.8,
+      "fy_vggt_fullres": 4241.1,
+      "f_exif_prior_fullres": 4290.6,
+      "ratio_vggt_over_exif": 0.9908,
+      "cx_cy_fullres": [
+        2861.0,
+        2147.0
+      ],
+      "n_points": 167021,
+      "depth_median": 0.39386868476867676,
+      "pointhead_vs_depth_median_dist": 0.011257650052557371
+    },
+    "IMG_7288": {
+      "lens": "iPhone 16 back dual wide camera 5.96mm f/1.6",
+      "focal_35mm_exif": 26.0,
+      "fx_vggt_fullres": 4264.7,
+      "fy_vggt_fullres": 4243.1,
+      "f_exif_prior_fullres": 4290.6,
+      "ratio_vggt_over_exif": 0.9914,
+      "cx_cy_fullres": [
+        2861.0,
+        2147.0
+      ],
+      "n_points": 170819,
+      "depth_median": 0.39557844400405884,
+      "pointhead_vs_depth_median_dist": 0.011763486972916194
+    },
+    "IMG_7289": {
+      "lens": "iPhone 16 back dual wide camera 5.96mm f/1.6",
+      "focal_35mm_exif": 26.0,
+      "fx_vggt_fullres": 4119.7,
+      "fy_vggt_fullres": 4143.3,
+      "f_exif_prior_fullres": 4290.6,
+      "ratio_vggt_over_exif": 0.9629,
+      "cx_cy_fullres": [
+        2147.0,
+        2850.0
+      ],
+      "n_points": 127765,
+      "depth_median": 0.4164911210536957,
+      "pointhead_vs_depth_median_dist": 0.011803961179905714
+    },
+    "IMG_7290": {
+      "lens": "iPhone 16 back dual wide camera 5.96mm f/1.6",
+      "focal_35mm_exif": 26.0,
+      "fx_vggt_fullres": 4092.3,
+      "fy_vggt_fullres": 4083.3,
+      "f_exif_prior_fullres": 4290.6,
+      "ratio_vggt_over_exif": 0.9527,
+      "cx_cy_fullres": [
+        2147.0,
+        2850.0
+      ],
+      "n_points": 171594,
+      "depth_median": 0.2667461037635803,
+      "pointhead_vs_depth_median_dist": 0.020433510206883915
+    },
+    "IMG_7291": {
+      "lens": "iPhone 16 back dual wide camera 5.96mm f/1.6",
+      "focal_35mm_exif": 26.0,
+      "fx_vggt_fullres": 4329.5,
+      "fy_vggt_fullres": 4298.0,
+      "f_exif_prior_fullres": 4290.6,
+      "ratio_vggt_over_exif": 1.0054,
+      "cx_cy_fullres": [
+        2861.0,
+        2147.0
+      ],
+      "n_points": 136146,
+      "depth_median": 0.4368458688259125,
+      "pointhead_vs_depth_median_dist": 0.007953201785676106
+    },
+    "IMG_7292": {
+      "lens": "iPhone 16 back dual wide camera 5.96mm f/1.6",
+      "focal_35mm_exif": 26.0,
+      "fx_vggt_fullres": 4093.3,
+      "fy_vggt_fullres": 4070.5,
+      "f_exif_prior_fullres": 4290.6,
+      "ratio_vggt_over_exif": 0.9514,
+      "cx_cy_fullres": [
+        2147.0,
+        2850.0
+      ],
+      "n_points": 104229,
+      "depth_median": 0.2872368097305298,
+      "pointhead_vs_depth_median_dist": 0.021345981708442787
+    },
+    "IMG_7293": {
+      "lens": "iPhone 16 back dual wide camera 5.96mm f/1.6",
+      "focal_35mm_exif": 26.0,
+      "fx_vggt_fullres": 4434.4,
+      "fy_vggt_fullres": 4420.4,
+      "f_exif_prior_fullres": 4290.6,
+      "ratio_vggt_over_exif": 1.0319,
+      "cx_cy_fullres": [
+        2861.0,
+        2147.0
+      ],
+      "n_points": 85626,
+      "depth_median": 0.4269874691963196,
+      "pointhead_vs_depth_median_dist": 0.017100581024707358
+    }
+  },
+  "caveats": [
+    "Mixed portrait/landscape set: each portrait photo was rotated 90deg clockwise on its own (camera roll), so the batch is all-landscape 518x392; poses/intrinsics/maps of those views rotated back per view.",
+    "VGGT predicts a centred principal point (cx=W/2, cy=H/2) and separate fov_h/fov_w; fx,fy reported independently (small anisotropy is expected from the 392/4284 vs 518/5712 resize).",
+    "Scale is arbitrary (VGGT normalises scene scale); metric scaling is done elsewhere.",
+    "Large textureless white wall/ceiling areas have low depth confidence and are mostly removed by the conf filter; walls in the cloud are somewhat thick/doubled where views disagree (feed-forward, no BA).",
+    "IMG_7280 and IMG_7281 (0.5x) were shot from ~the same spot; VGGT puts their centres together.",
+    "raw_preds.npz (same dir) holds unfiltered model-res outputs incl. point-head world_points."
+  ]
+}
