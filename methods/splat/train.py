@@ -31,6 +31,7 @@ def main(argv=None):
     ap.add_argument("--holdout", default="")
     ap.add_argument("--views", default="")
     ap.add_argument("--masks")
+    ap.add_argument("--cloud", default="metric", help="init cloud: metric | fused | auto | path")
     ap.add_argument("--steps", type=int, default=7000)
     ap.add_argument("--max-side", type=int, default=1600)
     ap.add_argument("--voxel", type=float, default=0.01)
@@ -49,10 +50,10 @@ def main(argv=None):
     data = run / "data"
     _, n_init, n_train, n_hold = export(md, data, max_side=a.max_side, holdout=split(a.holdout),
                                         views=split(a.views) or None, voxel=a.voxel, max_points=a.max_points,
-                                        masks=a.masks)
+                                        masks=a.masks, cloud=a.cloud)
     stats = dict(name=a.name, method_dir=str(md), trainer="brush 0.3.0 (prebuilt aarch64-apple-darwin, wgpu/Metal)",
                  n_train_views=n_train, n_holdout=n_hold, holdout=split(a.holdout), init_points=n_init,
-                 steps=a.steps, max_side=a.max_side, brush_args=a.brush_args)
+                 steps=a.steps, max_side=a.max_side, cloud=a.cloud, brush_args=a.brush_args)
     if a.no_train:
         import numpy as np
         from gsrender import SH_C0

@@ -9,7 +9,7 @@ Writes (default DIR = <method_dir>/colmap_export):
   sparse/0/cameras.txt         one PINHOLE camera per image (fx fy cx cy at the exported resolution)
   sparse/0/images.txt          world->camera quaternion (qw qx qy qz) + t, in METRES, metric frame
                                (floor y=0, +y up, origin on the floor below the MacBook lid centre)
-  sparse/0/points3D.txt        initial cloud: <method_dir>/fused/points.ply if present, else metric.ply, voxel-downsampled
+  sparse/0/points3D.txt        initial cloud (--cloud): fused/points.ply if present, else metric.ply; voxel-downsampled
   masks/<name>.png             only with --masks (white = train on it, black = ignore; Brush convention)
   holdout/<name>.jpg           views held out of training (not referenced by images.txt)
   cameras.json                 every exported view (train + holdout): name, split, K at exported res, R, t, w, h
@@ -56,11 +56,15 @@ def read_ply_vertices(path):
         return np.frombuffer(f.read(n * np.dtype(props).itemsize), dtype=np.dtype(props), count=n)
 
 
-def load_cloud(method_dir):
+def load_cloud(method_dir, cloud="auto"):
+    """cloud: 'auto' (fused/points.ply if present, else metric.ply), 'fused', 'metric' or a .ply path."""
     md = Path(method_dir)
-    src = md / "fused" / "points.ply"
-    if not src.exists():
-        src = md / "metric.ply"
+    if cloud == "auto":
+        src = md / "fused" / "points.ply"
+        if not src.exists():
+            src = md / "metric.ply"
+    else:
+        src = {"fused": md / "fused" / "points.ply", "metric": md / "metric.ply"}.get(cloud, Path(cloud))
     v = read_ply_vertices(src)
     P = np.stack([v["x"], v["y"], v["z"]], 1).astype(np.float64)
     names = v.dtype.names
@@ -99,7 +103,7 @@ def rotmat_to_qvec(R):
         [R[0, 0] - R[1, 1] - R[2, 2], 0, 0, 0],
         [R[1, 0] + R[0, 1], R[1, 1] - R[0, 0] - R[2, 2], 0, 0],
         [R[2, 0] + R[0, 2], R[2, 1] + R[1, 2], R[2, 2] - R[0, 0] - R[1, 1], 0],
-        [R[1, 2] - R[2, 1], R[2, 0] - R[0, 2], R[0, 1] - R[1, 0], R[0, 0] + R[1, 1] + R[2, 2]]]) / 3.0
+        [R[2, 1] - R[1, 2], R[0, 2] - R[2, 0], R[1, 0] - R[0, 1], R[0, 0] + R[1, 1] + R[2, 2]]]) / 3.0
     w, V = np.linalg.eigh(K)
     q = V[[3, 0, 1, 2], np.argmax(w)]
     return q if q[0] >= 0 else -q
@@ -122,7 +126,7 @@ def metric_cameras(method_dir):
 
 
 def export(method_dir, out=None, images="data/room1/images", max_side=1600, holdout=(), views=None,
-           voxel=0.01, max_points=400_000, masks=None, seed=0):
+           voxel=0.01, max_points=400_000, masks=None, seed=0, cloud="auto"):
     md = Path(method_dir)
     out = Path(out) if out else md / "colmap_export"
     if out.exists():
@@ -180,7 +184,7 @@ def export(method_dir, out=None, images="data/room1/images", max_side=1600, hold
         meta.append(dict(name=name, split=split, image=f"{sub}/{name}.jpg", width=W, height=H,
                          K=K.tolist(), R=c["R"].tolist(), t=c["t"].tolist()))
 
-    P, C, cloud_src = load_cloud(md)
+    P, C, cloud_src = load_cloud(md, cloud)
     n_raw = len(P)
     P, C = voxel_downsample(P, C, voxel, max_points, np.random.default_rng(seed))
     with open(out / "sparse/0/points3D.txt", "w") as f:
@@ -211,10 +215,11 @@ def main(argv=None):
     ap.add_argument("--voxel", type=float, default=0.01, help="voxel size (m) for init cloud; 0 = none")
     ap.add_argument("--max-points", type=int, default=400_000)
     ap.add_argument("--masks", help="dir with <name>.png training masks (white = keep)")
+    ap.add_argument("--cloud", default="auto", help="auto | fused | metric | path/to.ply")
     a = ap.parse_args(argv)
     split = lambda s: [x for x in s.split(",") if x]
     out, n, nt, nh = export(a.method_dir, a.out, a.images, a.max_side, split(a.holdout), split(a.views) or None,
-                            a.voxel, a.max_points, a.masks)
+                            a.voxel, a.max_points, a.masks, cloud=a.cloud)
     print(f"{out}: {nt} train views, {nh} held out, {n} init points")
 
 
