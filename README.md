@@ -36,6 +36,27 @@ python3 roomtwin/gpulock.py -- envs/mast3r/bin/python methods/mast3r/run.py
 python3 -m http.server 8770   # open http://localhost:8770/viewer/?ply=outputs/room1/mast3r/metric.ply
 ```
 
+## Viewer
+
+`viewer/` is a static three.js page (no build step): serve the repo root and open
+`http://127.0.0.1:8770/viewer/?ply=outputs/room1/best/metric.ply` (`python3 -m http.server 8770 --bind 127.0.0.1`).
+
+- **Representation switcher** (Points / Mesh / Shell / Scene / Splat, key `P`, URL `&rep=`): files are found next to
+  the ply — `fused/mesh.glb|ply`, `shell/shell.glb`, `shell/scene.glb`, `splat/scene.{spz,splat,ply}` (else the newest
+  `splat/runs/*/scene.*`), `lighting/lights.json`; override any with `&mesh= &shell= &scene= &splat= &lights=`.
+  Default: scene > splat > mesh > points > shell. Switching keeps the camera; "Rescan" picks up files that appeared later.
+- **Splats** render with [Spark](https://sparkjs.dev) 2.4.0 inside the same scene and camera, so the lens/frame
+  overlay, photo-snap overlay, bookmarks and mini-map all work on them; measuring on a splat picks the point cloud.
+- **Measure** hits the drawn mesh (mesh / scene), the nearer of shell and cloud (shell), or the cloud (points / splat).
+- **Shell / scene**: *X-ray walls* hides every wall seen from outside (dollhouse view), *Ceiling* toggles the ceiling.
+- **Lights** (if `lights.json` exists): gizmos coloured by colour temperature, labels with type / CCT / on-off per
+  photo session, and an **approximate** *Preview lighting* mode for mesh / shell / scene (three.js lights at the
+  estimated positions in physical units, white-balanced like the photos, no shadows; *Neutral clay* shows only the
+  estimated light). Fake example for the synthetic room: `viewer/test/lights.json`.
+- Recording camera: 0.5× / 1× / 2× iPhone lens presets, 16:9 / 9:16 / 4:3 frames, walk / orbit, height in cm,
+  saved shots, a source-photo snap view with photo overlay to check alignment.
+- Screenshots: `viewer/screenshots/` (synthetic room); real-room screenshots stay local in `viewer/screenshots/room1/`.
+
 ## A/B results on room1 (6 photos, MacBook Pro 14" as the ruler)
 
 Scale-free checks first; a method can't pass these by being re-scaled.

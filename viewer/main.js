@@ -128,6 +128,7 @@ let cloud = null, positions = null, colorsAttr = null, nPts = 0;
 const grid = new THREE.GridHelper(20, 40, 0x3a4250, 0x262c35);
 grid.position.y = 0.004;
 grid.material.transparent = true; grid.material.opacity = 0.55; grid.material.depthWrite = false;
+grid.renderOrder = -10;   // before the splats (which write no depth), so they cover it instead of the grid showing through walls
 scene.add(grid);
 const axes = new THREE.Group();
 {
@@ -1302,10 +1303,14 @@ function cctColor(K) {
   const c = (v) => THREE.MathUtils.clamp(v, 0, 255) / 255;
   return new THREE.Color().setRGB(c(r), c(g), c(b), THREE.SRGBColorSpace);
 }
-function lightColor(K) {   // unit-luminance linear colour for three.js lights
-  const c = cctColor(K), y = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+/** Unit-luminance linear colour for three.js lights, white-balanced to `wbK` (the camera's AWB) like the photos. */
+function lightColor(K, wbK = null) {
+  const c = cctColor(K);
+  if (wbK) { const w = cctColor(wbK); c.r /= Math.max(1e-3, w.r); c.g /= Math.max(1e-3, w.g); c.b /= Math.max(1e-3, w.b); }
+  const y = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
   return c.multiplyScalar(1 / Math.max(1e-3, y));
 }
+function median(a) { const v = (a || []).filter(Number.isFinite).sort((x, y) => x - y); return v.length ? v[v.length >> 1] : null; }
 const assumedCct = (src) => (/warm/i.test(src.type || '') ? 2700 : /window|daylight|sky/i.test((src.type || '') + src.id) ? 5500 : 4000);
 const num = (v) => (Number.isFinite(v) ? v : null);
 /** A number from a value that may be a number, {estimate|const_model|value|<id>: n} or [lo, hi] (-> mean). */
@@ -1452,10 +1457,12 @@ function buildPreviewLights() {
   if (!L.data || !L.preview) return;
   if (!rectLibReady) { RectAreaLightUniformsLib.init(); rectLibReady = true; }
   const sess = L.session;
+  const ss = L.data.sessions?.[sess] || {};
+  const wbK = median(ss.apple_awb_cct_K) ?? pickNum(ss.awb_cct_K) ?? 4500;   // render like the photos' white balance
   for (const src of L.sources) {
     const st = srcState(src, sess);
     if (!st.on) continue;
-    const col = lightColor(st.cct), P = srcPos(src), geo = src.geometry || {}, dir = srcDir(src, sess);
+    const col = lightColor(st.cct, wbK), P = srcPos(src), geo = src.geometry || {}, dir = srcDir(src, sess);
     if (geo.p0_m && geo.p1_m) {                     // tube: thin emitting strip facing the room
       const a = new THREE.Vector3(...geo.p0_m), b = new THREE.Vector3(...geo.p1_m), len = a.distanceTo(b), h = 0.03;
       const lum = st.flux > 0 ? st.flux / (Math.PI * len * h) : st.I0 > 0 ? st.I0 / (len * h) : 0;
@@ -1480,10 +1487,9 @@ function buildPreviewLights() {
       l.position.copy(P); previewLights.add(l);
     }
   }
-  const ss = L.data.sessions?.[sess] || {};
   const amb = first(pickNum(ss.ambient_indirect_lux), pickNum(ss.indirect_ambient_lux)) ?? 30;
   const ambK = pickNum(ss.mixed_ambient_cct_K);
-  previewLights.add(new THREE.AmbientLight(ambK ? lightColor(ambK) : 0xffffff, amb));
+  previewLights.add(new THREE.AmbientLight(ambK ? lightColor(ambK, wbK) : 0xffffff, amb));
   // exposure: under the ambient term alone a photo-textured surface looks like its texture
   L.exposureBase = Math.PI / Math.max(5, amb);
   renderer.toneMappingExposure = L.exposureBase * 2 ** L.ev;
