@@ -2,3 +2,4 @@
 screenshots/room1/
 # fake splats / meshes made for testing
 test/*.ply
+test/*.glb
