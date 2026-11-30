@@ -686,6 +686,7 @@ def wall_ray_evidence(scene, wall, H, res=0.05, beyond=0.15, surf_tol=0.06, min_
     surf = np.zeros((ns, ny), np.int32)
     thru = np.zeros((ns, ny), np.int32)
     per_view = {}
+    thr_s = []
     for v in scene.views:
         if v.depth is None:
             continue
@@ -717,7 +718,12 @@ def wall_ray_evidence(scene, wall, H, res=0.05, beyond=0.15, surf_tol=0.06, min_
             np.add.at(thru, (si[ok], yi[ok]), 1)
             tot += int(ok.sum())
         per_view[v.name] = tot
-    return surf, thru, per_view
+        # floor points just BEHIND the inner wall face (threshold strip inside the wall thickness / just beyond)
+        m = (E[:, 1] > -0.03) & (E[:, 1] < 0.09) & (sE < -0.02) & (sE > -0.30)
+        if m.any():
+            thr_s.append((E[m] - A) @ tang)
+    thr_s = np.concatenate(thr_s) if thr_s else np.zeros(0)
+    return surf, thru, per_view, thr_s
 
 
 def find_openings(surf, thru, res=0.05, H=2.8, min_w=0.4, min_h=0.6):
@@ -750,3 +756,104 @@ def find_openings(surf, thru, res=0.05, H=2.8, min_w=0.4, min_h=0.6):
                         thru_rays=int(thru[m].sum()), top_bounded=top_bounded,
                         sides_bounded=[bool(side_l), bool(side_r)]))
     return out
+
+
+# ----------------------------------------------------------------------------- multi-view plane sweep
+def _box(img, k):
+    return cv2.boxFilter(img, -1, (k, k), normalize=True, borderType=cv2.BORDER_REFLECT)
+
+
+def plane_sweep(scene, surf, offsets, occ=None, texel=0.01, max_side=1280, win=7, min_pair_px=400,
+                y_range=None):
+    """Photo-consistency of a planar surface moved by `offset` along its inward normal.
+    For every offset the surface grid is projected into all views; for each view pair the windowed ZNCC of
+    the sampled intensities is averaged over texels both views see (visibility from the furniture occupancy
+    grid at offset 0), weighted by texture strength.  Skirting boards, switch plates, stickies, cracks,
+    wood grain... are exactly on the plane, so the true offset maximises agreement; clutter in front of the
+    wall (mattress edges, furniture) is not consistent across views.  Returns dict with best offset, sigma,
+    prominence, per-pair argmax."""
+    O, U, V, Lu, Lv, n = surf["O"], surf["U"], surf["V"], surf["Lu"], surf["Lv"], surf["n"]
+    W = max(int(Lu / texel), 4)
+    Hh = max(int(Lv / texel), 4)
+    u = (np.arange(W) + 0.5) * Lu / W
+    v = (np.arange(Hh) + 0.5) * Lv / Hh
+    uu, vv = np.meshgrid(u, v)
+    keep = np.ones(uu.shape, bool)
+    if y_range is not None and surf["kind"] == "wall":
+        keep &= (vv >= y_range[0]) & (vv <= y_range[1])
+    if surf["kind"] != "wall":
+        from roomtwin.shell_texture import points_in_poly
+        keep &= points_in_poly(np.c_[uu.ravel(), vv.ravel()], surf["poly"]).reshape(uu.shape)
+    X0 = O + uu[..., None] * U + vv[..., None] * V
+    grays, Ks, vis = [], [], []
+    for vw in scene.views:
+        img, K = vw.image(max_side)
+        g = cv2.cvtColor(img, cv2.COLOR_RGB2GRAY).astype(np.float32)
+        uv, z = vw.project(X0.reshape(-1, 3), K)
+        ray = X0.reshape(-1, 3) - vw.C
+        ok = keep.ravel() & (z > 0.2) & (uv[:, 0] > 2) & (uv[:, 0] < g.shape[1] - 3) & (uv[:, 1] > 2) & \
+            (uv[:, 1] < g.shape[0] - 3) & ((ray @ n) < 0)
+        cosang = np.abs(ray @ n) / np.linalg.norm(ray, axis=1)
+        ok &= cosang > 0.15
+        if occ is not None and ok.any():
+            step = 4
+            okc = ok.reshape(Hh, W)[::step, ::step]
+            Xc = X0[::step, ::step][okc]
+            blk = np.zeros(okc.shape, bool)
+            blk[okc] = occ.blocked(vw.C, Xc)
+            blk = cv2.resize(blk.astype(np.uint8), (W, Hh), interpolation=cv2.INTER_NEAREST).astype(bool)
+            ok &= ~blk.ravel()
+        grays.append(g)
+        Ks.append(K)
+        vis.append(ok.reshape(Hh, W))
+    idx = [i for i in range(len(scene.views)) if vis[i].sum() > min_pair_px]
+    pairs = [(i, j) for a, i in enumerate(idx) for j in idx[a + 1:] if (vis[i] & vis[j]).sum() > min_pair_px]
+    if not pairs:
+        return None
+    prof = np.zeros((len(pairs), len(offsets)))
+    wts = np.zeros(len(pairs))
+    for k, off in enumerate(offsets):
+        X = (X0 + off * n).reshape(-1, 3)
+        S = {}
+        for i in idx:
+            uv, _ = scene.views[i].project(X, Ks[i])
+            S[i] = cv2.remap(grays[i], uv[:, 0].reshape(Hh, W).astype(np.float32),
+                             uv[:, 1].reshape(Hh, W).astype(np.float32), cv2.INTER_LINEAR,
+                             borderMode=cv2.BORDER_REPLICATE)
+        stats = {i: (_box(S[i], win), _box(S[i] * S[i], win)) for i in idx}
+        for p, (i, j) in enumerate(pairs):
+            m = vis[i] & vis[j]
+            mi, mii = stats[i]
+            mj, mjj = stats[j]
+            mij = _box(S[i] * S[j], win)
+            vi = np.maximum(mii - mi * mi, 0)
+            vj = np.maximum(mjj - mj * mj, 0)
+            zn = (mij - mi * mj) / np.sqrt(vi * vj + 1e-6)
+            tex = np.clip(np.sqrt(np.sqrt(vi * vj)) / 4.0, 0, 1)   # ~4 grey levels std = textured
+            w = m * tex
+            prof[p, k] = (zn * w).sum() / max(w.sum(), 1e-6)
+            if k == len(offsets) // 2:
+                wts[p] = w.sum()
+    keep_p = wts > 50
+    if not keep_p.any():
+        return None
+    prof, wts = prof[keep_p], wts[keep_p]
+    pairs = [p for p, kp in zip(pairs, keep_p) if kp]
+    tot = (prof * np.sqrt(wts)[:, None]).sum(0) / np.sqrt(wts).sum()
+    b = int(np.argmax(tot))
+    # sub-step peak (parabola)
+    off_best = float(offsets[b])
+    if 0 < b < len(tot) - 1:
+        den = tot[b - 1] - 2 * tot[b] + tot[b + 1]
+        if den < 0:
+            off_best += float(0.5 * (tot[b - 1] - tot[b + 1]) / den * (offsets[1] - offsets[0]))
+    per_pair = np.array([offsets[int(np.argmax(p))] for p in prof])
+    near = np.abs(per_pair - off_best) <= 0.03
+    spread = float(np.sqrt(np.average((per_pair[near] - off_best) ** 2, weights=wts[near]))) if near.sum() > 1 else 0.02
+    sigma = max(spread / np.sqrt(max(near.sum(), 1)), 0.005)
+    base = float(np.median(tot))
+    return dict(offset_m=off_best, sigma_m=sigma, peak_zncc=float(tot[b]), median_zncc=base,
+                contrast=float(tot[b] - base), n_pairs=len(pairs), n_pairs_agree=int(near.sum()),
+                per_pair_offset_m={f"{scene.views[i].name}-{scene.views[j].name}": float(o)
+                                   for (i, j), o in zip(pairs, per_pair)},
+                profile=tot.round(4).tolist())

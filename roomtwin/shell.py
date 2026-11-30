@@ -1,6 +1,6 @@
 """Room shell: structural planes (floor, ceiling, Manhattan walls, openings) -> textured watertight-ish mesh.
 
-    python -m roomtwin.shell outputs/room1/best --out outputs/room1/best/shell/
+    python -m roomtwin.shell [outputs/room1/best] [--out <method_dir>/shell/] [--combine-only]
 
 Writes into --out:
   shell.json        plane equations, room polygon, wall lengths, ceiling height, openings, evidence + checks
@@ -117,7 +117,6 @@ def detect_structure(scene, photo_refine=True, nonmanhattan_deg=3.0):
         dvec = (q - p) / np.linalg.norm(q - p)
         n2 = np.array([-dvec[1], dvec[0]])  # left normal = inside for CCW
         lines.append(dict(n2=n2, d2=float(-n2 @ p)))
-    grads = [sp.Grad(v) for v in scene.views] if photo_refine else []
 
     def to3(p2, y):
         return p2[0] * ea + p2[1] * eb + y * UP
@@ -128,33 +127,7 @@ def detect_structure(scene, photo_refine=True, nonmanhattan_deg=3.0):
 
     H = H_pts
     walls = []
-    offsets = np.arange(-0.2, 0.2001, 0.005)
-    skirt_hs = np.arange(0.04, 0.1601, 0.01)
-    wall_prof = []
-    for k in range(n):
-        p, q = V[k], V[(k + 1) % n]
-        n3 = lines[k]["n2"][0] * ea + lines[k]["n2"][1] * eb
-        wall_prof.append(sp.wall_junction_profiles(grads, to3(p, 0), to3(q, 0), n3, H, offsets, skirt_hs)
-                         if grads else None)
-    # one skirting height for the room: the h whose two-line model gives the sharpest junctions overall
-    skirting = None
-    if grads:
-        score = {}
-        for h in wall_prof[0]["floor"]:
-            tot = 0.0
-            for wp in wall_prof:
-                c = sp.combine_profiles(wp["floor"][h], offsets)
-                tot += (c["prominence"] - 1) * c["n_views"] if c else 0
-            score[h] = tot
-        h_best = max(score, key=score.get)
-        base = 0.0
-        for wp in wall_prof:
-            c = sp.combine_profiles(wp["floor0"], offsets)
-            base += (c["prominence"] - 1) * c["n_views"] if c else 0
-        skirting = dict(height_m=h_best, score_by_height={str(k): round(v, 2) for k, v in score.items()},
-                        score_no_skirting=round(base, 2))
-        log(f"skirting-board height (two-line junction model): {h_best:.2f} m; scores {skirting['score_by_height']} vs none {base:.2f}")
-    out["skirting"] = skirting
+    # ---- 1) point evidence: one robust vote per view (views disagree by several cm on white walls)
     for k in range(n):
         p, q = V[k], V[(k + 1) % n]
         L = lines[k]
@@ -165,34 +138,50 @@ def detect_structure(scene, photo_refine=True, nonmanhattan_deg=3.0):
         pts["per_view"] = pv
         if pts.get("n", 0) >= 30:
             vals = np.array([x["offset_m"] for x in pv.values()])
-            # uncertainty: disagreement between views (not the tiny formal error of 1e4 points)
             spread = float(np.std(vals)) if len(vals) >= 2 else 0.03
             pts["view_spread_m"] = spread
             pts["offset_merged_cloud_m"] = pts["offset_m"]
-            if len(vals) >= 2:  # one vote per view: the merged cloud is dominated by whichever view has most pixels
+            if len(vals) >= 2:
                 pts["offset_m"] = float(np.median(vals))
             pts["sigma_m"] = max(spread / np.sqrt(max(len(vals), 1)), pts["sigma_m"], 0.01)
-        w = dict(index=k, points=pts)
-        ph = None
-        if grads:
-            wp = wall_prof[k]
-            prof = {f"{v}/floor": x for v, x in wp["floor"][skirting["height_m"]].items()}
-            prof.update({f"{v}/ceiling": x for v, x in wp["ceil"].items()})
-            ph = sp.combine_profiles(prof, offsets)
-            if ph is not None:
-                pvo = np.array(list(ph["per_view_offset_m"].values()))
-                ph["sigma_m"] = max(ph["sigma_m"], float(np.std(pvo)) / np.sqrt(len(pvo)) if len(pvo) > 1 else 0.03, 0.01)
-            w["photo_floor_only"] = sp.combine_profiles(wp["floor"][skirting["height_m"]], offsets)
-            w["photo_ceiling_only"] = sp.combine_profiles(wp["ceil"], offsets)
+        else:
+            pts = dict(n=pts.get("n", 0), per_view=pv)
+        walls.append(dict(index=k, points=pts))
+        if pts.get("offset_m") is not None:
+            L["d2"] -= pts["offset_m"]
+    # ---- 2) photo evidence: multi-view plane sweep of each wall (cameras are far more consistent than the
+    #         per-view depth maps); furniture occlusion from a provisional shell + point occupancy
+    from roomtwin import shell_texture as st
+
+    def provisional(lines, H):
+        V2 = verts_from_lines(lines)
+        g = dict(frame=dict(ea=ea.tolist(), eb=eb.tolist()), H=H, polygon_ab=V2.tolist(), walls=[], openings=[])
+        for k in range(len(lines)):
+            n3 = lines[k]["n2"][0] * ea + lines[k]["n2"][1] * eb
+            g["walls"].append(dict(index=k, A3=to3(V2[k], 0).tolist(), B3=to3(V2[(k + 1) % len(lines)], 0).tolist(),
+                                   n3=n3.tolist()))
+        return st.build_surfaces(g)
+
+    surfs = provisional(lines, H)
+    occ = st.Occupancy(scene.P, surfs)
+    offsets = np.round(np.arange(-0.2, 0.2001, 0.01), 3)
+    for k, w in enumerate(walls):
+        L = lines[k]
+        pts = w["points"]
+        ph = sp.plane_sweep(scene, surfs[2 + k], offsets, occ) if photo_refine else None
+        if ph is not None:
+            ph.pop("profile", None)
         w["photo"] = ph
-        use_photo = ph is not None and ph["prominence"] > 1.15 and ph["n_views_agree"] >= 2
-        off, sig = sp.fuse([(pts.get("offset_m"), pts.get("sigma_m")),
+        use_photo = ph is not None and ph["contrast"] > 0.03 and ph["n_pairs_agree"] >= 2 and \
+            abs(ph["offset_m"]) < offsets[-1] - 0.015
+        off, sig = sp.fuse([(0.0, pts.get("sigma_m")) if pts.get("offset_m") is not None else (None, None),
                             (ph["offset_m"], ph["sigma_m"]) if use_photo else (None, None)])
-        w["offset_fused_m"] = off
-        w["sigma_fused_m"] = sig
         w["photo_used"] = bool(use_photo)
+        w["offset_photo_vs_points_m"] = ph["offset_m"] if ph else None
+        w["sigma_fused_m"] = sig
         if off is not None:
-            L["d2"] -= off  # move the line by `off` along its inward normal
+            L["d2"] -= off
+        w["offset_fused_m"] = (pts.get("offset_m") or 0.0) + (off or 0.0)
         # non-Manhattan wall only with strong evidence
         if pts.get("n", 0) > 500 and abs(pts.get("yaw_dev_deg", 0)) > nonmanhattan_deg and \
                 pts["rms_free_m"] < 0.6 * pts["rms_manhattan_m"] and pts["patches"] > 40:
@@ -200,35 +189,36 @@ def detect_structure(scene, photo_refine=True, nonmanhattan_deg=3.0):
             w["non_manhattan"] = True
         else:
             w["non_manhattan"] = False
-        walls.append(w)
-        fo, co = w.get("photo_floor_only"), w.get("photo_ceiling_only")
-        log(f"wall {k}: pts off {pts.get('offset_m', float('nan')) * 100:+.1f}±{(pts.get('sigma_m') or 0) * 100:.1f} cm "
-            f"views {[round(x['offset_m'] * 100, 1) for x in pts.get('per_view', {}).values()]} (n={pts.get('n')}, yaw dev {pts.get('yaw_dev_deg', float('nan')):+.2f}°) | photo "
-            + (f"{ph['offset_m'] * 100:+.1f}±{ph['sigma_m'] * 100:.1f} cm prom {ph['prominence']:.2f} "
-               f"agree {ph['n_views_agree']}/{ph['n_views']} [floor {fo['per_view_offset_m'] if fo else '-'}; "
-               f"ceil {co['per_view_offset_m'] if co else '-'}]" if ph else "-")
-            + f" -> {off * 100 if off is not None else float('nan'):+.1f} cm")
+        log(f"wall {k}: points {(pts.get('offset_m') or float('nan')) * 100:+.1f}±{(pts.get('sigma_m') or 0) * 100:.1f} cm "
+            f"views {[round(x['offset_m'] * 100, 1) for x in pts.get('per_view', {}).values()]} "
+            f"(yaw dev {pts.get('yaw_dev_deg', float('nan')):+.2f}°) | plane-sweep "
+            + (f"{ph['offset_m'] * 100:+.1f}±{ph['sigma_m'] * 100:.1f} cm (zncc {ph['peak_zncc']:.2f} vs median "
+               f"{ph['median_zncc']:.2f}, pairs agree {ph['n_pairs_agree']}/{ph['n_pairs']})" if ph else "-")
+            + f" {'USED' if use_photo else 'not used'} -> total {w['offset_fused_m'] * 100:+.1f} cm")
 
-    # ---- ceiling height from wall-ceiling junction lines in the photos
-    V2 = verts_from_lines(lines)
-    out["ceiling_photo"] = None
-    if grads:
-        offs = np.arange(-0.15, 0.1501, 0.005)
-
-        def mkc(off):
-            return [(to3(V2[k], H + off), to3(V2[(k + 1) % n], H + off)) for k in range(n)]
-        cp = sp.combine_profiles(sp.scan_lines(grads, mkc, offs), offs)
-        out["ceiling_photo"] = cp
-        sig_pts = max(float(np.diff(ceil["height_p10_p90"])[0]) / 2.56 / np.sqrt(max(ceil["area_m2"] / 0.04, 1)), 0.003)
-        use = cp is not None and cp["prominence"] > 1.15 and cp["n_views_agree"] >= 2
-        Hf, Hs = sp.fuse([(H_pts, sig_pts), (H_pts + cp["offset_m"], cp["sigma_m"]) if use else (None, None)])
-        out["ceiling"] = dict(height_m=Hf, sigma_m=Hs, points_m=H_pts, points_sigma_m=sig_pts,
-                              photo_m=(H_pts + cp["offset_m"]) if cp else None, photo_used=bool(use))
-        H = Hf
-        log(f"ceiling: points {H_pts:.3f} | photo {H_pts + cp['offset_m']:.3f} (prom {cp['prominence']:.2f}, "
-            f"agree {cp['n_views_agree']}/{cp['n_views']}) -> {H:.3f} m")
-    else:
-        out["ceiling"] = dict(height_m=H, points_m=H_pts, photo_used=False)
+    # ---- 3) ceiling: points + plane sweep of the ceiling
+    surfs = provisional(lines, H)
+    sig_pts = max(float(np.diff(ceil["height_p10_p90"])[0]) / 2.56 / np.sqrt(max(ceil["area_m2"] / 0.04, 1)), 0.005)
+    cp = sp.plane_sweep(scene, surfs[1], offsets, occ) if photo_refine else None
+    if cp is not None:
+        cp.pop("profile", None)
+    out["ceiling_photo"] = cp
+    use = cp is not None and cp["contrast"] > 0.03 and cp["n_pairs_agree"] >= 2 and abs(cp["offset_m"]) < offsets[-1] - 0.015
+    # ceiling normal points down (into the room): +offset = lower ceiling
+    Hf, Hs = sp.fuse([(H_pts, sig_pts), (H_pts - cp["offset_m"], cp["sigma_m"]) if use else (None, None)])
+    out["ceiling"] = dict(height_m=Hf, sigma_m=Hs, points_m=H_pts, points_sigma_m=sig_pts,
+                          photo_m=(H_pts - cp["offset_m"]) if cp else None, photo_used=bool(use))
+    log(f"ceiling: points {H_pts:.3f}±{sig_pts:.3f} | plane-sweep " +
+        (f"{H_pts - cp['offset_m']:.3f}±{cp['sigma_m']:.3f} (zncc {cp['peak_zncc']:.2f}/{cp['median_zncc']:.2f}, "
+         f"pairs {cp['n_pairs_agree']}/{cp['n_pairs']})" if cp else "-") + f" {'USED' if use else 'not used'} -> {Hf:.3f} m")
+    H = Hf
+    # floor: same sweep as a sanity check of the frame (floor y=0 came from the points)
+    fp = sp.plane_sweep(scene, surfs[0], offsets, occ) if photo_refine else None
+    if fp is not None:
+        fp.pop("profile", None)
+        log(f"floor plane-sweep check: {fp['offset_m'] * 100:+.1f} cm (pairs {fp['n_pairs_agree']}/{fp['n_pairs']}) "
+            f"-- not applied, reported")
+    out["floor_photo_check"] = fp
 
     V2 = verts_from_lines(lines)
     out["frame"] = dict(ea=ea.tolist(), eb=eb.tolist(), theta_deg=float(np.degrees(theta)))
@@ -256,7 +246,7 @@ def detect_openings(scene, geo, door_height_assumed=2.03):
     ops = []
     grads = None
     for w in geo["walls"]:
-        surf, thru, pv = sp.wall_ray_evidence(scene, w, H)
+        surf, thru, pv, thr_s = sp.wall_ray_evidence(scene, w, H)
         found = sp.find_openings(surf, thru, H=H)
         w["opening_evidence"] = dict(through_rays_per_view=pv)
         A, B, n3 = np.array(w["A3"]), np.array(w["B3"]), np.array(w["n3"])
@@ -289,6 +279,29 @@ def detect_openings(scene, geo, door_height_assumed=2.03):
                 o["sides_from"] = "photo jamb edges"
             else:
                 o["sides_from"] = "through-ray raster (5 cm)"
+            if o["kind"] == "door":
+                # threshold: floor visible between the jambs behind the inner wall face.  Oblique views see the
+                # jamb faces at the inner face (narrowing the through-ray opening by ~thickness*tan(angle)),
+                # but the threshold floor between the jambs is seen right up to them.
+                t = thr_s[(thr_s > o["s0"] - 0.3) & (thr_s < o["s1"] + 0.3)]
+                if len(t) > 200:
+                    h, e = np.histogram(t, bins=np.arange(o["s0"] - 0.3, o["s1"] + 0.3001, 0.01))
+                    occ_bins = np.where(h >= max(3, 0.1 * np.median(h[h > 0])))[0]
+                    # contiguous run that overlaps the opening centre
+                    cbin = int((((o["s0"] + o["s1"]) / 2) - e[0]) / 0.01)
+                    if cbin in occ_bins:
+                        lo = hi = cbin
+                        while lo - 1 in occ_bins:
+                            lo -= 1
+                        while hi + 1 in occ_bins:
+                            hi += 1
+                        t0, t1 = e[lo], e[hi + 1]
+                        o["threshold_extent"] = [float(t0), float(t1)]
+                        o["width_threshold_m"] = float(t1 - t0)
+                        ov = min(t1, o["s1"]) - max(t0, o["s0"])
+                        if ov > 0.5 * (o["s1"] - o["s0"]) and t1 - t0 < o["s1"] - o["s0"] + 0.35:
+                            o["s0"], o["s1"] = float(t0), float(t1)
+                            o["sides_from"] = "threshold floor points between the jambs"
             o["width_m"] = o["s1"] - o["s0"]
             o["height_observed_m"] = o["y1"] - o["y0"]
             if o["kind"] == "door":
@@ -498,29 +511,103 @@ def room_measures(geo):
                 wall_lengths_m={w["index"]: w["length_m"] for w in walls})
 
 
-def combined_scene(md, out_dir, surfs, textures):
+def crop_furniture(mesh, surfs, geo, margin=0.06):
+    """Keep the parts of a fused room mesh that are furniture: drop faces within `margin` of a shell surface
+    (walls / floor / ceiling are the shell's job), outside the room polygon or above the ceiling."""
+    from roomtwin import shell_texture as st
+    V = np.asarray(mesh.vertices)
+    F = np.asarray(mesh.faces)
+    c = V[F].mean(1)
+    keep = np.ones(len(F), bool)
+    for s in surfs:
+        dist = c @ s["n"] + s["d"]
+        near = np.abs(dist) < margin
+        if s["kind"] == "wall":
+            u = (c - s["O"]) @ s["U"]
+            near &= (u > -margin) & (u < s["Lu"] + margin)
+        keep &= ~near
+    ea, eb = np.array(geo["frame"]["ea"]), np.array(geo["frame"]["eb"])
+    inside = st.points_in_poly(np.c_[c @ ea, c @ eb], np.array(geo["polygon_ab"]))
+    keep &= inside & (c[:, 1] > 0) & (c[:, 1] < geo["H"])
+    sub = mesh.submesh([np.where(keep)[0]], append=True)
+    return sub, dict(faces_in=int(len(F)), faces_kept=int(keep.sum()), margin_m=margin)
+
+
+def combined_scene(md, out_dir, surfs, textures, geo):
     fused = md / "fused" / "mesh.ply"
     if not fused.exists():
         return None
     import trimesh
     from roomtwin import shell_texture as st
     m = trimesh.load(fused, process=False)
-    path = st.export_glb(surfs, textures, out_dir / "scene.glb", extra_meshes=[("furniture", m)])
-    return dict(path=str(path), fused_mesh=str(fused), fused_faces=int(len(m.faces)) if hasattr(m, "faces") else None)
+    furn, info = crop_furniture(m, surfs, geo)
+    furn.export(out_dir / "furniture.ply")
+    path = st.export_glb(surfs, textures, out_dir / "scene.glb", extra_meshes=[("furniture", furn)])
+    log(f"scene.glb = shell + furniture from {fused} ({info['faces_kept']}/{info['faces_in']} faces kept)")
+    return dict(path=str(path), fused_mesh=str(fused), **info,
+                note="furniture = fused mesh minus everything within 6 cm of the shell or outside the room")
+
+
+def load_shell(out_dir):
+    """Surfaces + textures of an existing shell (for re-combining with a newer fused mesh)."""
+    from PIL import Image
+    from roomtwin import shell_texture as st
+    geo = json.loads((out_dir / "shell.json").read_text())
+    for o in geo.get("openings", []):
+        o.setdefault("y1_model", o["y1"])
+    surfs = st.build_surfaces(geo)
+    textures = {s["name"]: np.asarray(Image.open(out_dir / "textures" / f"{s['name']}.jpg").convert("RGB"))
+                for s in surfs}
+    return geo, surfs, textures
+
+
+def dollhouse(surfs, textures, geo, path, width=1400):
+    """Render from outside/above: ceiling and near walls are back-facing and culled -> cut-away view."""
+    import cv2
+    from roomtwin import shell_texture as st
+    from roomtwin.shell_planes import View
+    V = np.array(geo["polygon_xz"])
+    ctr = np.array([V[:, 0].mean(), 0.0, V[:, 1].mean()])
+    span = float(np.ptp(V, axis=0).max())
+    eye = ctr + np.array([0.35 * span, 1.9 * span, 1.25 * span])
+    fwd = ctr + np.array([0, 0.6, 0]) - eye
+    fwd /= np.linalg.norm(fwd)
+    right = np.cross(fwd, [0, 1.0, 0])
+    right /= np.linalg.norm(right)
+    down = np.cross(fwd, right)
+    R = np.array([right, down, fwd])
+    h = int(width * 0.75)
+    f = width * 0.9
+    K = np.array([[f, 0, width / 2], [0, f, h / 2], [0, 0, 1.0]])
+    view = View("dollhouse", K, R, -R @ eye, width, h)
+    rgb, depth, sid, obs, _ = st.render(view, surfs, textures, width)
+    rgb[sid < 0] = 255
+    cv2.imwrite(str(path), rgb[..., ::-1])
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("method_dir")
+    ap.add_argument("method_dir", nargs="?", default="outputs/room1/best")
     ap.add_argument("--out", default=None)
     ap.add_argument("--images", default=None)
     ap.add_argument("--texel", type=float, default=0.005, help="texture resolution, metres per texel")
     ap.add_argument("--no-photo-refine", action="store_true")
     ap.add_argument("--no-texture", action="store_true")
+    ap.add_argument("--combine-only", action="store_true",
+                    help="only (re)build scene.glb from an existing shell + <method_dir>/fused/mesh.ply")
     a = ap.parse_args(argv)
     md = Path(a.method_dir)
     out_dir = Path(a.out) if a.out else md / "shell"
     out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / "check").mkdir(exist_ok=True)
+    if a.combine_only:
+        geo, surfs, textures = load_shell(out_dir)
+        info = combined_scene(md, out_dir, surfs, textures, geo)
+        if info is None:
+            raise SystemExit(f"no {md / 'fused' / 'mesh.ply'}")
+        geo["combined_scene"] = info
+        (out_dir / "shell.json").write_text(json.dumps(_round(geo), indent=1))
+        return geo
     t0 = time.time()
     log("loading", md)
     scene = sp.Scene(md, a.images)
@@ -536,7 +623,8 @@ def main(argv=None):
         from roomtwin import shell_texture as st
         st.export_glb(surfs, textures, out_dir / "shell.glb")
         log("wrote", out_dir / "shell.glb")
-        geo["combined_scene"] = combined_scene(md, out_dir, surfs, textures)
+        geo["combined_scene"] = combined_scene(md, out_dir, surfs, textures, geo)
+        dollhouse(surfs, textures, geo, out_dir / "check" / "dollhouse.png")
         geo["check"] = dict(render_vs_depth=verify_render(scene, geo, surfs, textures, masks, out_dir))
     (out_dir / "check").mkdir(exist_ok=True)
     plan_png(scene, geo, out_dir / "check" / "plan.png")

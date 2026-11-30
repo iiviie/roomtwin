@@ -68,7 +68,7 @@ class Occupancy:
     Used to decide whether a camera sees a texel or something in front of it (per-view depth maps are too
     unreliable on white walls for that: they place whole wall regions tens of cm off)."""
 
-    def __init__(self, P, surfs, res=0.05, margin=0.10, margin_hor=0.06, min_pts=2, dilate=1):
+    def __init__(self, P, surfs, res=0.05, margin=0.08, margin_hor=0.06, min_pts=2, dilate=1):
         from scipy.ndimage import binary_dilation
         keep = np.ones(len(P), bool)
         for s in surfs:
@@ -179,7 +179,10 @@ def consensus_reject(samples, gains, thr=55.0, min_views=3):
     vis = np.stack([samples[k]["vis"] for k in ks])
     cnt = vis.sum(0)
     colm = np.where(vis[..., None], cols, np.nan)
-    med = np.nanmedian(colm, axis=0) if (cnt >= min_views).any() else None
+    import warnings
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)
+        med = np.nanmedian(colm, axis=0) if (cnt >= min_views).any() else None
     dropped = 0
     if med is None:
         return 0
