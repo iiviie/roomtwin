@@ -1,6 +1,6 @@
 # roomtwin verification report — data/room1
 
-Generated 2026-11-30 18:40:55. Reference: MacBook Pro 14" lid 31.26 x 22.12 cm (aspect 1.4132). Plausibility numbers are reported, never tuned to.
+Generated 2026-11-30 18:57:48. Reference: MacBook Pro 14" lid 31.26 x 22.12 cm (aspect 1.4132). Plausibility numbers are reported, never tuned to.
 
 ## Lid corner annotation
 
@@ -49,6 +49,7 @@ Column notes: *MacBook scale* = metres per recon unit from a Sim3 fit of the rig
 - vertical planes (frac, extent h×v m, wall-like): 0.19, 0.5×1.4, n; 0.13, 2.1×1.3, MAIN
 - main-wall pair angles °: 
 - landmarks: door_opening_width_floor = 0.729 m (expected [0.75, 1.0]); plank_width_a = 0.183 m (expected [0.12, 0.25]); plank_width_b = 0.183 m (expected [0.12, 0.25]); plank_width_c = 0.181 m (expected [0.12, 0.25])
+- **tape-measure ground truth**: purifier_top_plus_lid: pred 0.494 vs true 0.4855 (+1.7%); desk_top_height_back_right: pred 0.808 vs true 0.735 (+10.0%); desk_top_height_front_right: pred 0.769 vs true 0.735 (+4.6%)
 
 ### mapanything
 
@@ -62,6 +63,7 @@ Column notes: *MacBook scale* = metres per recon unit from a Sim3 fit of the rig
 - vertical planes (frac, extent h×v m, wall-like): 0.10, 4.9×3.0, MAIN; 0.09, 4.0×2.7, MAIN; 0.07, 4.7×1.7, MAIN; 0.07, 4.8×3.0, MAIN; 0.05, 5.9×3.0, Y
 - main-wall pair angles °: 0-1: 89.3, 0-2: 88.1, 0-3: 0.2 (sep 0.05 m), 1-2: 1.2 (sep 4.11 m), 1-3: 89.5, 2-3: 88.4
 - landmarks: door_opening_width_floor = 0.775 m (expected [0.75, 1.0]); plank_width_a = 0.199 m (expected [0.12, 0.25]); plank_width_b = 0.205 m (expected [0.12, 0.25]); plank_width_c = 0.202 m (expected [0.12, 0.25])
+- **tape-measure ground truth**: purifier_top_plus_lid: pred 0.611 vs true 0.4855 (+26.0%); desk_top_height_back_right: pred 0.920 vs true 0.735 (+25.2%); desk_top_height_front_right: pred 0.869 vs true 0.735 (+18.2%)
 
 ### mapanything_K
 
@@ -75,6 +77,7 @@ Column notes: *MacBook scale* = metres per recon unit from a Sim3 fit of the rig
 - vertical planes (frac, extent h×v m, wall-like): 0.15, 3.9×2.8, MAIN; 0.10, 3.7×2.6, MAIN; 0.09, 3.0×1.7, MAIN; 0.08, 4.5×2.8, MAIN; 0.06, 5.6×2.6, Y
 - main-wall pair angles °: 0-1: 88.6, 0-2: 89.9, 0-3: 2.1 (sep 0.00 m), 1-2: 1.6 (sep 3.90 m), 1-3: 89.3, 2-3: 87.7
 - landmarks: door_opening_width_floor = 0.763 m (expected [0.75, 1.0]); plank_width_a = 0.192 m (expected [0.12, 0.25]); plank_width_b = 0.194 m (expected [0.12, 0.25]); plank_width_c = 0.192 m (expected [0.12, 0.25])
+- **tape-measure ground truth**: purifier_top_plus_lid: pred 0.563 vs true 0.4855 (+15.9%); desk_top_height_back_right: pred 0.874 vs true 0.735 (+19.0%); desk_top_height_front_right: pred 0.822 vs true 0.735 (+11.9%)
 
 ### mast3r
 
@@ -88,6 +91,7 @@ Column notes: *MacBook scale* = metres per recon unit from a Sim3 fit of the rig
 - vertical planes (frac, extent h×v m, wall-like): 0.20, 4.2×2.3, MAIN; 0.11, 3.2×2.3, MAIN; 0.09, 3.4×1.5, MAIN; 0.09, 5.1×2.2, MAIN; 0.04, 4.1×2.3, Y
 - main-wall pair angles °: 0-1: 89.4, 0-2: 88.7, 0-3: 2.0 (sep 3.21 m), 1-2: 0.7 (sep 3.50 m), 1-3: 88.6, 2-3: 89.3
 - landmarks: door_opening_width_floor = 0.759 m (expected [0.75, 1.0]); plank_width_a = 0.183 m (expected [0.12, 0.25]); plank_width_b = 0.182 m (expected [0.12, 0.25]); plank_width_c = 0.180 m (expected [0.12, 0.25])
+- **tape-measure ground truth**: purifier_top_plus_lid: pred 0.489 vs true 0.4855 (+0.7%); desk_top_height_back_right: pred 0.798 vs true 0.735 (+8.6%); desk_top_height_front_right: pred 0.759 vs true 0.735 (+3.2%)
 
 ### vggt
 
@@ -101,6 +105,7 @@ Column notes: *MacBook scale* = metres per recon unit from a Sim3 fit of the rig
 - vertical planes (frac, extent h×v m, wall-like): 0.17, 2.3×1.4, MAIN; 0.10, 3.6×2.4, MAIN; 0.09, 3.1×1.7, MAIN; 0.08, 4.3×1.9, MAIN; 0.06, 3.0×1.6, Y
 - main-wall pair angles °: 0-1: 86.5, 0-2: 2.4 (sep 3.22 m), 0-3: 89.5, 1-2: 88.9, 1-3: 3.1 (sep 3.00 m), 2-3: 88.0
 - landmarks: door_opening_width_floor = 0.778 m (expected [0.75, 1.0]); plank_width_a = 0.188 m (expected [0.12, 0.25]); plank_width_b = 0.176 m (expected [0.12, 0.25]); plank_width_c = 0.174 m (expected [0.12, 0.25])
+- **tape-measure ground truth**: purifier_top_plus_lid: pred 0.476 vs true 0.4855 (-2.0%); desk_top_height_back_right: pred 0.761 vs true 0.735 (+3.5%); desk_top_height_front_right: pred 0.728 vs true 0.735 (-0.9%)
 
 ## Cross-method
 

@@ -30,4 +30,20 @@
 #     a: {px: {IMG_7280: [240, 1210], IMG_7285: [10, 1300]}}
 #     b: {px: {IMG_7280: [1560, 1230], IMG_7285: [1050, 1500]}}
 #     true_m: 1.20
-measurements: []
+measurements:
+  # 2026-11-30, from the user. No tape measure available, so these are spec-sheet / MacBook-stacking values.
+  - name: purifier_top_plus_lid  # Honeywell Air Touch V2, spec 31 W x 15.3 D x 47 H cm; + 1.55 cm closed MacBook on top
+    height_of: lid_center
+    true_m: 0.4855
+    tolerance_m: 0.01
+    source: manufacturer listing (47 cm) + MacBook thickness
+  - name: desk_top_height_back_right  # user: desk height ~2.3-2.4 MacBook widths (assumed 31.26 cm side) = 71.9-75.0 cm
+    height_of: {px: {IMG_7285: [3883, 2566], IMG_7280: [3790, 2792], IMG_7281: [2061, 2032]}}
+    true_m: 0.735
+    tolerance_m: 0.03
+    source: user estimate, MacBook stacking
+  - name: desk_top_height_front_right
+    height_of: {px: {IMG_7285: [3630, 3050], IMG_7280: [3445, 2974], IMG_7281: [1927, 2099]}}
+    true_m: 0.735
+    tolerance_m: 0.03
+    source: user estimate, MacBook stacking

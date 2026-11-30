@@ -49,3 +49,15 @@ Scale-free checks first; a method can't pass these by being re-scaled.
 | MapAnything (no K) | +0.36% | 3.0° | 12.7 cm | 2.1% | 3.53 m | internally distorted; native scale 10% small |
 
 Full numbers: `outputs/room1/report.md`.
+
+### Ground truth so far (room1)
+
+No tape measure was available, so: purifier = Honeywell Air Touch V2 spec height (47 cm) + 1.55 cm MacBook;
+desk = user estimate of 2.3–2.4 MacBook widths (71.9–75.0 cm).
+
+| method | purifier top + lid (48.6 cm) | desk top, front-right corner (≈73.5 cm) | desk top, back-right corner (≈73.5 cm) |
+|---|---|---|---|
+| MASt3R | 48.9 cm (+0.7%) | 75.9 cm (+3.2%) | 79.8 cm (+8.6%) |
+| VGGT | 47.6 cm (−2.0%) | 72.8 cm (−0.9%) | 76.1 cm (+3.5%) |
+| COLMAP | 49.4 cm (+1.7%) | 76.9 cm (+4.6%) | 80.8 cm (+10.0%) |
+| MapAnything (K) | 56.3 cm (+15.9%) | 82.2 cm (+11.9%) | 87.4 cm (+19.0%) |
