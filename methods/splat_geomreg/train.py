@@ -505,11 +505,12 @@ def main(argv=None):
         if ck.exists():
             ck.unlink()
     else:
+        log["train_s"] = log.get("train_s", 0) + round(time.time() - t_start, 1)
         torch.save(dict(rows={k: v.cpu() for k, v in m.raw_rows().items()}, active_sh=m.active_sh_degree,
                         step=stop, dthr=dthr, log=log, opt=state.optimizer.state_dict(),
                         expo=expo.detach().cpu()), ck)
-    log.setdefault("train_s", 0)
-    log["train_s"] += round(time.time() - t_start, 1)
+    if stop == a.steps:
+        log["train_s"] = log.get("train_s", 0) + round(time.time() - t_start, 1)
     (out / "train.json").write_text(json.dumps(log, indent=1, default=float))
     print(f"done: step {stop}/{a.steps}, {m.num_points} splats, {log['train_s']} s total", flush=True)
 

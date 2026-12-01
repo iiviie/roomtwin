@@ -1,0 +1,289 @@
+{
+ "source_run": "outputs/room1/best/splat_geomreg_work/final_all13",
+ "trainer": "metalsplat (PyTorch MPS + Metal kernels) via methods/splat_geomreg/train.py",
+ "frame": "metric: metres, floor y=0, +y up (same as metric.ply / cams.json)",
+ "format": {
+  "ply": "standard 3DGS PLY (INRIA layout: f_dc, f_rest SH3, opacity logit, log scales, rot wxyz)",
+  "splat": "antimatter15 .splat, SH0, 579649 splats with opacity >= 0.02"
+ },
+ "files": {
+  "scene.ply": 147940723,
+  "scene.splat": 18548768
+ },
+ "n_splats": 596529,
+ "args": {
+  "data": "outputs/room1/best/splat/runs/final_all13/data",
+  "priors": "outputs/room1/best/splat_geomreg_work/priors_all",
+  "masks": "outputs/room1/best/splat/masks_band",
+  "shell": "/Users/divyansh/cursor-projects/roomtwin/outputs/room1/best/shell/shell.json",
+  "out": "outputs/room1/best/splat_geomreg_work/final_all13",
+  "model": "3dgs",
+  "init": "prior+shell",
+  "voxel": 0.008,
+  "max_init": 450000,
+  "shell_spacing": 0.02,
+  "init_flat": true,
+  "init_opacity": 0.1,
+  "steps": 7000,
+  "stop_at": 2400,
+  "scale": 0.75,
+  "sh": 3,
+  "max_points": 600000,
+  "densify_from": 500,
+  "densify_until": 0.5,
+  "densify_every": 100,
+  "densify_pct": 0.9,
+  "opacity_reset": 0,
+  "l_dssim": 0.2,
+  "l_depth": 0.2,
+  "l_normal": 0.2,
+  "l_free": 1.0,
+  "free_win": 3,
+  "l_flat": 0.05,
+  "l_aniso": 0.01,
+  "l_dist": 0.0,
+  "l_nc": 0.0,
+  "l_entropy": 0.0,
+  "geo_from": 0,
+  "reg_from": 1000,
+  "prior_keep": false,
+  "exposure": true,
+  "lr_means": 0.00016,
+  "seed": 0
+ },
+ "init": {
+  "shell_fill": {
+   "wall0": {
+    "n": 8151,
+    "seen": 0.724205618942461,
+    "thru": 0.11937185621396147,
+    "fill": 2142,
+    "colour": [
+     0.584,
+     0.518,
+     0.416
+    ]
+   },
+   "wall1": {
+    "n": 12584,
+    "seen": 0.36729179910998094,
+    "thru": 0.05936109345200254,
+    "fill": 7060,
+    "colour": [
+     0.863,
+     0.799,
+     0.71
+    ]
+   },
+   "wall2": {
+    "n": 27456,
+    "seen": 0.729858682983683,
+    "thru": 0.0034965034965034965,
+    "fill": 7292,
+    "colour": [
+     0.733,
+     0.678,
+     0.604
+    ]
+   },
+   "wall3": {
+    "n": 22308,
+    "seen": 0.409942621481083,
+    "thru": 0.059619867312175,
+    "fill": 12287,
+    "colour": [
+     0.89,
+     0.831,
+     0.773
+    ]
+   },
+   "wall4": {
+    "n": 35607,
+    "seen": 0.3818069480720083,
+    "thru": 0.1073946134187098,
+    "fill": 16383,
+    "colour": [
+     0.929,
+     0.89,
+     0.843
+    ]
+   },
+   "wall5": {
+    "n": 9724,
+    "seen": 0.887392019744961,
+    "thru": 0.0,
+    "fill": 1095,
+    "colour": [
+     0.408,
+     0.361,
+     0.323
+    ]
+   },
+   "floor": {
+    "n": 33920,
+    "seen": 0.6714033018867924,
+    "thru": 0.0007665094339622642,
+    "fill": 11143,
+    "colour": [
+     0.522,
+     0.396,
+     0.29
+    ]
+   },
+   "ceiling": {
+    "n": 33920,
+    "seen": 0.408372641509434,
+    "thru": 0.0,
+    "fill": 20068,
+    "colour": [
+     0.749,
+     0.722,
+     0.686
+    ]
+   }
+  }
+ },
+ "init_points": 450000,
+ "shell_points": 77470,
+ "train_s": 815.7,
+ "metrics": {
+  "train": {
+   "psnr": 24.579295383153575,
+   "ssim": 0.887632851417248,
+   "psnr_covered": 24.578945999567246,
+   "coverage": 0.9959493589743589
+  },
+  "per_view": {
+   "IMG_7280": {
+    "split": "train",
+    "psnr": 27.044970753669524,
+    "ssim": 0.923444390296936
+   },
+   "IMG_7281": {
+    "split": "train",
+    "psnr": 27.514341466270178,
+    "ssim": 0.898161768913269
+   },
+   "IMG_7282": {
+    "split": "train",
+    "psnr": 19.61020545011457,
+    "ssim": 0.919693648815155
+   },
+   "IMG_7283": {
+    "split": "train",
+    "psnr": 27.13760875313111,
+    "ssim": 0.9314901232719421
+   },
+   "IMG_7284": {
+    "split": "train",
+    "psnr": 25.620505650091296,
+    "ssim": 0.9251846671104431
+   },
+   "IMG_7285": {
+    "split": "train",
+    "psnr": 25.880737662751745,
+    "ssim": 0.9044311046600342
+   },
+   "IMG_7287": {
+    "split": "train",
+    "psnr": 24.713810652977514,
+    "ssim": 0.8911054730415344
+   },
+   "IMG_7288": {
+    "split": "train",
+    "psnr": 24.53838393642917,
+    "ssim": 0.8883076906204224
+   },
+   "IMG_7289": {
+    "split": "train",
+    "psnr": 28.15703214789144,
+    "ssim": 0.907060980796814
+   },
+   "IMG_7290": {
+    "split": "train",
+    "psnr": 18.938374938863767,
+    "ssim": 0.8463821411132812
+   },
+   "IMG_7291": {
+    "split": "train",
+    "psnr": 27.411791854338365,
+    "ssim": 0.9207167029380798
+   },
+   "IMG_7292": {
+    "split": "train",
+    "psnr": 28.14579472023633,
+    "ssim": 0.9272214770317078
+   },
+   "IMG_7293": {
+    "split": "train",
+    "psnr": 14.817281994231458,
+    "ssim": 0.6560268998146057
+   }
+  }
+ },
+ "splat_scale": {
+  "lid_top_m": 0.4843701720237732,
+  "lid_n": 163,
+  "floor_median_y_m": -0.0009862987790256739,
+  "bbox_p1_p99": [
+   [
+    -2.848,
+    -0.017,
+    -1.847
+   ],
+   [
+    4.553,
+    2.867,
+    3.899
+   ]
+  ]
+ },
+ "novel_views": {
+  "centre_to_desk": {
+   "coverage": 0.9958355034722223
+  },
+  "centre_to_wardrobe": {
+   "coverage": 0.9890494791666666
+  },
+  "desk_to_room": {
+   "coverage": 0.8799370659722222
+  },
+  "door_overview": {
+   "coverage": 0.9972526041666666
+  },
+  "centre_to_desk_wall": {
+   "coverage": 0.9945301649305556
+  },
+  "centre_to_door_wall": {
+   "coverage": 0.9926052517361111
+  },
+  "centre_to_bed_wall": {
+   "coverage": 0.9651898871527778
+  },
+  "centre_to_window_wall": {
+   "coverage": 0.9896462673611112
+  }
+ },
+ "holdout_experiment": {
+  "brush_b13_band": {
+   "holdout": {
+    "psnr": 18.22770014783782,
+    "ssim": 0.6694085597991943,
+    "psnr_covered": 18.27682453623308,
+    "coverage": 0.9896020833333333,
+    "lpips": 0.25439977645874023
+   },
+   "n_splats": 425968
+  },
+  "final_ho": {
+   "holdout": {
+    "psnr": 18.593650127263707,
+    "ssim": 0.7095087766647339,
+    "psnr_covered": 18.88321258894013,
+    "coverage": 0.9948125,
+    "lpips": 0.23325608670711517
+   },
+   "n_splats": 596972
+  }
+ }
+}

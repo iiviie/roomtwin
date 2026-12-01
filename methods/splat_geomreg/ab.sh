@@ -19,6 +19,11 @@ for v in "$@"; do
     p3_geo_shell) A="--model 3dgs --init prior+shell $GEO" ;;
     p3_geo_n2)   A="--model 3dgs --init prior --l-depth 0.2 --l-normal 0.2 --l-free 1.0 --l-aniso 0.01" ;;
     p3_geo_shell_flat) A="--model 3dgs --init prior+shell --init-flat $GEO --l-flat 0.05" ;;
+    p3_geo_sh1)  A="--model 3dgs --init prior $GEO --sh 1" ;;
+    p3_geo_shell2) A="--model 3dgs --init prior+shell $GEO" ;;   # shell fill without discs near cameras
+    p3_flat_shell) A="--model 3dgs --init prior+shell --init-flat $GEO --l-flat 0.05" ;;
+    p3_flat_n2_shell) A="--model 3dgs --init prior+shell --init-flat --l-depth 0.2 --l-normal 0.2 --l-free 1.0 --l-aniso 0.01 --l-flat 0.05" ;;
+    final_ho)    A="--model 3dgs --init prior+shell --init-flat --l-depth 0.2 --l-normal 0.2 --l-free 1.0 --l-aniso 0.01 --l-flat 0.05 --exposure" ;;
     p2_geo)      A="--model 2dgs --init prior $GEO --l-dist 100 --l-nc 0.01" ;;
     p2_plain)    A="--model 2dgs --init prior" ;;
     *) echo "unknown variant $v"; exit 1 ;;
@@ -27,7 +32,7 @@ for v in "$@"; do
   out=$W/ab/$v
   mkdir -p $out
   # two resumable stages so no single gpulock job runs much over ~12 min
-  for stop in 2500 5000; do
+  for stop in ${STAGES:-2500 5000}; do
     python3 roomtwin/gpulock.py -- .venv/bin/python methods/splat_geomreg/train.py $COMMON $A $EXTRA --out $out \
       --stop-at $stop >> $out/train.log 2>&1
   done
