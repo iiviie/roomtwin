@@ -275,6 +275,51 @@ def cmd_finetune(a, control=False):
     print(ply, s)
 
 
+def cmd_publish(a):
+    """-> outputs/room1/best/splat_difix/ with the same layout as best/splat (methods/splat/report.py publish):
+    scene.ply (needle-pruned), scene_raw.ply, scene.splat (SH0), stats.json, preview_*.png (4 named views)."""
+    import shutil
+    from carve import needle_mask
+    from convert import to_splat
+    from gsrender import save_ply, subset
+    from evaluate import evaluate
+    dst = METHOD / "splat_difix"
+    dst.mkdir(exist_ok=True)
+    g = load_ply(a.ply)
+    keep, info = needle_mask(g)
+    save_ply(dst / "scene.ply", subset(g, keep))
+    shutil.copyfile(a.ply, dst / "scene_raw.ply")
+    data, n = to_splat(load_ply(dst / "scene.ply"), min_opacity=0.02)
+    (dst / "scene.splat").write_bytes(data)
+    ev = evaluate(dst / "scene.ply", WORK / a.exp / "data_real", dst / "eval", device="cpu", novel=True,
+                  save_imgs=False, lid_views=LID_VIEWS)
+    for p in (dst / "eval").glob("novel_*.png"):
+        shutil.copyfile(p, dst / f"preview_{p.stem[6:]}.png")
+    hist = []
+    d = Path(a.ply).parent
+    while (d / "train_s.json").exists():
+        t = json.loads((d / "train_s.json").read_text())
+        hist.insert(0, dict(stage=d.name, **{k: t.get(k) for k in ("steps", "train_s", "args", "n_images", "n_pseudo",
+                                                                    "rounds", "real_repeat", "max_change")}))
+        d = Path(t["init"]).parent if t.get("init") else None
+        if d is None or d == Path(a.ply).parent:
+            break
+    stats = dict(
+        source=str(a.ply), exp=a.exp, method="Difix3D+-style pseudo-view finetuning (docs/splat_difix.md)",
+        fixer="nvidia/difix_ref @ d4830559 (NVIDIA License, non-commercial) via third_party/Difix3D pipeline, fp16 MPS",
+        trainer="brush 0.3.0 (prebuilt aarch64-apple-darwin, wgpu/Metal), finetuned via init.ply",
+        frame="metric: metres, floor y=0, +y up (same as metric.ply / cams.json)", post="needles", needles=info,
+        format=dict(ply="standard 3DGS PLY (INRIA layout: f_dc, f_rest SH3, opacity logit, log scales, rot wxyz)",
+                    splat=f"antimatter15 .splat, SH0, {n} splats with opacity >= 0.02"),
+        files={f.name: f.stat().st_size for f in sorted(dst.glob("scene*"))}, n_splats=ev["n_splats"],
+        training=hist,
+        metrics=dict(train=ev.get("train"), holdout=ev.get("holdout"),
+                     per_view={k: {kk: v[kk] for kk in ("split", "psnr", "ssim")} for k, v in ev["views"].items()}),
+        lid_height_m=ev["lid_height_m_median"], splat_scale=ev.get("splat_scale"), novel_views=ev.get("novel"))
+    (dst / "stats.json").write_text(json.dumps(stats, indent=1))
+    print(dst, json.dumps({k: stats[k] for k in ("n_splats", "lid_height_m", "files")}))
+
+
 def cmd_eval(a):
     sys.path.insert(0, str(ROOT / "methods/splat"))
     from evaluate import evaluate, lens_K, to_u8
@@ -315,7 +360,7 @@ def cmd_eval(a):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("exp")
-    ap.add_argument("stage", choices=["export", "base", "render", "fix", "finetune", "control", "eval", "postfix", "holdfix"])
+    ap.add_argument("stage", choices=["export", "base", "render", "fix", "finetune", "control", "eval", "postfix", "holdfix", "publish"])
     ap.add_argument("--holdout", default="IMG_7285")
     ap.add_argument("--steps", type=int, default=7000)
     ap.add_argument("--timeout-min", type=float, default=24)
@@ -339,7 +384,7 @@ def main(argv=None):
     ap.add_argument("--tag")
     a = ap.parse_args(argv)
     (WORK / a.exp).mkdir(parents=True, exist_ok=True)
-    {"export": cmd_export, "base": cmd_base, "render": cmd_render, "fix": cmd_fix, "eval": cmd_eval, "postfix": cmd_postfix, "holdfix": cmd_holdfix,
+    {"export": cmd_export, "base": cmd_base, "render": cmd_render, "fix": cmd_fix, "eval": cmd_eval, "postfix": cmd_postfix, "holdfix": cmd_holdfix, "publish": cmd_publish,
      "finetune": cmd_finetune, "control": lambda a: cmd_finetune(a, control=True)}[a.stage](a)
 
 

@@ -20,8 +20,10 @@ _Status: in progress — results below are filled in as runs finish._
 Running Difix on Apple Silicon: it loads and runs on MPS unchanged (`trust_remote_code` model files + the repo's
 `DifixPipeline`). The reference model concatenates both views' tokens in every self-attention, so memory grows with
 (2·H/8·W/8)². **fp32 at 768×576 needs ~16 GB and swaps (4–5 min / image)**; attention slicing does not help (the
-memory is not in the attention scores). **fp16 at 768×576: 6 s / image, 8.4 GB**, and the output matches fp32 to a
-mean absolute difference of 0.06/255 → fp16 is the default. Running at 512 px instead (3 s, 6 GB) cleans much less
+memory is not in the attention scores). **fp16 at 768×576: 3–6 s / image, 8.4 GB** (5 GB with `torch.mps.empty_cache()`
+after every image, also at 1024×576), and the output matches fp32 to a mean absolute difference of 0.06/255 → fp16
+is the default. With other jobs + an 8 GB VM resident on the 16 GB machine it swaps and drops to 10–60 s / image, so
+`pipeline.py fix` runs in resumable chunks of 16 images per gpulock acquisition. Running at 512 px instead (3 s, 6 GB) cleans much less
 (the model was trained at 576×1024): the chair stays smeared and floaters turn into odd objects.
 
 ## Method (`methods/splat_difix/`)
@@ -34,8 +36,16 @@ $P $X h7285 render --round 1 --tiers 1          # pseudo poses -> render + cover
 $P $X h7285 fix --round 1                       # Difix on MPS (locked)
 $P $X h7285 finetune --round 1 --steps 3000 --real-repeat 3   # init.ply = base, real x3 + pseudo views
 $P $X h7285 control --round 1 --steps 3000 --real-repeat 3    # same finetune, real photos only
+$P $X h7285 render --round 2 --tiers 2 && $P $X h7285 fix --round 2   # far views, rendered from the r1 splat
+$P $X h7285 finetune --round 2 --steps 3000 --real-repeat 3 --rounds-used 1,2   # init = r1
+$P $X h7285 control --round 2 --steps 3000 --real-repeat 3                      # init = ctrl1
 $P $X h7285 eval --ply <ply> --tag <tag>        # PSNR/SSIM/LPIPS, 4 named + 4 extra novel views, scale checks
-$P methods/splat_difix/contact.py --out outputs/room1/compare/difix base=<eval dir> difix=<eval dir>
+$P $X h7285 postfix --ply <ply> --tag <tag> --res 1024   # Difix as a 2D post-process on the 8 novel renders
+$P $X h7285 holdfix --ply <ply> --tag <tag>     # same on the held-out view, scored against the photo
+$P methods/splat_difix/contact.py --out outputs/room1/compare/difix/r2 base=<eval dir> difix_r2=<eval dir>
+# publish (all 13 photos, base = the published final_all13 splat):
+$P $X all13 export --holdout "" ; (copy final_all13/brush_7000.ply to all13/base/) ; rounds 1-2 as above ;
+$P $X all13 publish --ply outputs/room1/best/splat_difix_work/all13/r2/brush_3000.ply
 ```
 
 - **Finetuning in Brush:** Brush 0.3 uses `init.ply` in the dataset folder as the starting splat (verified: all
@@ -53,8 +63,63 @@ $P methods/splat_difix/contact.py --out outputs/room1/compare/difix base=<eval d
 - **Reference photo:** the training photo that sees most of the pseudo view's rendered surface (render depth →
   3D points → projected into each photo, weighted by view-direction agreement). The held-out IMG_7285 is never used
   as a reference or for pose generation.
+- **Hallucination filter** (`pipeline.score_fixed`): per pseudo view, LPIPS(render, Difix output) and the render's
+  mean image gradient. Views that Difix changed a lot (LPIPS > 0.3) or whose render is featureless (gradient
+  < 0.005: camera inside / against a floater blob) are dropped — these are exactly the views where Difix invents
+  content (a wall covered in made-up sticky notes from a blank blurry render; a floor smudge turned into a dark
+  box). Round 1: 8 / 44 dropped; round 2: 14 / 46 dropped (mostly far ring views facing the bed / door corner).
 - **Pseudo-view resolution:** 768×576 / 576×768 with the iPhone main-lens focal length (4:3, same orientation as
   the reference photo).
 - **Evaluation:** IMG_7285 held out (as in `docs/splats.md`). The 4 named previews are also pseudo-view poses in
   tier 2 (the brief asked for them), so they are partly "seen" after round 2; the 4 extra viewpoints in
   `common.EVAL_EXTRA` are never used for pseudo views and test whether the cleanup generalises.
+
+## A/B on the held-out photo (IMG_7285; 12 training photos; same base for every row)
+
+Full-frame metrics at 600×800 vs the photo, black background (as `docs/splats.md`); LPIPS = AlexNet, lower is
+better. "control" = the same Brush finetune schedule with the real photos only (rules out "it just trained longer").
+Lid / floor = metric-frame check from the splat centres (truth: lid top 0.485–0.49 m, floor 0).
+
+| run | what | splats | Brush min | held-out PSNR | SSIM | LPIPS | train PSNR | lid top m | floor y m |
+|---|---|---|---|---|---|---|---|---|---|
+| **base** (= current best recipe) | Brush 7000 steps, published args, band mask | 436k | 17.8 | 18.42 | 0.666 | 0.257 | 27.15 | 0.490 | 0.004 |
+| control r1 | + 3000 steps, real ×3 only | 451k | +7.8 | 18.27 | 0.657 | 0.265 | 27.14 | 0.490 | 0.003 |
+| control r2 | + 3000 more, real only | 465k | +7.9 | 18.33 | 0.649 | 0.273 | 27.14 | 0.490 | 0.003 |
+| difix r1 | + 3000 steps, real ×3 + 36 cleaned near views | 464k | +5.7 | 18.48 | 0.681 | 0.247 | 27.55 | 0.490 | 0.003 |
+| **difix r2** | + 3000 steps, real ×3 + 36 near + 32 far views (re-rendered from r1) | 502k | +4.9 | **18.53** | **0.689** | **0.248** | 27.43 | 0.490 | 0.003 |
+| base + 2D Difix on the render | post-process only (no 3D) | – | – | 18.58 | 0.660 | 0.272 | – | – | – |
+
+Difix time per round: ~44–46 views × 3–6 s on an idle GPU (1–3 min); under memory pressure from the other agents
+it took 3–20 min per round. Pseudo-view rendering on CPU: 3–7 min per round.
+
+- The cleaned-view finetune beats both the base and the matched real-only control on all three held-out metrics
+  (r2 vs control r2: +0.20 dB, SSIM +0.040, LPIPS −0.025). Extra training on the real photos alone slowly overfits
+  (SSIM 0.666 → 0.657 → 0.649).
+- The gains are modest in the numbers (held-out PSNR is dominated by the parts of IMG_7285 that are poorly
+  covered either way) but consistent, and the visual change in novel views is much larger than the numbers suggest.
+- **2D Difix on a render is not closer to the truth:** applied to the held-out render it raises PSNR slightly but
+  lowers SSIM and worsens LPIPS (0.257 → 0.272) — the fixer replaces smears with plausible-looking but invented
+  texture. As a final post-process it makes novel views *look* cleanest (see below), but it is per-frame, not 3D-
+  consistent, and it is where hallucinations show up. Distilling it into the splat (r1/r2) keeps only what is
+  consistent across many pseudo views + the real photos.
+- Scale is unchanged: splat centres on the MacBook lid at 0.490 m, floor at +3 mm, same bounding box; Brush does not
+  move the frame when finetuning from `init.ply`.
+
+## Novel views (`outputs/room1/compare/difix/*.jpg`, local only)
+
+Columns: base | control r2 | difix r2 | base + 2D Difix post-process. Judged by eye against the photos.
+
+| view | difix r2 vs base | hallucination check |
+|---|---|---|
+| centre_to_desk (pseudo pose) | right-hand wall: the big dark streaks / smudges are gone, wall reads as a plain wall; chair seat and backrest now read as a chair (still semi-transparent); desk unchanged (already sharp) | the dark floater blob left of the ring light becomes a faint grey ring-shaped ghost (photo IMG_7285 shows bare wall there) — weaker than the base's dark smudge, but not removed |
+| centre_to_wardrobe (pseudo) | dark smear left of / below the wardrobe and on the window removed; wardrobe tiles, curtain, sticky notes unchanged | none seen; the mirror is still a blurry reflection |
+| desk_to_room (pseudo) | left wall smudges and the dark blob in the doorway are gone; wall right of the door cleaner | none; the never-photographed ceiling / corridor stays black (masked out of training on purpose) |
+| door_overview (pseudo) | streaks on the wall right of the ring light reduced; otherwise ≈ base (already good) | none |
+| wardrobe_side_to_desk (extra, never trained) | no improvement — the view is dominated by a large foreground floater cloud near the wardrobe that no pseudo view looked through | none |
+| mattress_to_wardrobe (extra) | wardrobe front and right wall cleaner, fewer dark streaks | none |
+| low_centre_to_desk (extra) | right wall much cleaner (same smudges as centre_to_desk), chair a little better | faint ring ghost as above |
+| high_corner_to_window (extra) | wall left of the window and around the curtain cleaner | none |
+
+The 2D post-process column looks the most photo-like (crisp chair, clean walls), but it invents: the ring-light
+floater becomes a second ring light, a featureless foreground blob becomes a stack of made-up panels
+(wardrobe_side_to_desk), small fixtures appear on walls. Not used for the published model.
