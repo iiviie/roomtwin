@@ -1,7 +1,9 @@
 """Clean splat renders with NVIDIA Difix (single-step SD-Turbo fixer, reference-conditioned) on Apple MPS.
 
 envs/difix/bin/python methods/splat_difix/fixer.py <manifest.json> --in render/ --ref ref/ --out fixed/
-    [--model nvidia/difix_ref] [--dtype fp32|fp16] [--device mps] [--names a,b]
+    [--model nvidia/difix_ref] [--dtype fp16|fp32] [--device mps] [--names a,b] [--long N] [--max-items N]
+
+fp16 is the default: fp32 at 768x576 needs ~16 GB (swaps on a 16 GB Mac); fp16 matches it to 0.06/255.
 
 Model: https://huggingface.co/nvidia/difix_ref (pinned revision below), pipeline code: github.com/nv-tlabs/Difix3D
 (src/pipeline_difix.py, checked out in third_party/Difix3D). Licence: NVIDIA License (non-commercial: research /

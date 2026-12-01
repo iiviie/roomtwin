@@ -161,3 +161,6 @@ placement in the half of the room the photos cover; not for views of unphotograp
   a libtorch + OpenCV build) was not needed. gsplat is CUDA-only.
 - Real depth supervision (needs a trainer with a depth loss, e.g. a patched Brush or a CUDA box), and more photos
   of the walls/corners seen once — the cheapest quality win by far.
+
+**Follow-up:** generative-prior cleanup (Difix3D+-style pseudo-view finetuning on MPS) → `docs/splat_difix.md`,
+published separately as `outputs/room1/best/splat_difix/` (cleaner walls / fewer floaters in novel views, scale kept).

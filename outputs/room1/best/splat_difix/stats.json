@@ -1,0 +1,466 @@
+{
+ "source": "outputs/room1/best/splat_difix_work/all13/r2/brush_3000.ply",
+ "exp": "all13",
+ "method": "Difix3D+-style pseudo-view finetuning (docs/splat_difix.md)",
+ "fixer": "nvidia/difix_ref @ d4830559 (NVIDIA License, non-commercial) via third_party/Difix3D pipeline, fp16 MPS",
+ "trainer": "brush 0.3.0 (prebuilt aarch64-apple-darwin, wgpu/Metal), finetuned via init.ply",
+ "frame": "metric: metres, floor y=0, +y up (same as metric.ply / cams.json)",
+ "post": "needles",
+ "needles": {
+  "n": 497025,
+  "pruned": 22398
+ },
+ "format": {
+  "ply": "standard 3DGS PLY (INRIA layout: f_dc, f_rest SH3, opacity logit, log scales, rot wxyz)",
+  "splat": "antimatter15 .splat, SH0, 473433 splats with opacity >= 0.02"
+ },
+ "files": {
+  "scene.ply": 117709027,
+  "scene.splat": 15149856,
+  "scene_raw.ply": 117299451
+ },
+ "n_splats": 474627,
+ "training": [
+  {
+   "stage": "base",
+   "steps": 7000,
+   "train_s": 1056.4,
+   "args": null,
+   "n_images": null,
+   "n_pseudo": null,
+   "rounds": null,
+   "real_repeat": null,
+   "max_change": null
+  },
+  {
+   "stage": "r1",
+   "steps": 3000,
+   "train_s": 330.4,
+   "args": [
+    "--max-splats",
+    "600000",
+    "--growth-stop-iter",
+    "1500",
+    "--growth-grad-threshold",
+    "0.0002"
+   ],
+   "n_images": 83,
+   "n_pseudo": 44,
+   "rounds": [
+    1
+   ],
+   "real_repeat": 3,
+   "max_change": 0.3
+  },
+  {
+   "stage": "r2",
+   "steps": 3000,
+   "train_s": 295.4,
+   "args": [
+    "--max-splats",
+    "600000",
+    "--growth-stop-iter",
+    "1500",
+    "--growth-grad-threshold",
+    "0.0002"
+   ],
+   "n_images": 117,
+   "n_pseudo": 78,
+   "rounds": [
+    1,
+    2
+   ],
+   "real_repeat": 3,
+   "max_change": 0.3
+  }
+ ],
+ "metrics": {
+  "train": {
+   "psnr": 26.641825519259328,
+   "ssim": 0.8994180697661179,
+   "psnr_covered": 26.77433345228733,
+   "coverage": 0.9900270833333333
+  },
+  "holdout": null,
+  "per_view": {
+   "IMG_7280": {
+    "split": "train",
+    "psnr": 26.461264353658866,
+    "ssim": 0.8813203573226929
+   },
+   "IMG_7281": {
+    "split": "train",
+    "psnr": 24.461890593329922,
+    "ssim": 0.871889591217041
+   },
+   "IMG_7282": {
+    "split": "train",
+    "psnr": 27.496094162725647,
+    "ssim": 0.9018524885177612
+   },
+   "IMG_7283": {
+    "split": "train",
+    "psnr": 29.817843898109256,
+    "ssim": 0.922537088394165
+   },
+   "IMG_7284": {
+    "split": "train",
+    "psnr": 27.49791283027418,
+    "ssim": 0.9181033372879028
+   },
+   "IMG_7285": {
+    "split": "train",
+    "psnr": 25.15325374268177,
+    "ssim": 0.8895223736763
+   },
+   "IMG_7287": {
+    "split": "train",
+    "psnr": 28.327207925949544,
+    "ssim": 0.9232936501502991
+   },
+   "IMG_7288": {
+    "split": "train",
+    "psnr": 28.703005424222184,
+    "ssim": 0.9293963313102722
+   },
+   "IMG_7289": {
+    "split": "train",
+    "psnr": 28.702263905188005,
+    "ssim": 0.9266790151596069
+   },
+   "IMG_7290": {
+    "split": "train",
+    "psnr": 25.892369523256885,
+    "ssim": 0.9101504683494568
+   },
+   "IMG_7291": {
+    "split": "train",
+    "psnr": 28.117265049647642,
+    "ssim": 0.9151873588562012
+   },
+   "IMG_7292": {
+    "split": "train",
+    "psnr": 29.218589875982715,
+    "ssim": 0.9332476854324341
+   },
+   "IMG_7293": {
+    "split": "train",
+    "psnr": 16.494770465344633,
+    "ssim": 0.7692551612854004
+   }
+  }
+ },
+ "lid_height_m": 0.48355795095667287,
+ "splat_scale": {
+  "lid_top_m": 0.4885294437408447,
+  "lid_n": 188,
+  "floor_median_y_m": 0.0033382531255483627,
+  "bbox_p1_p99": [
+   [
+    -2.814,
+    -0.133,
+    -1.844
+   ],
+   [
+    2.247,
+    2.867,
+    1.41
+   ]
+  ]
+ },
+ "novel_views": {
+  "centre_to_desk": {
+   "eye": [
+    0.1,
+    1.4,
+    0.3
+   ],
+   "target": [
+    -0.27,
+    1.0,
+    -1.75
+   ],
+   "coverage": 0.9967404513888889
+  },
+  "centre_to_wardrobe": {
+   "eye": [
+    0.6,
+    1.4,
+    0.1
+   ],
+   "target": [
+    -2.4,
+    1.1,
+    -0.3
+   ],
+   "coverage": 0.9793348524305555
+  },
+  "desk_to_room": {
+   "eye": [
+    -0.3,
+    1.25,
+    -1.2
+   ],
+   "target": [
+    1.6,
+    0.8,
+    0.9
+   ],
+   "coverage": 0.8201280381944445
+  },
+  "door_overview": {
+   "eye": [
+    1.7,
+    1.8,
+    1.1
+   ],
+   "target": [
+    -0.8,
+    0.7,
+    -1.0
+   ],
+   "coverage": 0.9789702690972222
+  }
+ },
+ "ab_holdout_IMG_7285": {
+  "note": "12 training photos, IMG_7285 held out, 600x800 full frame, black bg; LPIPS AlexNet. base = published recipe (7000 steps); ctrl = same finetune schedule, real photos only; r1/r2 = Difix pseudo-view rounds; base+2d_difix = Difix applied to the render (768 px)",
+  "runs": {
+   "base": {
+    "n_splats": 435561,
+    "holdout": {
+     "psnr": 18.4201,
+     "ssim": 0.666,
+     "lpips": 0.2566,
+     "psnr_covered": 18.4951
+    },
+    "train": {
+     "psnr": 27.1466,
+     "ssim": 0.9163,
+     "lpips": 0.0885
+    },
+    "splat_scale": {
+     "lid_top_m": 0.4901941418647766,
+     "lid_n": 152,
+     "floor_median_y_m": 0.0035236100666224957,
+     "bbox_p1_p99": [
+      [
+       -2.823,
+       -0.202,
+       -1.845
+      ],
+      [
+       2.248,
+       2.866,
+       1.392
+      ]
+     ]
+    }
+   },
+   "ctrl1": {
+    "n_splats": 451336,
+    "holdout": {
+     "psnr": 18.2727,
+     "ssim": 0.6571,
+     "lpips": 0.2653,
+     "psnr_covered": 18.3409
+    },
+    "train": {
+     "psnr": 27.1387,
+     "ssim": 0.9171,
+     "lpips": 0.0839
+    },
+    "splat_scale": {
+     "lid_top_m": 0.4902975261211395,
+     "lid_n": 172,
+     "floor_median_y_m": 0.0033290833234786987,
+     "bbox_p1_p99": [
+      [
+       -2.823,
+       -0.234,
+       -1.845
+      ],
+      [
+       2.248,
+       2.868,
+       1.399
+      ]
+     ]
+    }
+   },
+   "ctrl2": {
+    "n_splats": 465389,
+    "holdout": {
+     "psnr": 18.3273,
+     "ssim": 0.6486,
+     "lpips": 0.2732,
+     "psnr_covered": 18.3827
+    },
+    "train": {
+     "psnr": 27.1436,
+     "ssim": 0.9166,
+     "lpips": 0.0814
+    },
+    "splat_scale": {
+     "lid_top_m": 0.4904530644416809,
+     "lid_n": 183,
+     "floor_median_y_m": 0.0032402765937149525,
+     "bbox_p1_p99": [
+      [
+       -2.822,
+       -0.253,
+       -1.844
+      ],
+      [
+       2.248,
+       2.869,
+       1.409
+      ]
+     ]
+    }
+   },
+   "r1": {
+    "n_splats": 464424,
+    "holdout": {
+     "psnr": 18.4767,
+     "ssim": 0.6805,
+     "lpips": 0.2471,
+     "psnr_covered": 18.5101
+    },
+    "train": {
+     "psnr": 27.5451,
+     "ssim": 0.9143,
+     "lpips": 0.0899
+    },
+    "splat_scale": {
+     "lid_top_m": 0.48968562483787537,
+     "lid_n": 169,
+     "floor_median_y_m": 0.003401636378839612,
+     "bbox_p1_p99": [
+      [
+       -2.822,
+       -0.202,
+       -1.844
+      ],
+      [
+       2.247,
+       2.869,
+       1.402
+      ]
+     ]
+    }
+   },
+   "r2": {
+    "n_splats": 502233,
+    "holdout": {
+     "psnr": 18.5284,
+     "ssim": 0.6887,
+     "lpips": 0.2483,
+     "psnr_covered": 18.5257
+    },
+    "train": {
+     "psnr": 27.4299,
+     "ssim": 0.9097,
+     "lpips": 0.0922
+    },
+    "splat_scale": {
+     "lid_top_m": 0.4900677800178528,
+     "lid_n": 171,
+     "floor_median_y_m": 0.0031807601917535067,
+     "bbox_p1_p99": [
+      [
+       -2.82,
+       -0.237,
+       -1.843
+      ],
+      [
+       2.246,
+       2.87,
+       1.412
+      ]
+     ]
+    }
+   },
+   "base+2d_difix": {
+    "holdout": {
+     "psnr": 18.5816,
+     "ssim": 0.6599,
+     "lpips": 0.2719
+    }
+   }
+  }
+ },
+ "all13_compare": {
+  "base": {
+   "n_splats": 434785,
+   "train": {
+    "psnr": 27.1117,
+    "ssim": 0.9164,
+    "lpips": 0.0898
+   },
+   "splat_scale": {
+    "lid_top_m": 0.48991772532463074,
+    "lid_n": 168,
+    "floor_median_y_m": 0.0038504190742969513,
+    "bbox_p1_p99": [
+     [
+      -2.824,
+      -0.234,
+      -1.845
+     ],
+     [
+      2.248,
+      2.866,
+      1.39
+     ]
+    ]
+   },
+   "novel_coverage": {
+    "centre_to_desk": 0.994,
+    "centre_to_wardrobe": 0.978,
+    "desk_to_room": 0.771,
+    "door_overview": 0.969,
+    "wardrobe_side_to_desk": 1.0,
+    "mattress_to_wardrobe": 0.935,
+    "low_centre_to_desk": 0.992,
+    "high_corner_to_window": 0.967
+   }
+  },
+  "r2": {
+   "n_splats": 497025,
+   "train": {
+    "psnr": 27.082,
+    "ssim": 0.9076,
+    "lpips": 0.096
+   },
+   "splat_scale": {
+    "lid_top_m": 0.4885294437408447,
+    "lid_n": 188,
+    "floor_median_y_m": 0.0034144793171435595,
+    "bbox_p1_p99": [
+     [
+      -2.822,
+      -0.265,
+      -1.844
+     ],
+     [
+      2.247,
+      2.867,
+      1.412
+     ]
+    ]
+   },
+   "novel_coverage": {
+    "centre_to_desk": 0.998,
+    "centre_to_wardrobe": 0.988,
+    "desk_to_room": 0.837,
+    "door_overview": 0.986,
+    "wardrobe_side_to_desk": 0.999,
+    "mattress_to_wardrobe": 0.957,
+    "low_centre_to_desk": 0.998,
+    "high_corner_to_window": 0.985
+   }
+  },
+  "note": "base = outputs/room1/best/splat/runs/final_all13 (raw, = best/splat before needle pruning); r2 = this model before needle pruning; train metrics over the 13 photos"
+ },
+ "licence": "Difix weights/code: NVIDIA License (non-commercial research/evaluation only) + Stability AI Community License (SD-Turbo base). The splat is a derivative trained with Difix outputs -> treat as non-commercial."
+}
