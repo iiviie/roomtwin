@@ -84,8 +84,14 @@ each keeps the metric frame (floor y=0, metres) and has its own A/B log in `docs
 | **Gaussian splats** (`methods/splat`) | Brush 0.3.0 on Metal, init from the metric cloud, 13 views, 7k steps (~18 min on an M1 Pro), needle pruning | 420k splats, train PSNR 26.5 / SSIM 0.90, held-out view 18.4 dB; most photo-like novel views of the photographed half of the room; lid top at 49.0 cm (truth 48.6) | [docs/splats.md](docs/splats.md) |
 | **Lighting** (`roomtwin.lighting`) | EXIF photometry (ISO / shutter / aperture → luminance), light sources triangulated across photos, colour temperature from the iPhone's white balance, inverse Lambertian fit | tube light ~5500 K, desk lamp ~2700 K, fairy lights on; ring light and monitor off; window on the left wall; face illuminance ~75–135 lx (approximate, ±~0.1 EV calibration spread) | [docs/lighting.md](docs/lighting.md) |
 
-Which to use in the viewer: **Splat** looks most like the photos; **Scene** (mesh) is clean, measurable, and supports
-the lighting preview; **Points** is the raw, most honest geometry.
+| **Clean room** (`roomtwin.cleanroom`) | Shell planes with 4 mm multi-band-blended textures (per-photo exposure gains, graph-cut seams), never-seen areas filled with LaMa (marked in `*_seen.png`), cleaned & re-textured furniture, hallway box behind the door | no holes (was 1–4%), photo-pose PSNR 16.9 → 18.4, 11/13 views better; thin objects still flat decals | [docs/cleanroom.md](docs/cleanroom.md) |
+| **Splat + Difix** (`methods/splat_difix`) | Novel-view renders cleaned by NVIDIA Difix (single-step diffusion, on MPS fp16), filtered for hallucinations, fed back as pseudo views in 2 progressive Brush finetune rounds | held-out LPIPS 0.257 → 0.248, SSIM 0.666 → 0.689; wall smudges / floaters mostly gone; non-commercial licence | [docs/splat_difix.md](docs/splat_difix.md) |
+| **Geometry-regularised splat** (`methods/splat_geomreg`) | metalsplat (PyTorch/Metal) with MoGe-2 depth + normal + free-space losses, flat Gaussians, per-photo exposure, shell-fill init | best held-out numbers (SSIM 0.710, LPIPS 0.233), no black walls, but flatter walls and a black doorway blob in novel views | [docs/splat_geomreg.md](docs/splat_geomreg.md) |
+
+Which to use in the viewer (it picks these by default): **Splat** = `splat_difix`, the most photo-like; **Scene** =
+`cleanroom/scene.glb`, hole-free, measurable, supports the lighting preview; **Points** is the raw, most honest geometry.
+With only 13 photos every method still struggles away from the photographed viewpoints; a slow video walkthrough
+(hundreds of frames) is the biggest remaining lever.
 
 ### Ground truth so far (room1)
 

@@ -4,7 +4,7 @@
  Inputs (URL params, paths relative to the repo root, i.e. the directory above viewer/):
    ?ply=outputs/room1/<method>/metric.ply   point cloud in METRES, Y-up, floor at y=0
    &cams=outputs/room1/<method>/cams.json   optional; if omitted, a cams.json next to the ply is tried
-   &rep=points|mesh|shell|scene|splat           optional; what to draw (default: best available, scene > splat > mesh > points > shell)
+   &rep=points|mesh|shell|scene|splat           optional; what to draw (default: best available, splat > scene > mesh > points > shell)
    &mesh= &shell= &scene= &splat= &lights=       optional overrides of the auto-detected files below
  No params -> the synthetic test room (viewer/test/, made by scripts/make_test_room.py).
 
@@ -14,8 +14,8 @@
    mesh    <dir>/fused/mesh.glb | mesh.ply     triangle mesh, photo-textured GLB or PLY with vertex colours
    shell   <dir>/shell/shell.glb               textured box; meshes named floor / ceiling / wall<i> (single-sided,
                                                normals into the room — used by the x-ray cutaway and ceiling toggle)
-   scene   <dir>/shell/scene.glb               shell.glb + a 'furniture' mesh
-   splat   <dir>/splat/scene.{spz,sog,ksplat,splat,ply}, else the newest <dir>/splat/runs/<run>/scene.{spz,splat,ply}
+   scene   <dir>/cleanroom/scene.glb | shell/scene.glb   clean room (planes + furniture, holes filled), else shell + furniture
+   splat   <dir>/{splat_difix,splat,splat_geomreg}/scene.{spz,sog,ksplat,splat,ply}, else the newest <dir>/splat/runs/<run>/scene.{spz,splat,ply}
            3D Gaussian splat (standard 3DGS PLY or antimatter15 .splat), rendered with Spark inside the same scene
    lights  <dir>/lighting/lights.json (schema roomtwin.lights/1): sources[] with id, type, position_m, geometry
            {kind: segment p0_m/p1_m | rect corners_m | disk/ring radius_m | point_cluster extent_m | point},
@@ -1019,7 +1019,7 @@ async function discoverMethods() {
 
 // ------------------------------------------------------------------ representations: points / mesh / shell / scene / splat
 const REP_LABEL = { points: 'Points', mesh: 'Mesh', shell: 'Shell', scene: 'Scene', splat: 'Splat' };
-const REP_DEFAULT_ORDER = ['scene', 'splat', 'mesh', 'points', 'shell'];
+const REP_DEFAULT_ORDER = ['splat', 'scene', 'mesh', 'points', 'shell'];
 const baseDir = plyParam.replace(/[^/]*$/, '');            // folder of the ply, relative to the repo root
 const R = { avail: { points: plyParam }, objs: {}, loading: {}, lightsUrl: null, detected: false };
 
@@ -1061,8 +1061,10 @@ async function listDir(path) {
   if (!(await exists(path))) return [];
   return (await listingOf(path)) || [];
 }
+// published variants, best first (A/B in docs/splat_difix.md, docs/splat_geomreg.md, docs/splats.md)
+const SPLAT_DIRS = ['splat_difix', 'splat', 'splat_geomreg'];
 async function findSplat() {
-  const direct = await firstExisting(['spz', 'sog', 'ksplat', 'splat', 'ply'].map((e) => `${baseDir}splat/scene.${e}`));
+  const direct = await firstExisting(SPLAT_DIRS.flatMap((d) => ['spz', 'sog', 'ksplat', 'splat', 'ply'].map((e) => `${baseDir}${d}/scene.${e}`)));
   if (direct) return direct;
   // otherwise the newest training run (by Last-Modified)
   const runs = (await listDir(`${baseDir}splat/runs/`)).filter((h) => h.endsWith('/'));
@@ -1082,7 +1084,7 @@ async function detectReps(boot = false) {
   const [mesh, shell, sceneG, splat, lights] = await Promise.all([
     q('mesh') || firstExisting([`${baseDir}fused/mesh.glb`, `${baseDir}fused/mesh.ply`]),
     q('shell') || firstExisting([`${baseDir}shell/shell.glb`]),
-    q('scene') || firstExisting([`${baseDir}shell/scene.glb`]),
+    q('scene') || firstExisting([`${baseDir}cleanroom/scene.glb`, `${baseDir}shell/scene.glb`]),
     q('splat') || findSplat(),
     q('lights') || firstExisting([`${baseDir}lighting/lights.json`, `${baseDir}lights.json`]),
   ]);
