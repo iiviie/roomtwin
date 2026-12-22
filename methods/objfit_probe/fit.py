@@ -5,7 +5,7 @@
 Prints parameters +- 1 sigma, residuals, the effect of edge refinement and leave-one-view-out keypoint error.
 Pixels in keypoints_pass1.json are for photos resized to max side 1536 (EXIF-oriented). See docs/research/clean-objects.md.
 """
-import argparse, json
+import argparse, json, sys
 from pathlib import Path
 import cv2, numpy as np
 from scipy.optimize import least_squares
@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[2]
 CAMS = {c["name"][4:]: c for c in json.load(open(ROOT / "outputs/room1/best/cams.json"))}
 SHELL = json.load(open(ROOT / "outputs/room1/best/shell/shell.json"))
 KP = json.load(open(Path(__file__).with_name("keypoints_pass1.json")))
+if "--pass2" in sys.argv: KP |= json.load(open(Path(__file__).with_name("keypoints_pass2_desk.json")))   # zoomed re-reading of the desk
 YAW = np.radians(SHELL["manhattan"]["yaw_used_deg"])   # a = (cos,0,sin), b = (-sin,0,cos)
 SIG_PX, SIG_YAW, WORK = 4.0, np.radians(2.0), 1536
 
@@ -152,7 +153,7 @@ def match_edges(name, p, radius, step=8, min_grad=4.0):
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument("--overlay"); a = ap.parse_args(); result = {}
+    ap = argparse.ArgumentParser(); ap.add_argument("--overlay"); ap.add_argument("--pass2", action="store_true"); a = ap.parse_args(); result = {}
     for name in MODELS:
         p, sd, kp = solve(name); e = np.array(list(kp.values()))
         print(f"\n== {name}: keypoints only: resid px median {np.median(e):.1f} max {e.max():.1f} (n={len(e)})")
@@ -183,7 +184,7 @@ def main():
                     for quad in MODELS[name][0](pp)[1]:
                         cv2.polylines(im, [proj(v, np.array(quad)).round().astype(np.int32)], True, col, 2, cv2.LINE_AA)
                 cv2.imwrite(str(f), im)
-    json.dump(result, open(Path(__file__).with_name("fit_result.json"), "w"), indent=1)
+    json.dump(result, open(Path(__file__).with_name("fit_result_pass2.json" if a.pass2 else "fit_result.json"), "w"), indent=1)
 
 
 if __name__ == "__main__":
