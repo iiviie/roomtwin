@@ -72,3 +72,6 @@ for nm, G_ in (("train + val", [i for i in everyone if not C["test"][i[0]]]), ("
     for i in G_:
         q = place(i); m = C["s"][i]; a = z(rankdata(m)); r.append((a * z(rankdata(q))).mean()); q2 = q + .25 * (C["ar"][i] - C["ar"][i].max()); r2.append((a * z(rankdata(q2))).mean()); b = m[int(np.argmax(q2))]; t5.append(b >= np.sort(m)[-5]); t10.append(b >= np.sort(m)[-10])
     print(f"\nplacement score, {nm}: SRCC {ci(np.array(r))}; with a mild 'keep the scene' bonus {ci(np.array(r2))}; its first choice is in the human top 5: {100 * np.mean(t5):.0f}%, top 10: {100 * np.mean(t10):.0f}% (chance {500 / 86:.0f}%, {1000 / 86:.0f}%)")
+
+for nm, m_ in (("crops shaped like 16:9 (aspect 1.55-2.0)", (C["asp"] > 1.55) & (C["asp"] < 2)), ("tall crops (aspect < .75)", C["asp"] < .75)):
+    r = [(z(rankdata(C["s"][j])) * z(rankdata(place(j)))).mean() for i in everyone if len(j := i[m_[i]]) >= 12]; print(f"placement score on {nm}: SRCC {ci(np.array(r))}")

@@ -170,11 +170,11 @@ BAD = {"eyeline": "eyes sit {0:.0%} down the frame: tilt or move the camera so t
        "distance": "camera is only {0:.2f} m away: step back to 1.2 m or more and use the 2x lens", "elevation": "camera is {0:+.0f} deg from eye level: bring it to eye height",
        "separation": "you blend into the background (dE {0:.0f}): light yourself or change what is behind you", "gap": "only {0:.1f} m between you and the background: move away from the wall",
        "merger": "an edge runs into your head or neck: shift the camera sideways 10-20 cm", "clutter_ring": "busy detail right around your face", "clutter": "background is busy ({0:.0%} edges)",
-       "lines": "room lines lead away from you", "frame_in": "no framing element", "layers": "flat: everything is at one distance", "size": "head size is off for this shot",
+       "size": "head size is off for this shot",
        "lookroom": "you face the near edge: leave more space in front of you", "stretch": "head is near the edge of a wide lens and gets stretched", "verticals": "walls lean by {0:.0f} deg: level the camera",
        "rivals": "a bright, readable or lit thing competes with your face", "balance": "weight is all on one side"}
 
 
 def explain(T, w, shot, u, vertical, n=3):
     gain = sorted(((w[k] * (T[k][0] - .5), k) for k in T), reverse=True); loss = sorted(((w[k] * (1 - T[k][0]), k) for k in T), reverse=True)
-    return ["+ " + GOOD[k].format(T[k][1]) for g, k in gain[:n] if T[k][0] > .8] + ["- " + BAD[k].format(T[k][1]) for g, k in loss[:n] if T[k][0] < .6]
+    return ["+ " + GOOD[k].format(T[k][1]) for g, k in gain[:n] if T[k][0] > .8] + ["- " + BAD[k].format(T[k][1]) for g, k in [x for x in loss if w[x[1]] >= .03 and x[1] not in ("lines", "layers", "frame_in")][:n] if T[k][0] < .75]  # a missing bonus is not a fault
