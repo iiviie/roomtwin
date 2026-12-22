@@ -5,11 +5,11 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from rtblend import scene as S, phone, render as RR
 
 ap = argparse.ArgumentParser(); ap.add_argument("json"); ap.add_argument("blend"); ap.add_argument("--render"); ap.add_argument("--engine", default="EEVEE")
-ap.add_argument("--long", type=int, default=1280); ap.add_argument("--only"); ap.add_argument("--samples", type=int)
+ap.add_argument("--long", type=int, default=1280); ap.add_argument("--only"); ap.add_argument("--samples", type=int); ap.add_argument("--no-meter", action="store_true")
 a = ap.parse_args(sys.argv[sys.argv.index("--") + 1:])
 t = time.time(); ids = S.build(a.json); sc = bpy.context.scene
 print(f"BUILD {time.time() - t:.1f} s, {len(sc.objects)} objects, {sum(len(o.data.polygons) for o in sc.objects if o.type == 'MESH')} faces, {len(bpy.data.materials)} materials")
-RR.meter_presets(sc)
+if not a.no_meter: RR.meter_presets(sc)
 RR.default_view(sc)
 bpy.ops.file.pack_all(); os.makedirs(os.path.dirname(os.path.abspath(a.blend)), exist_ok=True); bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(a.blend), compress=True)
 print(f"SAVED {a.blend} {os.path.getsize(a.blend) / 1e6:.1f} MB")

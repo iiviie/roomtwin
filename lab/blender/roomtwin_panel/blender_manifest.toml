@@ -1,0 +1,12 @@
+schema_version = "1.0.0"
+id = "roomtwin_panel"
+version = "0.1.0"
+name = "Roomtwin"
+tagline = "Try camera angles, light and yourself in your room"
+maintainer = "roomtwin"
+type = "add-on"
+blender_version_min = "5.0.0"
+license = ["SPDX:GPL-3.0-or-later"]
+tags = ["Camera", "Lighting"]
+[permissions]
+files = "Save stills of your shots next to the .blend"

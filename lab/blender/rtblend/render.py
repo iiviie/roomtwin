@@ -81,7 +81,7 @@ def meter_presets(sc, engine="CYCLES", samples=8):
 
 
 def default_view(sc):
-    """What the owner sees when the file opens: through the camera, rendered, sidebar open on our tab."""
+    """What the owner sees when the file opens: through the camera, rendered, sidebar open (its tab cannot be preset)."""
     settings(sc, "EEVEE")
     for scr in bpy.data.screens:
         for ar in scr.areas:
@@ -89,7 +89,3 @@ def default_view(sc):
             sp = ar.spaces[0]; sp.region_3d.view_perspective = "CAMERA"; sp.shading.type = "RENDERED"; sp.shading.use_scene_lights_render = sp.shading.use_scene_world_render = True
             sp.show_region_ui = True; sp.lock_camera = False; sp.overlay.show_floor = sp.overlay.show_axis_x = sp.overlay.show_axis_y = False; sp.lens = 30; sp.clip_start = .02
             sp.overlay.show_relationship_lines = False; sp.overlay.show_extras = True
-            for rg in ar.regions:
-                if rg.type == "UI":
-                    try: rg.active_panel_category = "Room"
-                    except Exception as e: print("VIEW sidebar tab not settable:", e)
