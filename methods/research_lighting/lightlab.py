@@ -206,6 +206,8 @@ def room_E0(L, room):
 
 def features(L, head, room):
     """One light at a time -> dict of linear features at full power (luminance only; colour = multiply by planck_rgb)."""
-    B = room.bounce(room_E0(L, room))
+    if getattr(L, "_B", None) is None or L._room is not room:             # the room's response does not depend on the person: do it once
+        L._B, L._room = room.bounce(room_E0(L, room)), room
+    B = L._B
     reg, vec, sc = head.direct(L)
     return dict(direct=reg, face=reg + head.gather @ B, vec=vec + B @ head.gvec, sca=sc + B @ head.gsc, patch=B / np.pi)

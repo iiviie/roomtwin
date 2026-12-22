@@ -29,7 +29,7 @@ def make_room(step=0.25):
     return Room(LO, HI, .75, .25, .75, boxes, step, over)
 
 
-TUBE_LM, LAMP_LM = 1700., 300.                                          # tube: calibrated by check.py; lamp: typical (not measured)
+TUBE_LM, LAMP_LM = 1390., 300.                                          # tube: calibrated by check.py; lamp: typical (not measured)
 
 
 def lights():
