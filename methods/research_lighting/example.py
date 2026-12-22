@@ -37,11 +37,13 @@ def join(S, X, i=slice(None)):
     return {q: np.concatenate([S[q], X[q][i]]) if q in LIN else S[q] for q in S}
 
 
-def spots(h, cam, make, dist=(.7, .9, 1.2), azs=range(-75, 76, 15), els=(0, 12, 25, 38, 50)):
+def spots(h, cam, make, dist=(.7, .9, 1.2), azs=range(-90, 91, 10), els=(0, 12, 25, 38, 50), stand=.15):
+    """light positions around the face: in the room, not in furniture, not in the picture, and with room on the floor for a stand (stand=None: clamped)"""
     out = []
     for d, az, el in itertools.product(dist, azs, els):
         a, e = np.radians([az, el]); q = h.pos + d * (np.array([np.cos(e) * np.sin(a), np.sin(e), np.cos(e) * np.cos(a)]) @ h.M)
         if np.any(q < rm.lo + .12) or np.any(q > rm.hi - .12) or any(np.all((q > b.lo - .1) & (q < b.hi + .1)) for b in rm.boxes): continue
+        if stand and any(np.all((q[[0, 2]] > b.lo[[0, 2]] - stand) & (q[[0, 2]] < b.hi[[0, 2]] + stand)) and b.lo[1] < q[1] for b in rm.boxes): continue
         L = make(q, h.pos); u, v = cam.project(L.pos)
         if np.any((np.abs(u) < 1.03) & (np.abs(v) < 1.03)) or blocked(h.pos[None], L.pos, rm.boxes).any(): continue
         L.spec = (d, az, el); out.append(L)
@@ -86,16 +88,16 @@ def run(name, p, f, camaz, camd, camh, keep_wall):
         if cc is None or any(np.all((pp > b.lo - .15) & (pp < b.hi + .15)) for b in rm.boxes): continue
         hh, cm, SS = scene(pp, ff, cc, base); tot = score(G, SS)[0]; cnt += len(G); k = (dx, dz, yaw, ca); keepS[k] = (hh, cm, SS)
         for j in np.argsort(-tot)[:3]: C.append((tot[j], abs(dx) + abs(dz) + abs(yaw) / 90 + .3 * np.abs(G[j] - today).sum(), (k, G[j])))
-    (sc, _, (k, w)), top = pick(C); row("1. own lights: %s; chair %+.1f m right, %+.1f m from the desk, turn %+d deg, camera %+d deg off your nose" % (say(w, names), k[0], k[1], k[2], k[3]), score([w], keepS[k][2]))
+    (sc, _, (k, w)), top = pick(C); row("1. own lights: %s; chair %+.1f m toward the mattress side, %+.1f m away from the desk, turn %+d deg, camera %+d deg off your nose" % (say(w, names), k[0], k[1], k[2], k[3]), score([w], keepS[k][2]))
     print("<!-- step 1: %d mixes x places in %.1f s, best %.0f -->" % (cnt, time.time() - t0, top))
     # 2a the ring light exactly where it stands today, only aimed and switched on
     R0 = room1.ring_light(room1.ab(room1.SRC["ring_light"]["position_m"]), h.pos, 225, 5500); SR = join(S, stack([R0], h, rm, cam)); GR = mixes((0, 1), (0, 1), (0, 1), (0, .3), (.5, 1))
     q = score(GR, SR); j = int(np.argmax(q[0])); row("2a. ring light where it stands now (%.1f m), aimed at you, 5500 K: %s" % (np.linalg.norm(R0.pos.mean(0) - h.pos), say(GR[j], names + ["ring"])), q, j)
     # 2 ring light, original seat
     G2 = mixes((0, 1), (0, 1), (0, 1), (0, .3)); best = {}
-    for cct in (5500, 3200):
-        t0 = time.time(); L, w, S2, top, nc, nm = add_light(h, cam, S, base, lambda q, a: room1.ring_light(q, a, 225, cct), G2, (.25, .5, 1), today)
-        row("2. ring light at %d K, %.1f m away, %+d deg, %d deg up; %s" % (cct, *L.spec, say(w, names + ["ring"])), score([w], S2)); best[cct] = (L, w, S2)
+    for cct, stand in ((5500, .15), (3200, .15), (5500, None)):
+        t0 = time.time(); L, w, S2, top, nc, nm = add_light(h, cam, S, base, lambda q, a: room1.ring_light(q, a, 225, cct), G2, (.25, .5, 1), today, stand=stand)
+        row("2. ring light %s, %d K, %.1f m away, %+d deg, %d deg up; %s" % ("on its stand" if stand else "clamped above the desk", cct, *L.spec, say(w, names + ["ring"])), score([w], S2)); best.setdefault(cct, (L, w, S2))
         print("<!-- step 2: %d positions, %d mixes, %.2f s, best %.0f -->" % (nc, nm, time.time() - t0, top))
     L, w, S2 = best[5500]; mon = next(b for b in rm.boxes if b.name == "monitor")
     print("<!-- ring at 5500 K: catchlight %s, shows in glasses %s, mirrored in the monitor %s; tube in glasses %s -->" % (catchlight(L, h, cam), glasses_glare(L, h, cam), mirror_sees(cam, mon, 2, 1, L, rm), glasses_glare(LB["tube"], h, cam)))

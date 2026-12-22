@@ -97,7 +97,7 @@ def explain(s, m, j=0):
     g = {k: float(v[j]) for k, v in m.items()}; q = {k: float(v[j]) for k, v in s.items()}; side = "left" if g["az"] > 0 else "right"
     say = {
         "level": "Your face gets about %.0f lux; the phone will use about ISO %.0f and %s." % (g["lux"], g["iso"], "look grainy" if g["iso"] > 400 else "look slightly soft in dark areas"),
-        "direction": ("The main light is too high (%.0f degrees up)." % g["el"]) if g["el"] > 45 else ("The main light comes from below." if g["el"] < 0 else "The main light is too far to your %s (%.0f degrees)." % (side, abs(g["az"]))),
+        "direction": ("The main light is too high (%.0f degrees up)." % g["el"]) if g["el"] > 45 else ("The main light is behind you, so your face is in shadow." if abs(g["az"]) > 100 else "The main light comes from below." if g["el"] < 0 else "The main light is too far to your %s (%.0f degrees)." % (side, abs(g["az"]))),
         "eyes": "Your eye sockets are dark: they get %.0f%% of the light on your forehead." % (100 * g["eye"]),
         "ratio": ("The face looks flat: both sides get almost the same light." if g["ratio_ev"] < .7 else "One side of the face is %.1fx darker than the other." % 2 ** g["ratio_ev"]),
         "background": ("The wall behind you is %.1fx brighter than your face, so eyes go to the wall." % 2 ** g["bg_ev"]) if g["bg_ev"] > 0 else "The background is very dark compared with your face.",

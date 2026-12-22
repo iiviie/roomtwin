@@ -138,10 +138,8 @@ The curve shapes and weights are **my judgement** from the evidence above. They 
 between about 20 pairs of previews would be enough to refit the 9 weights.
 
 **Plain words.** Every term under .75 prints one sentence, worst first. Real output for "back to the desk":
-> The main light is too far to your left (144 degrees). Your face gets about 34 lux; the phone will use about ISO 944 and look grainy. A bare light
+> The main light is behind you, so your face is in shadow. Your face gets about 34 lux; the phone will use about ISO 944 and look grainy. A bare light
 > or a blown-out patch covers 3.4% of the picture. The wall behind you is 3.7x brighter than your face, so eyes go to the wall.
-
-(Here the vector points behind the head: "too far to the side" should read "is behind you" above 100°. Fix in the build.)
 
 **Yes/no checks next to the score** (geometry only)
 
@@ -158,9 +156,10 @@ between about 20 pairs of previews would be enough to refit the 9 weights.
 ## 5. Choosing: the search
 
 1. Per seat, facing and camera: one head placement plus the background list. Per light: `features()`, with wall bounce cached per light position.
-2. Fixed lights: all switch states × monitor {0, 30, 100 %}: 23 mixes. With seats and turns, 5,359 combinations took **2.9 to 4.6 s**.
-3. Movable lights: distance {.7, .9, 1.2 m} × 11 angles × 5 heights. Drop spots inside furniture, outside the room, in the picture or blocked.
-   For each one, all switches × 3 dimmer levels: **129 spots, 6,192 mixes, about 1 s**.
+2. Fixed lights: all switch states × monitor {0, 30, 100 %}: 23 mixes. With seats and turns, 5,359 combinations took **3 to 5 s**.
+3. Movable lights: distance {.7, .9, 1.2 m} × 19 angles × 5 heights. Drop spots inside furniture, outside the room, in the picture or blocked.
+   Also drop spots where a floor stand would stand in furniture: without that rule the search happily put the ring in the middle of the desk.
+   For each one, all switches × 3 dimmer levels: **59 to 213 spots, 2,800 to 10,200 mixes, 0.5 to 2 s**.
 4. Two-colour lamps are two lights (all-warm, all-cool) with separate dimmers, so colour stays linear.
 5. **Choose the least effort within 3 points of the best**, not the maximum. Many setups reach 95+, and the owner wants the easiest one. Effort = switches flipped, metres moved, degrees turned.
 6. Optional: refine the winner's dimmers with coordinate descent. For a target picture instead of a score, solve `min ‖A·w − target‖, w ≥ 0` (`scipy.optimize.nnls`).
@@ -194,13 +193,15 @@ disagree by ×1.22; the earlier estimate was 910–2,700). **Assumed, not measur
 | tube only | 70 | 88 | 365 | −42°, 48° | 2.8 | .54 / .31 | +0.3 | 0 |
 | lamp and fairy lights only | 23 | 21 | 1494 | +29°, −19° | 2.3 | 1.08 / .76 | −1.0 | 0 |
 | **1. lamp off, white page on the monitor**, chair 10 cm closer to the desk | **89** | 142 | 226 | −35°, 35° | 2.5 | .66 / .41 | −0.4 | 6 |
-| 2a. ring light on where it already stands (1.1 m), aimed at you | **93** | 251 | 128 | −43°, 31° | 3.5 | .66 / .31 | −0.4 | 46 (lamp left on) |
-| **2. ring light at 0.7 m, 30° to your left, 25° up, 5500 K** | **99** | 462 | 69 | +19°, 32° | 2.7 | .64 / .43 | −1.2 | 20 |
+| **2. ring light on where it already stands** (1.1 m, right of the desk), aimed at you, 5500 K | **93** | 251 | 128 | −43°, 31° | 3.5 | .66 / .31 | −0.4 | 46 (lamp left on) |
+| 2. best other floor spot for its stand: 1.2 m, 50° to your left | 93 | 236 | 135 | +16°, 38° | 1.6 | .65 / .51 | −0.4 | 24 |
+| 2. ring light **clamped above the desk**, 0.7 m, 30° to your left, 25° up | **99** | 462 | 69 | +19°, 32° | 2.7 | .64 / .43 | −1.2 | 20 |
 | 3a. no ring: tube off, lamp turned to the wall, warm monitor | 60 | 49 | 649 | +14°, 7° | 1.5 | .90 / .77 | −1.2 | 21 |
-| 3b. step 2 plus a white sheet on the other side | 99 | 473 | 68 | +18°, 31° | 2.5 | .64 / .45 | −1.2 | 20 |
-| 4. 60 cm soft light at half power, 1 m | 100 | 415 | 77 | +31°, 34° | 3.1 | .64 / .36 | −0.7 | 19 |
+| 3b. ring on the left plus a white sheet on the other side | 93 | 247 | 129 | +13°, 38° | 1.5 | .66 / .54 | −0.5 | 23 |
+| 4. 60 cm soft light on a stand, full power, 1.2 m, 50° to your left | 100 | 568 | 56 | +37°, 32° | 3.4 | .66 / .34 | −0.8 | 11 |
 
-**In words:** this seat is already lit from the right direction. Switch the desk lamp off, put a white page on the monitor, and use the ring light. Nothing needs to be bought.
+**In words:** this seat is already lit from the right direction. Switch the desk lamp off and put a white page on the monitor: that is most of the gain. The ring light where it stands doubles the light on the face (less noise)
+but adds only a few points, because its stand cannot go in front of the desk; clamped above the desk it is clearly better. Nothing needs to be bought.
 
 ### (b) Back to the desk, facing the room, phone on a tripod
 
@@ -208,12 +209,12 @@ disagree by ×1.22; the earlier estimate was 910–2,700). **Assumed, not measur
 |---|---|---|---|---|---|---|---|---|
 | today | **12** | 34 | 944 | **behind** (144°) | 1.6 | .65 / .50 | **+1.9** | 3.4 % |
 | today, white page on the monitor | 12 | 37 | 856 | behind | 1.6 | .66 / .52 | +1.9 | 4.2 % |
-| **1. lamp off, chair turned 60° so the tube lights you from the side** | **64** | 66 | 483 | +62°, 40° | 2.9 | .64 / .32 | +0.3 | 0 |
+| **1. lamp off, chair 30 cm toward the wardrobe and turned 60° toward the mattress, so the tube lights you from the side** | **64** | 66 | 483 | +62°, 40° | 2.9 | .64 / .32 | +0.3 | 0 |
 | 2a. ring light where it stands | 17 | 42 | 759 | behind | 1.9 | .64 / .50 | +1.6 | 1.0 % |
-| **2. ring light moved to the camera side, 1.2 m, 15° to your right, 25° up; tube off** | **88** | 148 | 217 | −20°, 31° | 1.9 | .69 / .57 | 0.0 | 0 |
+| **2. ring light moved to the camera side, 1.2 m, 20° to your right, 25° up; tube off** | **88** | 144 | 223 | −26°, 31° | 2.5 | .69 / .52 | 0.0 | 0 |
 | 3a. lamp turned to the wall (no ring) | 3–8 | 4–39 | – | behind | – | – | +2.7 to +5.1 | 24–37 % |
-| 3b. step 2 plus white sheet | 89 | 158 | 203 | −15°, 30° | 1.6 | .70 / .60 | 0.0 | 0 |
-| 4. 60 cm soft light, full power, 1.2 m | **100** | 595 | 54 | +28°, 39° | 2.1 | .69 / .56 | 0.0 | 0 |
+| 3b. step 2 plus white sheet | 90 | 155 | 206 | −20°, 30° | 2.0 | .70 / .57 | 0.0 | 0 |
+| 4. 60 cm soft light, full power, 1.2 m | **100** | 608 | 53 | +23°, 40° | 1.7 | .69 / .60 | 0.0 | 0 |
 
 **In words:** with today's lights this direction cannot look good, because both real lights are behind you. Either turn the chair 60°, or bring the ring light to the camera side and switch the tube off. A bigger soft
 light only pays off if this is the direction you want.
@@ -221,8 +222,8 @@ light only pays off if this is the direction you want.
 **Daytime** (glass at an **assumed** 1,500 cd/m²): facing the balcony door from 1.4 m scores 85 with about 2,000 lx, and turned 40° away from it 94. If the real glass is ten times darker, it is still about 200 lx. By day the window is probably the best light in the
 room, for free. The floor there is cluttered in the photos.
 
-**Does it survive the unknown lamp outputs?** 2,000 random draws (tube ×.65–2, lamp ×.67–1.67, monitor ×.4–1.2, ring ×.45–2): in (a), "lamp off, monitor on" beat today in 100 % of draws (median 87 vs 78) and the ring beat both in 98 %. In (b) the
-ring beat both in 100 % (median 83 vs 14); the monitor made no reliable difference (48 %). So the order of advice is solid even though the lux values are not.
+**Does it survive the unknown lamp outputs?** 2,000 random draws (tube ×.65–2, lamp ×.67–1.67, monitor ×.4–1.2, ring ×.45–2): in (a), "lamp off, monitor on" beat today in 100 % of draws (median 87 vs 78). The ring on its floor stand beat both in
+only 64 % (median 90), so in (a) treat it as a bonus and measure it first. In (b) the ring beat both in 100 % (median 83 vs 14); the monitor made no reliable difference (48 %).
 
 ## 8. The same in Blender 5.2 (final preview)
 
