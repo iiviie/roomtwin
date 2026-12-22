@@ -47,7 +47,11 @@ def brute(room, g=DENSE, npx=96, chunk=100000):
     p = pick(a)
     dt = time.perf_counter() - t
     best = a[p]
-    r, nr = refine(room, ctx, a[p], npx, rounds=25, lam=96)
+    # reference = best known: polish 300 loosely different seeds hard, then pick
+    bag = [a]
+    refine(room, ctx, a[pick(a, 300, .3)], npx, rounds=20, lam=48, tau=0., bag=bag)
+    c = Shots.cat(bag)
+    r, nr = refine(room, ctx, c[pick(c)], npx, rounds=15, lam=96)
     return dict(grid=int(len(S) * len(C) * len(U) * len(FA) * len(LN) * len(AS)), feasible=n, sec=dt, us_per_view=dt / n * 1e6,
                 scores=best.score.tolist(), refined=np.sort(r.score)[::-1].tolist(), hist=hist.tolist()), a
 
@@ -130,8 +134,13 @@ def run_mapelites(room, n, rng, ctx, batch=1024):
 def summarise(room, a, ctx, polish=False):
     b = a[pick(a)]
     if polish:
-        b, _ = refine(room, ctx, b, 96)
+        bag = [a]
+        refine(room, ctx, a[pick(a, 256, .4)], 96, rounds=8, lam=32, tau=0., bag=bag)
+        c = Shots.cat(bag); b, _ = refine(room, ctx, c[pick(c)], 96, rounds=6, lam=32)
     return np.sort(b.score)[::-1]
+
+
+VARIANTS = (("ours_quick", 3000, 32), ("ours", 20000, 256), ("ours_slow", 50000, 1500))     # name, renders on the grid, polishing seeds
 
 
 def main():
@@ -146,14 +155,14 @@ def main():
     for s in a.rooms:
         room, row = make_room(s), res.get(str(s), {})
         row.update(n_boxes=room.n, area=float(sum((q[2] - q[0]) * (q[3] - q[1]) for q in room.rects)), load=os.getloadavg()[0], threads=a.threads)
-        for b in (1000, 3000, 10000, 20000, 50000):
+        for name, b, k in VARIANTS:
             ts = []
             for _ in range(3):
-                r = search(room, budget=b); ts.append(r["T"]["total"])
-            row[f"ours_{b}"] = dict(info=r["info"], sec=float(np.median(ts)), T=r["T"], grid=f(r["grid_score"]), scores=f(r["shots"].score))
+                r = search(room, budget=b, seeds=k); ts.append(r["T"]["total"])
+            row[name] = dict(info=r["info"], sec=float(np.median(ts)), T=r["T"], grid=f(r["grid_score"]), scores=f(r["shots"].score))
         r = search(room, mode="exact")
         row["exact"] = dict(info=r["info"], sec=r["T"]["total"], grid=f(r["grid_score"]), scores=f(r["shots"].score))
-        n = 20000 + row["ours_20000"]["info"]["refine_renders"]
+        n = 20000 + row["ours"]["info"]["refine_renders"]
         reps = {k: [] for k in ("naive_random", "random", "random_refined", "cma", "mapelites")}
         for rep in range(3):
             rng = np.random.default_rng(100 + rep); ctx = Ctx(room)
@@ -173,7 +182,7 @@ def main():
         B = row.get("brute")
         print(f"\nroom {s}: {room.n} boxes, {row['area']:.1f} m2, load {row['load']:.0f}")
         if B: print(f"  brute    {B['feasible'] / 1e6:.1f} M renders {B['sec']:.0f} s ({B['us_per_view']:.1f} us each)  best {B['scores'][0]:.4f} mean6 {np.mean(B['scores']):.4f} | refined {B['refined'][0]:.4f} {np.mean(B['refined']):.4f}")
-        for k in ("ours_1000", "ours_3000", "ours_10000", "ours_20000", "ours_50000", "exact", "random_refined", "random", "mapelites", "cma", "naive_random"):
+        for k in ("ours_quick", "ours", "ours_slow", "exact", "random_refined", "random", "mapelites", "cma", "naive_random"):
             q = row[k]
             print(f"  {k:14s} {q['sec']:6.2f} s  best {q['scores'][0]:.4f} mean6 {np.mean(q['scores']):.4f}" + (f"  grid-only {q['grid'][0]:.4f} {np.mean(q['grid']):.4f}  rendered {q['info']['rendered']}" if "grid" in q else ""), flush=True)
 

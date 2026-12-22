@@ -181,8 +181,9 @@ def pick(a, k=6, tau=1.):
 SIG = np.array([.12, .12, 0, .12, .10, .12, .05, .04, .12, 0, 0])
 
 
-def refine(room, ctx, best, npx, rounds=10, lam=48, tau=1., seed=0):
-    """cross-entropy polish of all picks at once (best: Shots); a pick may only move to a picture that stays different from the others"""
+def refine(room, ctx, best, npx, rounds=10, lam=48, tau=1., seed=0, bag=None):
+    """cross-entropy polish of all shots at once (best: Shots). tau > 0: a shot may only move to a picture that stays different from
+    the others. tau = 0: independent polish. bag: a list that collects everything scored on the way."""
     rng = np.random.default_rng(seed)
     K = len(best.P)
     mean, sig, n = best.P.copy(), np.tile(SIG, (K, 1)), 0
@@ -194,10 +195,11 @@ def refine(room, ctx, best, npx, rounds=10, lam=48, tau=1., seed=0):
         if len(X) == 0:
             sig *= .7; continue
         a = ctx.score(X, npx); n += len(X)
+        if bag is not None: bag.append(a[a.score > 0])
         for i in range(K):
             m = np.flatnonzero(own == i)
             s = a.score[m].copy()
-            for q in range(K):
+            for q in range(K if tau > 0 else 0):
                 if q != i: s[dist(a[m], best.sig[q], best.x[q]) < tau] = -1
             e = np.argsort(-s)[:8]
             e = e[s[e] > 0]
@@ -238,7 +240,7 @@ def candidates(room, g, lenses=(0, 1, 2, 3), aspects=(0, 1)):
     return S, C, np.array(g["U"], float), np.array(g["FA"], float), np.array(lenses, float), np.array(aspects, float)
 
 
-def search(room, k=6, mode="budget", budget=20000, npx=96, g=GRID, tau=1., aspects=(0, 1), do_refine=True, batch=4096, stage=True):
+def search(room, k=6, mode="budget", budget=20000, npx=96, g=GRID, tau=1., aspects=(0, 1), do_refine=True, batch=4096, seeds=256):
     """mode 'exact': render in order of the bound until the picks are proven to be the grid's picks; 'budget': stop after `budget` renders."""
     t0 = time.perf_counter()
     ctx, T = Ctx(room), {}
@@ -272,9 +274,13 @@ def search(room, k=6, mode="budget", budget=20000, npx=96, g=GRID, tau=1., aspec
     info.update(rendered=done, certified=bool(cert))
     R = dict(shots=a[picks], grid_score=a.score[picks].copy(), info=info, T=T)
     if do_refine:
-        r, n = refine(room, ctx, a[picks], npx, tau=tau)
+        # many loosely different seeds, polished independently: the best grid point is often not in the best basin
+        bag = [a]
+        _, n1 = refine(room, ctx, a[pick(a, seeds, .4)], npx, rounds=8, lam=32, tau=0., bag=bag)
+        a = Shots.cat(bag)
+        r, n2 = refine(room, ctx, a[pick(a, k, tau)], npx, rounds=6, lam=32, tau=tau, seed=1)
         R["shots"] = r[np.argsort(-r.score)]
-        info["refine_renders"] = n
+        info["refine_renders"] = n1 + n2
     T["total"] = time.perf_counter() - t0
     info["renders"] = ctx.renders
     return R
