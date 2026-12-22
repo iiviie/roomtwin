@@ -126,6 +126,9 @@ def build(scene="room1"):
     rec = load_recon(recon_dir)
     a, cam_stats = camera_agreement(rec, views)
     print("cameras vs surviving cams.json:", {k: v for k, v in cam_stats.items() if "median" in k})
+    (recon_dir / "metric_transform.json").write_text(json.dumps(dict(
+        scale=a["s"], R=a["R"].tolist(), t=a["t"].tolist(),
+        convention="x_metric = scale * R @ x_recon + t; fitted to the 13 cameras of outputs/<scene>/best/cams.json"), indent=1))
     fv = fusion_views(views, rec, a["s"])
     D, M, info = fuse.prepare_depths(fv, dict(fuse.DEFAULT, mono_path=mono, edge_thr=1e9), scene)
     normals = np.load(mono)

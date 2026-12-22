@@ -2,6 +2,7 @@
 import cv2
 import numpy as np
 
+from roomtwin.align import rot_angle_deg
 from roomtwin.metric_depth import flying_pixels, merge_points, snap_edges
 from roomtwin.views import DepthMap
 
@@ -36,3 +37,9 @@ def test_merge_points_keeps_sessions_apart_and_prefers_the_closer_photo():
     a = pts["view"] == 0
     assert a.sum() == 400 and (pts["view"] == 2).sum() == 400                   # same voxels, other session: both kept
     assert (pts["rgb"][a] == 0).all() and np.allclose(pts["normal"], [0, 0, 1])
+
+
+def test_rotation_angle_has_no_float32_floor():
+    for deg in (0.0, 0.001, 1.0, 90.0, 180.0):
+        R = cv2.Rodrigues(np.radians(deg) * np.array([0.6, 0.0, 0.8]))[0]
+        assert abs(rot_angle_deg(R.astype(np.float32), np.eye(3)) - deg) < (1e-4 if deg < 100 else 0.1)
