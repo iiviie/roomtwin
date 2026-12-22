@@ -88,6 +88,9 @@ def run(name, p, f, camaz, camd, camh, keep_wall):
         for j in np.argsort(-tot)[:3]: C.append((tot[j], abs(dx) + abs(dz) + abs(yaw) / 90 + .3 * np.abs(G[j] - today).sum(), (k, G[j])))
     (sc, _, (k, w)), top = pick(C); row("1. own lights: %s; chair %+.1f m right, %+.1f m from the desk, turn %+d deg, camera %+d deg off your nose" % (say(w, names), k[0], k[1], k[2], k[3]), score([w], keepS[k][2]))
     print("<!-- step 1: %d mixes x places in %.1f s, best %.0f -->" % (cnt, time.time() - t0, top))
+    # 2a the ring light exactly where it stands today, only aimed and switched on
+    R0 = room1.ring_light(room1.ab(room1.SRC["ring_light"]["position_m"]), h.pos, 225, 5500); SR = join(S, stack([R0], h, rm, cam)); GR = mixes((0, 1), (0, 1), (0, 1), (0, .3), (.5, 1))
+    q = score(GR, SR); j = int(np.argmax(q[0])); row("2a. ring light where it stands now (%.1f m), aimed at you, 5500 K: %s" % (np.linalg.norm(R0.pos.mean(0) - h.pos), say(GR[j], names + ["ring"])), q, j)
     # 2 ring light, original seat
     G2 = mixes((0, 1), (0, 1), (0, 1), (0, .3)); best = {}
     for cct in (5500, 3200):
@@ -118,6 +121,15 @@ def run(name, p, f, camaz, camd, camh, keep_wall):
     print("<!-- best %.0f -->" % top); print("\nWhat it says about today:\n- " + "\n- ".join(explain(q0[1], q0[2])))
 
 
+def window_day(lum=1500.):
+    """daytime, nobody measured it: sit 1.4 m from the balcony door, looking at it; phone in front of the door. lum = assumed cd/m2 of the glass"""
+    p = (-1.35, 1.2, .62); W = Light("window", rect((-2.76, 1.28, .68), (1, 0, 0), 1.1, 2.3, 8), np.pi * lum * 1.1 * 2.3, 6500, axis=(1, 0, 0), size=1.6); W.area = 2.5
+    h, cam, S = scene(p, (-1, 0, 0), np.array([-2.45, 1.3, .40]), [W, LB["tube"]]); print("\n### daytime, facing the balcony door (glass at an ASSUMED %.0f cd/m2)\n\n%s" % (lum, HDR))
+    row("facing the window, lamps off", score([[1, 0]], S)); row("facing the window, tube on", score([[1, 1]], S))
+    for a in (40, 60): f = turn(np.array([-1., 0, 0]), np.radians(a)); c = place(p, f, -25, .9, 1.3); c = c if c is not None else place(p, f, 0, .8, 1.3); h, cam, S = scene(p, f, c, [W, LB["tube"]]); row("turned %d deg away from the window, lamps off" % a, score([[1, 0]], S))
+
+
 if __name__ == "__main__":
     run("(a) at the desk, facing the monitor; phone above the monitor", (-.50, 1.2, -.77), (0, 0, -1), -20, .88, 1.30, True)
     run("(b) back to the desk, facing the room; phone on a tripod", (-.50, 1.2, -.70), (.12, 0, 1), 0, 1.75, 1.25, True)
+    window_day()
