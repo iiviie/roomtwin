@@ -20,8 +20,8 @@ import numpy as np
 from .fuse_common import ROOT, depth_edges
 
 
-def load_mono(scene, model="moge2", key="depth_exif"):
-    p = ROOT / "outputs" / scene / f"monodepth_{model}" / "depths.npz"
+def load_mono(scene, model="moge2", key="depth_exif", path=None):
+    p = Path(path) if path else ROOT / "outputs" / scene / f"monodepth_{model}" / "depths.npz"
     if not p.exists():
         return None
     z = np.load(p)

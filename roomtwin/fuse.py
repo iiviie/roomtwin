@@ -32,7 +32,10 @@ from pathlib import Path
 
 import cv2
 import numpy as np
-import open3d as o3d
+try:
+    import open3d as o3d
+except ImportError:      # only fusion / meshing needs it; prepare_depths() works without
+    o3d = None
 
 from .fuse_common import (load_views, scene_of, unproject, project, depth_normals, depth_edges, rel_jump, bilinear,
                           write_ply_points)
@@ -175,7 +178,7 @@ def prepare_depths(views, cfg, scene):
         info["per_view"][v.name] = dict(mv_conf_frac=float(m.mean()), mv_trusted_frac=float(mt.mean()))
     if cfg["depth"] == "mv":
         return Dmv, Mmv, info
-    mono = load_mono(scene, cfg["mono_model"], cfg["mono_key"])
+    mono = load_mono(scene, cfg["mono_model"], cfg["mono_key"], cfg.get("mono_path"))
     if mono is None:
         raise SystemExit(f"monocular depth outputs/{scene}/monodepth_{cfg['mono_model']} missing")
     D, M = [], []
