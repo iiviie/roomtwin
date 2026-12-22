@@ -1,0 +1,572 @@
+{
+ "machine": "macOS-15.8.1-arm64-arm-64bit",
+ "cpu_threads": 8,
+ "boxes": [
+  25,
+  25,
+  24,
+  21
+ ],
+ "rows": [
+  {
+   "method": "numpy",
+   "w": 48,
+   "h": 27,
+   "threads": 1,
+   "ms_per_view": 0.4929394526698161,
+   "ms_median": 0.5113033912493847,
+   "note": "",
+   "id_agreement": 1.0
+  },
+  {
+   "method": "embree",
+   "w": 48,
+   "h": 27,
+   "threads": 1,
+   "ms_per_view": 0.18440689018461853,
+   "ms_median": 0.21883139197598211,
+   "note": "300 triangles, incl. building rays in numpy",
+   "id_agreement": null
+  },
+  {
+   "method": "embree_core",
+   "w": 48,
+   "h": 27,
+   "threads": 1,
+   "ms_per_view": 0.13582294923253357,
+   "ms_median": 0.1382864429615438,
+   "note": "scene.run only",
+   "id_agreement": null
+  },
+  {
+   "method": "embree_big",
+   "w": 48,
+   "h": 27,
+   "threads": 1,
+   "ms_per_view": 0.176877569174394,
+   "ms_median": 0.19576300110202283,
+   "note": "scene.run only, 307200 triangles",
+   "id_agreement": null
+  },
+  {
+   "method": "slab",
+   "w": 48,
+   "h": 27,
+   "threads": 1,
+   "ms_per_view": 0.11990429675279302,
+   "ms_median": 0.15456229675692157,
+   "note": "",
+   "id_agreement": 1.0
+  },
+  {
+   "method": "slab",
+   "w": 48,
+   "h": 27,
+   "threads": 4,
+   "ms_per_view": 0.02534269242460141,
+   "ms_median": 0.027366455014998792,
+   "note": "",
+   "id_agreement": 1.0
+  },
+  {
+   "method": "slab",
+   "w": 48,
+   "h": 27,
+   "threads": 8,
+   "ms_per_view": 0.022166625967656728,
+   "ms_median": 0.024295613229696755,
+   "note": "",
+   "id_agreement": 1.0
+  },
+  {
+   "method": "slab_cull",
+   "w": 48,
+   "h": 27,
+   "threads": 1,
+   "ms_per_view": 0.040012979525272385,
+   "ms_median": 0.054953247172306874,
+   "note": "",
+   "id_agreement": 1.0
+  },
+  {
+   "method": "slab_cull",
+   "w": 48,
+   "h": 27,
+   "threads": 4,
+   "ms_per_view": 0.010858235327759758,
+   "ms_median": 0.010893595799643663,
+   "note": "",
+   "id_agreement": 1.0
+  },
+  {
+   "method": "slab_cull",
+   "w": 48,
+   "h": 27,
+   "threads": 8,
+   "ms_per_view": 0.009734700142871588,
+   "ms_median": 0.01214974008689751,
+   "note": "",
+   "id_agreement": 1.0
+  },
+  {
+   "method": "raster",
+   "w": 48,
+   "h": 27,
+   "threads": 1,
+   "ms_per_view": 0.008098306579995551,
+   "ms_median": 0.008253744226749404,
+   "note": "",
+   "id_agreement": 1.0
+  },
+  {
+   "method": "raster",
+   "w": 48,
+   "h": 27,
+   "threads": 4,
+   "ms_per_view": 0.0027666417281579925,
+   "ms_median": 0.0028495692276919726,
+   "note": "",
+   "id_agreement": 1.0
+  },
+  {
+   "method": "raster",
+   "w": 48,
+   "h": 27,
+   "threads": 8,
+   "ms_per_view": 0.002757853508228436,
+   "ms_median": 0.0028388672035362106,
+   "note": "",
+   "id_agreement": 1.0
+  },
+  {
+   "method": "gl_atlas",
+   "w": 48,
+   "h": 27,
+   "threads": 1,
+   "ms_per_view": 0.0038396838135668077,
+   "ms_median": 0.006131511327112094,
+   "note": "GPU, 16x16 tiles incl. read-back; agreement vs raster",
+   "id_agreement": 0.9999578028549383
+  },
+  {
+   "method": "numpy",
+   "w": 96,
+   "h": 54,
+   "threads": 1,
+   "ms_per_view": 2.3235618609760422,
+   "ms_median": 3.5223430932092015,
+   "note": "",
+   "id_agreement": 1.0
+  },
+  {
+   "method": "embree",
+   "w": 96,
+   "h": 54,
+   "threads": 1,
+   "ms_per_view": 1.1667493454297073,
+   "ms_median": 1.494027346780058,
+   "note": "300 triangles, incl. building rays in numpy",
+   "id_agreement": null
+  },
+  {
+   "method": "embree_core",
+   "w": 96,
+   "h": 54,
+   "threads": 1,
+   "ms_per_view": 0.9711536258691922,
+   "ms_median": 1.2493906251620501,
+   "note": "scene.run only",
+   "id_agreement": null
+  },
+  {
+   "method": "embree_big",
+   "w": 96,
+   "h": 54,
+   "threads": 1,
+   "ms_per_view": 0.771414051996544,
+   "ms_median": 1.1228646180825308,
+   "note": "scene.run only, 307200 triangles",
+   "id_agreement": null
+  },
+  {
+   "method": "slab",
+   "w": 96,
+   "h": 54,
+   "threads": 1,
+   "ms_per_view": 0.495584960845008,
+   "ms_median": 0.5185329591768095,
+   "note": "",
+   "id_agreement": 1.0
+  },
+  {
+   "method": "slab",
+   "w": 96,
+   "h": 54,
+   "threads": 4,
+   "ms_per_view": 0.15312158211600035,
+   "ms_median": 0.2005221347189945,
+   "note": "",
+   "id_agreement": 1.0
+  },
+  {
+   "method": "slab",
+   "w": 96,
+   "h": 54,
+   "threads": 8,
+   "ms_per_view": 0.12086775677744299,
+   "ms_median": 0.1830677490488597,
+   "note": "",
+   "id_agreement": 1.0
+  },
+  {
+   "method": "slab_cull",
+   "w": 96,
+   "h": 54,
+   "threads": 1,
+   "ms_per_view": 0.17910400401888182,
+   "ms_median": 0.1900209149425791,
+   "note": "",
+   "id_agreement": 1.0
+  },
+  {
+   "method": "slab_cull",
+   "w": 96,
+   "h": 54,
+   "threads": 4,
+   "ms_per_view": 0.042440959077794105,
+   "ms_median": 0.04897363282907463,
+   "note": "",
+   "id_agreement": 1.0
+  },
+  {
+   "method": "slab_cull",
+   "w": 96,
+   "h": 54,
+   "threads": 8,
+   "ms_per_view": 0.03767089856410166,
+   "ms_median": 0.051876586894650245,
+   "note": "",
+   "id_agreement": 1.0
+  },
+  {
+   "method": "raster",
+   "w": 96,
+   "h": 54,
+   "threads": 1,
+   "ms_per_view": 0.016159139704541303,
+   "ms_median": 0.017923910263561993,
+   "note": "",
+   "id_agreement": 1.0
+  },
+  {
+   "method": "raster",
+   "w": 96,
+   "h": 54,
+   "threads": 4,
+   "ms_per_view": 0.004920817445963621,
+   "ms_median": 0.0060736492741853,
+   "note": "",
+   "id_agreement": 1.0
+  },
+  {
+   "method": "raster",
+   "w": 96,
+   "h": 54,
+   "threads": 8,
+   "ms_per_view": 0.005148071295479895,
+   "ms_median": 0.012070271623088047,
+   "note": "",
+   "id_agreement": 1.0
+  },
+  {
+   "method": "gl_atlas",
+   "w": 96,
+   "h": 54,
+   "threads": 1,
+   "ms_per_view": 0.016858234630490188,
+   "ms_median": 0.023360676095762756,
+   "note": "GPU, 16x16 tiles incl. read-back; agreement vs raster",
+   "id_agreement": 0.9999728732638888
+  },
+  {
+   "method": "numpy",
+   "w": 128,
+   "h": 72,
+   "threads": 1,
+   "ms_per_view": 4.031248045066604,
+   "ms_median": 4.747394530568272,
+   "note": "",
+   "id_agreement": 1.0
+  },
+  {
+   "method": "embree",
+   "w": 128,
+   "h": 72,
+   "threads": 1,
+   "ms_per_view": 1.1640937518677674,
+   "ms_median": 1.3190585923439357,
+   "note": "300 triangles, incl. building rays in numpy",
+   "id_agreement": null
+  },
+  {
+   "method": "embree_core",
+   "w": 128,
+   "h": 72,
+   "threads": 1,
+   "ms_per_view": 0.996330680209212,
+   "ms_median": 1.0008775716414675,
+   "note": "scene.run only",
+   "id_agreement": null
+  },
+  {
+   "method": "embree_big",
+   "w": 128,
+   "h": 72,
+   "threads": 1,
+   "ms_per_view": 1.5492943057324737,
+   "ms_median": 3.11724744096864,
+   "note": "scene.run only, 307200 triangles",
+   "id_agreement": null
+  },
+  {
+   "method": "slab",
+   "w": 128,
+   "h": 72,
+   "threads": 1,
+   "ms_per_view": 0.9129002285135357,
+   "ms_median": 1.012899251009003,
+   "note": "",
+   "id_agreement": 1.0
+  },
+  {
+   "method": "slab",
+   "w": 128,
+   "h": 72,
+   "threads": 4,
+   "ms_per_view": 0.2851558838301571,
+   "ms_median": 0.31800854480934504,
+   "note": "",
+   "id_agreement": 1.0
+  },
+  {
+   "method": "slab",
+   "w": 128,
+   "h": 72,
+   "threads": 8,
+   "ms_per_view": 0.23360628324553545,
+   "ms_median": 0.2793485507481819,
+   "note": "",
+   "id_agreement": 1.0
+  },
+  {
+   "method": "slab_cull",
+   "w": 128,
+   "h": 72,
+   "threads": 1,
+   "ms_per_view": 0.37319006355573947,
+   "ms_median": 0.4339050692578894,
+   "note": "",
+   "id_agreement": 1.0
+  },
+  {
+   "method": "slab_cull",
+   "w": 128,
+   "h": 72,
+   "threads": 4,
+   "ms_per_view": 0.12567598423629533,
+   "ms_median": 0.17643924911681097,
+   "note": "",
+   "id_agreement": 1.0
+  },
+  {
+   "method": "slab_cull",
+   "w": 128,
+   "h": 72,
+   "threads": 8,
+   "ms_per_view": 0.07850874817449949,
+   "ms_median": 0.12629675302378018,
+   "note": "",
+   "id_agreement": 1.0
+  },
+  {
+   "method": "raster",
+   "w": 128,
+   "h": 72,
+   "threads": 1,
+   "ms_per_view": 0.028221435513842152,
+   "ms_median": 0.04207617189422308,
+   "note": "",
+   "id_agreement": 1.0
+  },
+  {
+   "method": "raster",
+   "w": 128,
+   "h": 72,
+   "threads": 4,
+   "ms_per_view": 0.013484211876857444,
+   "ms_median": 0.016959919776127208,
+   "note": "",
+   "id_agreement": 1.0
+  },
+  {
+   "method": "raster",
+   "w": 128,
+   "h": 72,
+   "threads": 8,
+   "ms_per_view": 0.0092046718691563,
+   "ms_median": 0.023511840709034004,
+   "note": "",
+   "id_agreement": 1.0
+  },
+  {
+   "method": "gl_atlas",
+   "w": 128,
+   "h": 72,
+   "threads": 1,
+   "ms_per_view": 0.015235187674988993,
+   "ms_median": 0.016301432879117783,
+   "note": "GPU, 16x16 tiles incl. read-back; agreement vs raster",
+   "id_agreement": 0.9999800788031683
+  },
+  {
+   "method": "numpy",
+   "w": 160,
+   "h": 90,
+   "threads": 1,
+   "ms_per_view": 8.933963530580513,
+   "ms_median": 9.185696610074956,
+   "note": "",
+   "id_agreement": 0.9999992766203704
+  },
+  {
+   "method": "embree",
+   "w": 160,
+   "h": 90,
+   "threads": 1,
+   "ms_per_view": 2.0936679684382398,
+   "ms_median": 2.25680403309525,
+   "note": "300 triangles, incl. building rays in numpy",
+   "id_agreement": null
+  },
+  {
+   "method": "embree_core",
+   "w": 160,
+   "h": 90,
+   "threads": 1,
+   "ms_per_view": 1.6071718710009009,
+   "ms_median": 1.6124114918056875,
+   "note": "scene.run only",
+   "id_agreement": null
+  },
+  {
+   "method": "embree_big",
+   "w": 160,
+   "h": 90,
+   "threads": 1,
+   "ms_per_view": 2.0733490091515705,
+   "ms_median": 4.214117187075317,
+   "note": "scene.run only, 307200 triangles",
+   "id_agreement": null
+  },
+  {
+   "method": "slab",
+   "w": 160,
+   "h": 90,
+   "threads": 1,
+   "ms_per_view": 1.3073132734007231,
+   "ms_median": 1.4876460372761358,
+   "note": "",
+   "id_agreement": 0.9999992766203704
+  },
+  {
+   "method": "slab",
+   "w": 160,
+   "h": 90,
+   "threads": 4,
+   "ms_per_view": 0.530283894704553,
+   "ms_median": 0.6062485751954227,
+   "note": "",
+   "id_agreement": 0.9999992766203704
+  },
+  {
+   "method": "slab",
+   "w": 160,
+   "h": 90,
+   "threads": 8,
+   "ms_per_view": 0.23640124504709092,
+   "ms_median": 0.24270882136079308,
+   "note": "",
+   "id_agreement": 0.9999992766203704
+  },
+  {
+   "method": "slab_cull",
+   "w": 160,
+   "h": 90,
+   "threads": 1,
+   "ms_per_view": 0.4041752929424547,
+   "ms_median": 0.41337829588883324,
+   "note": "",
+   "id_agreement": 0.9999992766203704
+  },
+  {
+   "method": "slab_cull",
+   "w": 160,
+   "h": 90,
+   "threads": 4,
+   "ms_per_view": 0.10618396004247188,
+   "ms_median": 0.10829223629116314,
+   "note": "",
+   "id_agreement": 0.9999992766203704
+  },
+  {
+   "method": "slab_cull",
+   "w": 160,
+   "h": 90,
+   "threads": 8,
+   "ms_per_view": 0.09203186027662014,
+   "ms_median": 0.10673209658307314,
+   "note": "",
+   "id_agreement": 0.9999992766203704
+  },
+  {
+   "method": "raster",
+   "w": 160,
+   "h": 90,
+   "threads": 1,
+   "ms_per_view": 0.031874837759460206,
+   "ms_median": 0.0319612215662346,
+   "note": "",
+   "id_agreement": 0.9999992766203704
+  },
+  {
+   "method": "raster",
+   "w": 160,
+   "h": 90,
+   "threads": 4,
+   "ms_per_view": 0.010269531230733264,
+   "ms_median": 0.01115804093387851,
+   "note": "",
+   "id_agreement": 0.9999992766203704
+  },
+  {
+   "method": "raster",
+   "w": 160,
+   "h": 90,
+   "threads": 8,
+   "ms_per_view": 0.008840576356305974,
+   "ms_median": 0.009111288136409712,
+   "note": "",
+   "id_agreement": 0.9999992766203704
+  },
+  {
+   "method": "gl_atlas",
+   "w": 160,
+   "h": 90,
+   "threads": 1,
+   "ms_per_view": 0.027496258553583175,
+   "ms_median": 0.03509456200845307,
+   "note": "GPU, 16x16 tiles incl. read-back; agreement vs raster",
+   "id_agreement": 0.9999818250868056
+  }
+ ]
+}
