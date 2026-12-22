@@ -67,7 +67,7 @@ def _set_pose(o, p):
 
 def _lamp(key, default, **kw):
     P = BoolProperty if isinstance(default, bool) else FloatProperty
-    return P(get=lambda s: s.get(key, default), set=lambda s, v: S.set_light(s, **{key[3:]: v}), **kw)
+    return P(get=lambda s: s.get(key, default), set=lambda s, v: (S.set_light(s, **{key[3:]: v}), S.set_ambient(bpy.context.scene, bpy.context.scene.render.engine != "CYCLES")), **kw)
 
 
 PROPS = [

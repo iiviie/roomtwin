@@ -13,12 +13,12 @@ def settings(sc, engine="EEVEE", samples=None):
     """EEVEE = what the owner sees while flying around; CYCLES = the honest picture (real bounces)."""
     r = sc.render
     if engine.startswith("CYC"):
-        r.engine = "CYCLES"; gpu_cycles(); c = sc.cycles; c.device = "GPU"; c.samples = samples or 96; c.use_adaptive_sampling = True; c.adaptive_threshold = .03
+        r.engine = "CYCLES"; gpu_cycles(); S.set_ambient(sc, False); c = sc.cycles; c.device = "GPU"; c.samples = samples or 96; c.use_adaptive_sampling = True; c.adaptive_threshold = .03
         c.use_denoising = True; c.denoiser = "OPENIMAGEDENOISE"; c.denoising_use_gpu = True; c.denoising_quality = "BALANCED"; c.denoising_prefilter = "FAST"
         c.max_bounces = 8; c.diffuse_bounces = 4; c.glossy_bounces = 3; c.transmission_bounces = 4; c.transparent_max_bounces = 8
         c.sample_clamp_indirect = 4; c.caustics_reflective = c.caustics_refractive = False; c.blur_glossy = 1.0; r.use_persistent_data = True
     else:
-        r.engine = "BLENDER_EEVEE"; e = sc.eevee; e.taa_render_samples = samples or 32; e.taa_samples = 16
+        r.engine = "BLENDER_EEVEE"; S.set_ambient(sc, True); e = sc.eevee; e.taa_render_samples = samples or 32; e.taa_samples = 16
         e.use_raytracing = True; e.ray_tracing_method = "SCREEN"; o = e.ray_tracing_options; o.resolution_scale = "2"; o.trace_max_roughness = .5
         e.use_fast_gi = True; e.fast_gi_method = "GLOBAL_ILLUMINATION"; e.fast_gi_resolution = "2"; e.fast_gi_distance = 0; e.fast_gi_ray_count = 3; e.fast_gi_step_count = 12
         e.use_shadows = True; e.shadow_ray_count = 2; e.shadow_step_count = 6; e.use_shadow_jitter_viewport = True; e.light_threshold = .002

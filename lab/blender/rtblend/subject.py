@@ -66,12 +66,12 @@ def build_mesh(pose, H=1.75, seat_h=.47):
     parts.append(("blob", (.155 * k, .112 * k, .11 * k), P["hips"] + V((0, .01, .03 * k)), None, 2.6))
     _soft(m, parts, TROUSERS, folds=.0035)
     # torso + sleeves
-    parts = [("blob", (.152 * k, .108 * k, .16 * k), P["chest"] + V((0, .012, -.01)), None, 2.4), ("blob", (.132 * k, .095 * k, .19 * k), P["waist"], None, 2.4),
+    parts = [("blob", (.152 * k, .108 * k, .16 * k), P["chest"] + V((0, .012, -.01)), None, 2.4), ("blob", (.145 * k, .1 * k, .19 * k), P["waist"], None, 2.4),
              ("blob", (.15 * k, .112 * k, .075 * k), P["hips"] + V((0, .006, .09 * k)), None, 2.5), ("tube", [P["neck"] + V((0, .0, -.075)) * k, P["neck"] + V((0, 0, -.03)) * k], [.07 * k, .056 * k])]
     for n in "lr":
         s = P["shoulder_" + n]; e = P["elbow_" + n]; c = P["chest"] + V((0, .008, .07)) * k; nb = P["neck"] + V((0, .012, -.055)) * k
-        parts += [("tube", [c.lerp(s, .3), s], [.075 * k, .054 * k]), ("tube", [nb, s + V((0, 0, .008)) * k], [.046 * k, .044 * k]), ("tube", curve([s, s.lerp(e, .5), s.lerp(e, .74)], 4), [x * k for x in (.055, .054, .053, .052, .051, .051, .051, .051, .052)])]
-    _soft(m, parts, SHIRT, smooth=10, folds=.004)
+        parts += [("tube", [c.lerp(s, .3), s], [.075 * k, .054 * k]), ("tube", [nb, s + V((0, 0, .008)) * k], [.046 * k, .044 * k]), ("tube", curve([s, s.lerp(e, .5), s.lerp(e, .74)], 4), [x * k for x in (.056, .056, .056, .056, .057, .057, .058, .058, .059)])]
+    _soft(m, parts, SHIRT, smooth=10, folds=.0065)
     # arms, hands
     parts = []
     for n, sx in (("l", -1), ("r", 1)):
@@ -80,20 +80,21 @@ def build_mesh(pose, H=1.75, seat_h=.47):
                   ("blob", (.021 * k, .036 * k, .045 * k), h + d * .045 * k, V((0, 0, 1)).rotation_difference(d).to_matrix(), 2.5), ("blob", (.02 * k, .03 * k, .042 * k), h + d * .1 * k, V((0, 0, 1)).rotation_difference((d + V((0, 0, -.35))).normalized()).to_matrix(), 2.4),
                   ("tube", [h + d * .03 * k, h + d * .075 * k + V((-sx * .035, -.01, .0)) * k], [.013 * k, .01 * k])]
     _soft(m, parts, SKIN, voxel=.007, smooth=4)
-    # head
-    c = P["head"]; parts = [("blob", (.074 * k, .094 * k, .105 * k), c + V((0, .012, .018)) * k, None, 2.15), ("blob", (.058 * k, .068 * k, .075 * k), c + V((0, -.026, -.05)) * k, None, 2.4), ("blob", (.03 * k, .022 * k, .018 * k), c + V((0, -.078, -.098)) * k),
-                            ("tube", [P["neck"] + V((0, .008, -.09)) * k, c + V((0, .012, -.05)) * k], [.055 * k, .052 * k]),
-                            ("tube", [c + V((0, -.09, .012)) * k, c + V((0, -.111, -.026)) * k], [.0085 * k, .0135 * k]), ("blob", (.017 * k, .01 * k, .009 * k), c + V((0, -.1, -.032)) * k),
-                            ("blob", (.055 * k, .014 * k, .011 * k), c + V((0, -.078, .026)) * k), ("blob", (.024 * k, .011 * k, .0065 * k), c + V((0, -.092, -.058)) * k), ("blob", (.021 * k, .011 * k, .0075 * k), c + V((0, -.09, -.068)) * k)]
-    for s in (-1, 1): parts += [("blob", (.009 * k, .02 * k, .03 * k), c + V((s * .076, .018, -.008)) * k), ("blob", (.02 * k, .02 * k, .018 * k), c + V((s * .04, -.062, -.02)) * k)]
-    _soft(m, parts, SKIN, voxel=.0042, smooth=3)
+    # head: a friendly shop-window figure, not a portrait. Real proportions and a real nose (nose shadows decide a lighting
+    # set-up), simple dark eyes that show where he looks
+    c = P["head"]; q = lambda x, y, z: c + V((x, y, z)) * k
+    parts = [("blob", (.074 * k, .094 * k, .105 * k), q(0, .012, .018), None, 2.1), ("blob", (.059 * k, .07 * k, .078 * k), q(0, -.022, -.046), None, 2.3), ("blob", (.026 * k, .02 * k, .016 * k), q(0, -.074, -.1)),
+             ("tube", [P["neck"] + V((0, .008, -.09)) * k, q(0, .014, -.05)], [.053 * k, .05 * k]), ("tube", [q(0, -.082, .012), q(0, -.1015, -.022)], [.008 * k, .0125 * k]), ("blob", (.0155 * k, .009 * k, .008 * k), q(0, -.0925, -.027)),
+             ("blob", (.052 * k, .012 * k, .012 * k), q(0, -.0735, .026))]
+    for s in (-1, 1): parts += [("blob", (.009 * k, .02 * k, .03 * k), q(s * .076, .018, -.008)), ("blob", (.024 * k, .02 * k, .022 * k), q(s * .034, -.062, -.03))]
+    _soft(m, parts, SKIN, voxel=.0042, smooth=11)
     for s in (-1, 1):
-        e = c + V((s * .0315, -.0725, .003)) * k
-        m.blob((.0118 * k,) * 3, e, {"kind": "paint", "color": "#cfc8bf", "rough": .12}, seg=20); m.blob((.0061 * k, .003 * k, .0061 * k), e + V((0, -.0101, 0)) * k, {"kind": "paint", "color": "#22160f", "rough": .05}, seg=16)
-        m.blob((.0145 * k, .0132 * k, .0098 * k), e + V((0, .0008, .0068)) * k, SKIN, rot=rx(-12), seg=20); m.blob((.0142 * k, .0126 * k, .008 * k), e + V((0, .001, -.0098)) * k, SKIN, rot=rx(10), seg=20)     # eyelids
-        m.tube(curve([c + V((s * .015, -.0885, .0275)) * k, c + V((s * .033, -.087, .0325)) * k, c + V((s * .053, -.0725, .0265)) * k], 4), .0030 * k, HAIR, seg=8)
-        m.tube(curve([c + V((s * .001, -.1025, -.0625)) * k, c + V((s * .012, -.0995, -.0615)) * k, c + V((s * .023, -.0905, -.0635)) * k], 4), [.0036 * k] * 6 + [.0028 * k, .0022 * k, .0015 * k], LIPS, seg=8)
-    _soft(m, [("blob", (.081 * k, .1 * k, .088 * k), c + V((0, .024, .046)) * k, None, 2.2), ("blob", (.079 * k, .07 * k, .075 * k), c + V((0, .046, -.005)) * k, None, 2.3), ("blob", (.07 * k, .05 * k, .03 * k), c + V((.008, -.045, .1)) * k, rx(-18))], HAIR, voxel=.006, smooth=4)
+        m.blob((.0058 * k, .0045 * k, .0078 * k), q(s * .0315, -.0775, -.0005), {"kind": "paint", "color": "#1d1411", "rough": .08}, seg=20)
+        m.tube(curve([q(s * .0165, -.0865, .0275), q(s * .033, -.0845, .0315), q(s * .0505, -.0735, .0265)], 4), [.0018 * k] + [.0026 * k] * 7 + [.0014 * k], HAIR, seg=8)
+    m.tube(curve([q(-.021, -.0835, -.0615), q(-.010, -.0905, -.063), q(0, -.0925, -.0635), q(.010, -.0905, -.063), q(.021, -.0835, -.0615)], 4), [.0012 * k, .0018 * k, .0024 * k] + [.003 * k] * 11 + [.0024 * k, .0018 * k, .0012 * k], LIPS, seg=8)
+    _soft(m, [("blob", (.081 * k, .1 * k, .088 * k), q(0, .024, .046), None, 2.2), ("blob", (.079 * k, .07 * k, .075 * k), q(0, .046, -.005), None, 2.3), ("blob", (.066 * k, .045 * k, .026 * k), q(.01, -.042, .1), rx(-18))], HAIR, voxel=.006, smooth=8)
+    nb = P["neck"] + V((0, .006, -.046)) * k      # t-shirt collar hides the seam
+    m.tube([nb + V((.064 * math.cos(t), .06 * math.sin(t), .014 * math.sin(t))) * k for t in [2 * math.pi * i / 40 for i in range(40)]], .0085 * k, SHIRT, seg=10, closed=True)
     # shoes
     for n in "lr":
         a = P["ankle_" + n]; _soft(m, [("blob", (.045 * k, .13 * k, .04 * k), V((a.x, a.y - .065 * k, .04 * k)), None, 2.6), ("blob", (.043 * k, .06 * k, .05 * k), V((a.x, a.y, .055 * k)))], SHOE, voxel=.009, smooth=5)

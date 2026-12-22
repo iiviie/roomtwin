@@ -118,11 +118,13 @@ def _grain(g, v, seed, light, dark, figure=1.0):
 def wood_planks(g, color="#b58f63", dark=None, plank_w=0.19, plank_l=1.28, rough=0.42, gap_mm=1.6, variation=0.32, **_):
     """Laminate / parquet floor. u runs along the planks. Every plank gets its own tone and its own piece of grain."""
     li = srgb(color); da = srgb(dark) if dark else tuple(x * k for x, k in zip(li, (.62, .54, .46)))
-    b = g.node("TexBrick", {"Vector": g.uv, "Color1": (0, 0, 0), "Color2": (1, 1, 1), "Mortar": (.5, .5, .5), "Scale": 1.0,
+    x, y, _z = g.xyz(g.uv)       # every row starts at a random place, so the end joints never line up
+    row = g.math("FLOOR", g.math("DIVIDE", y, plank_w)); wn = g.node("TexWhiteNoise", noise_dimensions="1D"); g.set(wn.inputs["W"], row)
+    uv = g.vec(g.math("ADD", x, g.math("MULTIPLY", wn.outputs[0], plank_l)), y, 0.0)
+    b = g.node("TexBrick", {"Vector": uv, "Color1": (0, 0, 0), "Color2": (1, 1, 1), "Mortar": (.5, .5, .5), "Scale": 1.0,
                             "Mortar Size": gap_mm / 1000, "Mortar Smooth": 0.3, "Bias": 0.0, "Brick Width": plank_l,
-                            "Row Height": plank_w}, offset=0.37, offset_frequency=1, squash=1.0)
+                            "Row Height": plank_w}, offset=0.0, offset_frequency=1, squash=1.0)
     rnd = g.node("RGBToBW", {0: b.outputs["Color"]}).outputs[0]; gap = b.outputs[1]
-    x, y, _z = g.xyz(g.uv)
     v = g.vec(g.math("ADD", x, g.math("MULTIPLY", rnd, 37.0)), g.math("ADD", y, g.math("MULTIPLY", rnd, 5.3)), 0.0)
     col, f, pores = _grain(g, v, g.math("MULTIPLY", rnd, 11.0), li, da)
     col = g.node("HueSaturation", {"Color": col, "Value": g.range(rnd, 0, 1, 1 - variation, 1 + variation),
@@ -244,7 +246,7 @@ def skin(g, color="#a9785a", **_):
 
 def hair(g, color="#17120f", **_):
     s = g.noise(g.scale(g.uv, (240, 12, 1)), 1.0, 4, .6)
-    g.principled(color=srgb(color), rough=g.range(s, .3, .7, .55, .8), normal=g.bump(s, 0.002), spec=.3)
+    g.principled(color=srgb(color), rough=g.range(s, .3, .7, .55, .8), normal=g.bump(s, 0.002), spec=.2)
 
 
 def leaf(g, color="#3f6b35", **_):

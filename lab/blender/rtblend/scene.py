@@ -113,7 +113,8 @@ def build_opening(op, M, C, name, white):
         for z in (z0, z1 - t): m.box((w, .05, t), (mid, -.06, z), fr, bevel=.004)
         for k in range(n + 1): m.box((t, .05, h - 2 * t), (a + t / 2 + (w - t) * k / n, -.06, z0 + t), fr, bevel=.004)
         for z in op.get("bars", []): m.box((w - 2 * t, .045, t * .8), (mid, -.06, z0 + z), fr, bevel=.004)
-        m.box((w - .02, .005, h - .02), (mid, -.063, z0 + .01), {"kind": "glass"}, bevel=0)
+        p = geometry.Mesh(name + " glass"); p.box((w - .02, .005, h - .02), (mid, -.063, z0 + .01), {"kind": "glass"}, bevel=0); p = p.finish(C, weighted=False)
+        p.matrix_world = M; p["rt_role"] = "opening"; p.visible_shadow = False; out.append(p)      # EEVEE would treat the pane as a solid shutter
         if z0 > .3: m.box((w + .1, .16, .025), (mid, -.03, z0 - .025), fr, bevel=.005)
     o = m.finish(C); o.matrix_world = M; o["rt_role"] = "opening"; out.append(o)
     return out
@@ -201,6 +202,23 @@ def build_light(spec, C, by_id):
     set_light(o, spec.get("lumens", 800), spec.get("cct", 5000), spec.get("on", True)); by_id[spec["id"]] = o; return o
 
 
+def bounce_nits(scene, albedo=.55):
+    """Light that has bounced around the room, from the integrating-sphere formula E = flux * rho / (A (1 - rho)).
+    EEVEE has no off-screen bounces, so this becomes its ambient (world) light; Cycles does not need it. -> (nits, rgb)"""
+    R = json.loads(scene.get("rt_room", "null") or "null")
+    if not R: return 0.0, (1, 1, 1)
+    P = R["polygon_xz"]; n = len(P); area = abs(sum(P[i][0] * P[(i + 1) % n][1] - P[(i + 1) % n][0] * P[i][1] for i in range(n)) / 2); per = sum(math.dist(P[i], P[(i + 1) % n]) for i in range(n))
+    A = 2 * area + per * R["height"]; F = [(o["rt_lumens"], materials.cct(o["rt_cct"])) for o in scene.objects if o.get("rt_role") == "fixture" and o["rt_on"]]; flux = sum(f for f, _ in F)
+    if not flux: return 0.0, (1, 1, 1)
+    tint = (1.0, .94, .84)      # off-white walls and a wooden floor warm the bounced light a little
+    c = [sum(f * q[k] for f, q in F) / flux * tint[k] for k in range(3)]
+    return flux * albedo / (A * (1 - albedo)) / math.pi, c
+
+
+def set_ambient(scene, on=True):
+    bg = next(n for n in scene.world.node_tree.nodes if n.type == "BACKGROUND"); L, c = bounce_nits(scene); bg.inputs[0].default_value = (*c, 1); bg.inputs[1].default_value = units.radiance(L) if on else 0.0
+
+
 def apply_preset(scene, name):
     P = json.loads(scene["rt_presets"])[name]; fx = {o["rt_id"]: o for o in scene.objects if o.get("rt_role") == "fixture"}
     for i, f in fx.items():
@@ -208,7 +226,7 @@ def apply_preset(scene, name):
         if "pos" in q and f["rt_movable"]: f.location = p_z(q["pos"]); f.rotation_euler.z = math.radians(q.get("yaw_deg", 0))
     v = scene.view_settings; v.exposure = P.get("exposure", v.exposure)
     if "wb" in P: v.use_white_balance = True; v.white_balance_temperature = P["wb"]; v.white_balance_tint = P.get("tint", 0 if P["wb"] < 5000 else 5)
-    scene["rt_preset"] = name
+    scene["rt_preset"] = name; set_ambient(scene, scene.render.engine != "CYCLES")
 
 
 # ------------------------------------------------------------------------------------------------ shots
