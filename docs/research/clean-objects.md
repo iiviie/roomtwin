@@ -7,20 +7,22 @@ was run here on room1 with `methods/objfit_probe/`. Everything else is read from
 ## Decision
 
 Build every object from a **parametric builder** whose parameters are solved from **named keypoints** (written by a
-vision-language model, or clicked by the user) plus image edges, using the metric cameras we already trust.
+vision-language model, or clicked by the user) in **two passes, the second on zoomed crops**, using the metric cameras we
+already trust. Metric depth is an extra term when it exists.
 
 1. **Hard furniture and fixtures: parametric builders in bpy.** Sizes come from the fit, never from a guess.
-2. **Shapes that are tedious to code but standard (monobloc chair, ceiling fan, pillows): CC0 Poly Haven models** scaled
-   to the fitted box, with our own material on top.
-3. **Soft, messy things: simple blob or sheet geometry, plus one Blender cloth simulation that is cached.** Never the
-   reconstructed mesh.
+2. **Shapes that are tedious to code but standard (monobloc chair, pillows): CC0 Poly Haven models** scaled to the fitted
+   points, with our own material on top.
+3. **Soft, messy things: a blob plus cloth sheets laid by a small numpy drape solver** (`drape.py`, 7 s). Never the
+   reconstructed mesh, and not Blender's cloth simulation.
 4. **Small clutter: counted, placed proxies** (cylinder, box, book, cable) from a short list. Anything under 4 cm is dropped.
 5. **Image-to-3D generation: optional plug-in, off by default.** See the test below.
 6. **Materials: procedural PBR.** Rectified photo crops are used only for flat printed things (sticky notes, posters, book
    covers), and they stay local.
 
 Why this wins: it is the only option that gives straight edges, true size, separate named objects, real materials and a
-small .blend, and it runs in seconds. The measured fit below is as accurate as the cameras.
+small .blend, and it runs in seconds. The fitted faces agree with independent depth to about 1 cm (median), and the room
+rendered from the photo's own viewpoint is recognisable at a glance.
 
 ## What the photos contain
 
@@ -40,7 +42,7 @@ Views are the IMG numbers. Session A is 7280-7285, session B is 7287-7293.
 | bean bag buried in clothes, second small bag | 7281 7282 7293 | `blob` + cloth simulation |
 | floor mattress, blanket, pillows | 7281 7283 7284 | `mattress`, `draped_sheet`, CC0 pillows |
 | folding floor table | 7280 7281 7284 | builder `table` (U legs) |
-| ceiling fan | **7281 only** | CC0 fan or builder `fan`; one view + ceiling plane |
+| ceiling fan | **7281 only** | builder `fan`; one view + ceiling plane |
 | tube light, switch plates, smoke detector | 7280 7281 7285 | wall fixtures |
 | ceiling beam, skirting | 7280 7281 7282 7284 | shell add-ons |
 | curtain on rod, glazed balcony door | 7281 7282 | `curtain`, `glazed_door` |
@@ -71,23 +73,35 @@ run `claude auth login`. The flags in `vlm_probe.py` were accepted, but the stru
 
 The last row matters: 7280 and 7281 are 9 cm apart. A point seen only by them needs a plane constraint.
 
-Parametric fit (`fit.py`, 6 s for all five objects, one CPU process):
+Parametric fit (`fit.py --pass2`, 6 s for all five objects, one CPU process). Only the desk was re-read in pass 2:
 
 | object | width | height | depth | keypoint residual | edge distance, before -> after edges |
 |---|---|---|---|---|---|
 | wardrobe | 0.933 | 1.998 | 0.408 | 3.4 px | 2.0 -> 1.0 px |
-| desk | 1.227 | 0.760 | 0.592 | 6.2 px | 2.0 -> 1.0 px |
+| desk, pass 1 | 1.227 | 0.760 | 0.592 | 6.2 px | 2.0 -> 1.0 px |
+| **desk, pass 2** | 1.216 | **0.771** | 0.559 | 5.5 px | 1.0 -> 1.0 px |
 | screen | 0.734 | 0.433 | (thin) | 7.1 px | 1.5 -> 1.0 px |
 | suitcase | 0.694 | 0.276 | 0.492 | 7.0 px | 2.0 -> 1.0 px |
 | floor table | 0.391 | 0.246 | 0.547 | 7.3 px | 2.0 -> 1.0 px |
 
 - **Independent check:** the bezel says realme, and the 32" model is listed at 730 x 432 mm without its stand. The fit
   gives 734 x 433 mm, so **+0.5 % and +0.2 %**. The model was not known to the fit. (The exact variant is an inference.)
-- **Desk height** is 0.760 m, against 0.773-0.779 m from the MacBook lying on it. That is 1.5 cm low, and it is the
-  worst disagreement I found. The desk clicks had outliers of 19-33 px. Redo the desk with pass-2 crops.
-- Edges halved the edge distance, but **the keypoint residual rose for the desk, screen, suitcase and table**. Edge
-  distance is also what the step optimises, so it is not proof of accuracy. Rounded corners explain part of the rise.
-- The formal sigmas with edges (1-2 mm) are far too optimistic, because edge samples are correlated. Trust about 1 cm.
+- **Desk height:** 0.771 m after pass 2, against 0.773 m from the MacBook lying on it. Pass 1 gave 0.760 m, because three
+  clicks were off by 13-33 px. Leave-one-view-out error fell from 9.9 to 3.1 px.
+- **Independent check with depth.** MASt3R was re-run by another agent during this work, so I measured how far its depth
+  points inside each visible face lie from the fitted plane (`check_depth.py`, 13 faces, median over views):
+
+  | keypoints | without edge step | with edge step |
+  |---|---|---|
+  | pass 1 only | 2.1 cm | 2.1 cm |
+  | desk from pass 2 | **1.05 cm** | **1.05 cm** |
+
+  Desk faces moved from +3.8 / +2.4 cm to +0.4 / +0.2 cm. Two caveats: the depth has its own errors, and the offsets are
+  nearly all positive, so there may be a shared bias of about 1 cm. The suitcase end face is off by 9 cm, because the wheels
+  stick out there and my corner click was poor.
+- **The edge step brings nothing measurable.** It halves the distance to image edges, which is what it optimises, but it does
+  not get closer to the depth, and the keypoint residual rises on four of five objects. Its formal sigmas (1-2 mm) are far
+  too optimistic. Use the time for pass 2 instead.
 - Overlays on the photos look right by eye on all five objects. They stay local.
 
 Naive colours do **not** work. Object patch divided by a nearby wall patch varied between views by 3x (floor), 31x
@@ -149,9 +163,9 @@ GENERATOR_TEST_PLACEHOLDER
 photos + cams.json + shell.json (+ depth if present)
   1 inventory   VLM or user: object list, category, session, attributes      -> objects.json
   2 keypoints   pass 1 whole photo, pass 2 zoomed crop                       -> keypoints.json
-  3 fit         triangulate, initialise, LM on keypoints + edges + silhouette-> objects.json (params, sigma)
+  3 fit         triangulate, initialise, LM on keypoints (+ depth, + mask)   -> objects.json (params, sigma)
   4 layout      snap to supports, remove overlaps, choose session
-  5 build       bpy builders + CC0 + cached cloth                            -> room.blend, one collection per object
+  5 build       bpy builders + CC0 + draped sheets                           -> room.blend, one collection per object
   6 look        render at photo poses, correct colour, score                 -> report, gate per object
 ```
 
@@ -196,7 +210,7 @@ Sizes in metres. The range is the clamp, and the value in brackets is the prior 
 | `suitcase` | 4 upper corners, 1 floor corner | x z yaw w d h | flat or upright, open gap (.015), wheels, ribs |
 | `curtain` | rod ends, hem corners per panel | rod line, panel s0 s1, hem y | folds per m (12), fold depth (.035), colours |
 | `door`, `glazed_door` | hinge and free corners, frame corners | wall, s0 s1, height (2.03), open angle | leaf thickness (.035), handle, glass panes |
-| `fan` (CC0) | canopy, hub, 3 blade tips | x z from canopy + ceiling, drop (.4), blade R .4-.75, phase | n_blades |
+| `fan` | canopy, hub, 3 blade tips | x z from canopy + ceiling, drop (.4), blade R .4-.75, phase | n_blades (3), straight or curved blades, colour |
 | `tube_light`, `switch`, `detector` | 2 ends or 4 corners | wall, s, y, length (1.2) | type, on/off, links to `lights.json` |
 | `beam`, `column`, `skirting` | lower edge ends | wall, bottom y (2.475 here), depth, thickness | |
 | `note_grid`, `poster` | 4 corners each, or grid + count | wall, s, y, w, h, roll | colours, use photo or flat |
@@ -227,18 +241,17 @@ the prior mean.
 
 ```
 sum_k  | proj_v(P_k(p)) - u_vk |^2 / s_k^2          keypoints, s = 4 px pass 1, 1.5 px pass 2
-+ sum_e ( n_e . (proj_v(E_e(p)) - g_e) )^2 * 0.25 / 1.5^2     edge samples every 8 px
 + sum_v  w_s * mean( D_v(silhouette samples)^2 ) / 3^2        distance transform of the object mask, w_s = 1
 + sum_d ( depth_v(q) - z(p, q) )^2 / (0.02 m)^2               only when metric depth exists
 + sum_j ( p_j - mean_j )^2 / sigma_j^2                        priors: yaw 2 deg if against a wall, sizes 25 %
 ```
 
-- Edges: for faces turned towards the camera, search along the edge normal for the strongest matching gradient. Radius
-  14, 10, 6, 4, 4 px, one re-solve each. Weight the gradient by a Gaussian of 0.6 x radius. Keep samples within
-  max(2 px, 0.3 radius) of the median offset, and an edge only when at least 35 % of its samples survive.
-- Accept the edge result only if the median keypoint residual grows by less than 1.5x and no size moves over 3 cm.
-  Otherwise keep the keypoint-only result. (The probe does not have this guard yet.)
-- Add rounded corners to the model: for `suitcase`, `rounded_box` and `mattress`, match edges, not corner points.
+- Depth term: sample 200 pixels per visible face, inside the face shrunk by 15 %. Use the robust loss, since clutter sits in
+  front of tops. Solve one offset per view with a 2 cm prior, because per-view depth is biased.
+- Edges are for **checking**, not for fitting: draw the wireframe on the photo, and report the median distance to the nearest
+  aligned gradient. If the edge step is ever switched on (`fit.py` has it), keep its result only when the median keypoint
+  residual does not grow and no size moves more than 2 cm.
+- Rounded corners: ask for the point where the two straight edges would meet, not for the visible rounded corner.
 - Non-box shapes (chair, blob, fan): use CMA-ES (`cma`, 8-12 parameters, population 16, 60 iterations) on the mean of
   1 - IoU over views, at 256 px, starting from the keypoint fit. Masks come from SAM 2.1 (Apache-2.0) with the box as prompt.
 
@@ -273,17 +286,32 @@ If there is no VLM, the same keypoints come from a click tool. This room needed 
 ## Soft and messy things
 
 - **Bean bag and sack:** squashed, flat-bottomed ellipsoid fitted to contact points and mask, leatherette, bump wrinkles.
-- **Clothes pile:** 6-10 rectangular sheets (0.4-0.6 m) in the colours the VLM lists, dropped on the blob.
-  **Join them into one mesh with self-collision.** Separate cloth objects that collide with each other produced dependency-cycle
-  warnings in Blender 5.2. Measured: 8 sheets, 10.8k vertices, 70 frames, **205 s** on the loaded machine, headless. Bake it to a
-  static mesh and cache it under a hash of its inputs. For a fast preview use the blob with a noise displacement.
-- **Blanket:** one 1.4 x 2.0 m sheet, gathered by pinning a few points, dropped on the mattress, 8 mm thick, quilt bump.
+- **Clothes pile:** 6-10 rectangular sheets (0.3-0.65 m) in the colours the VLM lists, laid one after another on a
+  heightfield (1 cm cells) by `drape.py`. Position-based dynamics: spacing 15 mm, start gathered to 72 %, 260 steps of 12 ms,
+  10 constraint passes, contact friction 0.85. Each finished sheet is added to the heightfield, so the next one rests on it.
+  There is no cloth-cloth collision, nothing can fall through, the seed fixes the result, and it needs only numpy.
+  Measured: 8 sheets in **7.4 s**. Known flaw: the outer threads of large sheets stretch by up to 50 % on steep sides.
+- **Why not Blender's cloth simulation:** 8 joined sheets took **205 s** headless, and seven of them slid off the blob and
+  ended up behind the wall. Separate cloth objects that collide with each other also gave dependency-cycle warnings.
+- **Blanket:** the same solver, one 1.4 x 2.0 m sheet gathered to 60 %, on the mattress heightfield, 8 mm thick, quilt bump.
 - **Curtain:** sine folds, no simulation.
 - **Desk clutter:** at most 12 proxies per surface, tallest first, plus one cable curve. Heights and colours from the VLM.
 - **A "tidy" switch:** put clothes, clutter and floor items in their own collection. The composition engine can then show the
   room as it is and after ten minutes of tidying. That is advice the owner can act on.
 
-BLENDER_RESULT_PLACEHOLDER
+## How it looks (measured in Blender 5.2.2, Cycles on Metal)
+
+`blender_probe.py` builds the shell, beam, balcony door, curtain, wardrobe, desk, side table, screen, suitcase, floor table,
+mattress, ring light, CC0 chair and CC0 fan from the numbers above, and renders from the cameras of 7281 and 7282.
+768 x 1024 at 48 samples took **9.5 s per view**. The build without cloth took under 1 s. My judgement from the renders next to the photos:
+
+- **Good:** instantly recognisable as this room, straight and clean, every object in the right place against the photo. This is
+  a different class from the melted mesh. The CC0 chair in a brown plastic material reads correctly.
+- **Wrong, with the fix:** walls come out grey instead of warm cream, and the photo is brighter (colour and exposure fit). The
+  CC0 fan is a modern curved-blade model, and the real one has three straight blades (write the `fan` builder). The floor grain is too
+  contrasty. The patterned wardrobe door, checked sheet, sticky notes, purifier, blanket and clutter were not built in the probe, and the room
+  looks empty without them. The outer shell wall blocks part of the 7281 view, because that camera stands at the doorway.
+PILE_PLACEHOLDER
 
 ## Will it work for any room?
 
@@ -297,15 +325,14 @@ apart per object are enough; one view works only if the object touches a known p
 1. `objects.json` schema, keypoint file, `fit.py` promoted to `roomtwin/objects_fit.py` with tests on synthetic boxes.
 2. Builders: wardrobe, desk, table, screen, rounded_box, suitcase, mattress, ring_light, curtain, doors, fixtures.
 3. Poly Haven fetcher with a pinned list, sha and licence note.
-4. Materials with render and compare.
-5. Blob, cloth, clutter, tidy switch.
+4. Materials with render and compare. Wall colour and exposure first, because they set how everything else reads.
+5. Blob, `drape.py`, clutter, tidy switch.
 6. `claude -p` step and click tool, both writing the same keypoint file.
 
 ## Risks
 
 - **VLM access:** the CLI login has expired here, and the step sends private photos to a cloud service. It must stay optional.
 - **Swapped or misnamed keypoints** give a confident wrong pose. Use the mirror test, the gate and the overlay.
-- **Edge snapping** can lock onto wood grain or a neighbouring object. Use the guard above.
 - **Hidden backs and depths** (desk, suitcase) lean on priors. Mark them in `sigma`.
 - **Walls 3 and 4** are uncertain by up to 10 cm (`docs/shell.md`), which shifts anything snapped to them.
 - **The bed corner is seen by few views**, so mattress length is the weakest size.
