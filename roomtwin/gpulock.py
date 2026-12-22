@@ -1,17 +1,70 @@
-"""Serialise heavy model runs on a 16 GB machine: python -m roomtwin.gpulock -- <cmd ...>"""
-import fcntl, subprocess, sys, os
+"""Run one heavy job at a time on a small machine.
+
+    python3 roomtwin/gpulock.py [--min-disk-gb 12] [--max-wait-min 90] -- <cmd ...>
+
+"Heavy" = model inference/training, large downloads, Blender renders. The lock file is shared by every worktree (and by
+other projects on this machine that choose to take it). Before starting, the job also waits while macOS reports critical
+memory pressure, and refuses to start when the disk is nearly full.
+"""
+import argparse, fcntl, os, shutil, subprocess, sys, time
+
 LOCK = os.path.expanduser("~/.cache/roomtwin.gpu.lock")
 
+
+def log(msg):
+    print(f"[gpulock] {msg}", file=sys.stderr, flush=True)
+
+
+def memory_pressure_level():
+    """1 normal, 2 warning, 4 critical (macOS); 1 where it can't be read."""
+    try:
+        return int(subprocess.check_output(["sysctl", "-n", "kern.memorystatus_vm_pressure_level"], text=True))
+    except Exception:
+        return 1
+
+
 def main():
-    args = sys.argv[1:]
-    if args and args[0] == "--":
-        args = args[1:]
+    argv = sys.argv[1:]
+    cut = argv.index("--") if "--" in argv else 0
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--min-disk-gb", type=float, default=12)
+    ap.add_argument("--max-wait-min", type=float, default=90)
+    a = ap.parse_args(argv[:cut])
+    cmd = argv[cut + 1:] if "--" in argv else argv
+    if not cmd:
+        ap.error("no command given")
     os.makedirs(os.path.dirname(LOCK), exist_ok=True)
-    with open(LOCK, "w") as fh:
-        print(f"[gpulock] waiting for {LOCK}", file=sys.stderr, flush=True)
-        fcntl.flock(fh, fcntl.LOCK_EX)
-        print("[gpulock] acquired", file=sys.stderr, flush=True)
-        sys.exit(subprocess.call(args))
+    deadline = time.time() + a.max_wait_min * 60
+    with open(LOCK, "a+") as fh:
+        waiting = False
+        while True:
+            try:
+                fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                if not waiting:
+                    fh.seek(0)
+                    log(f"waiting for: {fh.read().strip()[:200] or 'another job'}")
+                    waiting = True
+                if time.time() > deadline:
+                    log("gave up waiting for the lock")
+                    sys.exit(75)
+                time.sleep(1)
+        fh.seek(0); fh.truncate(); fh.write(f"pid {os.getpid()} {' '.join(cmd)}"); fh.flush()
+        free = shutil.disk_usage(os.path.expanduser("~")).free / 1e9
+        if free < a.min_disk_gb:
+            log(f"only {free:.1f} GB free on disk (< {a.min_disk_gb}); not starting")
+            sys.exit(74)
+        while memory_pressure_level() >= 4 and time.time() < deadline:
+            log("memory pressure is critical; waiting 10 s")
+            time.sleep(10)
+        t = time.time()
+        log(f"acquired ({free:.0f} GB disk free)")
+        rc = subprocess.call(cmd)
+        fh.seek(0); fh.truncate()
+        log(f"done in {time.time() - t:.0f} s, exit {rc}")
+        sys.exit(rc)
+
 
 if __name__ == "__main__":
     main()

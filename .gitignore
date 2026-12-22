@@ -32,3 +32,8 @@ outputs/**/splat_geomreg/*
 !outputs/**/splat_geomreg/stats.json
 outputs/**/splat_geomreg_work/
 outputs/**/compare/geomreg/
+# heavy shared artefacts, model checkpoints, renders and .blend files built from personal photos: local only
+work/
+*.blend
+*.blend1
+.claude/worktrees/
