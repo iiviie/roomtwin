@@ -106,3 +106,33 @@ def explain(s, m, j=0):
         "separation": "Your hair and the background are about equally bright, so your outline gets lost.",
         "colour": "Parts of your face have different colours (%.0f mired apart): some parts go orange or blue." % g["dmired"]}
     return [say[k] for k in sorted(q, key=q.get) if q[k] < .75]
+
+
+# ------------------------------------------------------------------ mirror-like surfaces: pure geometry, no light level needed
+def half_vector(L, head, cam):
+    """(deg from the nose direction, deg up) of the surface tilt that would mirror the light into the lens at the eyes."""
+    e = head.pos + .085 * head.f; l = L.pos - e; l /= np.linalg.norm(l, axis=1, keepdims=True); v = cam.pos - e; v = v / np.linalg.norm(v)
+    h = l + v; h /= np.linalg.norm(h, axis=1, keepdims=True); q = h @ head.M.T
+    return np.degrees(np.arccos(np.clip(q[:, 2], -1, 1))), np.degrees(np.arcsin(q[:, 1]))
+
+
+def catchlight(L, head, cam):
+    """Is there a sparkle on the iris? cornea radius 7.8 mm, iris radius 5.9 mm, upper lid covers the top 2 mm."""
+    a, up = half_vector(L, head, cam); return bool(np.any((a < 49) & (up < 30)))
+
+
+def glasses_glare(L, head, cam, tilt=8., curve=14.):
+    """Would the light show in spectacle lenses (tilted down by tilt deg, lens surface normals spread over +-curve deg)?"""
+    e, t = head.f, np.radians(tilt); n = np.cos(t) * e - np.sin(t) * np.array([0, 1.0, 0]); p = head.pos + .1 * e
+    l = L.pos - p; l /= np.linalg.norm(l, axis=1, keepdims=True); v = cam.pos - p; h = l + v / np.linalg.norm(v); h /= np.linalg.norm(h, axis=1, keepdims=True)
+    return bool(np.any(np.degrees(np.arccos(np.clip(h @ n, -1, 1))) < curve))
+
+
+def mirror_sees(cam, box, axis, side, L, room):
+    """Does the camera see light L mirrored in one face of a box (screen, mirror door)? Image-source method."""
+    k = (box.lo, box.hi)[side][axis]; q = L.pos.copy(); q[:, axis] = 2 * k - q[:, axis]
+    s = 1 if side else -1
+    if (cam.pos[axis] - k) * s <= 0: return False
+    t = (k - cam.pos[axis]) / (q[:, axis] - cam.pos[axis]); hit = cam.pos + t[:, None] * (q - cam.pos)
+    o = [i for i in range(3) if i != axis]; u, v = cam.project(hit)
+    return bool(np.any((t > 0) & (t < 1) & np.all((hit[:, o] > box.lo[o]) & (hit[:, o] < box.hi[o]), 1) & (np.abs(u) < 1) & (np.abs(v) < 1)))

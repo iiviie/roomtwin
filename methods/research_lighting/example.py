@@ -94,6 +94,12 @@ def run(name, p, f, camaz, camd, camh, keep_wall):
         t0 = time.time(); L, w, S2, top, nc, nm = add_light(h, cam, S, base, lambda q, a: room1.ring_light(q, a, 225, cct), G2, (.25, .5, 1), today)
         row("2. ring light at %d K, %.1f m away, %+d deg, %d deg up; %s" % (cct, *L.spec, say(w, names + ["ring"])), score([w], S2)); best[cct] = (L, w, S2)
         print("<!-- step 2: %d positions, %d mixes, %.2f s, best %.0f -->" % (nc, nm, time.time() - t0, top))
+    L, w, S2 = best[5500]; mon = next(b for b in rm.boxes if b.name == "monitor")
+    print("<!-- ring at 5500 K: catchlight %s, shows in glasses %s, mirrored in the monitor %s; tube in glasses %s -->" % (catchlight(L, h, cam), glasses_glare(L, h, cam), mirror_sees(cam, mon, 2, 1, L, rm), glasses_glare(LB["tube"], h, cam)))
+    # do the conclusions survive what we do not know? lamp outputs drawn log-uniformly: tube 0.65-2x, lamp .67-1.67x, monitor .4-1.2x, ring .45-2x
+    r = np.random.default_rng(0); n = 2000; X = np.exp(np.c_[r.uniform(np.log(.65), np.log(2), n), r.uniform(np.log(.67), np.log(1.67), n), np.zeros(n), r.uniform(np.log(.4), np.log(1.2), n), r.uniform(np.log(.45), np.log(2), n)])
+    own = np.array([1, 0, 1, 1.]); a_ = score(X[:, :4] * today, S)[0]; b_ = score(X[:, :4] * own, S)[0]; c_ = score(X * w, S2)[0]; pc = lambda x: "%.0f (%.0f to %.0f)" % (np.median(x), *np.quantile(x, [.05, .95]))
+    print("<!-- unknown outputs: today %s | lamp off + monitor on %s, better in %.0f %% | ring %s, better than both in %.0f %% -->" % (pc(a_), pc(b_), 100 * (b_ > a_).mean(), pc(c_), 100 * (c_ > np.maximum(a_, b_)).mean()))
     # 3 free modifications: lamp turned to the wall; white sheet on the shadow side
     monw = Light("warm monitor", LB["monitor"].pos, LB["monitor"].lm * .8, 3400, axis=(0, 0, 1), size=.45); monw.area = .204
     base3 = base + [lampw, monw]; S3 = join(S, stack([lampw, monw], h, rm, cam)); nn = names + ["lamp turned to the wall", "monitor on a warm white page"]

@@ -64,6 +64,7 @@ def bake(o):
 for o in lamps:
     for q in lamps: q.hide_render = q is not o
     t = time.time(); out["head_" + o.name] = bake(head); out["wall_" + o.name] = bake(wall); print("bake", o.name, "%.1f s" % (time.time() - t))
+np.savez(a[1], gridv=np.array(gv), **out)
 for q in lamps: q.hide_render = False
 # light groups: one render, one picture per light
 vl = S.view_layers[0]
@@ -71,7 +72,12 @@ for o in lamps: vl.lightgroups.add(name=o.name); o.lightgroup = o.name
 cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam")); S.collection.objects.link(cam); S.camera = cam
 cam.location = (0.2, -(-1.5), 1.3); cam.rotation_euler = (Vector((-.5, .77, 1.2)) - cam.location).to_track_quat("-Z", "Y").to_euler()
 S.render.resolution_x, S.render.resolution_y, C.samples = 320, 180, 64
-S.render.image_settings.media_type = "MULTI_LAYER_IMAGE" if hasattr(S.render.image_settings, "media_type") else S.render.image_settings.media_type
-S.render.image_settings.file_format = "OPEN_EXR_MULTILAYER"; S.render.filepath = a[1].replace(".npz", ".exr")
+IS = S.render.image_settings
+if hasattr(IS, "media_type"): IS.media_type = "MULTI_LAYER_IMAGE"        # Blender 5: choose this before the multilayer format
+IS.file_format = "OPEN_EXR_MULTILAYER"; S.render.filepath = a[1].replace(".npz", ".exr")
 t = time.time(); bpy.ops.render.render(write_still=True); print("light group render %.1f s" % (time.time() - t))
-np.savez(a[1], gridv=np.array(gv), **out)
+import OpenImageIO as oiio                                              # ships with Blender
+im = oiio.ImageInput.open(S.render.filepath); P = {}; i = 0            # Blender 5.2 writes one EXR part per pass
+while im.seek_subimage(i, 0): P[im.spec().getattribute("name")] = im.read_image(i, 0, 0, im.spec().nchannels, "float")[:, :, :3]; i += 1
+full = P.pop("ViewLayer.Combined"); part = sum(P.values())
+print("light groups:", list(P), "sum vs full picture: max |difference| %.1e, mean of picture %.2f" % (np.abs(part - full).max(), full.mean()))
