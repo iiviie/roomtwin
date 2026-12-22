@@ -13,6 +13,8 @@ import numpy as np
 
 SHOTS = {  # head height / frame height: low edge, plateau start, plateau end, high edge
     "CU": (.36, .42, .58, .72), "MCU": (.21, .26, .36, .44), "MS": (.13, .165, .235, .29), "WS": (.05, .075, .125, .17)}
+EYES = {  # eye height below the top edge, fitted to 24,000 human-rated crops (gaicd_targets.py)
+    "CU": (.22, .34, .42, .62), "MCU": (.13, .28, .39, .62), "MS": (.10, .27, .39, .62), "WS": (.08, .24, .38, .62)}
 WEIGHTS = {  # soft terms, per shot; renormalised over the terms that apply
     #            CU   MCU  MS   WS
     "size":     (.08, .08, .08, .08), "eyeline":   (.12, .12, .10, .05), "place_x":  (.10, .10, .08, .06),
@@ -59,7 +61,7 @@ def edges(lab, ids, depth):
     return np.maximum(gx, gy) >= 8, gx, gy
 
 
-def score(ids, depth, lum, subj, cam, meta, shot="MCU", lab=None, vertical=False, offcentre_ok=False):
+def score(ids, depth, lum, subj, cam, meta, shot="MCU", lab=None, vertical=False):
     """-> dict(total, rejects=[...], terms={name: (score, raw value)}, why=[...])."""
     H, W = ids.shape; asp = W / H; lab = lum_to_lab(lum) if lab is None else lab
     col = ("CU", "MCU", "MS", "WS").index(shot); T = {}; rej = []
@@ -85,14 +87,9 @@ def score(ids, depth, lum, subj, cam, meta, shot="MCU", lab=None, vertical=False
 
     # ---- the person in the frame
     T["size"] = (trap(hh, a, b, c, d), hh)
-    e0 = {"CU": (.24, .32, .44, .54), "MCU": (.20, .29, .42, .52), "MS": (.16, .24, .40, .50), "WS": (.14, .22, .48, .62)}[shot]
-    if vertical: e0 = tuple(t + s for t, s in zip(e0, (.02, .02, .02, .02)))  # room for the top UI bar
-    T["eyeline"] = (trap(v, *e0), v)
-    k = np.clip(abs(yaw) / 30, 0, 1); star = .5 - np.sign(yaw) * k * (.06 if vertical else 1 / 6)
-    sx = gauss(u, star, .055 if vertical else .075)
-    if not vertical: sx = max(sx, (.9 if offcentre_ok else .7) * max(gauss(u, 1 / 3, .06), gauss(u, 2 / 3, .06)))
-    T["place_x"] = (sx, u)
-    if abs(yaw) > 12: T["lookroom"] = (trap((1 - u) if yaw > 0 else u, .38, .54, .74, .90), (1 - u) if yaw > 0 else u)
+    T["eyeline"] = (trap(v - .02 * vertical, *EYES[shot]), v)
+    lim = (.10, .22) if vertical else (.17, .31); T["place_x"] = (trap(abs(u - .5), -1, -1, *lim), u)
+    if abs(yaw) > 12: ahead = (1 - u) if yaw > 0 else u; T["lookroom"] = (trap(ahead, .18, .52, .66, .84), ahead)
     T["distance"] = (trap(Zs, .45, 1.15, 9, 99), Zs)
     T["elevation"] = (1. if -4 <= subj["elev"] <= 10 else gauss(subj["elev"], -4 if subj["elev"] < -4 else 10, 9), subj["elev"])
     st = 1 / np.cos(np.radians(subj["theta"])) - 1; T["stretch"] = (trap(st, -1, -1, .05, .17), st)
@@ -162,14 +159,14 @@ def score(ids, depth, lum, subj, cam, meta, shot="MCU", lab=None, vertical=False
     return dict(total=total, rejects=rej, terms=T, why=explain(T, w, shot, u, vertical))
 
 
-GOOD = {"eyeline": "eyes sit {0:.0%} down the frame, so the head has natural room above it", "place_x": "you are placed where a viewer expects you (x = {0:.0%})",
+GOOD = {"eyeline": "eyes sit {0:.0%} down the frame, about a third, where people like them", "place_x": "you sit between the middle and the third line (x = {0:.0%})",
         "distance": "camera is {0:.2f} m away, far enough that your face keeps its real proportions", "elevation": "camera is close to your eye level ({0:+.0f} deg)",
         "separation": "you stand out clearly from what is behind you (dE {0:.0f})", "gap": "{0:.1f} m of air behind you gives depth", "merger": "nothing grows out of your head",
         "clutter_ring": "the area around your face is calm", "clutter": "background has some life without being busy", "lines": "{0:.0%} of the lines in the room point at you",
         "frame_in": "the opening behind you works as a frame", "layers": "there is something near, middle and far", "size": "your head is the right size for this shot",
         "lookroom": "there is space in the direction you are facing", "stretch": "face is not stretched by the lens edge", "verticals": "walls and doors stand upright",
         "rivals": "nothing brighter or more readable competes with your face", "balance": "left and right feel evenly weighted"}
-BAD = {"eyeline": "eyes sit {0:.0%} down the frame: tilt or move the camera so they land around 29-42%", "place_x": "you sit at x = {0:.0%}, neither centred nor on a third",
+BAD = {"eyeline": "eyes sit {0:.0%} down the frame: tilt or move the camera so they land about a third of the way down", "place_x": "you sit at x = {0:.0%}, too close to the side: stay between the middle and the third line",
        "distance": "camera is only {0:.2f} m away: step back to 1.2 m or more and use the 2x lens", "elevation": "camera is {0:+.0f} deg from eye level: bring it to eye height",
        "separation": "you blend into the background (dE {0:.0f}): light yourself or change what is behind you", "gap": "only {0:.1f} m between you and the background: move away from the wall",
        "merger": "an edge runs into your head or neck: shift the camera sideways 10-20 cm", "clutter_ring": "busy detail right around your face", "clutter": "background is busy ({0:.0%} edges)",

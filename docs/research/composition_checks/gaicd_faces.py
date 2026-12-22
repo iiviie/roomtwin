@@ -1,14 +1,14 @@
 """Do the placement rules predict which framing of the SAME scene people prefer?  GAICD v2: ~86 crops per photo, each with a mean
 opinion score from 7 raters. For photos with one dominant face, correlate every rule term with that score WITHIN each photo.
 
-  python gaicd_faces.py GAIC_dir yunet.onnx [out.json]
+  python gaicd_faces.py GAIC_dir yunet.onnx [out.npy]
 """
-import glob, json, os, sys
+import glob, sys
 import cv2, numpy as np
 from scipy.stats import spearmanr
 
 root, onnx = sys.argv[1:3]; det = cv2.FaceDetectorYN.create(onnx, "", (320, 320), .8, .3, 50); near = lambda x, t: np.minimum(abs(x - t), abs(x - (1 - t)))
-G = lambda x, m, s: np.exp(-.5 * ((x - m) / s) ** 2); PHI = .381966; res = {}; picks = []; nimg = 0
+G = lambda x, m, s: np.exp(-.5 * ((x - m) / s) ** 2); PHI = .381966; res = {}; picks = []; nimg = 0; rows = []
 def trap(x, a, b, c, d): s = lambda t: (lambda t: t * t * (3 - 2 * t))(np.clip(t, 0, 1)); return np.minimum(s((x - a) / (b - a)), s((d - x) / (d - c)))
 
 for a in sorted(glob.glob(f"{root}/annotations/*/*.txt")):
@@ -31,6 +31,7 @@ for a in sorted(glob.glob(f"{root}/annotations/*/*.txt")):
     if abs(yaw) > .15: T["looking room (space ahead)"] = trap(ahead, .30, .52, .75, .95)
     T["RULE SCORE placement only"] = .40 * T["eye-line plateau .29-.42"] + .35 * np.maximum(T["facing-aware x (star)"], .85 * T["centred or on a third (max of both)"]) + .25 * trap(hr, -.05, .04, .25, .45)
     ar = np.log((cw * ch) / (W * H)); T["RULE SCORE + keep-the-scene"] = T["RULE SCORE placement only"] + .6 * (ar - ar.min()) / (np.ptp(ar) + 1e-9)
+    left, right = (f[0] - x0) / cw, (x1 - f[0] - f[2]) / cw; rows.append(np.c_[np.full(len(s), nimg), np.full(len(s), "/test/" in a), u, v, hr, h, left, right, np.full(len(s), yaw), ar, com, cw / ch, x0 / W, y0 / H, cw / W, ch / H, np.full(len(s), ex / W), np.full(len(s), ey / H), s])
     nimg += 1; b = int(np.argmax(s)); picks.append((float(u[b]), float(v[b]), float(hr[b]), float(h[b]), float(yaw)))
     for n, t in T.items():
         t = np.asarray(t, float); r = spearmanr(t, s)[0] if np.ptp(t) > 1e-9 else 0.; i = int(np.argmax(t)); res.setdefault(n, []).append((r, s[i] >= np.sort(s)[-10], (s[i] - s.mean()) / s.std()))
@@ -40,4 +41,4 @@ for n, r in res.items():
     print(f"{n:42s} n={len(r):4d} SRCC {r[:, 0].mean():+.3f} [{np.percentile(b, 2.5):+.2f},{np.percentile(b, 97.5):+.2f}]  its favourite is in the human top 10: {100 * r[:, 1].mean():.0f}%  gain {r[:, 2].mean():+.2f} sd")
 p = np.array(picks); q = lambda c: " / ".join(f"{t:.2f}" for t in np.percentile(c, [10, 25, 50, 75, 90])); print("human favourite crop, percentiles 10/25/50/75/90")
 print("  eye height v     ", q(p[:, 1])); print("  headroom         ", q(p[:, 2])); print("  |u - .5|         ", q(abs(p[:, 0] - .5))); print("  head height      ", q(p[:, 3])); t = abs(p[:, 4]) > .15; print("  space ahead (turned)", q(np.where(p[:, 4] > 0, 1 - p[:, 0], p[:, 0])[t]))
-if len(sys.argv) > 3: json.dump(picks, open(sys.argv[3], "w"))
+if len(sys.argv) > 3: np.save(sys.argv[3], np.concatenate(rows))  # columns: photo, is_test, u, v, headroom, head height, left, right, yaw, log area, com x, aspect, crop box x0 y0 w h and eyes x y in the photo (0..1), MOS

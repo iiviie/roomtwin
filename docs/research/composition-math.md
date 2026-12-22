@@ -70,3 +70,114 @@ while rating, so the numbers below are an upper bound for the rules. Effect = me
 
 Put plainly: knowing that a people photo follows the rule of thirds lets you guess that it is better than one that does not
 55.5% of the time (50% is a coin toss), even with raters primed to look for it.
+
+## 3. Inputs and notation
+
+One candidate view gives four buffers (320x180 is enough; 180x320 for 9:16) and the projected points of the person.
+
+| Symbol | Meaning |
+|---|---|
+| `ids`, `Z`, `N`, `L*a*b*` | object id, depth in metres, normals, previewed colour in CIE Lab after exposing for the face |
+| `u, v` | eye midpoint, fractions of frame width and height, v measured **down** |
+| `h` | head height (crown to chin) / frame height. Real head height `h_m` is about 0.24 m with hair |
+| `D`, `Z_bg` | camera to eyes; median depth just behind the head outline |
+| `e` | camera elevation seen from the eyes, + = camera above |
+| `t` | angle between the optical axis and the head |
+| `y` | where the person faces: 0 = into the lens, + = towards frame right |
+| `F` | focal length in frame heights: `f35/20.25` for 16:9, `f35/36` for 9:16 (`f35` = 35 mm-equivalent; video modes crop a little more, so calibrate once per phone mode) |
+| `q(p)` | distance from the head centre with 1 = head outline (ellipse) |
+| `trap(x; a,b,c,d)` | 0 below a, 1 from b to c, 0 above d, smoothstep between |
+| `gauss(x; m,s)` | exp(-(x-m)^2 / 2s^2) |
+
+All lengths are in frame **heights**, so one set of numbers serves both aspect ratios. An **edge pixel** is one whose
+neighbour differs by at least 8 Delta-E: edges nobody can see do not count, which is why Lab is used and not the id buffer.
+Normals are only used to tell walls (|n_z| < 0.1) from floor and furniture when suggesting fixes.
+
+## 4. The score
+
+### 4.1 Hard constraints: reject, do not score
+
+| Check | Reject when |
+|---|---|
+| Face visible | under 97% of the head's own pixels win the depth test |
+| Head in frame | head box closer than 2% to a side, chin below 97%, or crown above 1.5% (a CU may crop up to 12% of the head) |
+| Shot size | `h` outside the shot's outer limits (4.2) |
+| Distance | `D` < 0.55 m |
+| Level | roll over 1.5 deg. Simply always generate roll = 0 |
+| Angle | elevation over 25 deg either way (not for overhead desk shots) |
+| Foreground | something nearer than 0.8 D covers over 30% of the frame |
+| Physical | camera inside furniture or a wall, under 15 cm from a surface, or not reachable by a tripod (0.3-2.0 m high); person's seat not on free floor or an existing chair |
+
+### 4.2 Soft terms
+
+| Term | Formula | Numbers |
+|---|---|---|
+| `size` | `trap(h; ...)` | CU .36 .42 .58 .72 / MCU .21 .26 .36 .44 / MS .13 .165 .235 .29 / WS .05 .075 .125 .17 |
+| `eyeline` (this *is* headroom, once size is fixed) | `trap(v; ...)` | CU .24 .32 .44 .54 / MCU .20 .29 .42 .52 / MS .16 .24 .40 .50 / WS .14 .22 .48 .62; add .02 for 9:16 |
+| `place_x` | `max( gauss(u; u*, .075), k * max(gauss(u; 1/3, .06), gauss(u; 2/3, .06)) )` with `u* = 1/2 - sign(y) * min(abs(y)/30, 1) / 6` | k = .9 if the free side has a use (text, plant, lamp, screen), else .7. 9:16: `gauss(u; u*, .055)` only, 1/6 becomes .06 |
+| `lookroom` (only if abs(y) > 12) | `trap(s; .38, .54, .74, .90)`, s = share of the width in front of the face | |
+| `distance` | `trap(D; .45, 1.15, inf, inf)`; tell the user the nose enlargement `D/(D-0.07) - 1` | |
+| `elevation` | 1 for -4 <= e <= 10, else `gauss` with s = 9 deg from the nearer end | |
+| `stretch` | `x = 1/cos(t) - 1`, `trap(x; -, -, .05, .17)` | 5% is 18 deg off axis, 17% is 31 deg |
+| `verticals` | lean of a wall edge at the frame side: `psi = atan( (W/2fx) * tan(abs(pitch)) )`, `trap(psi; -, -, 2, 9)` | |
+| `separation` | ring of 2-5% H around head and shoulders, split into 24 angular sectors; per sector Delta-E between ring and body medians; mean of `min(1, dE/18)` weighted by ring pixels | sectors stop one bright side from hiding a lost edge |
+| `gap` | `.15 + .85 * trap(Z_bg - D; .15, 1.3, inf, inf)` | |
+| `merger` | `1 - max( min(1, 1.2 m_v), .8 min(1, 1.3 m_h) )`. `m_v` = share of rows between q = 1.08 and 1.7 above the eyes, within .62 head widths of centre, that contain a near-vertical edge. `m_h` = 3-row sum of the share of pixels on a near-horizontal edge, between eyes and neck, within 1.3 head widths | |
+| `clutter_ring` | edge density for 1.1 < q < 2.6: `trap(; -, -, .05, .20)` | |
+| `clutter` | background edge density: rises .7 to 1 up to .012 (a blank wall is a bit dull), 1 to .06, 0 at .16 | film stills average .066, sd .016 with a similar edge measure [P: Cutting & Armstrong] |
+| `rivals` | `R = 3 * share(L* > max(face + 12, 88)) + 2 * sum(tag_i * area_i)`, `trap(R; -, -, .06, .60)` | tags: readable text 1, screen that is on .8, poster or photo with a face 1, unmade bed or laundry .5, open wardrobe .4; plants and bookshelves 0 |
+| `layers` | `.4 + .2` each for foreground (`Z < .75 D`, 4-22% of the background pixels), middle (within 1 m behind, >= 10%), far (> 1 m behind, >= 20%) | |
+| `lines` | share of edge pixels farther than 1.2 head heights whose tangent passes within half a head of the face centre; `.45 + .55 * trap(; .10, .35, 1, 2)` | |
+| `frame_in` | door, window or alcove whose visible box clears the head by .25 head widths each side and .12 h above, sits fully inside the frame, area 14-60%; `.5 + .5 * that` | |
+| `balance` | horizontal centre of `abs(L* - median) + 25 * person`, `gauss(; .5, .12)` | |
+
+The three bonus terms start near .5 so that a plain good frame is not punished for having no doorway behind it.
+
+### 4.3 Weights
+
+Craft judgement constrained by section 2, *not* fitted. Renormalise over the terms that apply.
+
+| | size | eyeline | place_x | lookroom | distance | elevation | stretch | verticals | separation | gap | merger | clutter_ring | clutter | rivals | layers | lines | frame_in | balance |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| CU | .08 | .12 | .10 | .05 | .12 | .09 | .03 | .01 | .12 | .03 | .10 | .08 | .02 | .03 | 0 | 0 | 0 | .02 |
+| MCU | .08 | .12 | .10 | .05 | .10 | .08 | .03 | .03 | .11 | .06 | .09 | .07 | .04 | .04 | .01 | .01 | .01 | .02 |
+| MS (desk tutorial) | .08 | .10 | .08 | .04 | .04 | .05 | .03 | .05 | .10 | .07 | .07 | .05 | .07 | .06 | .04 | .03 | .03 | .03 |
+| WS (b-roll) | .08 | .05 | .06 | .03 | 0 | .02 | .02 | .08 | .10 | .05 | .05 | .03 | .09 | .06 | .10 | .08 | .06 | .05 |
+
+**Total** = `100 * (0.7 * weighted mean + 0.3 * worst critical term)`, or 0 if rejected. Critical: `size, eyeline, place_x,
+lookroom, distance, elevation, separation, gap, merger, clutter_ring, rivals`. The second half matters: with a plain
+weighted mean, a camera looking up 20 deg still scored 91 out of 100 in our test, because sixteen good terms hid one bad one.
+
+**Light** belongs to the lighting engine. The frame score only needs its preview, and uses it through `separation` and
+`rivals` (a window behind the person fails both). Suggested hand-over: reject if the face is more than 2 stops darker than the
+median background; soft target 0.5-1.5 stops brighter.
+
+### 4.4 Saying why
+
+Each term owns two sentence templates filled with its raw value (`GOOD` and `BAD` in `score_ref.py`). Show the 3 terms with the
+largest `weight * (score - .5)` that are above .8 as reasons, and the 3 with the largest `weight * (1 - score)` that are below .6
+as fixes. Real output for a synthetic frame:
+
+> 73: + eyes sit 36% down the frame, so the head has natural room above it. + you stand out clearly from what is behind you.
+> - camera is only 0.75 m away: step back to 1.2 m or more and use the 2x lens. - walls lean by 9 deg: level the camera.
+
+Every BAD sentence says what to *do*. Terms backed only by convention (merger, verticals, layers, frame_in) should be worded
+as "usually looks better", not as fact.
+
+## 5. Sanity test: bad frames must lose
+
+`sanity.py` ray-casts a made-up room with a mannequin and scores 3 good frames and 16 deliberately bad ones. Result [M]:
+good 94-98, **highest bad 85**, 3 of the 16 rejected outright. About 21 ms per view in plain numpy at 320x180.
+
+| Frame | Score | Frame | Score |
+|---|---|---|---|
+| chest-up, 2.0 m, 2x lens | 97 | shelf edge through the neck | 70 |
+| turned 30 deg, on the third, facing in | 98 | back against the wall | 69 |
+| 9:16, waist-up | 94 | camera 20 deg low | 67 |
+| skin-coloured wall and shirt | 85 | camera 22 deg high | 65 |
+| dark shirt and hair on dark wall | 83 | turned 30 deg, facing out | 63 |
+| lamp pole behind the head | 82 | off at the edge (u = .16) | 61 |
+| 60 small things on the wall | 78 | bright window behind | 61 |
+| 0.75 m, wide lens, same head size | 73 | eyes at 58% | 60 |
+
+Rejected (0): head cut off, 5 deg roll, monitor in front of the face. These tests prove the terms fire on the fault they are named after. They do not prove that people agree with the ranking.
