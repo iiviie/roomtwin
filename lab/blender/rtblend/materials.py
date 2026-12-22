@@ -107,17 +107,17 @@ def _grain(g, v, seed, light, dark, figure=1.0):
     p = g.scale(v, (1.0, 9.0, 1.0))
     warp = g.noise(p, 0.9, 3, 0.55, 0.4, w=seed)
     rings = g.math("PINGPONG", g.math("MULTIPLY", warp, 9.0), 0.5)
-    streak = g.noise(g.scale(v, (1.6, 60.0, 1.0)), 1.0, 5, 0.65, w=seed)
+    streak = g.noise(g.scale(v, (1.3, 42.0, 1.0)), 1.0, 6, 0.6, 0.6, w=seed)
     pores = g.noise(g.scale(v, (9.0, 520.0, 1.0)), 1.0, 2, 0.5, w=seed)
-    f = g.math("ADD", g.math("MULTIPLY", g.range(rings, 0, .5, 0, 1), 0.38 * figure), g.math("MULTIPLY", g.range(streak, .3, .7, 0, 1), 0.62))
+    f = g.math("ADD", g.math("MULTIPLY", g.range(rings, 0, .5, 0, 1), 0.38 * figure), g.math("MULTIPLY", g.range(streak, .25, .75, 0, 1), 0.55))
     col = g.mix(f, light, dark)
     col = g.mix(g.math("MULTIPLY", g.range(pores, .56, .72, 0, 1), 0.35), col, tuple(x * 0.45 for x in dark))
     return col, f, pores
 
 
-def wood_planks(g, color="#b58f63", dark=None, plank_w=0.19, plank_l=1.28, rough=0.42, gap_mm=1.2, variation=0.22, **_):
+def wood_planks(g, color="#b58f63", dark=None, plank_w=0.19, plank_l=1.28, rough=0.42, gap_mm=1.6, variation=0.32, **_):
     """Laminate / parquet floor. u runs along the planks. Every plank gets its own tone and its own piece of grain."""
-    li = srgb(color); da = srgb(dark) if dark else tuple(x * k for x, k in zip(li, (.50, .44, .38)))
+    li = srgb(color); da = srgb(dark) if dark else tuple(x * k for x, k in zip(li, (.62, .54, .46)))
     b = g.node("TexBrick", {"Vector": g.uv, "Color1": (0, 0, 0), "Color2": (1, 1, 1), "Mortar": (.5, .5, .5), "Scale": 1.0,
                             "Mortar Size": gap_mm / 1000, "Mortar Smooth": 0.3, "Bias": 0.0, "Brick Width": plank_l,
                             "Row Height": plank_w}, offset=0.37, offset_frequency=1, squash=1.0)
@@ -134,7 +134,7 @@ def wood_planks(g, color="#b58f63", dark=None, plank_w=0.19, plank_l=1.28, rough
     g.principled(color=col, rough=g.math("ADD", g.range(smudge, .3, .7, rough - .07, rough + .07), g.math("MULTIPLY", f, .06)), normal=n, spec=0.45)
 
 
-def laminate(g, color="#3a2a21", dark=None, rough=0.38, grain="v", figure=1.0, seed=1.7, contrast=0.55, **_):
+def laminate(g, color="#3a2a21", dark=None, rough=0.38, grain="v", figure=1.0, seed=1.7, contrast=0.42, **_):
     """One continuous wood-look sheet (wardrobe door, desk top). grain 'u' or 'v' = which UV axis the grain follows."""
     li = srgb(color); da = srgb(dark) if dark else tuple(x * (1 - contrast) for x in li)
     x, y, _z = g.xyz(g.uv)
@@ -232,8 +232,8 @@ def screen(g, nits=0.0, w=0.6, h=0.35, look="desktop", color="#1a2a4a", **_):
 
 
 def emitter(g, nits=2000.0, kelvin=5000, **_):
-    """A lamp's visible diffuser. The light itself comes from a Blender light next to it (see scene.py)."""
-    g.surface(g.node("Emission", {"Color": cct(kelvin), "Strength": units.radiance(nits)}).outputs[0])
+    """A lamp's visible diffuser: white plastic when off. The light itself comes from a Blender light next to it (see scene.py)."""
+    g.principled(color=(.8, .8, .78), rough=.4, emit=cct(kelvin), emit_strength=units.radiance(nits))
 
 
 def skin(g, color="#a9785a", **_):
@@ -244,7 +244,7 @@ def skin(g, color="#a9785a", **_):
 
 def hair(g, color="#17120f", **_):
     s = g.noise(g.scale(g.uv, (240, 12, 1)), 1.0, 4, .6)
-    g.principled(color=srgb(color), rough=g.range(s, .3, .7, .38, .6), normal=g.bump(s, 0.0012), spec=.45)
+    g.principled(color=srgb(color), rough=g.range(s, .3, .7, .55, .8), normal=g.bump(s, 0.002), spec=.3)
 
 
 def leaf(g, color="#3f6b35", **_):

@@ -38,7 +38,7 @@ nbaked = 0
 for m in list(bpy.data.materials):
     if "rt_spec" not in m or not m.users: continue
     spec = json.loads(m["rt_spec"]); k = spec["kind"]; tile = TILE.get(k) if bake else None; imgs = bake_tile(m, spec, *tile) if tile else None; nbaked += bool(imgs)
-    col = materials.srgb(spec.get("color", "#c8c9cc" if k in ("brushed_metal", "mirror") else "#33302c" if k == "screen" else "#999999")); em = next((n for n in m.node_tree.nodes if n.type == "EMISSION"), None); e = tuple(em.inputs[0].default_value)[:3] + (em.inputs[1].default_value,) if em else None
+    col = materials.srgb(spec.get("color", "#c8c9cc" if k in ("brushed_metal", "mirror") else "#33302c" if k == "screen" else "#999999")); em = next((n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None); e = tuple(em.inputs["Emission Color"].default_value)[:3] + (em.inputs["Emission Strength"].default_value,) if em and em.inputs["Emission Strength"].default_value > 0 else None
     nt = m.node_tree; nt.nodes.clear(); o = nt.nodes.new("ShaderNodeOutputMaterial"); b = nt.nodes.new("ShaderNodeBsdfPrincipled"); nt.links.new(b.outputs[0], o.inputs[0])
     b.inputs["Base Color"].default_value = (*col, 1); b.inputs["Roughness"].default_value = {"mirror": .02, "glass": .02, "screen": .15}.get(k, spec.get("rough", .5)); b.inputs["Metallic"].default_value = float(k in ("brushed_metal", "mirror"))
     if k == "glass": b.inputs["Alpha"].default_value = .12

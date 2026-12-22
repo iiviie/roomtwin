@@ -4,17 +4,18 @@ keypoints (eyes, chin, head_top, neck, chest, hips, knees, hands, feet) as custo
 so a composition score never has to detect a person. Front = -y, origin on the floor under the hips."""
 import math
 import bpy, bmesh
-from mathutils import Vector
+from mathutils import Vector, noise
 from .geometry import Mesh, curve, rx
 
-SKIN = {"kind": "skin", "color": "#a8775a"}
+SKIN = {"kind": "skin", "color": "#a87b60"}
+LIPS = {"kind": "skin", "color": "#8f5a4b"}
 SHIRT = {"kind": "fabric", "color": "#4d6a7d", "thread_mm": 1.1, "sheen": .2, "bump_mm": .2}
 TROUSERS = {"kind": "fabric", "color": "#2b2f38", "thread_mm": 1.2, "sheen": .1, "bump_mm": .2}
 HAIR = {"kind": "hair"}
 SHOE = {"kind": "plastic", "color": "#d9d6cf", "rough": .6}
 
 
-def _soft(m, parts, mat, voxel=.011, smooth=8, factor=.5):
+def _soft(m, parts, mat, voxel=.011, smooth=8, factor=.5, folds=0.0):
     """Fuse overlapping parts into one smooth skin (voxel remesh + smoothing) and add it to the Mesh builder."""
     t = Mesh("_tmp")
     for kind, *a in parts:
@@ -27,6 +28,10 @@ def _soft(m, parts, mat, voxel=.011, smooth=8, factor=.5):
     b = bmesh.new(); b.from_mesh(ev.to_mesh()); ev.to_mesh_clear()
     for l in list(b.loops.layers.uv): b.loops.layers.uv.remove(l)
     me = o.data; bpy.data.objects.remove(o); bpy.data.meshes.remove(me)
+    if folds:      # soft cloth folds: ridged noise, stretched so that creases run downwards
+        b.normal_update()
+        for v, n in [(v, v.normal.copy()) for v in b.verts]:
+            q = Vector((v.co.x * 11, v.co.y * 11, v.co.z * 5)); w = noise.noise(q * .6); v.co += n * folds * (1 - 2.2 * abs(noise.noise(q + Vector((w, w, 1.7 * w)) * 1.4)))
     m._add(b, mat, None)
 
 
@@ -44,7 +49,7 @@ def pose_points(pose, H, seat_h=.47):
     P["hips"] = hip; P["waist"] = up(.18, -.005); P["chest"] = up(.36, .0); P["neck"] = up(.565, .012); P["head"] = up(.705, -.018); P["head_top"] = up(.82, -.01)
     P["chin"] = up(.6, -.085); P["eyes"] = up(.71, -.108)
     for s, n in ((-1, "l"), (1, "r")):
-        P["shoulder_" + n] = sh = up(.50, .01, s * .175)
+        P["shoulder_" + n] = sh = up(.475, .012, s * .168)
         if pose == "standing": P["elbow_" + n] = sh + Vector((s * .06, .03, -.29)) * k; P["hand_" + n] = P["elbow_" + n] + Vector((s * .0, -.07, -.25)) * k
         elif pose == "talking" and s == 1: P["elbow_" + n] = sh + Vector((.07, -.03, -.28)) * k; P["hand_" + n] = P["elbow_" + n] + Vector((-.05, -.22, .11)) * k
         else: P["elbow_" + n] = sh + Vector((s * .05, -.03, -.29)) * k; P["hand_" + n] = P["elbow_" + n] + Vector((-s * .13, -.22, -.03)) * k
@@ -59,14 +64,14 @@ def build_mesh(pose, H=1.75, seat_h=.47):
         parts.append(("tube", curve([P["hip_" + n], P["hip_" + n].lerp(P["knee_" + n], .5) + V((0, -.008, 0)), P["knee_" + n]], 4), [x * k for x in (.092, .09, .087, .084, .08, .075, .07, .065, .061)]))
         a = P["ankle_" + n]; parts.append(("tube", curve([P["knee_" + n], P["knee_" + n].lerp(a, .4) + V((0, .012, 0)), a + V((0, 0, .02))], 4), [x * k for x in (.061, .064, .066, .065, .062, .058, .053, .049, .048)]))
     parts.append(("blob", (.155 * k, .112 * k, .11 * k), P["hips"] + V((0, .01, .03 * k)), None, 2.6))
-    _soft(m, parts, TROUSERS)
+    _soft(m, parts, TROUSERS, folds=.0035)
     # torso + sleeves
-    parts = [("blob", (.17 * k, .112 * k, .19 * k), P["chest"] + V((0, .012, .0)), None, 2.7), ("blob", (.145 * k, .1 * k, .17 * k), P["waist"], None, 2.6),
-             ("blob", (.158 * k, .114 * k, .08 * k), P["hips"] + V((0, .006, .1 * k)), None, 2.6), ("tube", [P["neck"] + V((0, .0, -.075)) * k, P["neck"] + V((0, 0, -.03)) * k], [.075 * k, .058 * k])]
+    parts = [("blob", (.152 * k, .108 * k, .16 * k), P["chest"] + V((0, .012, -.01)), None, 2.4), ("blob", (.132 * k, .095 * k, .19 * k), P["waist"], None, 2.4),
+             ("blob", (.15 * k, .112 * k, .075 * k), P["hips"] + V((0, .006, .09 * k)), None, 2.5), ("tube", [P["neck"] + V((0, .0, -.075)) * k, P["neck"] + V((0, 0, -.03)) * k], [.07 * k, .056 * k])]
     for n in "lr":
-        s = P["shoulder_" + n]; e = P["elbow_" + n]; c = P["chest"] + V((0, 0, .1)) * k
-        parts += [("tube", [c.lerp(s, .35), s], [.075 * k, .062 * k]), ("tube", curve([s, s.lerp(e, .55), s.lerp(e, .78)], 4), [x * k for x in (.062, .06, .058, .056, .054, .053, .053, .053, .053)])]
-    _soft(m, parts, SHIRT, smooth=10)
+        s = P["shoulder_" + n]; e = P["elbow_" + n]; c = P["chest"] + V((0, .008, .07)) * k; nb = P["neck"] + V((0, .012, -.055)) * k
+        parts += [("tube", [c.lerp(s, .3), s], [.075 * k, .054 * k]), ("tube", [nb, s + V((0, 0, .008)) * k], [.046 * k, .044 * k]), ("tube", curve([s, s.lerp(e, .5), s.lerp(e, .74)], 4), [x * k for x in (.055, .054, .053, .052, .051, .051, .051, .051, .052)])]
+    _soft(m, parts, SHIRT, smooth=10, folds=.004)
     # arms, hands
     parts = []
     for n, sx in (("l", -1), ("r", 1)):
@@ -83,9 +88,11 @@ def build_mesh(pose, H=1.75, seat_h=.47):
     for s in (-1, 1): parts += [("blob", (.009 * k, .02 * k, .03 * k), c + V((s * .076, .018, -.008)) * k), ("blob", (.02 * k, .02 * k, .018 * k), c + V((s * .04, -.062, -.02)) * k)]
     _soft(m, parts, SKIN, voxel=.0042, smooth=3)
     for s in (-1, 1):
-        e = c + V((s * .031, -.0745, .003)) * k
-        m.blob((.0125 * k,) * 3, e, {"kind": "paint", "color": "#e9e6e1", "rough": .12}, seg=20); m.blob((.0062 * k, .003 * k, .0062 * k), e + V((0, -.0108, 0)) * k, {"kind": "paint", "color": "#1b1210", "rough": .05}, seg=16)
-        m.tube(curve([c + V((s * .014, -.0915, .024)) * k, c + V((s * .032, -.0905, .0305)) * k, c + V((s * .052, -.076, .024)) * k], 4), .0036 * k, HAIR, seg=8)
+        e = c + V((s * .0315, -.0725, .003)) * k
+        m.blob((.0118 * k,) * 3, e, {"kind": "paint", "color": "#cfc8bf", "rough": .12}, seg=20); m.blob((.0061 * k, .003 * k, .0061 * k), e + V((0, -.0101, 0)) * k, {"kind": "paint", "color": "#22160f", "rough": .05}, seg=16)
+        m.blob((.0145 * k, .0132 * k, .0098 * k), e + V((0, .0008, .0068)) * k, SKIN, rot=rx(-12), seg=20); m.blob((.0142 * k, .0126 * k, .008 * k), e + V((0, .001, -.0098)) * k, SKIN, rot=rx(10), seg=20)     # eyelids
+        m.tube(curve([c + V((s * .015, -.0885, .0275)) * k, c + V((s * .033, -.087, .0325)) * k, c + V((s * .053, -.0725, .0265)) * k], 4), .0030 * k, HAIR, seg=8)
+        m.tube(curve([c + V((s * .001, -.1025, -.0625)) * k, c + V((s * .012, -.0995, -.0615)) * k, c + V((s * .023, -.0905, -.0635)) * k], 4), [.0036 * k] * 6 + [.0028 * k, .0022 * k, .0015 * k], LIPS, seg=8)
     _soft(m, [("blob", (.081 * k, .1 * k, .088 * k), c + V((0, .024, .046)) * k, None, 2.2), ("blob", (.079 * k, .07 * k, .075 * k), c + V((0, .046, -.005)) * k, None, 2.3), ("blob", (.07 * k, .05 * k, .03 * k), c + V((.008, -.045, .1)) * k, rx(-18))], HAIR, voxel=.006, smooth=4)
     # shoes
     for n in "lr":

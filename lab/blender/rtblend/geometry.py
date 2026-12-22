@@ -125,11 +125,11 @@ class Mesh:
                 return (x * w / 2 * pull, y * d / 2 * pull, z)
             self.grid(fn, n, n, mat, M, size_uv=(w, d))
 
-    def finish(self, collection=None, weighted=True):
+    def finish(self, collection=None, weighted=True, sharp_deg=42):
         me = bpy.data.meshes.new(self.name)
         bmesh.ops.remove_doubles(self.bm, verts=self.bm.verts[:], dist=1e-6)
         for e in self.bm.edges:
-            if len(e.link_faces) == 2 and e.calc_face_angle(0) > math.radians(42): e.smooth = False
+            if len(e.link_faces) == 2 and e.calc_face_angle(0) > math.radians(sharp_deg): e.smooth = False
         self.bm.to_mesh(me); self.bm.free()
         for m in self.mats: me.materials.append(m)
         o = bpy.data.objects.new(self.name, me)
@@ -308,16 +308,16 @@ def frame(name, size=(.45, .6, .025), mat=None, art=None, mirror=False, **_):
     return m.finish()
 
 
-def curtain(name, size=(1.4, 2.4, .1), mat=None, folds_per_m=8, gather=1.0, seed=0.0, rod=True, **_):
+def curtain(name, size=(1.4, 2.4, .1), mat=None, folds_per_m=13, gather=1.0, seed=0.0, rod=True, **_):
     w, h, d = size; m = Mesh(name); n = max(2, int(w * folds_per_m))
 
     def fn(s, t):
-        z = (1 - t) * h; a = d * .42 * (.75 + .5 * t * .6); ph = 2 * math.pi * n * (s + .012 * noise.noise(Vector((s * 6, t * 1.5, seed))) * (.4 + t))
+        z = (1 - t) * h; a = d * .30 * (.75 + .5 * t * .6); ph = 2 * math.pi * n * (s + .012 * noise.noise(Vector((s * 6, t * 1.5, seed))) * (.4 + t))
         y = a * math.sin(ph) * (1 + .35 * noise.noise(Vector((s * n * .7, t * .8, seed + 3)))) + .02 * t * noise.noise(Vector((s * 3, t * 2, seed)))
         return ((s - .5) * w * (1 + .03 * t) + .014 * math.sin(2 * ph), y, z + .008)
-    m.grid(fn, n * 14, 36, mat or {"kind": "fabric", "color": "#c9bfae"}, size_uv=(w * 1.9, h))
+    m.grid(fn, n * 18, 40, mat or {"kind": "fabric", "color": "#c9bfae"}, size_uv=(w * 1.9, h))
     if rod: m.tube([(-w / 2 - .12, 0, h + .02), (w / 2 + .12, 0, h + .02)], .011, STEEL, seg=16)
-    return m.finish()
+    return m.finish(weighted=False, sharp_deg=100)
 
 
 def rug(name, size=(1.6, .012, 1.1), mat=None, **_):

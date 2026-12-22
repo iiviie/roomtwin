@@ -161,8 +161,8 @@ def set_light(fix, lumens=None, cct=None, on=None):
     if fix.type == "MESH":
         nits = max(lm / (math.pi * fix.get("rt_glow_m2", 1)), .3 if lm else 0)
         for m in fix.data.materials:
-            e = next((n for n in m.node_tree.nodes if n.type == "EMISSION"), None)
-            if e: e.inputs[0].default_value = (*materials.cct(fix["rt_cct"]), 1); e.inputs[1].default_value = units.radiance(nits) + (0 if lm else .004)
+            if json.loads(m.get("rt_spec", "{}")).get("kind") != "emitter": continue
+            e = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"); e.inputs["Emission Color"].default_value = (*materials.cct(fix["rt_cct"]), 1); e.inputs["Emission Strength"].default_value = units.radiance(nits) if lm else 0
 
 
 def build_light(spec, C, by_id):
