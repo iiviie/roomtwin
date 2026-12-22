@@ -31,13 +31,12 @@ def test_exact_equals_full_grid():
         A = enumerate_all(*X, room.boxes, room.lights, TANS, EYE, WA_T)
         idx = np.flatnonzero(A.ravel() > 0)
         P = decode(idx, A.shape, *X)
-        o = Ctx(room).score(P)
+        a = Ctx(room).score(P)
+        o = a.o
         assert np.abs(o[:, 1] - A.ravel()[idx]).max() < 1e-5
         assert o[:, 2].max() <= WR + 1e-6 and (o[:, 0] <= o[:, 1] + WR + 1e-6).all()
-        full = pick(o[:, 0], describe(P, o[:, 4]))
+        full = pick(a)
         r = search(room, mode="exact", do_refine=False)
         assert r["info"]["certified"]
-        a = np.sort(A.ravel())[::-1]
-        print(seed, "feasible", len(idx), "rendered", r["info"]["rendered"], "A at 1/20k/60k", a[0], a[min(20000, len(idx) - 1)], a[min(60000, len(idx) - 1)],
-              "full", o[full, 0].round(4), "exact", r["score"].round(4))
-        assert np.allclose(r["score"], o[full, 0], atol=1e-6)
+        print(seed, "feasible", len(idx), "rendered", r["info"]["rendered"], "full", o[full, 0].round(4), "exact", r["shots"].score.round(4))
+        assert np.allclose(r["shots"].score, o[full, 0], atol=1e-6)

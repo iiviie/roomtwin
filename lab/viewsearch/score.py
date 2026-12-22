@@ -171,7 +171,7 @@ def draw_subject(p, eye, cam, ids, iz, V):
 
 
 @nb.njit(cache=True, fastmath=FM, error_model="numpy")
-def rendered(p, interest, flag, wr, ids, iz, head, qs):
+def rendered(p, interest, flag, wr, ids, iz, head, qs, sig):
     """R (and the individual qualities in qs) from the finished ID/depth buffer; also returns the visibility gate V."""
     H, W = ids.shape
     nv, nt, hx, hy, hr = head
@@ -214,7 +214,18 @@ def rendered(p, interest, flag, wr, ids, iz, head, qs):
         for q in range(0, W, 2):
             fg += (iz[r, q] > 1.25 * zh) & (ids[r, q] < 200)
             near_bg += (iz[r, q] > .6 * zh) & (iz[r, q] <= 1.25 * zh) & (ids[r, q] < 200)
+    # furniture in front of the chest: foreground is only nice next to the person
+    cov, cn = 0, 0
+    for r in range(max(0, int(hy + 1.1 * hr)), min(H, int(hy + 4.2 * hr))):
+        for q in range(max(0, int(hx - 1.6 * hr)), min(W, int(hx + 1.6 * hr) + 1)):
+            cn += 1
+            cov += (ids[r, q] < 200) & (iz[r, q] > zh)
     N = F(W * H)
+    # what the picture consists of: area share per object, weighted by how much one notices it; all bare walls count as one thing
+    sig[:] = F(0)
+    for k in range(n):
+        if flag[k] == 0: sig[min(k, 2)] += F(.15) * area[k] / N
+        else: sig[k] = (F(.3) + interest[k]) * area[k] / N
     # 1 clean outline around the head
     qs[0] = math.exp(-ring_e / (1.2 * hr + 1))
     # 2 background busyness: some structure, not a mess
@@ -256,7 +267,8 @@ def rendered(p, interest, flag, wr, ids, iz, head, qs):
     full = math.pi * hr * hr
     vis *= min(1., nt / (.8 * full + 1e-6)) if nt > 0 else 0.
     t = min(1., max(0., (vis - .6) / .35))
-    return R, t * t * (3 - 2 * t)
+    g = max(0., 1 - 2.5 * cov / max(cn, 1))
+    return R, t * t * (3 - 2 * t) * g
 
 
 @nb.njit(cache=True)
@@ -268,9 +280,11 @@ def size_for(npx, asp, tu, tv):
 
 @nb.njit(cache=True, parallel=True)
 def evaluate(P, boxes, interest, flag, lights, tans, eye, wa, wr, npx, do_render):
-    """Full score of candidates P. out: score, A, R, V, head fraction, table visibility, 7 rendered qualities, yaw, pitch"""
+    """Full score of candidates P. out: score, A, R, V, head fraction, table visibility, 7 rendered qualities, yaw, pitch.
+    sig: per-object picture signature, for telling shots apart"""
     n = len(P)
     out = np.zeros((n, 15), np.float32)
+    sig = np.zeros((n, len(boxes)), np.float32)
     chunk = 16
     for j in nb.prange((n + chunk - 1) // chunk):
         s = int(round(npx * 9 / 16))
@@ -294,9 +308,9 @@ def evaluate(P, boxes, interest, flag, lights, tans, eye, wa, wr, npx, do_render
                 ids, iz = (bufs[0], zb[0]) if k == 0 else (bufs[1], zb[1])
                 raster_into(boxes, cam, ids, iz)
                 h = draw_subject(p, eye, cam, ids, iz, V)
-                R, vg = rendered(p, interest, flag, wr, ids, iz, h, qs)
+                R, vg = rendered(p, interest, flag, wr, ids, iz, h, qs, sig[i])
                 out[i, 0], out[i, 2], out[i, 3] = vg * (A + R), R, vg
                 for m in range(7): out[i, 6 + m] = qs[m]
             else:
                 out[i, 0] = A
-    return out
+    return out, sig
