@@ -8,10 +8,10 @@ from bpy.types import Operator, Panel, UIList
 from mathutils import Vector
 
 if __package__ and os.path.isdir(os.path.join(os.path.dirname(__file__), "roomtwin")):
-    from .roomtwin.blend import overlay, phone, quickscore, rendering as RR, scene as S   # installed as an extension (build_extension.sh copies roomtwin/ in)
+    from .roomtwin.blend import overlay, phone, quickscore, rendering as RR, scene as S, subject   # installed as an extension (build_extension.sh copies roomtwin/ in)
 else:
     sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
-    from roomtwin.blend import overlay, phone, quickscore, rendering as RR, scene as S    # run from the repo: blender x.blend --python __init__.py
+    from roomtwin.blend import overlay, phone, quickscore, rendering as RR, scene as S, subject    # run from the repo: blender x.blend --python __init__.py
 
 _scorer = quickscore.score
 _last = {}            # camera name -> last score result
@@ -61,8 +61,7 @@ def _set_cam(cam, **kw):
 
 
 def _set_pose(o, p):
-    m = bpy.data.meshes.get("Subject." + p)
-    if m: o.data = m
+    subject.set_pose(o, p); S.bring_chair(bpy.context.scene)
 
 
 def _lamp(key, default, **kw):
@@ -82,6 +81,8 @@ PROPS = [
     (bpy.types.Camera, "rt_aspect_ui", _enum("rt_aspect", ASPECT, "16:9", lambda c, v: _set_cam(c, aspect=v))),
     (bpy.types.Camera, "rt_mode_ui", _enum("rt_mode", MODE, "video", lambda c, v: _set_cam(c, mode=v))),
     (bpy.types.Object, "rt_pose_ui", EnumProperty(items=POSE, get=lambda o: max(0, [p[0] for p in POSE].index(o.data.get("rt_pose", "standing")) if o.data else 0), set=lambda o, v: _set_pose(o, POSE[v][0]))),
+    (bpy.types.Object, "rt_seat_ui", FloatProperty(name="Seat height", unit="LENGTH", min=.05, max=.8, step=1, precision=2, description="Chair 0.45 m, bean bag 0.30 m, edge of a mattress on the floor 0.12 m", get=lambda o: o.data.get("rt_seat_h", .45), set=lambda o, v: subject.set_pose(o, None, v))),
+    (bpy.types.Scene, "rt_tidy_ui", BoolProperty(name="Tidy room", description="Hide clothes and clutter: what the room looks like after ten minutes of tidying", get=lambda s: s.get("rt_tidy", False), set=lambda s, v: S.set_tidy(s, v))),
     (bpy.types.Object, "rt_lumens_ui", _lamp("rt_lumens", 800.0, name="lm", min=0, soft_max=4000, step=5000, precision=0, description="Brightness in lumens (on the lamp's box)")),
     (bpy.types.Object, "rt_cct_ui", _lamp("rt_cct", 5000.0, name="K", min=1500, max=12000, step=10000, precision=0, description="Colour: 2700 warm, 4000 neutral, 6500 daylight")),
     (bpy.types.Object, "rt_on_ui", _lamp("rt_on", True, name="On")),
@@ -117,7 +118,7 @@ class ROOM_OT_save_shot(Op, Operator):
     @staticmethod
     def stamp(sc, o):
         o["rt_preset"] = sc.get("rt_preset", ""); p = person()
-        if p: o["rt_subject"] = json.dumps(dict(pos=S.p_y(p.matrix_world.translation), yaw_deg=round(math.degrees(p.matrix_world.to_euler().z), 1), pose=p.data.get("rt_pose")))
+        if p: o["rt_subject"] = json.dumps(dict(pos=S.p_y(p.matrix_world.translation), yaw_deg=round(math.degrees(p.matrix_world.to_euler().z), 1), pose=p.data.get("rt_pose"), seat_h=p.data.get("rt_seat_h", .45)))
 
 
 class ROOM_OT_update_shot(Op, Operator):
@@ -221,6 +222,9 @@ class ROOM_PT_shots(P_, Panel):
         l.template_list("ROOM_UL_shots", "", c, "objects", sc, "rt_shot_i", rows=4)
         r = l.row(align=True); r.operator("room.step", text="Previous", icon="TRIA_LEFT").d = -1; r.operator("room.step", text="Next", icon="TRIA_RIGHT").d = 1
         l.operator("room.save_shot", icon="ADD"); r = l.row(align=True); r.operator("room.update_shot", text="Update"); r.operator("room.delete_shot", text="Delete", icon="TRASH")
+        l.prop(sc, "rt_tidy_ui", toggle=True, icon="BRUSH_DATA")
+        why = sc.camera.get("rt_why", "") if sc.camera else ""
+        for t in why.splitlines()[:6]: l.label(text=t, icon="DOT")
 
 
 class ROOM_PT_frame(P_, Panel):
@@ -244,6 +248,7 @@ class ROOM_PT_me(P_, Panel):
         if not p: l.label(text="No subject in this file"); return
         l.row(align=True).prop(p, "rt_pose_ui", expand=True); r = l.row(align=True)
         for a, t in ((-35, "3/4 left"), (0, "Straight"), (35, "3/4 right")): r.operator("room.face", text=t).angle = a
+        if p.data.get("rt_pose") != "standing": l.prop(p, "rt_seat_ui")
         l.operator("room.here", icon="CURSOR"); c = l.column(align=True); c.prop(p, "location", index=0, text="Left / right"); c.prop(p, "location", index=1, text="Forward / back")
 
 

@@ -168,6 +168,10 @@ class Mesh:
             v.co = p + puff + Vector((0, 0, h / 2))
         self._add(b, mat, Matrix.Translation(at) @ (rot.to_4x4() if rot else Matrix()))
 
+    def cushion_at(self, w, d, h, at, R, mat, r):
+        """A small cushion whose centre is at `at` and whose axes are the columns of R (used for palms)."""
+        q = Mesh("_"); q.cushion(w, d, h, (0, 0, -h / 2), mat, r=r, crown=0, n=8); self.join(q, Matrix.Translation(at) @ R.to_4x4())
+
     def sheet_over(self, w, d, h, r, at=(0, 0, 0), mat=None, wrinkle=0.0, seed=0.0, n=70):
         """A fitted sheet pulled over a mattress: one cloth whose pattern runs over the edges and tucks in underneath."""
         E = math.pi / 2 * r + max(0, h - 2 * r) + math.pi / 2 * r + .02; side = max(0, h - 2 * r)

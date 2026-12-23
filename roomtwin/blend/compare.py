@@ -1,0 +1,69 @@
+"""Lay renders of the room over the photos: the honest test of "does it look like the room".
+
+    .venv/bin/python -m roomtwin.blend.compare rooms/x/room.json cams.json --photos data/x/images --views 7280,7282 --out work/x/compare [--session A] [--engine CYCLES] [--long 640]
+
+Per photo it writes  <name>_side.jpg   photo | render
+                     <name>_blink.gif  the two in turn: what jumps is wrong
+                     <name>_diff.jpg   edges of the render in red over the grey photo, then the brightness difference
+and prints how far the average brightness and colour of the two are apart. The render is exposed so that its median brightness equals the photo's
+and is developed with the plain sRGB curve; so a colour difference left over is a difference of materials or lamps, not of exposure.
+
+The first half runs in .venv, renders through the gpulock queue with this same file inside Blender, then puts the pictures together.
+Everything it writes shows the real room: keep `--out` in a git-ignored folder."""
+import argparse, json, math, os, subprocess, sys
+import numpy as np
+
+REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); BLENDER = os.environ.get("BLENDER", "/Applications/Blender.app/Contents/MacOS/Blender")
+
+
+def arguments(argv):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); ap.add_argument("room"); ap.add_argument("cams"); ap.add_argument("--photos", required=True); ap.add_argument("--views", help="parts of photo names, comma separated; default all"); ap.add_argument("--out", required=True)
+    ap.add_argument("--session", help="A or B: the photo session the views are from"); ap.add_argument("--preset"); ap.add_argument("--engine", default="CYCLES"); ap.add_argument("--samples", type=int, default=16); ap.add_argument("--long", type=int, default=640); ap.add_argument("--subject", action="store_true", help="leave the person in"); ap.add_argument("--no-queue", action="store_true", help="already inside a gpulock job"); ap.add_argument("--blend", help="also save the .blend here")
+    return ap.parse_args(argv)
+
+
+def pick(a):
+    cams = json.load(open(a.cams)); return [c for c in cams if not a.views or any(v in c["name"] for v in a.views.split(","))]
+
+
+def in_blender(a):
+    """Render every view once, linear, then develop it with the exposure that matches the photo."""
+    import bpy
+    sys.path.insert(0, REPO)
+    from roomtwin.blend import rendering as RR, scene as S
+    S.build(a.room, session=a.session, cams=pick(a)); sc = bpy.context.scene; r = sc.render; im = r.image_settings
+    if a.preset or sc.get("rt_preset"): S.apply_preset(sc, a.preset or sc["rt_preset"])
+    if a.blend: RR.default_view(sc); bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(a.blend), compress=True)
+    p = bpy.data.objects.get("Subject")
+    if p and not a.subject: p.hide_render = True
+    RR.settings(sc, a.engine, a.samples); v = sc.view_settings; v.view_transform = "Standard"; v.look = "None"; r.film_transparent = False
+    for c in pick(a):
+        o = bpy.data.objects[c["name"]]; k = a.long / max(c["width"], c["height"]); sc.camera = o; r.resolution_x, r.resolution_y = round(c["width"] * k), round(c["height"] * k); target = np.load(os.path.join(a.out, c["name"] + "_target.npy")); f = os.path.join(a.out, c["name"] + "_linear.exr")
+        im.media_type = "IMAGE"; im.file_format = "OPEN_EXR"; im.color_depth = "16"; r.filepath = f; bpy.ops.render.render(write_still=True); i = bpy.data.images.load(f, check_existing=False); px = np.empty(len(i.pixels), np.float32); i.pixels.foreach_get(px); rgb = px.reshape(-1, i.channels)[:, :3]
+        lum = np.median(rgb @ [.2126, .7152, .0722]); v.exposure = math.log2(float(target) / max(lum, 1e-6)); im.file_format = "PNG"; im.color_depth = "8"; i.save_render(os.path.join(a.out, c["name"] + "_render.png"), scene=sc); bpy.data.images.remove(i); os.remove(f); print(f"COMPARE {c['name']} exposure {v.exposure:.2f}", flush=True)
+
+
+def lin(x): return np.where(x <= .04045, x / 12.92, ((x + .055) / 1.055) ** 2.4)
+
+
+def main(argv=None):
+    from PIL import Image, ImageOps, ImageFilter
+    a = arguments(argv); os.makedirs(a.out, exist_ok=True); a.room, a.cams, a.out = (os.path.abspath(p) for p in (a.room, a.cams, a.out)); V = pick(a); photos = {}
+    for c in V:
+        f = next(os.path.join(a.photos, n) for n in sorted(os.listdir(a.photos)) if os.path.splitext(n)[0] == c["name"]); k = a.long / max(c["width"], c["height"]); im = ImageOps.exif_transpose(Image.open(f)).convert("RGB").resize((round(c["width"] * k), round(c["height"] * k)), Image.LANCZOS); photos[c["name"]] = im
+        np.save(os.path.join(a.out, c["name"] + "_target.npy"), np.median(lin(np.asarray(im) / 255.) @ [.2126, .7152, .0722]))
+    cmd = [BLENDER, "-b", "--factory-startup", "--python-exit-code", "3", "--python", os.path.abspath(__file__), "--", a.room, a.cams, "--photos", a.photos, "--out", a.out, "--engine", a.engine, "--samples", str(a.samples), "--long", str(a.long)]
+    for k in ("views", "session", "preset", "blend"): cmd += [f"--{k}", getattr(a, k)] if getattr(a, k) else []
+    if a.subject: cmd.append("--subject")
+    q = subprocess.run(([] if a.no_queue else [sys.executable, os.path.join(REPO, "roomtwin/gpulock.py"), "--"]) + cmd, capture_output=True, text=True); log = q.stdout + q.stderr; print("\n".join(l for l in log.splitlines() if l.startswith(("COMPARE", "BLEND", "Error", "Traceback")) or "Error" in l))
+    if q.returncode: raise SystemExit(log[-2000:])
+    for n, P in photos.items():
+        R = Image.open(os.path.join(a.out, n + "_render.png")).convert("RGB"); w, h = P.size; S = Image.new("RGB", (2 * w + 6, h), "white"); S.paste(P, (0, 0)); S.paste(R, (w + 6, 0)); S.save(os.path.join(a.out, n + "_side.jpg"), quality=92); P.save(os.path.join(a.out, n + "_blink.gif"), save_all=True, append_images=[R], duration=700, loop=0)
+        p, r = np.asarray(P) / 255., np.asarray(R) / 255.; e = np.asarray(R.convert("L").filter(ImageFilter.FIND_EDGES)) / 255.; g = np.asarray(P.convert("L").convert("RGB")) / 255. * .8 + .1; m = np.clip(e * 4 - .3, 0, 1)[..., None]; m[[0, -1]] = 0; m[:, [0, -1]] = 0; over = g * (1 - m) + np.array([1, .1, .1]) * m
+        d = np.clip(.5 + (np.asarray(R.convert("L").filter(ImageFilter.GaussianBlur(4)), float) - np.asarray(P.convert("L").filter(ImageFilter.GaussianBlur(4)), float)) / 255., 0, 1); Image.fromarray((np.concatenate([over, np.repeat(d[..., None], 3, 2)], 1) * 255).astype(np.uint8)).save(os.path.join(a.out, n + "_diff.jpg"), quality=90)
+        mp, mr = lin(p).reshape(-1, 3).mean(0), lin(r).reshape(-1, 3).mean(0); print(f"{n}: mean colour photo {np.round(mp / mp.sum(), 3)} render {np.round(mr / mr.sum(), 3)}, |brightness difference| {np.abs(d - .5).mean() * 255:.0f} of 255"); os.remove(os.path.join(a.out, n + "_target.npy"))
+
+
+if __name__ == "__main__":
+    if "bpy" in sys.modules or os.path.basename(sys.executable).lower().startswith("blender"): in_blender(arguments(sys.argv[sys.argv.index("--") + 1:]))
+    else: main()

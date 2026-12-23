@@ -3,7 +3,7 @@ writes, so a 19 cm plank is 19 cm on any object. Colours are sRGB hex or 0..1 sR
 
     mat = make({"kind": "wood_planks", "color": "#b08a5e"})     # cached by its spec
 """
-import json, math, random
+import inspect, json, math, random
 import bpy
 import numpy as np
 from . import units
@@ -411,7 +411,8 @@ def make(spec, name=None):
     m = g.mat
     m["rt_spec"] = key
     m.use_transparent_shadow = kind == "sheer"      # on by default and 10x slower in EEVEE (352 -> 38 ms per sample, measured)
-    m.diffuse_color = PREVIEW.get(kind) or (*srgb(spec.get("color", "#888888")), 1)   # solid-mode viewport colour
+    dflt = inspect.signature(KINDS[kind]).parameters; bands = spec.get("bands"); c = spec.get("color") or (bands[0][0] if bands else dflt["color"].default if "color" in dflt else "#888888")
+    m.diffuse_color = PREVIEW.get(kind) or (*srgb(c), 1)   # solid-mode viewport colour
     m.roughness = float(spec.get("rough", .5)); m.metallic = 1.0 if kind in ("brushed_metal", "mirror") else 0.0
     _cache[key] = m
     return m

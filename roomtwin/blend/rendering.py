@@ -1,7 +1,7 @@
 """Render settings that were measured in this folder (see docs/research/blender-workflow.md), shot switching, metering."""
 import json, math, os, tempfile, time
 import bpy
-from . import phone, scene as S, units
+from . import phone, scene as S, subject, units
 
 
 def gpu_cycles():
@@ -30,7 +30,7 @@ def goto(sc, shot, long_side=None):
     if shot.get("rt_preset"): S.apply_preset(sc, shot["rt_preset"])
     if shot.get("rt_subject") and bpy.data.objects.get("Subject"):
         q = json.loads(shot["rt_subject"]); o = bpy.data.objects["Subject"]; o.location = S.p_z(q["pos"]); o.rotation_euler.z = math.radians(q["yaw_deg"])
-        if q.get("pose"): o.data = bpy.data.meshes["Subject." + q["pose"]]
+        subject.set_pose(o, q.get("pose"), q.get("seat_h"))
         S.bring_chair(sc)
     for m in sc.timeline_markers:
         if m.camera == shot: sc.frame_set(m.frame)

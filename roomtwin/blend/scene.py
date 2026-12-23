@@ -62,6 +62,7 @@ def build_object(spec, C, by_id, root=".", wall_mat=None):
     if kind in ("beam", "column") and "mat" not in kw: kw["mat"] = wall_mat
     o = fn(spec.get("name", spec["id"]), **kw)
     move_to(o, C); place(o, spec, by_id); o["rt_id"] = spec["id"]; o["rt_kind"] = kind; o["rt_role"] = "object"
+    if kind in ("office_chair", "chair") or "chair" in spec["id"].lower() or "seat" in spec.get("tags", []): o["rt_seat"] = True
     by_id[spec["id"]] = o; return o
 
 
@@ -144,9 +145,9 @@ def apply_preset(scene, name):
 # ------------------------------------------------------------------------------------------------ shots
 
 def bring_chair(scene):
-    """Seated: the chair belongs under the subject."""
-    p = bpy.data.objects.get("Subject"); ch = next((o for o in scene.objects if o.get("rt_kind") == "office_chair"), None)
-    if p and ch and p.data.get("rt_pose") != "standing": ch.location = p.location; ch.rotation_euler.z = p.rotation_euler.z
+    """Seated: the chair belongs under the subject, unless they sit much lower than a chair (bean bag, mattress)."""
+    p = bpy.data.objects.get("Subject"); ch = next((o for o in scene.objects if o.get("rt_seat")), None)
+    if p and ch and p.data.get("rt_pose") != "standing" and p.data.get("rt_seat_h", .45) > .36: ch.location = p.location; ch.rotation_euler.z = p.rotation_euler.z
 
 
 def aim(o, target, roll=0.0):
@@ -164,6 +165,7 @@ def build_shot(spec, C, i):
     c.dof.focus_distance = (p_z(spec["look_at"]) - o.location).length
     o["rt_role"] = "shot"; o["rt_preset"] = spec.get("preset", ""); o["rt_note"] = spec.get("note", ""); o["rt_score"] = float(spec.get("score", -1))
     if spec.get("subject"): o["rt_subject"] = json.dumps(spec["subject"])
+    o["rt_why"] = "\n".join(spec.get("why", []) + [f"Better: {t}" for t in spec.get("fix", [])])
     m = bpy.context.scene.timeline_markers.new(spec["name"], frame=i + 1); m.camera = o      # arrow keys flick through shots, no add-on
     return o
 
@@ -185,7 +187,7 @@ def find_layer(q, name):
 def set_tidy(scene, tidy=True):
     """Hide (or show again) everything that ten minutes of tidying would remove. The same as the tick box of the collection "Clutter" in the outliner."""
     q = find_layer(scene.view_layers[0].layer_collection, CLUTTER)
-    if q: q.exclude = tidy
+    if q: q.exclude = tidy; scene.view_layers[0].update()
     scene["rt_tidy"] = bool(tidy)
 
 
