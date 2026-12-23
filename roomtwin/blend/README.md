@@ -14,10 +14,13 @@ $B -b work/demo.blend --python roomtwin/blend/export_web.py -- work/room.glb --b
 | file | what |
 |---|---|
 | `scene.py` | JSON -> scene, lamps in lumens, light set-ups, shots |
-| `geometry.py`, `materials.py`, `subject.py` | parametric objects, procedural materials in metres, the mannequin with keypoints |
+| `mesh.py` | the small modelling kit: rounded boxes, tubes, turned shapes, cushions, draped cloth; real-size UVs |
+| `furniture.py`, `things.py`, `lamps.py`, `shell.py` | one builder per kind (all options: [docs/objects.md](../../docs/objects.md)); walls, doors, windows, the view outside |
+| `materials.py`, `subject.py` | procedural materials in metres; the mannequin (standing, seated, talking, any seat height) with keypoints |
 | `units.py`, `phone.py` | photometry and phone lenses, no bpy, importable anywhere |
 | `rendering.py`, `passes.py`, `buffers.py` | render presets, metering; rendered data passes; ray-cast id / depth / normal grid |
 | `quickscore.py`, `overlay.py` | placeholder score, extra framing guides |
-| `make.py`, `export_web.py` | command-line tools, run by Blender |
+| `make.py`, `export_web.py` | command-line tools, run by Blender. `make.py --session B --tidy --cams cams.json` |
+| `compare.py` | renders from the photo cameras next to, over and blinking with the photos (run with .venv python) |
 | `../../addon/` | the "Room" panel as a Blender extension |
-| `../../tests/blend/` | `check_*.py` run inside Blender (start them all with `pytest tests/blend`), `bench.py`, `profile_eevee.py` |
+| `../../tests/blend/` | `check_*.py` run inside Blender (start them all with `pytest tests/blend`), `gallery.py` (every kind on a studio floor), `bench.py`, `profile_eevee.py` |

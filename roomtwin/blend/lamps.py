@@ -102,7 +102,7 @@ def fairy(name, s, em):
     m = Mesh(name); H = [(q["_at"], (q.get("size") or [.5, .06, .4]), q.get("bulbs", 45)) for q in s.get("heaps", [])]; pts = s["_pts"]
     B = light_wire(m, pts, s.get("spacing", .09), em(base=.7), M(s.get("mat"), {"kind": "plastic", "color": "#d9d2be", "rough": .4}), [(c, (w, h, d), n) for c, (w, h, d), n in H], s.get("seed", 1)); n = max(1, len(B)); L = []; nh = sum(q[2] for q in H)
     line = max(0, n - nh); k = min(6, max(1, line // 8)) if line and len(pts) > 1 else 0
-    for i in range(k): L.append((f"wire {i}", tuple(B[int((i + .5) / k * line)]), DOWN, line / n / k, "POINT", dict(shadow_soft_size=.05)))
+    for i in range(k): p = B[int((i + .5) / k * line)]; q = Vector(s["_middle"]) - Vector(p); q.z = -.03; L.append((f"wire {i}", tuple(Vector(p) + q.normalized() * min(.16, q.length)), DOWN, line / n / k, "POINT", dict(shadow_soft_size=.09)))      # off the wall towards the room: no hot spot
     for i, (c, (w, h, d), q) in enumerate(H): L += [(f"heap {i}.{j}", (c[0] + x * w * .25, c[1] + y * d * .25, c[2] + h * .5 + .03), DOWN, q / n / 3, "POINT", dict(shadow_soft_size=.05)) for j, (x, y) in enumerate(((-1, -.5), (.2, 1), (.9, -.7)))]
     return m.finish(weighted=False), 4 * math.pi * .0032 ** 2 * n, L
 

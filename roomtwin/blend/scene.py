@@ -99,11 +99,11 @@ def set_light(fix, lumens=None, cct=None, on=None):
             e = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"); e.inputs["Emission Color"].default_value = (*materials.cct(fix["rt_cct"]), 1); e.inputs["Emission Strength"].default_value = units.radiance(nits) if lm else 0
 
 
-def build_light(spec, C, by_id, views=()):
-    k = spec["kind"]; n = spec.get("name", spec["id"]); s = dict(spec); c0 = None
+def build_light(spec, C, by_id, views=(), middle=(0, 0)):
+    k = spec["kind"]; n = spec.get("name", spec["id"]); s = dict(spec)
     em = lambda **q: {"kind": "emitter", "nits": 1000 + len(by_id) * .001, "kelvin": spec.get("cct", 5000), **q}    # its own material, so it can glow alone
     if k == "fairy":
-        s["_pts"], c, spec = local_points(spec); s["heaps"] = [{**h, "_at": p_z(h["pos"]) - c} for h in s.get("heaps", [])]
+        s["_pts"], c, spec = local_points(spec); s["heaps"] = [{**h, "_at": p_z(h["pos"]) - c} for h in s.get("heaps", [])]; s["_middle"] = p_z((middle[0], 0, middle[1])) - c
     if k == "window":      # the opening this light shines through: the nearest view within 60 cm
         near = [(((o.matrix_world @ (sum((Vector(q) for q in o.bound_box), Vector()) / 8)) - p_z(spec["pos"])).length, o) for o in views if o.get("rt_role") == "outside" and "rt_area" in o]; d, view = min(near, key=lambda t: t[0], default=(9, None)); s["_outside"] = view = view if d < .6 else None
     o, glow, L = lamps.BUILDERS[k](n, s, em)
@@ -226,7 +226,7 @@ def build(J, session=None, tidy=False, cams=None, root=None):
     while todo:
         ready = [q for q in todo if spec_.support(q) is None or spec_.support(q) in done]
         for q in ready or todo:
-            if "lumens" in q: build_light(q, mess if goes(q) else lights, ids, views)
+            if "lumens" in q: build_light(q, mess if goes(q) else lights, ids, views, [sum(t) / len(t) for t in zip(*J["room"]["polygon_xz"])])
             else: build_object(q, mess if goes(q) else furn, ids, root or ".", J["room"].get("wall_mat"))
             done.add(q["id"])
         todo = [q for q in todo if q["id"] not in done]

@@ -11,8 +11,20 @@ else:
     sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))      # the repo
     from roomtwin.blend import materials, phone, units
 
-# tile = metres of material that one baked square covers; it repeats, so a floor needs a multiple of the plank pattern
-TILE = {"wood_planks": (2.56, 1024), "laminate": (1.0, 512), "fabric_check": (.44, 256), "fabric": (.32, 256), "plaster": (2.0, 256)}
+def tile(k, P):
+    """(width, height, pixels) in metres of the piece of material that is baked and then repeats; None = this kind is plain enough as it is.
+    A pattern must fit in a whole number of times, or there is a seam at every edge."""
+    period = sum(b[1] for b in P["bands"]) * P.get("unit_m", P.get("check_m", 1)) if P.get("bands") else None; n = lambda step, size: step * max(1, round(size / step))
+    if k == "wood_planks": return n(P["plank_l"], 2.5), n(P["plank_w"], 2.5), 1024
+    if k == "stripes": return (n(period, .3), .3, 256) if P["along"] == "u" else (.3, n(period, .3), 256)
+    if k == "fabric_check": s = n(period or 2 * P["check_m"], .4); return s, s, 512
+    if k == "patchwork": return P["tile_m"], P["tile_m"], 512
+    if k == "quilt": s = n(P["motif_m"] or P["stitch_m"] * 2, .6); return s, s, 512
+    if k == "wicker": s = P["cell_mm"] / 1000 * 8; return s, s, 256
+    if k == "tiles": return P["tile_m"], P["tile_m"], 256
+    return {"laminate": (1., 1., 512), "fabric": (.32, .32, 256), "plaster": (2., 2., 256), "speckle": (.3, .3, 256), "leatherette": (.4, .4, 128)}.get(k)
+
+
 PICTURE = {"art": ("Base Color",), "screen": ("Emission Color",)}      # not a pattern: one image, centred on the UV origin, w x h metres
 
 
@@ -44,17 +56,16 @@ def export(out, bake=False):
     nbaked = 0
     for m in list(bpy.data.materials):
         if "rt_spec" not in m or not m.users: continue
-        spec = json.loads(m["rt_spec"]); k = spec["kind"]; tile = TILE.get(k) if bake else None; imgs = None; P = {n: q.default for n, q in inspect.signature(materials.KINDS[k]).parameters.items()}; P.update(spec); chans = PICTURE.get(k, ("Base Color", "Roughness"))
-        if tile: size = (tile[0], tile[0], tile[1])
-        elif bake and k in PICTURE and (k == "art" or P["nits"] > 0): size = (P["w"], P["h"], 512)
-        else: size = None
+        spec = json.loads(m["rt_spec"]); k = spec["kind"]; imgs = None; P = {n: q.default for n, q in inspect.signature(materials.KINDS[k]).parameters.items()}; P.update(spec); chans = PICTURE.get(k, ("Base Color", "Roughness"))
+        size = None if not bake else tile(k, P) if k not in PICTURE else (P["w"], P["h"], 512) if k == "art" or P["nits"] > 0 else None
         if size: imgs = bake_tile(m, *size, chans, k in PICTURE); nbaked += 1
-        col = materials.srgb("#0a0a0b" if k == "screen" else P.get("color") or P.get("a") or "#dddddd"); em = next((n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None); e = tuple(em.inputs["Emission Color"].default_value)[:3] + (em.inputs["Emission Strength"].default_value,) if em and em.inputs["Emission Strength"].default_value > 0 else None
+        col = materials.srgb("#0a0a0b" if k == "screen" else P.get("color") or P.get("a") or (P["bands"][0][0] if P.get("bands") else "#dddddd")); em = next((n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None); e = tuple(em.inputs["Emission Color"].default_value)[:3] + (em.inputs["Emission Strength"].default_value,) if em and em.inputs["Emission Strength"].default_value > 0 else None
         nt = m.node_tree; nt.nodes.clear(); o = nt.nodes.new("ShaderNodeOutputMaterial"); b = nt.nodes.new("ShaderNodeBsdfPrincipled"); nt.links.new(b.outputs[0], o.inputs[0])
         b.inputs["Base Color"].default_value = (*col, 1); b.inputs["Roughness"].default_value = {"mirror": .02, "glass": .02, "screen": .15}.get(k, P.get("rough", .5)); b.inputs["Metallic"].default_value = float(k in ("brushed_metal", "mirror"))
         if k == "glass": b.inputs["Alpha"].default_value = .12
         if k == "sheer": b.inputs["Alpha"].default_value = spec.get("opacity", .55)
         if e: b.inputs["Emission Color"].default_value = (*e[:3], 1); b.inputs["Emission Strength"].default_value = min(e[3], 20)
+        if k == "outside": b.inputs["Base Color"].default_value = (0, 0, 0, 1); b.inputs["Emission Color"].default_value = (*materials.srgb({"dusk": "#7a7090", "night": "#151824", "day": "#c3d4e2", "white": "#ffffff"}[P["look"]]), 1); b.inputs["Emission Strength"].default_value = min(P["nits"] / 6, 20)      # the painted view depends on where you look from: here only its colour
         if imgs:
             mp = nt.nodes.new("ShaderNodeMapping"); uv = nt.nodes.new("ShaderNodeUVMap"); uv.uv_map = "UVMap"; mp.inputs["Scale"].default_value = (1 / size[0], 1 / size[1], 1); mp.inputs["Location"].default_value = (.5, .5, 0) if k in PICTURE else (0, 0, 0); nt.links.new(uv.outputs[0], mp.inputs[0])
             for im, ch in zip(imgs, chans):

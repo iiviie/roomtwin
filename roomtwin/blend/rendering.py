@@ -15,7 +15,7 @@ def settings(sc, engine="EEVEE", samples=None):
     if engine.startswith("CYC"):
         r.engine = "CYCLES"; gpu_cycles(); S.set_ambient(sc, False); c = sc.cycles; c.device = "GPU"; c.samples = samples or 96; c.use_adaptive_sampling = True; c.adaptive_threshold = .03
         c.use_denoising = True; c.denoiser = "OPENIMAGEDENOISE"; c.denoising_use_gpu = True; c.denoising_quality = "BALANCED"; c.denoising_prefilter = "FAST"
-        c.max_bounces = 8; c.diffuse_bounces = 4; c.glossy_bounces = 3; c.transmission_bounces = 4; c.transparent_max_bounces = 8
+        c.max_bounces = 10; c.diffuse_bounces = 4; c.glossy_bounces = 3; c.transmission_bounces = 8; c.transparent_max_bounces = 8
         c.sample_clamp_indirect = 4; c.caustics_reflective = c.caustics_refractive = False; c.blur_glossy = 1.0; r.use_persistent_data = True
     else:
         r.engine = "BLENDER_EEVEE"; S.set_ambient(sc, True); e = sc.eevee; e.taa_render_samples = samples or 32; e.taa_samples = 16
@@ -60,8 +60,9 @@ def linear_pixels(sc, w, engine="EEVEE", samples=4):
     return px, W, H
 
 
-def meter(sc, w=96, engine="EEVEE", samples=4, target=.18, face_weight=.5):
-    """Exposure like a phone: half the weight on the face (phones meter on faces), half on the whole frame, highlights capped."""
+def meter(sc, w=96, engine="EEVEE", samples=4, target=.27, face_weight=.5):
+    """Exposure like a phone: half the weight on the face (phones meter on faces), half on the whole frame, highlights capped.
+    Measured on this project's phone photos: mean scene brightness .29 to .40 of white, much brighter than the textbook .18."""
     from bpy_extras.object_utils import world_to_camera_view
     px, W, H = linear_pixels(sc, w, engine, samples); Y = [.2126 * px[i] + .7152 * px[i + 1] + .0722 * px[i + 2] for i in range(0, len(px), 4)]
     mean = math.exp(sum(math.log(max(min(y, 50), 1e-4)) for y in Y) / len(Y)); s = bpy.data.objects.get("Subject"); face = None
@@ -72,7 +73,7 @@ def meter(sc, w=96, engine="EEVEE", samples=4, target=.18, face_weight=.5):
             v = [Y[j * W + i] for j in range(H) for i in range(W) if (i - p.x * W) ** 2 + (j - p.y * H) ** 2 <= rad * rad]
             if v: v.sort(); face = v[len(v) // 2]
     e = units.auto_exposure(mean, target)
-    if face: e = (1 - face_weight) * e + face_weight * units.auto_exposure(face, .20)
+    if face: e = (1 - face_weight) * e + face_weight * units.auto_exposure(face, .26)
     hi = sorted(Y)[int(.98 * len(Y))]
     return min(e, units.auto_exposure(hi, 4.0)) if hi > 0 else e     # do not blow more than 2 % of the frame past 4x white
 

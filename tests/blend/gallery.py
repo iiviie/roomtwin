@@ -36,10 +36,10 @@ ROWS = {
     "wall": [
         ("note_grid, patch", dict(kind="note_grid", size=[.75, .85, .003], y=1.0, density=.85)), ("note_grid, given notes", dict(kind="note_grid", size=[.3, .25, .003], y=1.3, notes=[[.05, .20, "#f3e06c", -4], [.15, .19, "#ef9150", 3], [.24, .2, "#eef0b4", 2], [.08, .07, "#f3e06c", 6], [.2, .08, "#eef0b4", -5, .05]])), ("frame", dict(kind="frame", y=1.2)), ("frame, mirror", dict(kind="frame", mirror=True, size=[.4, 1.2, .03], y=.5)), ("wall_plate\nswitch, socket", dict(kind="wall_plate", size=[.15, .09, .014], y=1.25, n=3)), ("", dict(kind="wall_plate", type="socket", size=[.09, .09, .014], y=.3, n=1)),
         ("detector", dict(kind="wall_plate", type="detector", size=[.11, .11, .04], y=1.9))],
-    "wall2": [("curtain\ntwo panels, rod", dict(kind="curtain", size=[.55, 2.3, .12], panels=[{"w": 1, "mat": "#6e1a22"}, {"w": 1.1, "mat": "#2a2222"}], rod={"x0": -.5, "x1": .75, "dark_ends": True})), ("beam", dict(kind="beam", size=[.8, .35, .12], y=2.2)), ("column", dict(kind="column", size=[.25, 2.6, .2])), ("fan", dict(kind="fan", size=[1.1, .4, 1.1], y=2.6, z=1.1, phase_deg=80))],
+    "wall2": [("curtain\ntwo panels, rod", dict(kind="curtain", size=[.55, 2.3, .12], panels=[{"w": 1, "mat": "#6e1a22"}, {"w": 1.1, "mat": "#2a2222"}], rod={"x0": -.5, "x1": .75, "dark_ends": True})), ("beam", dict(kind="beam", size=[.8, .35, .12], y=2.2)), ("column", dict(kind="column", size=[.25, 3.4, .2])), ("fan", dict(kind="fan", size=[1.1, .4, 1.1], y=3.4, z=1.1, phase_deg=80))],
     "lamps": [
         ("ring, phone", dict(kind="ring", size=[.32, 1.6, .32], tilt_deg=15, lumens=300, cct=4500, yaw_deg=10)), ("ring, flat", dict(kind="ring", size=[.32, 1.5, .32], tilt_deg=75, lumens=0, on=False)), ("lamp: disc", dict(kind="lamp", size=[.14, .38, .3], lumens=120, cct=2700, yaw_deg=60, z=.5)), ("mushroom", dict(kind="lamp", style="mushroom", size=[.15, .26, .15], lumens=60, cct=2700, z=.5)), ("shade", dict(kind="lamp", style="shade", size=[.26, .45, .26], lumens=300, cct=2700, z=.5)), ("arm", dict(kind="lamp", style="arm", size=[.17, .45, .45], lumens=200, cct=3000, z=.5, mat={"kind": "paint", "color": "#31333a"}, yaw_deg=60)),
-        ("panel, stand", dict(kind="panel", size=[.4, .3], y=1.45, z=.7, stand=True, tilt_deg=10, lumens=300, cct=5000)), ("pendant: globe", dict(kind="pendant", size=[.3, .7, .3], y=2.6, z=.7, lumens=300, cct=2900)), ("pendant: shade", dict(kind="pendant", style="shade", size=[.34, .8, .34], y=2.6, z=.7, lumens=300, cct=2900)), ("tube", dict(kind="tube", y=2.2, z=.035, length=1.2, lumens=500, cct=5500))],
+        ("panel, stand", dict(kind="panel", size=[.4, .3], y=1.45, z=.7, stand=True, tilt_deg=10, lumens=300, cct=5000)), ("pendant: globe", dict(kind="pendant", size=[.3, .7, .3], y=2.75, z=.7, lumens=300, cct=2900)), ("pendant: shade", dict(kind="pendant", style="shade", size=[.34, .8, .34], y=2.75, z=.7, lumens=300, cct=2900)), ("tube", dict(kind="tube", y=2.2, z=.035, length=1.2, lumens=500, cct=5500))],
     "wires": [
         ("fairy: wire and heap", dict(kind="fairy", lumens=30, cct=2300, spacing=.09, w=.8, points=[[-.35, 1.5, .012], [-.1, 1.42, .012], [.15, 1.5, .012], [.3, 1.2, .012], [.32, .4, .012], [.25, .01, .2]], heaps=[{"pos": [0, 0, .45], "size": [.45, .06, .3], "bulbs": 50}])), ("string_lights: off", dict(kind="string_lights", w=.6, points=[[-.25, 1.5, .012], [0, 1.4, .012], [.25, 1.5, .012]])), ("cable", dict(kind="cable", w=.5, points=[[-.2, 1.0, .006], [-.18, .4, .006], [-.1, .01, .1], [.15, .005, .3], [.2, .005, .1]], mat={"kind": "plastic", "color": "#e9e7e2"}))]}
 
@@ -57,10 +57,10 @@ def scene_of(name):
         if "heaps" in o: o["heaps"] = [{**h, "pos": [h["pos"][0] + x, *h["pos"][1:]]} for h in o["heaps"]]
         (lights if o["kind"] in spec.LIGHTS else objs).append(o); marks.append((label, x, off + d / 2 + .03, q)); x += W / 2 + gap
     if name == "soft": k = next(o for o in objs if o["kind"] == "mattress"); mx, _, mz = k["pos"]; objs += [dict(id="p", kind="pillow", pos=[mx - .1, .115, .32], size=[.62, .16, .4], yaw_deg=6, on=k["id"]), dict(id="p2", kind="pillow", pos=[mx + .2, .12, .16], size=[.5, .16, .36], stand_deg=70, mat={"kind": "stripes", "bands": [["#d9cfc4", 2], ["#7d5a5a", 1], ["#4a4650", .5]], "unit_m": .02}, on=k["id"]), dict(id="b", kind="blanket", pos=[mx + .1, .11, 1.25], size=[.8, .26, .8], mat={"kind": "quilt", "motif_m": .3}, on=k["id"])]
-    X = x - gap; D = 3.2 if not small else 1.2; H = 2.6 if not small else 1.2; pad = .35 if not small else .12
+    X = x - gap; D = 3.2 if not small else 1.2; H = 3.4 if not small else 1.2; pad = .35 if not small else .12
     dim = name in ("lamps", "wires"); E = 700 if dim else 6500 if not small else 900
     lights += [dict(id="key", kind="panel", size=[1.2, 1.2] if not small else [.5, .5], pos=[-pad * .3, H - .25, D * .95], yaw_deg=145, tilt_deg=32, lumens=E, cct=5200), dict(id="fill", kind="panel", size=[2, 1.4] if not small else [.7, .5], pos=[X + pad * .3, H * .7, D * .98], yaw_deg=205, tilt_deg=12, lumens=E * .5, cct=5600)]
-    J = dict(schema=spec.SCHEMA, room=dict(polygon_xz=[[-pad, 0], [X + pad, 0], [X + pad, D], [-pad, D]], height=max(H, 1.6), wall_mat=CREAM, ceiling_mat={"kind": "plaster", "color": "#f4f2ec"}, floor_mat={"kind": "wood_planks", "color": "#a9754a"} if name in ("desks", "seats", "cupboards") else {"kind": "paint", "color": "#c9c6bf", "rough": .5}, skirting=.08 if not small else 0),
+    J = dict(schema=spec.SCHEMA, room=dict(polygon_xz=[[-pad, 0], [X + pad, 0], [X + pad, D], [-pad, D]], height=max(H, 1.6), wall_mat=CREAM, ceiling_mat={"kind": "plaster", "color": "#f4f2ec"}, floor_mat={"kind": "wood_planks", "color": "#a58462"} if name == "seats" else {"kind": "paint", "color": "#c9c6bf", "rough": .5}, skirting=.08 if not small else 0),
              objects=objs, lights=lights, light_presets={"Studio": {"lights": {l["id"]: {"on": l.get("on", True)} for l in lights}, "wb": 5000}})
     return J, marks, X, D, H, small
 
@@ -68,8 +68,8 @@ def scene_of(name):
 def label_all(marks, small):
     for text, x, z, q in marks:
         if not text: continue
-        wall = "y" in q or "points" in q; c = bpy.data.curves.new("label", "FONT"); c.body = text; c.size = .017 if small else .06; c.align_x = "CENTER"; o = bpy.data.objects.new("label", c); bpy.context.scene.collection.objects.link(o)
-        o.location = (x, -max(z, .35) - .06 if not small else -z - .012, .002); m = bpy.data.materials.new("label"); m.use_transparent_shadow = False; next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED").inputs[0].default_value = (.02, .02, .02, 1); c.materials.append(m)
+        wall = "y" in q or "points" in q; c = bpy.data.curves.new("label", "FONT"); c.body = text; c.size = .016 if small else .05; c.align_x = "CENTER"; o = bpy.data.objects.new("label", c); bpy.context.scene.collection.objects.link(o)
+        o.location = (x, -max(z, .35) - .12 if not small else -z - .04, .035 if small else .11 * (1 + text.count("\n") * .5)); o.rotation_euler.x = math.radians(62); m = bpy.data.materials.new("label"); m.use_transparent_shadow = False; next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED").inputs[0].default_value = (.02, .02, .02, 1); c.materials.append(m)
 
 
 def camera(X, small, long, top, front):
@@ -106,7 +106,7 @@ def main():
         if a.out:
             label_all(marks, small); camera(X, small, a.long, max((q.get("y", 0) if q["kind"] not in ("fan", "pendant") else q["y"] - .05) + (spec.size_of(q)[1] if q["kind"] not in ("tube", "fan", "pendant", "fairy") else .05) if "points" not in q else max(p[1] for p in q["points"]) for _, _, _, q in marks), max(z for _, _, z, _ in marks) + .1); s = bpy.context.scene; t = time.time(); os.makedirs(a.out, exist_ok=True)
             if a.engine == "SKETCH": bpy.context.view_layer.update(); buffers.save(buffers.sketch(s, s.camera, a.long), os.path.join(os.path.abspath(a.out), n + "_sketch.jpg")); print(f"GALLERY {n} sketched in {time.time() - t:.1f} s", flush=True); continue
-            RR.settings(s, a.engine, a.samples or (24 if a.engine == "CYCLES" else 32)); s.view_settings.exposure = RR.meter(s, engine=a.engine, samples=6); t = time.time(); RR.still(s, os.path.join(os.path.abspath(a.out), n + ".jpg"), 90); print(f"GALLERY {n} rendered in {time.time() - t:.1f} s, exposure {s.view_settings.exposure:.2f}", flush=True)
+            RR.settings(s, a.engine, a.samples or (48 if a.engine == "CYCLES" else 32)); s.view_settings.exposure = RR.meter(s, engine=a.engine, samples=6, target=.36); t = time.time(); RR.still(s, os.path.join(os.path.abspath(a.out), n + ".jpg"), 90); print(f"GALLERY {n} rendered in {time.time() - t:.1f} s, exposure {s.view_settings.exposure:.2f}", flush=True)
     print("\n".join("BAD " + b for b in bad) if bad else "GALLERY ALL OK"); return 1 if bad else 0
 
 

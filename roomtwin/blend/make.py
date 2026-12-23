@@ -1,4 +1,4 @@
-"""Blender -b --factory-startup --python roomtwin/blend/make.py -- rooms/demo/room.json out.blend [--render outdir] [--engine EEVEE|CYCLES]
+"""Blender -b --factory-startup --python roomtwin/blend/make.py -- rooms/demo/room.json out.blend [--render outdir] [--engine EEVEE|CYCLES] [--session A|B] [--tidy] [--cams cams.json]
 Builds the scene from JSON, packs it into one .blend, optionally renders every shot with its own light preset."""
 import bpy, sys, os, time, json, argparse
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))      # the repo
@@ -6,8 +6,9 @@ from roomtwin.blend import scene as S, rendering as RR
 
 ap = argparse.ArgumentParser(); ap.add_argument("json"); ap.add_argument("blend"); ap.add_argument("--render"); ap.add_argument("--engine", default="EEVEE")
 ap.add_argument("--long", type=int, default=1280); ap.add_argument("--only"); ap.add_argument("--samples", type=int); ap.add_argument("--no-meter", action="store_true")
+ap.add_argument("--session", help="movable things where they stood in this photo session"); ap.add_argument("--tidy", action="store_true", help="hide clothes and clutter"); ap.add_argument("--cams", help="cams.json: add the cameras of the photos (hidden collection)")
 a = ap.parse_args(sys.argv[sys.argv.index("--") + 1:])
-t = time.time(); ids = S.build(a.json); sc = bpy.context.scene
+t = time.time(); ids = S.build(a.json, session=a.session, tidy=a.tidy, cams=a.cams); sc = bpy.context.scene
 print(f"BUILD {time.time() - t:.1f} s, {len(sc.objects)} objects, {sum(len(o.data.polygons) for o in sc.objects if o.type == 'MESH')} faces, {len(bpy.data.materials)} materials")
 if not a.no_meter: RR.meter_presets(sc)
 RR.default_view(sc)

@@ -5,8 +5,8 @@
 Per photo it writes  <name>_side.jpg   photo | render
                      <name>_blink.gif  the two in turn: what jumps is wrong
                      <name>_diff.jpg   edges of the render in red over the grey photo, then the brightness difference
-and prints how far the average brightness and colour of the two are apart. The render is exposed so that its median brightness equals the photo's
-and is developed with the plain sRGB curve; so a colour difference left over is a difference of materials or lamps, not of exposure.
+and prints how far the average brightness and colour of the two are apart. The render is developed like the .blend itself (AgX) and
+exposed so that its median brightness equals the photo's; so a difference left over is one of materials or lamps, not of exposure.
 
 The first half runs in .venv, renders through the gpulock queue with this same file inside Blender, then puts the pictures together.
 Everything it writes shows the real room: keep `--out` in a git-ignored folder."""
@@ -36,11 +36,16 @@ def in_blender(a):
     if a.blend: RR.default_view(sc); bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(a.blend), compress=True)
     p = bpy.data.objects.get("Subject")
     if p and not a.subject: p.hide_render = True
-    RR.settings(sc, a.engine, a.samples); v = sc.view_settings; v.view_transform = "Standard"; v.look = "None"; r.film_transparent = False
+    RR.settings(sc, a.engine, a.samples); v = sc.view_settings; r.film_transparent = False
     for c in pick(a):
         o = bpy.data.objects[c["name"]]; k = a.long / max(c["width"], c["height"]); sc.camera = o; r.resolution_x, r.resolution_y = round(c["width"] * k), round(c["height"] * k); target = np.load(os.path.join(a.out, c["name"] + "_target.npy")); f = os.path.join(a.out, c["name"] + "_linear.exr")
         im.media_type = "IMAGE"; im.file_format = "OPEN_EXR"; im.color_depth = "16"; r.filepath = f; bpy.ops.render.render(write_still=True); i = bpy.data.images.load(f, check_existing=False); px = np.empty(len(i.pixels), np.float32); i.pixels.foreach_get(px); rgb = px.reshape(-1, i.channels)[:, :3]
-        lum = np.median(rgb @ [.2126, .7152, .0722]); v.exposure = math.log2(float(target) / max(lum, 1e-6)); im.file_format = "PNG"; im.color_depth = "8"; i.save_render(os.path.join(a.out, c["name"] + "_render.png"), scene=sc); bpy.data.images.remove(i); os.remove(f); print(f"COMPARE {c['name']} exposure {v.exposure:.2f}", flush=True)
+        out = os.path.join(a.out, c["name"] + "_render.png"); v.exposure = math.log2(float(target) / max(np.median(rgb @ [.2126, .7152, .0722]), 1e-6)); im.file_format = "PNG"; im.color_depth = "8"
+        for _ in range(4):      # the film curve is not linear: develop, look, correct
+            i.save_render(out, scene=sc); q = bpy.data.images.load(out, check_existing=False); q.colorspace_settings.name = "Non-Color"; px = np.empty(len(q.pixels), np.float32); q.pixels.foreach_get(px); now = np.median(lin(px.reshape(-1, q.channels)[:, :3]) @ [.2126, .7152, .0722]); bpy.data.images.remove(q); step = math.log2(float(target) / max(now, 1e-4))
+            if abs(step) < .03: break
+            v.exposure += 1.2 * step
+        bpy.data.images.remove(i); os.remove(f); print(f"COMPARE {c['name']} exposure {v.exposure:.2f}", flush=True)
 
 
 def lin(x): return np.where(x <= .04045, x / 12.92, ((x + .055) / 1.055) ** 2.4)

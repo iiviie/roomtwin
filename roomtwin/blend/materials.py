@@ -92,7 +92,7 @@ class Graph:
 
     def image(self, name, rgb, tile):
         """A generated (never photographed) data picture that repeats every `tile` metres -> its R, G, B outputs."""
-        h, w = rgb.shape[:2]; im = bpy.data.images.new(name, w, h); im.colorspace_settings.name = "Non-Color"
+        h, w = rgb.shape[:2]; im = bpy.data.images.new(name, w, h, float_buffer=True); im.colorspace_settings.name = "Non-Color"
         px = np.ones((h, w, 4), np.float32); px[..., :3] = rgb; im.pixels.foreach_set(px.ravel()); im.pack()
         n = self.node("TexImage", {"Vector": self.scale(self.uv, (1 / tile, 1 / tile, 1))}, image=im)
         return self.node("SeparateColor", {0: n.outputs[0]}).outputs
@@ -127,7 +127,7 @@ def _grain(g, v, seed, light, dark, figure=1.0):
     return col, f, pores
 
 
-def wood_planks(g, color="#b58f63", dark=None, plank_w=0.19, plank_l=1.28, rough=0.34, gap_mm=1.4, variation=0.10, contrast=0.36, figure=0.7, **_):
+def wood_planks(g, color="#b58f63", dark=None, plank_w=0.19, plank_l=1.28, rough=0.34, gap_mm=1.0, variation=0.09, contrast=0.62, figure=1.0, **_):
     """Laminate / parquet floor. u runs along the planks. Every plank gets its own tone and its own piece of grain.
     contrast = how much darker the grain lines are, variation = difference between planks, figure = strength of the arches."""
     li = srgb(color); da = srgb(dark) if dark else tuple(x * (1 - k * contrast) for x, k in zip(li, (1.0, 1.2, 1.4)))
@@ -275,15 +275,16 @@ def tiles(g, color="#cfcac0", tile_m=.6, gap_mm=3, rough=.22, **_):
     g.principled(color=g.mix(b.outputs[1], col, tuple(x * .4 for x in c)), rough=g.math("ADD", rough, g.math("MULTIPLY", b.outputs[1], .5)), normal=g.bump(g.math("SUBTRACT", 1.0, b.outputs[1]), .001))
 
 
-def _patch_tile(px, seed):
-    """R tone, G gloss, B height of an embossed patchwork: a square cut again and again into rectangles, each with its own finish."""
-    R = random.Random(seed); A = np.zeros((px, px, 3), np.float32); yy, xx = np.mgrid[0:px, 0:px]; rng = np.random.default_rng(seed); grain = rng.random((px, px)).astype(np.float32); gap = max(2, px // 340)
+def _patch_tile(px, seed, lean):
+    """R tone (2 = groove), G gloss, B height of an embossed patchwork: a square cut again and again into rectangles, each with its own finish.
+    Every piece also leans a tiny bit its own way, so that each one mirrors another part of the room: that is what makes such doors sparkle."""
+    R = random.Random(seed); A = np.zeros((px, px, 3), np.float32); A[..., 0] = 2; T = np.zeros((px, px), np.float32); yy, xx = np.mgrid[0:px, 0:px]; rng = np.random.default_rng(seed); grain = rng.random((px, px)).astype(np.float32); gap = max(2, px // 340)
 
     def leaf(x0, y0, x1, y1):
-        w, h = x1 - x0, y1 - y0; s = np.s_[y0 + gap:y1, x0 + gap:x1]; kind = R.random(); tone, gloss = R.uniform(.25, .75), R.choice([.1, .35, .5, .65, .9]); A[s] = (tone, gloss, .8)
+        w, h = x1 - x0, y1 - y0; s = np.s_[y0 + gap:y1, x0 + gap:x1]; kind = R.random(); tone, gloss = R.uniform(.1, .9), R.choice([.05, .3, .5, .7, 1.]); A[s] = (tone, gloss, .8); T[s] = (R.uniform(-1, 1) * (xx[s] - x0) + R.uniform(-1, 1) * (yy[s] - y0))
         if min(w, h) > px * .085 and kind < .34:           # mosaic of small bricks
             bw, bh = max(6, px // 42), max(4, px // 85); r = (yy[s] - y0) // bh; c = (xx[s] - x0 + (r % 2) * bw // 2) // bw; v = rng.random((r.max() + 1, c.max() + 1)).astype(np.float32)[r, c]; e = ((yy[s] - y0) % bh > 0) & ((xx[s] - x0 + (r % 2) * bw // 2) % bw > 0)
-            A[s] = np.stack([.15 + .7 * v, .1 + .8 * v, np.where(e, .55 + .4 * v, .3)], -1)
+            A[s] = np.stack([.15 + .7 * v, .1 + .8 * v, np.where(e, .55 + .4 * v, .3)], -1); T[s] = ((rng.random(v.shape) - .5)[0, 0] + (v - .5) * 3) * ((yy[s] - y0) % bh)
         elif kind < .52:                                   # diagonal hatching
             k = ((xx[s] + yy[s]) % 8 < 3).astype(np.float32); A[s] = np.stack([tone - .1 * k, gloss - .3 * k + .1, .8 - .5 * k], -1)
         elif kind < .74: A[s] = np.stack([tone + .2 * (grain[s] - .5), np.full_like(grain[s], gloss * .6), .55 + .45 * grain[s]], -1)      # sandblasted
@@ -294,14 +295,15 @@ def _patch_tile(px, seed):
         f = R.choice([.33, .4, .5, .5, .62, .7])
         if w > h * R.uniform(.8, 1.25): c = x0 + int(w * f); cut(x0, y0, c, y1, depth + 1); cut(c, y0, x1, y1, depth + 1)
         else: c = y0 + int(h * f); cut(x0, y0, x1, c, depth + 1); cut(x0, c, x1, y1, depth + 1)
-    cut(0, 0, px, px, 0); return A.clip(0, 1)
+    cut(0, 0, px, px, 0); A[..., 1:] = A[..., 1:].clip(0, 1); A[..., 2] += T * lean; return A
 
 
-def patchwork(g, color="#2a2426", rough=.36, tile_m=.38, contrast=.35, gloss=.30, bump_mm=.35, seed=4, **_):
-    """Embossed wardrobe laminate: small rectangles that differ in shine and texture more than in colour. gloss = spread of the roughness."""
-    r = g.image(f"patchwork {seed}", _patch_tile(1024, seed), tile_m); c = srgb(color)
+def patchwork(g, color="#1d1819", rough=.36, tile_m=.38, contrast=.45, gloss=.36, bump_mm=.35, seed=4, lean=.018, **_):
+    """Embossed wardrobe laminate: small rectangles that differ in shine and texture more than in colour. gloss = spread of the roughness,
+    lean = how much the pieces are tilted against each other (radians)."""
+    r = g.image(f"patchwork {seed}", _patch_tile(1024, seed, lean * tile_m / 1024 / (bump_mm / 1000)), tile_m); c = srgb(color)
     col = g.node("HueSaturation", {"Color": c, "Value": g.range(r[0], 0, 1, 1 - contrast, 1 + contrast)}).outputs[0]
-    col = g.mix(g.range(r[2], 0, .3, .5, 0), col, tuple(min(1, x * 2.2 + .02) for x in c))          # the grooves are a touch paler
+    col = g.mix(g.range(r[0], 1.2, 2, 0, .5), col, tuple(min(1, x * 2.2 + .012) for x in c))          # the grooves are a touch paler
     g.principled(color=col, rough=g.range(r[1], 0, 1, rough + gloss * .6, max(.08, rough - gloss * .5)), normal=g.bump(r[2], bump_mm / 1000), spec=.5)
 
 
