@@ -3,11 +3,12 @@ import math
 import numpy as np
 from .. import spec
 from ..compose import framing, search as cs, terms, view as cv, words as cw
+from ..compose.fast import OUT_T
 from ..compose.spots import QCX, QCY, QCZ, QLENS, QT, QTURN, QU, QV, QX, QZ
 from ..compose.view import CX, CY, CZ, PX, PYAW, PZ
 from ..light.advise import Search
 from . import clear, words
-from .search import KEY, Director, worth
+from .search import KEY, MOOD, Director, worth
 
 STEP = 2.                                          # points a change must bring to be worth telling
 NOW = "as it is now"
@@ -38,7 +39,17 @@ class Better:
         """(light search, Setup) for a shot: as the lamps are now, or at their best."""
         q = Search(self.D.lights.lab, {**shot, "preset": self.preset}, self.D.when)
         if best is None: return q, q.now
-        L = self.D.lights; s, setup, work = L.best(q, best == "full"); k = int(np.argmax(s - work)); return q, setup(k)
+        L = self.D.lights; s, setup, work = L.best(q, best == "full"); k = self.mix if best == "quick" else int(np.argmax(worth(self.frames[0], s) - work + MOOD * self.frames[1])); b = setup(k); b.mix = k; return q, b
+
+    def mixes(self, q, do):
+        """Frame score and glow of the small lamps for every mix of the lamps, as in the plan."""
+        D, F = self.D, self.D.F; b = self.pool(q); A = F.A; out = []
+        for c in D.lights.combos: D.S.relight(D.lights.preset(c), KEY); o = cs.evaluate(D.without(do), b.P, F.allowed, *F.small)[0][0]; out.append((o[0], o[OUT_T + terms.LAMPS]))
+        F.A = A; self.frames = np.array(out).T
+
+    def about(self, q, do, best):
+        """What a candidate is worth, nearly: compiled frame score and its light."""
+        D = self.D; b = self.pool(q); L = self.lamps(D.shot(b, 0)[0], best)[1]; return float(worth(b.score[0], L.total - D.lights.mirrored(L)))
 
     def state(self, q, do, best):
         """Exact numbers for one candidate."""
@@ -73,14 +84,16 @@ class Better:
         D = self.D; out = []; t = f["total"]
         def tell(kind, g, cost=0.):
             if g and g["total"] - t - cost > STEP: out.append((g["total"] - t - cost, kind, g))
-        if "light" not in taken: tell("light", self.state(f["at"], f["do"], "full"))
+        if "light" not in taken: self.mixes(f["at"], f["do"]); tell("light", self.state(f["at"], f["do"], "full"))
         if D.chores and "clear" not in taken:
             D.S.relight(self.preset if f["best"] is None else {"lights": {i: v for i, v in f["setup"].preset()["lights"].items() if "pos" not in v}}, None if f["best"] is None else KEY); r = D.tidy(f["b"], 0, max(f["light"], 40.))
             if r and r[0]: tell("clear", self.state(f["at"], r[0], f["best"]), clear.GAIN * sum(D.chores[j]["work"] for j in r[0]))
         for what in ("aim", "phone") + (("you",) if not self.hero and self.free else ()):
             if what in taken or (what == "aim" and "phone" in taken): continue
-            D.F.A = D.without(f["do"]); g = [self.state(q, f["do"], f["best"] and "quick") for q in self.around(f, what)]; g = [x for x in g if x]
-            if g: tell(what, max(g, key=lambda x: x["total"]), 0. if what != "you" else 1.)
+            D.F.A = D.without(f["do"]); Q = self.around(f, what); g = [self.about(q, f["do"], f["best"] and "quick") for q in Q]
+            for i in np.argsort(g)[::-1][:2] if g else ():
+                x = self.state(Q[i], f["do"], f["best"] and "quick")
+                if x: tell(what, x, 0. if what != "you" else 1.); break
         return out
 
     def start(self):
@@ -102,9 +115,12 @@ class Better:
             if not o: break
             gain, kind, g = max(o, key=lambda x: x[0]); a = next((x for x in o if x[1] == "aim"), None)
             if kind == "phone" and a and a[0] > .75 * gain: gain, kind, g = a                # turning it is less work than carrying it
-            log.append((kind, g["total"] - f["total"], f, g)); f = g
+            if kind == "light": self.mix = g["setup"].mix
+            if kind == "phone" and log and log[-1][0] == "aim": _, more, f, _ = log.pop(); log.append((kind, g["total"] - f["total"], f, g))        # carried and turned: one change
+            else: log.append((kind, g["total"] - f["total"], f, g))
+            f = g
         if f["best"] == "quick":
-            g = self.state(f["at"], f["do"], "full")
+            self.mixes(f["at"], f["do"]); g = self.state(f["at"], f["do"], "full")
             if g and g["total"] > f["total"] - 1: log[-1] = (*log[-1][:1], log[-1][1] + g["total"] - f["total"], log[-1][2], g); f = g
         return R, first, f, log
 
@@ -131,7 +147,7 @@ class Better:
         F = self.D.F; P, _ = cs.spots.to_views(F.A, F.G, F.tans, np.ascontiguousarray(q)[None]); return P[0, cv.YAW], P[0, cv.PITCH]
 
     def aim(self, old, yaw, new, t):
-        d, e = math.degrees(math.remainder(new[0] - old[0], math.tau)), math.degrees(new[1] - old[1]); w = [f"{max(1, round(abs(v)))} degrees {s[int(v < 0)]}" for v, s in ((d, ("to the left", "to the right")), (e, ("up", "down"))) if abs(v) > 1.5]
+        d, e = math.degrees(math.remainder(new[0] - old[0], math.tau)), math.degrees(new[1] - old[1]); least = 1.5 if t or max(abs(d), abs(e)) > 1.5 else .2; w = [f"{max(1, round(abs(v)))} degree{'s' * (abs(v) >= 1.5)} {s[int(v < 0)]}" for v, s in ((d, ("to the left", "to the right")), (e, ("up", "down"))) if abs(v) > least]
         return (" Turn " + ("it" if t else "the phone") + " " + " and ".join(w) + ".") if w else ""
 
 

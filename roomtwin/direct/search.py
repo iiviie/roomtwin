@@ -118,6 +118,7 @@ class Director:
 
     def dress(self, shot, V, do, setup):
         """The chores as entries of the shot: only what the picture shows or what is in the way."""
+        if not do: return []
         out = []; J = self.J; A = self.without([]); ids, *_ = view.render(A, V, *view.frame_size(V[view.TU], V[view.TV])); seen = set(np.unique(A.group[ids])); cam = setup.cam; place = {o["id"]: np.array(o.get("points") or [o["pos"]], float) for o in J["objects"]}; me = shot.get("subject")
         for j in do:
             c = self.chores[j]
