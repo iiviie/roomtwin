@@ -2,6 +2,7 @@
 
     .venv/bin/python -m roomtwin.metric_depth [--scene room1] [--check-only]
 
+(Paths below are room1's; a room made by `roomtwin new` has the same files in rooms/<name>/, see views.scene_paths.)
 Needs   work/recon/<scene>/recon.npz   MASt3R multi-view reconstruction (methods/mast3r/run.py)
         work/mono/<scene>/depths.npz   MoGe-2 depth + normals (methods/monodepth/run.py --model moge2)
 Writes  work/depth/<scene>/<IMG>.npz   depth_m, normal_cam, mask, agree, violate, K, R, t  (~1024 px, see views.DepthMap)
@@ -31,7 +32,7 @@ from scipy.sparse.linalg import splu
 from . import fuse, fuse_common as fc, fuse_mono
 from .align import align_cameras
 from .recon_format import camera_centers, load_recon
-from .views import ROOT, load_views
+from .views import load_views, scene_paths
 
 LONG = 1024
 EDGE = 0.03            # relative depth jump between neighbours that counts as an object border
@@ -238,7 +239,7 @@ def merge_points(names, maps, rgbs, sessions, voxel=0.005):
     order = np.argsort(-S, kind="stable")
     while True:
         q = np.floor(P[order] / voxel).astype(np.int64) + 4096                   # +-20 m at 5 mm
-        key = (q[:, 0] << 40 | q[:, 1] << 20 | q[:, 2]) * 2 + np.asarray(sessions)[V[order]]
+        key = (q[:, 0] << 40 | q[:, 1] << 20 | q[:, 2]) * (max(sessions) + 1) + np.asarray(sessions)[V[order]]
         keep = order[np.unique(key, return_index=True)[1]]
         if len(keep) <= MAX_POINTS:
             break
@@ -249,17 +250,17 @@ def merge_points(names, maps, rgbs, sessions, voxel=0.005):
 
 
 def build(scene="room1"):
-    views = load_views(scene)
-    recon_dir, mono = ROOT / "work/recon" / scene, ROOT / "work/mono" / scene / "depths.npz"
+    views, paths = load_views(scene), scene_paths(scene)
+    recon_dir, mono = paths["recon"], paths["mono"] / "depths.npz"
     rec = load_recon(recon_dir)
     a, cam_stats = camera_agreement(rec, views)
     print("cameras vs surviving cams.json:", {k: v for k, v in cam_stats.items() if "median" in k})
     (recon_dir / "metric_transform.json").write_text(json.dumps(dict(
         scale=a["s"], R=a["R"].tolist(), t=a["t"].tolist(),
-        convention="x_metric = scale * R @ x_recon + t; fitted to the 13 cameras of outputs/<scene>/best/cams.json"), indent=1))
+        convention="x_metric = scale * R @ x_recon + t; fitted to the cameras of cams.json"), indent=1))
     fv = fusion_views(views, rec, a["s"])
     D, M, N, info = metric_depths(fv, mono, scene)
-    out = ROOT / "work/depth" / scene
+    out = paths["depth"]
     out.mkdir(parents=True, exist_ok=True)
     flying = [flying_pixels(d, m) for d, m in zip(D, M)]
     M = [m & ~fl for m, fl in zip(M, flying)]
@@ -303,13 +304,12 @@ def pair_consistency(views):
 def checks(scene="room1"):
     """Independent-ish checks against things the depth was not fitted to one by one: triangulated MacBook corners, the
     room planes of shell.json, and agreement between photos."""
-    views = load_views(scene)
-    best = ROOT / "outputs" / scene / "best"
-    T = json.loads((best / "metric_transform.json").read_text())
-    shell = json.loads((best / "shell/shell.json").read_text())
+    views, paths = load_views(scene), scene_paths(scene)
+    T = json.loads(paths["transform"].read_text())
+    shell = json.loads(paths["shell"].read_text()) if paths["shell"].exists() else {}
     out = dict(between_photos=pair_consistency(views))
     lids = {}
-    for p, r in T["rulers"].items():
+    for p, r in T.get("rulers", {}).items():        # only room1 has a hand-annotated MacBook
         c = np.array(r["corners_metric"])
         g = np.linspace(0.1, 0.9, 9)
         X = np.array([c[0] + a * (c[1] - c[0]) + b * (c[3] - c[0]) for a in g for b in g])
@@ -322,7 +322,7 @@ def checks(scene="room1"):
         lids[p] = dict(triangulated_height_cm=float(c[:, 1].mean() * 100), offset_cm_and_normal_tilt_deg_per_photo=per,
                        median_offset_cm=float(np.median([o for o, _ in per.values()])))
     out["macbook_lid"] = lids
-    with np.load(ROOT / "work/recon" / scene / "points.npz") as z:
+    with np.load(paths["recon"] / "points.npz") as z:
         P, N = z["xyz"].astype(float), z["normal"].astype(float)
     planes = {}
     def plane(name, n, d, inside=None):
@@ -337,8 +337,9 @@ def checks(scene="room1"):
                                 mad_cm=round(float(np.median(np.abs(q - mode)) * 100), 2),
                                 normal_tilt_deg_median=round(float(np.degrees(np.median(np.arccos(np.clip(N[m] @ n, -1, 1))))), 2))
     plane("floor", np.array([0, 1.0, 0]), 0.0)
-    plane("ceiling", np.array([0, -1.0, 0]), shell["ceiling"]["height_m"])
-    for w in shell["walls"]:
+    if shell:
+        plane("ceiling", np.array([0, -1.0, 0]), shell["ceiling"]["height_m"])
+    for w in shell.get("walls", []):
         A, B = np.array(w["A3"]), np.array(w["B3"])
         u = (B - A) / np.linalg.norm(B - A)
         plane(f"wall{w['index']}", np.array(w["n3"]), w["d3"],
@@ -362,7 +363,7 @@ def main(argv=None):
     ap.add_argument("--scene", default="room1")
     ap.add_argument("--check-only", action="store_true")
     a = ap.parse_args(argv)
-    f = ROOT / "outputs" / a.scene / "depth" / "stats.json"
+    f = scene_paths(a.scene)["depth_stats"]
     stats = json.loads(f.read_text()) if a.check_only else build(a.scene)
     stats["checks"] = checks(a.scene)
     f.parent.mkdir(parents=True, exist_ok=True)

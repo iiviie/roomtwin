@@ -1,8 +1,9 @@
 """Image loading with EXIF orientation + intrinsics priors from EXIF."""
 from __future__ import annotations
+import json
+import math
 from dataclasses import dataclass
 from pathlib import Path
-import math
 import numpy as np
 import exifread
 from PIL import Image, ImageOps
@@ -36,7 +37,15 @@ class Photo:
 
 
 def load_photos(image_dir: str | Path) -> list[Photo]:
+    """Photos of a folder. A photos.json next to them (written by roomtwin.capture.photos) decides lens, size and order."""
     photos = []
+    listed = Path(image_dir) / "photos.json"
+    if listed.exists():
+        for i in json.loads(listed.read_text()):
+            w, h, f = i["width"], i["height"], i["f_px"]
+            photos.append(Photo(i["name"], Path(image_dir) / f"{i['name']}.jpg", w, h,
+                                np.array([[f, 0, w / 2], [0, f, h / 2], [0, 0, 1.0]]), i["lens"] or "unknown", i["f35"]))
+        return photos
     for p in sorted(Path(image_dir).glob("*")):
         if p.suffix.lower() not in {".jpg", ".jpeg", ".png", ".heic"}:
             continue

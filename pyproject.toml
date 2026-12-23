@@ -1,12 +1,13 @@
 [project]
 name = "roomtwin"
 version = "0.1.0"
-description = "Metric 3D room reconstruction from a handful of phone photos + one known-size object"
+description = "Phone photos of a room to a clean, measured 3D room in Blender, with good camera angles and light"
 requires-python = ">=3.11,<3.13"
-dependencies = ["numpy", "pillow", "opencv-python", "scipy", "trimesh", "exifread", "pyyaml", "torch", "torchvision"]
+# The neural networks (MASt3R, MoGe-2) run in their own environments under envs/ and bring their own torch: `roomtwin doctor`.
+dependencies = ["numpy", "pillow", "opencv-python", "scipy", "trimesh", "exifread", "pyyaml"]
 
 [project.scripts]
 roomtwin = "roomtwin.cli:main"
 
-[tool.setuptools]
-packages = ["roomtwin"]
+[tool.setuptools.packages.find]
+include = ["roomtwin*"]

@@ -15,7 +15,11 @@ pixel is (0.5, 0.5), so K for a resized photo is just K scaled (`v.K_at(w, h)`),
 pixel under (x, y). The depth maps follow the same convention.
 Blender / three.js cameras look along -z with y up: use `v.cam_to_world_gl()`.
 
-Objects were moved between the two capture sessions, so never mix sessions when measuring a movable object:
+A room made by `roomtwin new` lives in rooms/<name>/ and loads the same way: load_views("<name>") or load_views("rooms/<name>")
+(origin on the floor under the middle of the cameras, walls along x and z). `scene_paths` knows where each kind of room
+keeps its files; use it instead of building paths by hand.
+
+Objects can be moved between capture sessions, so never mix sessions when measuring a movable object. room1:
 session 0 = IMG_7280-7285 (MacBook on the purifier, mid-room), session 1 = IMG_7287-7293 (~1.5 h later, MacBook on the
 desk, purifier beside the suitcase).
 """
@@ -168,14 +172,35 @@ def _find_image(folder, name):
     return folder / f"{name}.JPG"      # photos are not in git; cameras still work without them
 
 
+def scene_paths(scene="room1"):
+    """Where a scene keeps its files. `scene` is a name or a folder ("rooms/x").
+
+    New rooms (roomtwin.capture) keep everything in rooms/<name>/; room1 is older and spread over outputs/, data/ and
+    work/. A folder rooms/room1/ with only results in it (room.json) does not change where room1's photos and cameras are."""
+    p = Path(scene)
+    name = p.name if p.name else p.resolve().name
+    new = p.resolve() if len(p.parts) > 1 else ROOT / "rooms" / name
+    old = ROOT / "outputs" / name / "best"
+    if (old / "cams.json").exists() and not (new / "cams.json").exists():
+        return dict(name=name, root=new, legacy=True, images=ROOT / "data" / name / "images", cams=old / "cams.json",
+                    shell=old / "shell/shell.json", recon=ROOT / "work/recon" / name, mono=ROOT / "work/mono" / name,
+                    depth=ROOT / "work/depth" / name, depth_stats=ROOT / "outputs" / name / "depth/stats.json",
+                    transform=old / "metric_transform.json")
+    return dict(name=name, root=new, legacy=False, images=new / "private/photos", cams=new / "cams.json",
+                shell=new / "shell.json", recon=new / "work/recon", mono=new / "work/mono", depth=new / "work/depth",
+                depth_stats=new / "work/depth/stats.json", transform=new / "work/recon/metric_transform.json")
+
+
 def load_views(scene="room1", names=None, cams=None, depth_dir=None) -> dict[str, View]:
-    """All photos of a scene, in capture order. cams.json (outputs/<scene>/best) defines THE metric frame."""
-    cams = json.loads(Path(cams or ROOT / "outputs" / scene / "best" / "cams.json").read_text())
-    T = json.loads((ROOT / "outputs" / scene / "best" / "metric_transform.json").read_text())
-    session = {n: i for i, r in enumerate(T["rulers"].values()) for n in r["reproj_px"]}
-    depth_dir = Path(depth_dir or ROOT / "work" / "depth" / scene)
-    images = ROOT / "data" / scene / "images"
-    return {c["name"]: View(name=c["name"], path=_find_image(images, c["name"]), K=np.array(c["K"], float),
+    """All photos of a scene, in capture order. cams.json defines THE metric frame of the scene."""
+    paths = scene_paths(scene)
+    cams = json.loads(Path(cams or paths["cams"]).read_text())
+    session = {}
+    if paths["legacy"]:                             # room1 marks its sessions by where the MacBook lay
+        T = json.loads(paths["transform"].read_text())
+        session = {n: i for i, r in enumerate(T["rulers"].values()) for n in r["reproj_px"]}
+    depth_dir = Path(depth_dir or paths["depth"])
+    return {c["name"]: View(name=c["name"], path=_find_image(paths["images"], c["name"]), K=np.array(c["K"], float),
                             R=_orthonormal(c["R"]), t=np.array(c["t"], float), width=c["width"], height=c["height"],
-                            session=session.get(c["name"], 0), depth_path=depth_dir / f"{c['name']}.npz")
+                            session=c.get("session", session.get(c["name"], 0)), depth_path=depth_dir / f"{c['name']}.npz")
             for c in cams if names is None or c["name"] in names}
