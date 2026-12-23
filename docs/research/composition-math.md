@@ -271,9 +271,9 @@ people's top 10 of about 86 in 61-67% of photos (chance 12%). It holds for crops
 like 16:9 (0.70 [.67, .73], 269 photos) and for tall ones (0.63 [.56, .70], 60 photos). We set the limits by eye from curves that included the test photos, so we also
 let a program fit them on a random 70% and score the other 30%, eight times: **0.70 +- 0.01**. For scale: crop size alone gets 0.38.
 
-**Against a trained network.** The GAIC evaluator (section 8), trained on 2,636 other photos of this data set, reaches 0.81 [.74, .87] on the same 41 one-face photos
-(0.80 on all 500 test photos) and puts its first choice in the human top 10 in 73%. Our few placement rules get 0.64-0.68 and 61%. The rules
-recover most of what a network can learn about framing a person, and they can explain themselves.
+**Against a trained network.** The GAIC evaluator (section 8), trained on 2,636 other photos of this data set, reaches 0.87 [.81, .91] on the same 41 one-face photos
+and puts its first choice in the human top 10 in 85%. Our few placement rules get 0.64-0.68 and 61%. So the rules capture a good part of what
+can be learned about framing a person and can explain themselves, but a real gap remains, which is why the network is worth keeping as a second opinion.
 
 **Between photos the same rules nearly vanish.** On 262 CADB portraits, eye height, headroom, head size and distance to (centre, 1/3) all correlate
 with the trained raters' composition score at |rho| < 0.06. Weak but real: near a vertical third line (0.18), detail mass centred (0.17), head cut (-0.12),
@@ -286,18 +286,18 @@ to compare one room or one person with another, only to choose among framings of
 | Test | Data, size, licence | Pass bar | Status |
 |---|---|---|---|
 | Bad frames lose | synthetic room, 0 MB, `sanity.py` | every good > every bad; planted fault among the first two fixes in >= 90% | passes [M] |
-| Same scene, many framings | GAICD v2, 322 MB, code MIT (images are web photos, keep local), `gaicd_faces.py`, `gaicd_targets.py` | placement SRCC >= 0.60; top choice in human top 10 >= 55% | passes [M] |
+| Same scene, many framings | GAICD v2, 322 MB (one Google Drive file linked from the authors' repo), code MIT (images are web photos, keep local), `gaicd_faces.py`, `gaicd_targets.py` | placement SRCC >= 0.60; top choice in human top 10 >= 55% | passes [M] |
 | Shuffled-face control | same | SRCC < 0.10 | passes [M] |
 | Honest hold-out | same, `gaicd_holdout.py` | test within 0.03 of train | passes [M] |
 | Professional framing against a nudged copy | 200 single-person photos rated >= 3.6 in CADB (range requests fetch only what is needed); shift by 10, 20, 30% and zoom +-25% | original wins >= 70% at 20% shift, rising with the shift | to do |
 | Fault injection in the *real* room model | the owner's scene: slide the seat to the wall, put a pole behind the head, open the curtains | score drops >= 10 points, reason names the fault | to do |
 | Stability | jitter pose by 1 cm / 0.5 deg | score moves < 3 points for 95% of frames | to do |
-| Second opinion | GAIC evaluator (below) | rule top 20 and evaluator agree on >= 60% of pairs; print disagreements for a human look | to do |
+| Second opinion | GAIC evaluator (below) | rule top 20 and evaluator agree on >= 60% of pairs; print disagreements for a human look | model runs and is verified; agreement on renders to do |
 | Owner's picks | 20 side-by-side pairs, 5 minutes | the score agrees on >= 65%; then nudge weights with a Bradley-Terry fit, prior = section 4.3, at most +-50% | to do |
 
 **The second opinion: GAIC evaluator, MobileNetV2 version** (Zeng et al. 2020). 2.9 M parameters, 12 MB of weights, MIT code, 0.11 s for
 90 crops on two CPU threads of this laptop [M]. It scores many crops of one wide picture at once, which matches our search: render one wide
-view per camera position, then rank reframings. `gaic_eval.py` is a plain PyTorch port, because the original needs compiled layers.
+view per camera position, then rank reframings. `gaic_eval.py` is a plain PyTorch port, because the original needs compiled layers; it reproduces the published 0.849 on the 500 test photos exactly [M].
 It has never seen Blender renders, so use it on textured, lit previews only, and only to flag disagreement.
 
 Independent evidence for that choice, from a 2026 benchmark of 107,000 human preferences between crops, portrait half [P: CropReward]:
