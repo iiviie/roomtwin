@@ -52,18 +52,20 @@
   },
   "floor_mat": {
    "kind": "wood_planks",
-   "color": "#a47550",
+   "color": "#926d49",
    "plank_w": 0.185,
    "plank_l": 1.205,
    "rough": 0.3,
-   "contrast": 0.4
+   "contrast": 0.6
   },
   "floor_dir_deg": 1.85,
   "skirting": 0.09,
   "skirting_mat": {
-   "kind": "paint",
-   "color": "#3d2718",
-   "rough": 0.5
+   "kind": "laminate",
+   "color": "#573d28",
+   "grain": "u",
+   "contrast": 0.3,
+   "rough": 0.45
   },
   "openings": [
    {
@@ -92,7 +94,7 @@
     "frame_w": 0.055,
     "frame_mat": {
      "kind": "paint",
-     "color": "#e3dccb",
+     "color": "#dcd5bf",
      "rough": 0.4
     },
     "handle_mat": {
@@ -137,12 +139,12 @@
     "style": "flat",
     "mat": {
      "kind": "paint",
-     "color": "#cbb48a",
+     "color": "#c3a974",
      "rough": 0.38
     },
     "frame_mat": {
      "kind": "paint",
-     "color": "#cbb48a",
+     "color": "#c3a974",
      "rough": 0.38
     },
     "handle_mat": {
@@ -153,13 +155,17 @@
     "outside": {
      "look": "hall",
      "depth": 2.6,
+     "mat": {
+      "kind": "plaster",
+      "color": "#4a4238"
+     },
      "floor_mat": {
       "kind": "tiles",
-      "color": "#b9ae99",
+      "color": "#7f7a6e",
       "tile_m": 0.6
      }
     },
-    "desc": "cream painted flat leaf, 78 cm wide, open into the room towards the mattress wall",
+    "desc": "cream painted flat leaf, 78 cm wide, open into the room towards the mattress wall; the hallway behind is unlit in the photos, so its colours are darkened to look like that",
     "source": "fit",
     "sigma": {
      "width": 0.02,
@@ -572,43 +578,43 @@
     "kind": "stripes",
     "bands": [
      [
-      "#404147",
+      "#2f3034",
       3.2
      ],
      [
-      "#8c98a8",
+      "#6e7885",
       0.45
      ],
      [
-      "#38393e",
+      "#29292d",
       1.4
      ],
      [
-      "#7b8694",
+      "#616a75",
       0.6
      ],
      [
-      "#47484e",
+      "#34353a",
       2.6
      ],
      [
-      "#bda468",
+      "#9c8755",
       0.32
      ],
      [
-      "#3b3c41",
+      "#2b2c30",
       1.9
      ],
      [
-      "#97a2b0",
+      "#77808c",
       0.35
      ],
      [
-      "#44454b",
+      "#323337",
       1.2
      ],
      [
-      "#8a95a4",
+      "#6d7682",
       0.5
      ]
     ],
@@ -670,6 +676,7 @@
     ]
    },
    "blade_w": 0.125,
+   "pitch_deg": -11,
    "mat": {
     "kind": "paint",
     "color": "#231a1c",
@@ -887,9 +894,9 @@
     }
    },
    "mat": {
-    "kind": "brushed_metal",
-    "color": "#8f9196",
-    "rough": 0.42
+    "kind": "paint",
+    "color": "#a0a3a8",
+    "rough": 0.4
    }
   },
   {
@@ -939,7 +946,7 @@
    },
    "mat": {
     "kind": "plastic",
-    "color": "#336f7e",
+    "color": "#2a5f70",
     "rough": 0.36
    },
    "inside": {
@@ -954,16 +961,16 @@
    "kind": "blob",
    "pos": [
     0.27,
-    0.075,
-    0.71
+    0.05,
+    0.7
    ],
    "yaw_deg": 178,
    "size": [
-    0.2,
-    0.155,
-    0.1
+    0.25,
+    0.17,
+    0.13
    ],
-   "wrinkle": 0.035,
+   "wrinkle": 0.03,
    "flat": 0.1,
    "movable": true,
    "source": "fit",
@@ -979,8 +986,9 @@
    },
    "mat": {
     "kind": "fabric",
-    "color": "#141417",
-    "thread_mm": 1.2
+    "color": "#0c0c0e",
+    "thread_mm": 1.2,
+    "sheen": 0.05
    }
   },
   {
@@ -998,8 +1006,8 @@
     0.055,
     1.905
    ],
-   "radius": 0.03,
-   "wrinkle": 0.008,
+   "radius": 0.045,
+   "wrinkle": 0.014,
    "movable": true,
    "source": "fit",
    "tags": [
@@ -1032,16 +1040,16 @@
     "kind": "fabric_check",
     "bands": [
      [
-      "#1e2128",
-      1.1
+      "#17191f",
+      1.5
      ],
      [
-      "#3f5d96",
-      1.2
+      "#35517f",
+      1.05
      ],
      [
-      "#e9e3d7",
-      1.0
+      "#e0d9cb",
+      0.75
      ]
     ],
     "check_m": 0.013
@@ -1060,8 +1068,8 @@
    ],
    "yaw_deg": -1.85,
    "size": [
-    0.56,
-    0.13,
+    0.54,
+    0.15,
     0.42
    ],
    "stand_deg": 78,
@@ -1080,7 +1088,7 @@
    },
    "mat": {
     "kind": "fabric",
-    "color": "#d9d2c4",
+    "color": "#cbc5b6",
     "thread_mm": 1.6
    }
   },
@@ -1090,15 +1098,15 @@
    "kind": "pillow",
    "on": "mattress",
    "pos": [
-    2.0,
-    0.16,
-    -1.5
+    1.955,
+    0.155,
+    -1.525
    ],
-   "yaw_deg": -14,
+   "yaw_deg": 3,
    "size": [
-    0.42,
-    0.12,
-    0.38
+    0.38,
+    0.11,
+    0.35
    ],
    "stand_deg": 72,
    "seed": 3.0,
@@ -1118,20 +1126,36 @@
     "kind": "stripes",
     "bands": [
      [
-      "#5e5b5c",
-      3.4
+      "#4f4c4e",
+      2.6
      ],
      [
-      "#d8ccb8",
-      0.8
+      "#c8bdaa",
+      0.4
      ],
      [
-      "#a9736f",
-      2.8
+      "#4f4c4e",
+      0.4
      ],
      [
-      "#d8ccb8",
-      0.8
+      "#c8bdaa",
+      0.4
+     ],
+     [
+      "#90605e",
+      2.4
+     ],
+     [
+      "#c8bdaa",
+      0.4
+     ],
+     [
+      "#90605e",
+      0.4
+     ],
+     [
+      "#c8bdaa",
+      0.4
      ]
     ],
     "unit_m": 0.01,
@@ -1147,12 +1171,12 @@
    "pos": [
     1.75,
     0.055,
-    -1.42
+    -1.43
    ],
    "yaw_deg": -4,
    "size": [
-    0.52,
-    0.1,
+    0.5,
+    0.12,
     0.3
    ],
    "seed": 5.0,
@@ -1170,8 +1194,8 @@
    "mat": {
     "kind": "quilt",
     "color": "#dcb1aa",
-    "motif": "#8c9fa8",
-    "motif_m": 0.15,
+    "motif": "#7f98a8",
+    "motif_m": 0.1,
     "stitch_m": 0.6,
     "sheen": 0.15
    },
@@ -1253,7 +1277,7 @@
    },
    "mat": {
     "kind": "plastic",
-    "color": "#4a494c",
+    "color": "#414143",
     "rough": 0.45
    },
    "desc": "dark grey, closed, half under the blanket"
@@ -1290,7 +1314,7 @@
    },
    "mat": {
     "kind": "paint",
-    "color": "#9dafc1",
+    "color": "#8fa1b7",
     "rough": 0.5
    },
    "mat2": {
@@ -1472,7 +1496,7 @@
    },
    "mat2": {
     "kind": "plastic",
-    "color": "#5a2347",
+    "color": "#481f3b",
     "rough": 0.32
    }
   },
@@ -1480,7 +1504,7 @@
    "id": "bottle",
    "name": "Amber bottle",
    "kind": "clutter",
-   "proxy": "bottle",
+   "proxy": "flask",
    "pos": [
     0.692,
     0,
@@ -1511,12 +1535,12 @@
    },
    "mat": {
     "kind": "plastic",
-    "color": "#7c4220",
-    "rough": 0.16
+    "color": "#5e3016",
+    "rough": 0.14
    },
    "mat2": {
     "kind": "plastic",
-    "color": "#5a2a18",
+    "color": "#4a2417",
     "rough": 0.35
    }
   },
@@ -1723,18 +1747,18 @@
    },
    "mat": {
     "kind": "plastic",
-    "color": "#a9c9de",
+    "color": "#dde5ea",
     "rough": 0.35
    }
   },
   {
    "id": "backpack",
    "name": "Backpack, lying",
-   "kind": "rounded_box",
+   "kind": "blob",
    "pos": [
-    1.0876,
-    0.0,
-    -1.2656
+    1.095,
+    0,
+    -1.265
    ],
    "yaw_deg": -6,
    "size": [
@@ -1742,19 +1766,18 @@
     0.075,
     0.41
    ],
-   "radius": 0.1,
-   "edge": 0.034,
+   "wrinkle": 0.012,
+   "flat": 0.6,
    "movable": true,
    "source": "fit",
    "tidy": "remove",
    "sessions": {
     "A": {
      "pos": [
-      1.0876,
-      0.0,
-      -1.2656
-     ],
-     "yaw_deg": -6
+      1.095,
+      0,
+      -1.265
+     ]
     },
     "B": {
      "pos": [
@@ -1781,12 +1804,11 @@
     ],
     "notes": [
      "nearly empty, 5 to 7 cm thick (depth maps); in session B only its strap and the bare floor in front of it are seen, so that pose is good to about 6 cm"
-    ],
-    "moved_cm": 0.7
+    ]
    },
    "mat": {
     "kind": "fabric",
-    "color": "#36404f",
+    "color": "#252d3a",
     "thread_mm": 1.6
    }
   },
@@ -1795,9 +1817,9 @@
    "name": "Small white packet",
    "kind": "rounded_box",
    "pos": [
-    1.0717,
-    0.0,
-    -1.0034
+    1.073,
+    0,
+    -1.016
    ],
    "yaw_deg": 28,
    "size": [
@@ -1821,8 +1843,7 @@
    "evidence": {
     "photos": [
      "7281"
-    ],
-    "moved_cm": 1.3
+    ]
    },
    "mat": {
     "kind": "plastic",
@@ -1836,9 +1857,9 @@
    "kind": "clutter",
    "proxy": "book",
    "pos": [
-    1.15,
-    0,
-    -0.945
+    1.1549,
+    0.0,
+    -0.9388
    ],
    "yaw_deg": 38,
    "size": [
@@ -1855,7 +1876,8 @@
    "evidence": {
     "photos": [
      "7281"
-    ]
+    ],
+    "moved_cm": 0.8
    },
    "mat": {
     "kind": "paint",
@@ -1881,20 +1903,20 @@
    "panels": [
     {
      "w": 0.38,
-     "folds": 5,
+     "folds": 3,
      "mat": {
       "kind": "fabric",
-      "color": "#651019",
+      "color": "#52101a",
       "thread_mm": 0.9,
       "sheen": 0.35
      }
     },
     {
      "w": 0.62,
-     "folds": 6,
+     "folds": 4,
      "mat": {
       "kind": "fabric",
-      "color": "#2a1f1b",
+      "color": "#211815",
       "thread_mm": 0.9,
       "sheen": 0.35
      }
@@ -2034,172 +2056,8 @@
    },
    "mat": {
     "kind": "fabric",
-    "color": "#85867f",
+    "color": "#71766f",
     "thread_mm": 1.2
-   }
-  },
-  {
-   "id": "switch_door",
-   "name": "Switch plate with fan regulator",
-   "kind": "wall_plate",
-   "pos": [
-    0.8688,
-    1.043,
-    1.3557
-   ],
-   "yaw_deg": 178.15,
-   "size": [
-    0.222,
-    0.092,
-    0.012
-   ],
-   "type": "switch",
-   "n": 3,
-   "source": "fit",
-   "sigma": {
-    "pos": 0.004
-   },
-   "evidence": {
-    "photos": [
-     "7283"
-    ]
-   },
-   "mat": {
-    "kind": "plastic",
-    "color": "#f0ece2",
-    "rough": 0.3
-   }
-  },
-  {
-   "id": "switch_balcony",
-   "name": "Small switch",
-   "kind": "wall_plate",
-   "pos": [
-    -2.5894,
-    1.045,
-    1.244
-   ],
-   "yaw_deg": 178.15,
-   "size": [
-    0.086,
-    0.09,
-    0.012
-   ],
-   "type": "switch",
-   "n": 1,
-   "source": "fit",
-   "sigma": {
-    "pos": 0.01
-   },
-   "evidence": {
-    "photos": [
-     "7282"
-    ]
-   },
-   "mat": {
-    "kind": "plastic",
-    "color": "#f0ece2",
-    "rough": 0.3
-   }
-  },
-  {
-   "id": "socket_bed",
-   "name": "Wall socket",
-   "kind": "wall_plate",
-   "pos": [
-    1.3617,
-    0.302,
-    -1.7438
-   ],
-   "yaw_deg": -1.85,
-   "size": [
-    0.122,
-    0.089,
-    0.012
-   ],
-   "type": "socket",
-   "n": 2,
-   "source": "fit",
-   "sigma": {
-    "pos": 0.004
-   },
-   "evidence": {
-    "photos": [
-     "7281",
-     "7284"
-    ]
-   },
-   "mat": {
-    "kind": "plastic",
-    "color": "#f0ece2",
-    "rough": 0.3
-   }
-  },
-  {
-   "id": "socket_bed_2",
-   "name": "Data plate",
-   "kind": "wall_plate",
-   "pos": [
-    1.4816,
-    0.304,
-    -1.7399
-   ],
-   "yaw_deg": -1.85,
-   "size": [
-    0.084,
-    0.091,
-    0.012
-   ],
-   "type": "blank",
-   "source": "fit",
-   "sigma": {
-    "pos": 0.004
-   },
-   "evidence": {
-    "photos": [
-     "7281"
-    ]
-   },
-   "mat": {
-    "kind": "plastic",
-    "color": "#f0ece2",
-    "rough": 0.3
-   }
-  },
-  {
-   "id": "charger",
-   "name": "Charger in the socket",
-   "kind": "rounded_box",
-   "pos": [
-    1.3626,
-    0.365,
-    -1.7097
-   ],
-   "yaw_deg": -1.85,
-   "size": [
-    0.05,
-    0.095,
-    0.055
-   ],
-   "radius": 0.008,
-   "edge": 0.006,
-   "movable": true,
-   "source": "fit",
-   "tidy": "remove",
-   "sigma": {
-    "pos": 0.01
-   },
-   "evidence": {
-    "photos": [
-     "7281",
-     "7284",
-     "7292"
-    ]
-   },
-   "mat": {
-    "kind": "plastic",
-    "color": "#f2efe8",
-    "rough": 0.3
    }
   },
   {
@@ -3008,8 +2866,6 @@
   "video_crop": 1.1
  },
  "layout_notes": [
-  "notebook_black and tissue_pack overlap by 1.4 cm in height",
-  "session A: notebook_black and tissue_pack overlap by 1.4 cm in height",
   "session B: notebook_black and mug_floor overlap by 1.4 cm in height"
  ],
  "merge_notes": [
