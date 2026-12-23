@@ -67,7 +67,9 @@ def _set_pose(o, p):
 
 def _lamp(key, default, **kw):
     P = BoolProperty if isinstance(default, bool) else FloatProperty
-    return P(get=lambda s: s.get(key, default), set=lambda s, v: (S.set_light(s, **{key[3:]: v}), S.set_ambient(bpy.context.scene, bpy.context.scene.render.engine != "CYCLES")), **kw)
+
+    def put(s, v): S.set_light(s, **{key[3:]: v}); S.set_ambient(bpy.context.scene, bpy.context.scene.render.engine != "CYCLES")
+    return P(get=lambda s: s.get(key, default), set=put, **kw)
 
 
 PROPS = [
@@ -160,19 +162,12 @@ class ROOM_OT_aim(Op, Operator):
 class ROOM_OT_face(Op, Operator):
     bl_idname = "room.face"; bl_label = "Face the camera"; angle: FloatProperty(default=0.0, description="0 = straight at the lens, 30 = three-quarter view")
     def execute(self, ctx):
-        p = person(); d = ctx.scene.camera.matrix_world.translation - p.matrix_world.translation; p.rotation_euler.z = math.atan2(d.x, -d.y) + math.radians(self.angle); bring_chair(ctx, p); return {"FINISHED"}
+        p = person(); d = ctx.scene.camera.matrix_world.translation - p.matrix_world.translation; p.rotation_euler.z = math.atan2(d.x, -d.y) + math.radians(self.angle); S.bring_chair(ctx.scene); return {"FINISHED"}
 
 
 class ROOM_OT_here(Op, Operator):
     bl_idname = "room.here"; bl_label = "Put me at the 3D cursor"; bl_description = "Shift + right-click on the floor to set the 3D cursor, then press this"
-    def execute(self, ctx): p = person(); c = ctx.scene.cursor.location; p.location = (c.x, c.y, 0); bring_chair(ctx, p, True); return {"FINISHED"}
-
-
-def bring_chair(ctx, p, always=False):
-    """Seated: the chair comes along."""
-    if p.data.get("rt_pose") == "standing": return
-    ch = next((o for o in ctx.scene.objects if o.get("rt_kind") == "office_chair"), None)
-    if ch and (always or (ch.location - p.location).length < .6): ch.location = p.location; ch.rotation_euler.z = p.rotation_euler.z
+    def execute(self, ctx): p = person(); c = ctx.scene.cursor.location; p.location = (c.x, c.y, 0); S.bring_chair(ctx.scene); return {"FINISHED"}
 
 
 class ROOM_OT_light(Op, Operator):

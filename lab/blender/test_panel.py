@@ -52,5 +52,6 @@ c.rt_lens_ui = "1x"; c.rt_aspect_ui = "9:16"; assert sc.render.resolution_y > sc
 n = len(S0); bpy.ops.room.save_shot(); assert len(M.shots(sc)) == n + 1 and sc.camera not in S0; print("TEST saved", sc.camera.name, sc.camera["rt_subject"], "| markers", len(sc.timeline_markers))
 p.location.x += .3; bpy.ops.room.step(d=1); bpy.ops.room.step(d=-1); assert abs(M.person().location.x - .4) < 1e-3; print("TEST the shot restores my position"); bpy.ops.room.delete_shot(); assert len(M.shots(sc)) == n
 for i, o in enumerate(S0): sc.rt_shot_i = list(bpy.data.collections["Shots"].objects).index(o); t = time.time(); bpy.ops.room.score(); r = M._last[o.name]; print("TEST score", o.name, r["total"], f"{1000 * (time.time() - t):.0f} ms", r["hints"])
+assert M._last["1 Desk talk"]["total"] > 0, "a shot must put me back where it was made"
 draw_all(); sc.frame_set(2); print("TEST arrow keys without the panel: frame 2 ->", sc.camera.name); assert sc.camera == S0[1]
 print("TEST ALL OK")

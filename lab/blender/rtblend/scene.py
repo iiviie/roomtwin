@@ -189,7 +189,7 @@ def build_light(spec, C, by_id):
         b = bmesh.new(); lay = b.loops.layers.uv.new("UVMap"); q = [(-w / 2, 0, -h / 2), (w / 2, 0, -h / 2), (w / 2, 0, h / 2), (-w / 2, 0, h / 2)]
         g = 1.0 if k == "panel" else 3.0
         f = b.faces.new([b.verts.new((x * g, y + (.0 if k == "panel" else .9), z * g)) for x, y, z in q]); [setattr(l[lay], "uv", (l.vert.co.x, l.vert.co.z)) for l in f.loops]
-        m._add(b, {"kind": "emitter", **uniq()}, None, uv="keep", smooth=False); o = m.finish(weighted=False); glow = w * h
+        m._add(b, {"kind": "emitter", **uniq(**({} if k == "panel" else {"base": .02}))}, None, uv="keep", smooth=False); o = m.finish(weighted=False); glow = w * h
         # window: on the ROOM side of the frame. EEVEE draws a lamp's shadow map from its centre, so a bar right in front blacks it out
         _light(f"{n} light", o, (0, -.012 if k == "panel" else -.10, 0), (D, 0, 0), C, 1.0, shape="RECTANGLE", size=w, size_y=h)
     elif k == "fairy":
@@ -203,7 +203,7 @@ def build_light(spec, C, by_id):
     set_light(o, spec.get("lumens", 800), spec.get("cct", 5000), spec.get("on", True)); by_id[spec["id"]] = o; return o
 
 
-def bounce_nits(scene, albedo=.55):
+def bounce_nits(scene, albedo=.48):
     """Light that has bounced around the room, from the integrating-sphere formula E = flux * rho / (A (1 - rho)).
     EEVEE has no off-screen bounces, so this becomes its ambient (world) light; Cycles does not need it. -> (nits, rgb)"""
     R = json.loads(scene.get("rt_room", "null") or "null")
@@ -231,6 +231,12 @@ def apply_preset(scene, name):
 
 
 # ------------------------------------------------------------------------------------------------ shots
+
+def bring_chair(scene):
+    """Seated: the chair belongs under the subject."""
+    p = bpy.data.objects.get("Subject"); ch = next((o for o in scene.objects if o.get("rt_kind") == "office_chair"), None)
+    if p and ch and p.data.get("rt_pose") != "standing": ch.location = p.location; ch.rotation_euler.z = p.rotation_euler.z
+
 
 def aim(o, target, roll=0.0):
     q = (Vector(target) - o.location).to_track_quat("-Z", "Y"); o.rotation_mode = "XYZ"; o.rotation_euler = q.to_euler()
@@ -277,7 +283,7 @@ def build(J):
     for q in J.get("lights", []): build_light(q, lights, ids)
     if J.get("subject"):
         q = J["subject"]; o = subject.add_subject(q.get("height", 1.75), q.get("pose", "talking"), q.get("seat_h", .47), subj); place(o, q, {}); ids["subject"] = o
-    for i, q in enumerate(J.get("shots", [])): ids["shot:" + q["name"]] = build_shot(q, shots, i)
+    for i, q in enumerate(J.get("shots", [])): ids["shot:" + q["name"]] = build_shot({"subject": J.get("subject"), **q}, shots, i)
     s.frame_start = 1; s.frame_end = max(1, len(J.get("shots", []))); s["rt_presets"] = json.dumps(J.get("light_presets", {})); s["rt_schema"] = SCHEMA; s["rt_room"] = json.dumps(J["room"])
     k = 0
     for o in s.objects:                      # one stable id per real thing for the object-index pass

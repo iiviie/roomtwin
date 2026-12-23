@@ -233,9 +233,9 @@ def screen(g, nits=0.0, w=0.6, h=0.35, look="desktop", color="#1a2a4a", **_):
     g.principled(**kw)
 
 
-def emitter(g, nits=2000.0, kelvin=5000, **_):
+def emitter(g, nits=2000.0, kelvin=5000, base=.8, **_):
     """A lamp's visible diffuser: white plastic when off. The light itself comes from a Blender light next to it (see scene.py)."""
-    g.principled(color=(.8, .8, .78), rough=.4, emit=cct(kelvin), emit_strength=units.radiance(nits))
+    g.principled(color=(base, base, base * .98), rough=.4, emit=cct(kelvin), emit_strength=units.radiance(nits))
 
 
 def skin(g, color="#a9785a", **_):
