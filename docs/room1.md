@@ -56,7 +56,7 @@ About 130 objects, each one separate, named and movable: things that stand on th
 | wardrobe pattern | tile of 21 x 15 cm with 23 pieces measured in the straightened front | the embossing inside the pieces is invented |
 | colours | compared patch by patch in linear light, render against photo, under the same lamps | about 10 % for matt things, worse for glossy black |
 | tube light 1700 lm, 5500 K | two light models against the photos | brightness 900 to 2700 lm; colour assumed from the look |
-| desk lamp 70 lm / 1900 K, fairy lights 40 lm | matched to the lit wall behind them | factor of 2 |
+| desk lamp 70 lm / 2000 K, fairy lights 40 lm | matched to the lit wall behind them | factor of 2 |
 | ring light, brass lamp, **daylight** | never on in a photo, no photo by day | brightness is typical for such lamps, not measured |
 | hallway, view outside, balcony | hardly visible | invented |
 

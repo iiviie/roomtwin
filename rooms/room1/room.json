@@ -7720,7 +7720,7 @@
    ],
    "lumens": 70,
    "sigma_lumens": 60,
-   "cct": 1750,
+   "cct": 2000,
    "on": true,
    "movable": true,
    "source": "fit",
@@ -8278,12 +8278,9 @@
     },
     "fairy": {
      "on": true
-    },
-    "lamp_brass": {
-     "on": true
     }
    },
-   "wb": 3300
+   "wb": 2900
   },
   "Daylight": {
    "lights": {
