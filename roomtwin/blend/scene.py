@@ -194,8 +194,8 @@ def set_tidy(scene, tidy=True):
 def setup_scene(scene, J):
     scene.unit_settings.system = "METRIC"; scene.unit_settings.length_unit = "METERS"
     r = scene.render; r.engine = "BLENDER_EEVEE"; r.film_transparent = False
-    v = scene.view_settings; scene.display_settings.display_device = "sRGB"; v.view_transform = J.get("look", {}).get("view_transform", "AgX")
-    try: v.look = J.get("look", {}).get("look", "AgX - Medium High Contrast")
+    v = scene.view_settings; scene.display_settings.display_device = "sRGB"; v.view_transform = J.get("look", {}).get("view_transform", "Filmic")      # closer to this project's phone photos than AgX on every photo tried: AgX turns wood salmon and yellow paper white
+    try: v.look = J.get("look", {}).get("look", "Medium High Contrast")
     except TypeError: v.look = "None"
     v.exposure = J.get("look", {}).get("exposure", 0.0)
     w = scene.world or bpy.data.worlds.new("World"); scene.world = w

@@ -126,6 +126,14 @@ Rejected: a baked Light Probe Volume, which must be re-baked after every light c
 | Khronos Neutral | 11 | 30 | 64 | 105 | 154 | 215 | 247 | 252 |
 
 AgX Medium High equals sRGB in the mid-tones, where a phone picture follows sRGB (`docs/lighting.md`), and rolls off lamps and windows instead of clipping them.
+**Changed later, after a test on the real room**: the same linear renders of four photo views, developed with each curve at the exposure that gives the photo's median brightness, average difference to the photo in 8-bit steps:
+
+| Filmic, Medium High Contrast | AgX Punchy | AgX Medium High | Filmic High | AgX High | Standard | Khronos Neutral |
+|---|---|---|---|---|---|---|
+| **17.7** | 18.0 | 18.3 | 18.4 | 19.5 | 20.1 | 22.5 |
+
+The numbers are close, the colours are not: AgX shifts orange wood to salmon (floor green/red .36-.44 against .51 in the photo, Filmic .44-.52), warm lamp light to pink and yellow notes to cream. So `scene.py` now uses Filmic Medium High Contrast unless room.json has its own `look`.
+
 For pixel comparisons against the photos use Standard. Not verified: Apple's local tone mapping (it lifts shadows; nothing here models that).
 
 ## 4. The phone as a Blender camera

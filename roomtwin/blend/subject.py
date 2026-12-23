@@ -111,7 +111,8 @@ def build_head(m, c, k):
     for s in (-1, 1):
         # eye: white, iris and pupil, an upper and a lower lid that leave a calm almond opening
         e = Vector((s * .0315, -.0665, .1125)); ep = {"kind": "paint", "color": "#bdb4aa", "rough": .15}; m.blob((.0122 * k,) * 3, at(e), ep, seg=28); look = Vector((0, -1, -.02)).normalized()
-        disc = lambda r, d, mt: m.lathe([(0, .0006 * k), (r * .7 * k, .0004 * k), (r * k, 0)], at(e + look * d), mt, seg=24, rot=look.to_track_quat("Z", "Y").to_matrix()); disc(.0070, .01045, {"kind": "paint", "color": "#3a2417", "rough": .08}); disc(.0033, .01155, {"kind": "paint", "color": "#060505", "rough": .05})
+        # iris and pupil are caps of slightly larger balls, so that the white cannot show through them
+        cap = lambda deg, r, mt: m.lathe([(r * k * math.sin(math.radians(deg * q / 6)), r * k * math.cos(math.radians(deg * q / 6))) for q in range(6, -1, -1)], at(e), mt, seg=28, rot=look.to_track_quat("Z", "Y").to_matrix()); cap(33, .01232, {"kind": "paint", "color": "#3a2417", "rough": .2}); cap(15, .01240, {"kind": "paint", "color": "#060505", "rough": .15})
 
         def lid(i, t, up):      # part of a slightly larger ball, from the brow side down to the lid's edge
             x = (i * 2 - 1); edge = math.radians(11 if up else -21) * (1 - x * x * .9) + math.radians(-3 * x * s); el = edge + (math.radians(78) - edge) * t if up else edge - (edge + math.radians(80)) * t; az = x * math.radians(76); r = .0132
@@ -162,7 +163,7 @@ def build_mesh(pose, H=1.75, seat_h=.47):
         elif gest: build_hand(m, h, V((-.10, -.80, .55)), V((-.62, .28, .66)), sx, k, True)
         else: kn = P["knee_" + n] - P["hip_" + n]; build_hand(m, h, kn.normalized() + V((-sx * .25, 0, -.10)), V((0, 0, -1)) + V((0, -.35, 0)) * (kn.z > .1), sx, k)
     _soft(m, [("tube", [P["neck"] + V((0, .010, -.095)) * k, P["head"] + V((0, .022, -.045)) * k], [.052 * k, .048 * k]), ("tube", [P["neck"] + V((0, .002, -.05)) * k, P["head"] + V((0, .000, -.075)) * k], [.044 * k, .038 * k])], SKIN, voxel=.007, smooth=8); build_head(m, P["head"], k)
-    nb = P["neck"] + V((0, .010, -.032)) * k; m.tube([nb + V((.0600 * math.cos(t), .0600 * math.sin(t), .020 * math.sin(t))) * k for t in [2 * math.pi * i / 48 for i in range(48)]], .0085 * k, SHIRT, seg=12, closed=True)      # ribbed collar
+    nb = P["neck"] + V((0, .010, -.032)) * k; m.tube([nb + V((.0590 * math.cos(t), (.0490 if math.sin(t) > 0 else .0600) * math.sin(t), .014 * math.sin(t))) * k for t in [2 * math.pi * i / 48 for i in range(48)]], .0085 * k, SHIRT, seg=12, closed=True)      # ribbed collar
     for n, s in (("l", -1), ("r", 1)):      # shoes with a pale sole
         a = P["ankle_" + n]; T = Matrix.Rotation(math.radians(s * 7), 3, "Z"); q = lambda x, y, z: V((a.x, a.y, 0)) + T @ (V((x, y, z)) * k)
         _soft(m, [("blob", (.044 * k, .062 * k, .050 * k), q(0, .008, .055), T, 2.4), ("blob", (.046 * k, .125 * k, .032 * k), q(0, -.060, .038), T, 2.7), ("tube", [q(0, .01, .06), q(0, .012, .105)], [.047 * k, .044 * k])], SHOE, voxel=.0075, smooth=6)

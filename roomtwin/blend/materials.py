@@ -122,13 +122,13 @@ def _grain(g, v, seed, light, dark, figure=1.0, punch=1.0):
     streak = g.noise(g.scale(v, (1.3, 42.0, 1.0)), 1.0, 6, 0.6, 0.6, w=seed)
     pores = g.noise(g.scale(v, (9.0, 520.0, 1.0)), 1.0, 2, 0.5, w=seed)
     f = g.math("ADD", g.math("MULTIPLY", g.range(rings, 0, .5, 0, 1), 0.38 * figure), g.math("MULTIPLY", g.range(streak, .25, .75, 0, 1), 0.55))
-    if punch > 1: f = g.range(f, .46 - .5 / punch, .46 + .5 / punch, 0, 1)      # pushes the values apart: clear dark streaks on a pale ground
+    if punch > 1: f = g.math("ADD", g.math("MULTIPLY", f, .72), g.math("MULTIPLY", g.range(g.noise(g.scale(v, (2.4, 130.0, 1.0)), 1.0, 3, .6, w=seed), .3, .7, 0, 1), .26)); f = g.range(f, .46 - .5 / punch, .46 + .5 / punch, 0, 1)      # pushes the values apart: clear dark streaks on a pale ground
     col = g.mix(f, light, dark)
     col = g.mix(g.math("MULTIPLY", g.range(pores, .56, .72, 0, 1), 0.35), col, tuple(x * 0.45 for x in dark))
     return col, f, pores
 
 
-def wood_planks(g, color="#b58f63", dark=None, plank_w=0.19, plank_l=1.28, rough=0.34, gap_mm=1.0, variation=0.09, contrast=0.62, figure=1.0, **_):
+def wood_planks(g, color="#b58f63", dark=None, plank_w=0.19, plank_l=1.28, rough=0.34, gap_mm=1.0, variation=0.09, contrast=0.56, figure=1.0, **_):
     """Laminate / parquet floor. u runs along the planks. Every plank gets its own tone and its own piece of grain.
     contrast = how much darker the grain lines are, variation = difference between planks, figure = strength of the arches."""
     li = srgb(color); da = srgb(dark) if dark else tuple(x * (1 - k * contrast) for x, k in zip(li, (1.0, 1.2, 1.4)))

@@ -5,7 +5,7 @@
 Per photo it writes  <name>_side.jpg   photo | render
                      <name>_blink.gif  the two in turn: what jumps is wrong
                      <name>_diff.jpg   edges of the render in red over the grey photo, then the brightness difference
-and prints how far the average brightness and colour of the two are apart. The render is developed like the .blend itself (AgX) and
+and prints how far the average brightness and colour of the two are apart. The render is developed like the .blend itself (Filmic) and
 exposed so that its median brightness equals the photo's; so a difference left over is one of materials or lamps, not of exposure.
 
 The first half runs in .venv, renders through the gpulock queue with this same file inside Blender, then puts the pictures together.
