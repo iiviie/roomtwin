@@ -1,11 +1,12 @@
 """The answer format and its checks, on the invented room where every corner is known."""
 import copy
+import json
 
 import numpy as np
 import pytest
 
 from roomtwin.capture import objects as O, tasks as T
-from tests.capture.conftest import demo_views, perfect_answers, true_at, true_point
+from tests.capture.conftest import HERE, demo_views, perfect_answers, true_at, true_point
 
 
 def test_good_answers_pass_and_triangulate_to_the_true_corners(demo, views):
@@ -92,3 +93,19 @@ def test_stage():
     assert T.stage(None) == "inventory"
     assert T.stage({"objects": [{"id": "a", "points": {"x": {}}}, {"id": "b"}]}) == "points"
     assert T.stage({"objects": [{"id": "a", "points": {"x": {"top": [1, 2]}}}]}) == "done"
+
+
+def test_a_real_reading_of_the_demo_photos(views, demo):
+    """demo_answers.json was read by eye from the task sheets (nobody looked at the truth): how good is that way of working?"""
+    A = json.loads((HERE / "demo_answers.json").read_text())
+    err, _ = T.check(A, views)
+    assert not err, err
+    t = T.triangulated(A, views)
+    assert np.median([r["worst_px"] for q in t.values() for r in q.values()]) < 1.5
+    for what, true in (("desk width", 1.5), ("desk height", .74), ("bookshelf height", 1.75), ("laptop width", .31)):
+        assert O.measured(A, views, what) == pytest.approx(true, abs=.03), what
+    door = next(o for o in A["objects"] if o["kind"] == "door")
+    assert O._door_height(door, A, views) == pytest.approx(2.03, abs=.02)
+    wrong = json.loads(json.dumps(A)); bed = obj(wrong, "bed")["points"]["IMG_4109"]
+    bed["mattress_front_left"] = bed.pop("mattress_front_right")                   # the mistake that was made at first
+    assert any("looks like mattress_front_right" in e["text"] for e in T.check(wrong, views)[0])
