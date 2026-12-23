@@ -90,12 +90,16 @@ only above .36. Each shot may have its own `subject`.
 
 Everything is computed, in true size; no pictures, no downloads.
 
+`color` is the colour of the thing itself, not of the pixels in a photo: a photo adds the light, the exposure and the phone's own contrast. A good
+estimate: take linear pixel values of the thing and of the wall next to it (same light), divide, multiply by the wall's own colour. Directly picked
+colours come out too bright, dark things most of all. `python -m roomtwin.blend.compare` shows the remaining difference.
+
 | kind | options (default) | for |
 |---|---|---|
 | `plaster` | `mottling` (.025), `waves_mm` (2.5), `rough` | walls |
-| `wood_planks` | `plank_w` (.19), `plank_l` (1.28), `contrast` (.36) of the grain, `variation` (.10) between planks, `figure` (.7), `rough` (.34), `gap_mm`, `dark` | floors |
+| `wood_planks` | `plank_w` (.19), `plank_l` (1.28), `contrast` (.62) of the grain, `variation` (.09) between planks, `figure` (1), `rough` (.34), `gap_mm`, `dark` | floors |
 | `laminate` | `grain` "u" (along the width) / "v" (upright), `dark` colour of the lines, `contrast` (.42), `figure` (1), `rough` | wood-look boards; `contrast: 0` = plain |
-| `patchwork` | `tile_m` (.38), `contrast` (.35), `gloss` (.3), `bump_mm`, `seed` | embossed small rectangles |
+| `patchwork` | `tile_m` (.38), `contrast` (.42) in colour, `gloss` (.22) in shine, `lean` (.014) = how much the pieces tilt against each other, which makes them sparkle, `bump_mm`, `seed` | embossed small rectangles |
 | `stripes` | `bands` `[["#hex", width], ..]`, `unit_m` (.004) metres per width 1, `along` "u"/"v", `cloth` (true), `jitter` (0) = streaky | striped cloth or boards |
 | `fabric`, `fabric_check` | `thread_mm`, `sheen`; check: `bands` as above with `check_m`, or `color` + `stripe` in equal squares | cloth, sheets |
 | `quilt` | `motif` colour, `motif_m` (0 = none), `stitch_m` (.07) | plush blanket |

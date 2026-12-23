@@ -135,6 +135,15 @@ class ROOM_OT_delete_shot(Op, Operator):
         bpy.data.objects.remove(o); sc.rt_shot_i = 0; return {"FINISHED"}
 
 
+class ROOM_OT_photo(Op, Operator):
+    bl_idname = "room.photo"; bl_label = "Look from a photo"; bl_description = "Stand exactly where one of the measured photos was taken, to compare the model with the photo. Previous / next shot brings you back"; name: StringProperty(default="")
+    def execute(self, ctx):
+        C = bpy.data.collections.get("Photo cameras"); L = sorted(C.objects, key=lambda o: o.name) if C else []
+        if not L: self.report({"WARNING"}, "This file has no photo cameras (make.py --cams)"); return {"CANCELLED"}
+        now = ctx.scene.camera; o = bpy.data.objects.get(self.name) or L[(L.index(now) + 1) % len(L) if now in L else 0]; r = ctx.scene.render; k = 1920 / max(o["rt_w"], o["rt_h"])
+        ctx.scene.camera = o; r.resolution_x, r.resolution_y = round(o["rt_w"] * k), round(o["rt_h"] * k); return {"FINISHED"}
+
+
 class ROOM_OT_walk(Op, Operator):
     bl_idname = "room.walk"; bl_label = "Walk with the camera"; bl_description = "WASD to move, mouse to look, Q/E down/up, scroll = speed, click to keep, right-click to cancel"
     def execute(self, ctx):
@@ -223,6 +232,7 @@ class ROOM_PT_shots(P_, Panel):
         r = l.row(align=True); r.operator("room.step", text="Previous", icon="TRIA_LEFT").d = -1; r.operator("room.step", text="Next", icon="TRIA_RIGHT").d = 1
         l.operator("room.save_shot", icon="ADD"); r = l.row(align=True); r.operator("room.update_shot", text="Update"); r.operator("room.delete_shot", text="Delete", icon="TRASH")
         l.prop(sc, "rt_tidy_ui", toggle=True, icon="BRUSH_DATA")
+        if bpy.data.collections.get("Photo cameras"): l.operator("room.photo", text=f"From photo {sc.camera.name}" if sc.camera and sc.camera.get("rt_role") == "photo" else None, icon="IMAGE_DATA")
         why = sc.camera.get("rt_why", "") if sc.camera else ""
         for t in why.splitlines()[:6]: l.label(text=t, icon="DOT")
 
@@ -299,7 +309,7 @@ def draw_overlay():
     overlay.draw(sh, lambda x, y: (R[0] + x * (R[2] - R[0]), R[1] + y * (R[3] - R[1])))
 
 
-CLASSES = [ROOM_OT_step, ROOM_OT_save_shot, ROOM_OT_update_shot, ROOM_OT_delete_shot, ROOM_OT_walk, ROOM_OT_level, ROOM_OT_aim, ROOM_OT_face, ROOM_OT_here, ROOM_OT_light, ROOM_OT_meter,
+CLASSES = [ROOM_OT_step, ROOM_OT_save_shot, ROOM_OT_update_shot, ROOM_OT_delete_shot, ROOM_OT_photo, ROOM_OT_walk, ROOM_OT_level, ROOM_OT_aim, ROOM_OT_face, ROOM_OT_here, ROOM_OT_light, ROOM_OT_meter,
            ROOM_OT_score, ROOM_OT_still, ROOM_UL_shots, ROOM_PT_shots, ROOM_PT_frame, ROOM_PT_me, ROOM_PT_light, ROOM_PT_check]
 
 

@@ -53,5 +53,9 @@ n = len(S0); bpy.ops.room.save_shot(); assert len(M.shots(sc)) == n + 1 and sc.c
 p.location.x += .3; bpy.ops.room.step(d=1); bpy.ops.room.step(d=-1); assert abs(M.person().location.x - .4) < 1e-3; print("TEST the shot restores my position"); bpy.ops.room.delete_shot(); assert len(M.shots(sc)) == n
 for i, o in enumerate(S0): sc.rt_shot_i = list(bpy.data.collections["Shots"].objects).index(o); t = time.time(); bpy.ops.room.score(); r = M._last[o.name]; print("TEST score", o.name, r["total"], f"{1000 * (time.time() - t):.0f} ms", r["hints"])
 assert M._last["1 Desk talk"]["total"] > 0, "a shot must put me back where it was made"
+from roomtwin.blend import scene as SB      # photo cameras: one button, and back again
+C = bpy.data.collections.new("Photo cameras"); sc.collection.children.link(C); SB.build_photo_cameras([{"name": "IMG_1", "K": [[900, 0, 380], [0, 900, 510], [0, 0, 1]], "R": [[1, 0, 0], [0, -1, 0], [0, 0, -1]], "t": [0, 1.4, 2], "width": 768, "height": 1024}], C)
+bpy.ops.room.photo(); assert sc.camera.name == "IMG_1" and sc.render.resolution_y == 1920 and sc.render.resolution_x == 1440; draw_all(); bpy.ops.room.step(d=1); assert sc.camera in S0; print("TEST look from a photo and back")
+sc.rt_tidy_ui = True; assert sc["rt_tidy"]; sc.rt_tidy_ui = False
 draw_all(); sc.frame_set(2); print("TEST arrow keys without the panel: frame 2 ->", sc.camera.name); assert sc.camera == S0[1]
 print("TEST ALL OK")
