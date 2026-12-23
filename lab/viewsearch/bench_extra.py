@@ -199,12 +199,47 @@ def tau():
     return out
 
 
+JIT = np.array([.06, .06, 0, .04, .03, .04, .05, .05, .12, 0, 0])      # how badly a person follows the instructions (1 sigma)
+
+
+def jitter_score(ctx, P, m=48, seed=0):
+    """score of each shot when person and phone end up slightly off: mean and 10th percentile"""
+    rng = np.random.default_rng(seed)
+    X = (P[:, None] + JIT * rng.standard_normal((len(P), m, NP))).reshape(-1, NP)
+    s = np.maximum(ctx.score(X).score, 0).reshape(len(P), m)
+    return s.mean(1), np.percentile(s, 10, axis=1)
+
+
+def robust():
+    """do the polished picks survive a sloppy tripod, and is it better to pick by the score under sloppiness?"""
+    out = []
+    for s in range(6):
+        room = make_room(s); ctx = Ctx(room)
+        P = top_analytic(room, 20000)
+        a = ctx.score(P); a = a[a.score > 0]; bag = [a]
+        n0 = ctx.renders
+        for i, (k, t, r, l) in enumerate(PLAN[0]):
+            refine(room, ctx, a[pick(a, k, t, top=30000)], 96, r, l, 0., i, bag); a = Shots.cat(bag); bag = [a]
+        plain = a[pick(a)]
+        t0 = time.perf_counter()
+        # re-rank: the 400 best loosely different shots by their mean score under placement error
+        c = a[pick(a, 400, .3, top=30000)]
+        m, _ = jitter_score(ctx, c.P)
+        c.o[:, 0] = m; c.score = c.o[:, 0]
+        rob = c[pick(c)]
+        dt = time.perf_counter() - t0
+        pm, p10 = jitter_score(ctx, plain.P, 256, 7); rm, r10 = jitter_score(ctx, rob.P, 256, 7)
+        row = dict(room=s, plain_nominal=float(plain.score.mean()), plain_mean=float(pm.mean()), plain_p10=float(p10.mean()), robust_nominal=float(ctx.score(rob.P).score.mean()), robust_mean=float(rm.mean()), robust_p10=float(r10.mean()), extra_sec=dt)
+        print({k: round(v, 4) for k, v in row.items()}); out.append(row)
+    return out
+
+
 if __name__ == "__main__":
     nb.set_num_threads(6)
     f = "results/extra.json"
     res = json.load(open(f)) if os.path.exists(f) else {}
     search(make_room(99))
-    for name in sys.argv[1:] or ["resolution", "weights", "anchors", "scaling", "stages", "gp", "tau"]:
+    for name in sys.argv[1:] or ["resolution", "weights", "anchors", "scaling", "stages", "gp", "tau", "robust"]:
         print("==", name, "load", [round(x, 1) for x in os.getloadavg()], flush=True)
         res[name] = globals()[name]()
         json.dump(res, open(f, "w"))
