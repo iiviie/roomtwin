@@ -6,7 +6,6 @@ from ..compose import framing, search as cs, terms, view as cv, words as cw
 from ..compose.fast import OUT_T
 from ..compose.spots import QCX, QCY, QCZ, QLENS, QT, QTURN, QU, QV, QX, QZ
 from ..compose.view import CX, CY, CZ, PX, PYAW, PZ
-from ..light.advise import Search
 from . import clear, words
 from .search import KEY, MOOD, Director, worth
 
@@ -37,7 +36,7 @@ class Better:
 
     def lamps(self, shot, best):
         """(light search, Setup) for a shot: as the lamps are now, or at their best."""
-        q = Search(self.D.lights.lab, {**shot, "preset": self.preset}, self.D.when)
+        q = self.D.lights.ask(shot, self.preset)
         if best is None: return q, q.now
         L = self.D.lights; s, setup, work = L.best(q, best == "full"); k = self.mix if best == "quick" else int(np.argmax(worth(self.frames[0], s) - work + MOOD * self.frames[1])); b = setup(k); b.mix = k; return q, b
 
@@ -158,7 +157,7 @@ def improve(J, view, when="night", threads=3):
     from . import BY, entry
     B = Better(J, view, when, threads); D = B.D; R, first, f, log = B.run(); num = lambda f: {"score": round(f["total"]), "scores": {"frame": round(f["frame"]), "light": round(f["light"])}}
     if first: good, but = words.reasons(D, first); now = {**num(first), "good": good if first["total"] >= 40 else good[-1:] if first["light"] > 60 else [], "bad": worst(first, but)}
-    else: L = Search(D.lights.lab, {**B.view, "preset": B.preset}, when).now; now = {"score": 0, "scores": {"frame": 0, "light": round(L.total)}, "good": [], "bad": [words.cap(R["rejected"] or "you are not in the picture") + "."]}
+    else: L = D.lights.ask(B.view, B.preset).now; now = {"score": 0, "scores": {"frame": 0, "light": round(L.total)}, "good": [], "bad": [words.cap(R["rejected"] or "you are not in the picture") + "."]}
     out = {"now": now, "changes": [], "shots": [], "light_presets": {}, "when": when, "aspect": B.view["aspect"], "group": None}
     if f is None: return {**out, "note": "No good picture within a step of here: choose one of the planned shots."}
     if not log: return {**out, "note": "Nothing within a step of here makes it clearly better."}

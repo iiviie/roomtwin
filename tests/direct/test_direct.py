@@ -2,7 +2,7 @@
 import copy, json, pathlib, re, time
 import numpy as np
 import pytest
-from roomtwin import direct, spec
+from roomtwin import direct, light, spec
 from roomtwin.compose import score_view
 from roomtwin.direct import clear
 from roomtwin.light.score import Camera
@@ -29,7 +29,7 @@ def test_the_written_shot_is_what_was_scored():
     """Score, preset, chores and chair come from room.json alone: whoever renders it gets the shot that was judged."""
     J = direct.write(copy.deepcopy(DEMO), planned()); assert not spec.validate(J)
     for s in planned()["shots"]:
-        R = score_view(J, s); assert not R["rejected"] and abs(R["total"] - s["scores"]["frame"]) < 1.5, (s["name"], R["total"], s["scores"]); assert abs(s["score"] - (s["scores"]["frame"] * s["scores"]["light"]) ** .5) < 1.5
+        R = score_view(J, s); assert not R["rejected"] and abs(R["total"] - s["scores"]["frame"]) < 1.5, (s["name"], R["total"], s["scores"]); assert abs(s["score"] - (s["scores"]["frame"] * s["scores"]["light"]) ** .5) < 1.5; L = light.score_light(J, s)["total"]; assert -16 < s["scores"]["light"] - L < 6, (s["name"], L, s["scores"])          # up to 15 less: the ring light shows in a mirror
 
 
 def test_the_format_is_the_agreed_one():

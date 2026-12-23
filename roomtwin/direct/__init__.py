@@ -53,8 +53,7 @@ def save(path, plans):
     """Write plans into rooms/x/room.json. A room that roomtwin.fit builds from rooms/x/parts/ gets them as a part too, so that building it again keeps them."""
     path = pathlib.Path(path); J = json.loads(path.read_text()); plans = [plans] if isinstance(plans, dict) else plans
     for p in plans: write(J, p)
-    bad = spec.validate(J); assert not bad, bad
-    path.write_text(json.dumps(J, indent=1, ensure_ascii=False)); parts = path.parent / "parts"
+    spec.save(J, path); parts = path.parent / "parts"
     if parts.is_dir():
-        (parts / "zz_direct.json").write_text(json.dumps({"note": "Shots planned by roomtwin.direct (python -m roomtwin.direct), written again by every run.", "shots": [s for s in J["shots"] if s.get("by") == BY], "light_presets": {n: q for n, q in J["light_presets"].items() if q.get("by") == BY}}, indent=1, ensure_ascii=False))
+        part = {"note": "Shots planned by roomtwin.direct (python -m roomtwin.direct rooms/x/room.json --write), written again by every run.", "shots": [s for s in J["shots"] if s.get("by") == BY], "light_presets": {n: q for n, q in J["light_presets"].items() if q.get("by") == BY}}; (parts / "zz_direct.json").write_text(json.dumps(part, indent=1) + "\n")
     return J

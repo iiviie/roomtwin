@@ -10,7 +10,7 @@ from ..light.advise import recipe, watch_out
 
 NAMES = dict(setting="a background that tells something", lamps="small lamps glow behind you", layers="depth in three layers", lines="lines lead to you", frame_in="a frame in a frame", third="one third", calm="centred and calm")
 WHY = {
-    "setting": lambda r, h: f"{the(r.get('nice', 'things behind you'))} {verb(r.get('nice', 's'), 'shows', 'show')} what kind of room this is" + (": the picture tells something about you, not only about it." if h else ", so the picture tells something before you speak."),
+    "setting": lambda r, h: f"{the(r.get('nice', 'things in the background'))} behind {'it' if h else 'you'} {verb(r.get('nice', 's'), 'gives', 'give')} the picture some character" + ("." if h else " before you say a word."),
     "lamps": lambda r, h: f"{the(r.get('lamp_names', 'small lamp'))} {verb(r.get('lamp_names', ''), 'is', 'are')} on in the background: a warm bright spot in a darker room gives depth and a mood.",
     "layers": lambda r, h: "Something is near the lens, " + ("the thing" if h else "you") + " in the middle and the room behind: three distances make a flat picture look deep.",
     "lines": lambda r, h: "The edges of the furniture and the room run towards " + ("it" if h else "you") + ", and the eye follows lines.",
@@ -157,8 +157,13 @@ def reasons(D, f):
     if hero: bad = [(.5, t.split(":")[0]) for t in R["fix"][:1]]; good = []
     else:
         good, bad = cw.facts(D.F, S, V, R, s, behind, f["lab"]); bad = [q for q in bad if not q[1].startswith(("nothing behind you says", "the light", "no lamp shines", "it is a simple", "it is dim", "light from", "the wall behind you is plain")) and " has to move first" not in q[1] and "behind you, so your face" not in q[1]]; why += [cap(t) + "." for k, _, t in good if k in ("depth", "use")]
-    dark = b.faults(); bad += [(1.1 * (1 - b.total / 100), low(t)) for t in dark[:1] if b.total < 85]; bad += [(.3 if "glasses" in t else .6, low(t.rstrip("."))) for t in watch_out(b) if "glasses" in t or ("in the picture. Cover" in t or "in the picture. Close" in t) and "shows the fairy" not in t][:1]
+    dark = b.faults(); bad += [(1.1 * (1 - b.total / 100), low(t)) for t in dark[:1] if b.total < 85]; bad += [(.3 if "glasses" in t else .6, low(t.rstrip("."))) for t in watch_out(b) if "glasses" in t or ("in the picture. Cover" in t or "in the picture. Close" in t) and not only_small(D, t)][:1]
     top = max(bad, default=(0, "")); return why[:3], cap(top[1].rstrip(".")) + "." if top[0] > .12 else ""
+
+
+def only_small(D, t):
+    """Is it only small lamps that show in a mirror? A desk lamp seen twice is no fault."""
+    t = t.split(" shows ")[-1].split(" in the picture")[0]; L = {lw.the(o): o["kind"] for o in D.J["lights"]}; on = [k for n, k in L.items() if n in t]; return bool(on) and not {"tube", "ring", "panel", "window"} & set(on)
 
 
 def low(t): return t[:1].lower() + t[1:] if t[1:2].islower() or t[1:2] == " " else t

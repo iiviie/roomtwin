@@ -2,6 +2,8 @@
 the picture than the few lux it gives, so for every mix of the fixed lamps ("combo") the best place of the movable light is found, and the search weighs frame and light together."""
 import itertools
 import numpy as np
+from .. import spec
+from ..light import prepare
 from ..light.advise import DIM, Search, Setup, panes, shown
 from ..light.lamps import body, tabletop
 from ..light.score import join, mirrored, score, stack
@@ -16,7 +18,7 @@ class Lights:
     """The lamps of one room at one time of day. combos: every mix of the lamps that stay where they are."""
 
     def __init__(self, lab, when):
-        self.lab = lab; today, self.when = lab.current({}, when); E, w = lab.applied(today, everything=True); self.today = {e["id"]: v for e, v in zip(E, w)}
+        self.lab, self.bare = lab, None; today, self.when = lab.current({}, when); E, w = lab.applied(today, everything=True); self.today = {e["id"]: v for e, v in zip(E, w)}
         self.fixed = [e["id"] for e in E if e["kind"] not in ("window", "ring", "panel", "screen") and e.get("owned", True) and not e.get("hidden")]
         self.fixed = sorted(self.fixed, key=lambda i: -lab.by_id[i]["lumens"])[:5]; self.combos = [dict(zip(self.fixed, c)) for c in itertools.product((1., 0.), repeat=len(self.fixed))]
         self.windows = {i: self.when == "day" for i in self.today if lab.by_id[i]["kind"] == "window"}
@@ -31,14 +33,20 @@ class Lights:
 
     def mirrored(self, b):
         """Points off because the ring light of this set-up shows as a white circle in a mirror or a black screen of the picture."""
-        return MIRRORED * any(w > 0 and e["kind"] == "ring" and any(mirrored(b.cam, p, self.lab.lamps([e])[0], self.lab.room, 1.12) for p in self.panes()) for e, w in zip(b.entries, b.w))
+        return MIRRORED * any(w > 0 and e["kind"] == "ring" and any(mirrored(b.cam, p, b.lab.lamps([e])[0], b.lab.room, 1.12) for p in self.panes()) for e, w in zip(b.entries, b.w))
 
-    def ask(self, view):
-        return Search(self.lab, {**view, "preset": None}, self.when)
+    def room(self, view):
+        """A picture of a thing is taken with the chair out of the way: else the chair before the desk is what the light would be judged on."""
+        if not view.get("hero") or not any(m.get("absent") for m in (view.get("moves") or {}).values()): return self.lab
+        if self.bare is None: self.bare = prepare(spec.with_dress(self.lab.J, view["moves"]))
+        return self.bare
+
+    def ask(self, view, preset=None):
+        return Search(self.room(view), {**view, "preset": preset}, self.when)
 
     def best(self, q, thorough=False):
         """For every combo: (score, Setup-to-be) with the best use of the movable lights and the screens. -> scores (n,), makers (n,) of functions that give the full Setup, effort (n,)"""
-        n = q.now; ids = [e["id"] for e in n.entries]; W0 = np.tile(n.w, (len(self.combos), 1)); move = [k for k, e in enumerate(n.entries) if e["kind"] in ("ring", "panel") and e.get("owned", True) and not e.get("hidden")]
+        n = q.now; lab = q.lab; ids = [e["id"] for e in n.entries]; W0 = np.tile(n.w, (len(self.combos), 1)); move = [k for k, e in enumerate(n.entries) if e["kind"] in ("ring", "panel") and e.get("owned", True) and not e.get("hidden")]
         for k, c in enumerate(self.combos):
             for i, v in c.items():
                 if i in ids: W0[k, ids.index(i)] = v
@@ -47,9 +55,9 @@ class Lights:
         base = n.w.copy(); base[move] = n.w[move]; flips = q.flips(V, base); rows = [(score(V, n.S)[0], flips, None, 0.)]; seen = {k: shown(q.room, n.cam, body(n.entries[k])) for k in move}
         aside = {n.entries[k]["id"]: q.put_aside(n.entries[k], n.cam, n.head.pos, q.view.get("subject")) for k in move if seen[k]} if thorough else {}
         for k in move:
-            o = n.entries[k]; there = q.perches(n, o) if tabletop(self.lab.by_id.get(o["id"], o)) else [e for e in q.stands(n, o, 1 if thorough else 5) if not e["in_ring"]]      # the phone has its own tripod; in the ring it would have the light flat in the face
+            o = n.entries[k]; there = q.perches(n, o) if tabletop(lab.by_id.get(o["id"], o)) else [e for e in q.stands(n, o, 1 if thorough else 5) if not e["in_ring"]]      # the phone has its own tripod; in the ring it would have the light flat in the face
             if not there: continue
-            X = stack(self.lab.lamps(there, 4), n.head, n.cam, 4, n.S["skin"] if "skin" in n.S else .25); work = q.reach(n); glass = self.panes() if thorough else []; full = self.lab.lamps(there) if glass else []
+            X = stack(lab.lamps(there, 4), n.head, n.cam, 4, n.S["skin"] if "skin" in n.S else .25); work = q.reach(n); glass = self.panes() if thorough else []; full = lab.lamps(there) if glass else []
             for c, e in enumerate(there):
                 S = join(n.S, X, slice(c, c + 1)); shows = MIRRORED if glass and any(mirrored(n.cam, p, full[c], q.room, 1.12) for p in glass) else 0.
                 for d in DIMS: rows.append((score(np.c_[V, np.full(len(V), d)], S)[0], flips + work(e) + shows / WORK, e, d))
@@ -57,5 +65,5 @@ class Lights:
 
         def setup(k):
             r, v = pick[k]; e, d = rows[r][2:]; seat = dict(aside={i: p for i, p in aside.items() if not e or i != e["id"]}, fwd=0, left=0, turn=0, along=False)
-            return Setup(self.lab, n.view, n.entries + ([e] if e else []), np.append(V[v], d) if e else V[v], rows[r][1][v], seat)
+            return Setup(lab, n.view, n.entries + ([e] if e else []), np.append(V[v], d) if e else V[v], rows[r][1][v], seat)
         return np.array([rows[r][0][v] for r, v in pick]), setup, np.array([rows[r][1][v] for r, v in pick]) * WORK
