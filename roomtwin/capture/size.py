@@ -160,7 +160,7 @@ def scale_shell(g, k):
         if isinstance(q, list):
             return [walk(x) for x in q]
         if isinstance(q, dict):
-            return {n: _times(v, k * k) if n.endswith("_m2") else _times(v, k) if n.endswith("_m") or n in SHELL_LENGTHS else walk(v) for n, v in q.items()}
+            return {n: _times(v, k * k) if n.endswith("_m2") else _times(v, k) if n.endswith("_m") or n in SHELL_LENGTHS and not isinstance(v, dict) else walk(v) for n, v in q.items()}
         return q
     return walk(g)
 

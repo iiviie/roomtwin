@@ -152,3 +152,10 @@ def test_a_wall_moves_and_openings_stay_where_they_are():
             assert np.linalg.norm(d) == pytest.approx(.2 if a["wall"] == i else 0, abs=2e-3)
     with pytest.raises(SystemExit, match="too far"):
         size.move_wall(J, 0, -2.7)
+
+
+def test_only_lengths_of_the_evidence_grow():
+    g = dict(H=2.5, floor_area_m2=10, walls=[dict(index=1, n3=[1, 0, 0], A3=[1, 0, 2], length_m=3, photo=dict(peak_zncc=.5, per_pair_offset_m={"a-b": .1}))],
+             openings=[dict(s0=1, side_scans=dict(s0=dict(offset_m=.1, n_views=3)))])
+    assert size.scale_shell(g, 2) == dict(H=5, floor_area_m2=40, walls=[dict(index=1, n3=[1, 0, 0], A3=[2, 0, 4], length_m=6, photo=dict(peak_zncc=.5, per_pair_offset_m={"a-b": .2}))],
+                                          openings=[dict(s0=2, side_scans=dict(s0=dict(offset_m=.2, n_views=3)))])

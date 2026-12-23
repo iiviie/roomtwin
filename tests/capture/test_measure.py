@@ -47,6 +47,23 @@ def test_ingest_orientation_lens_sessions(tmp_path):
     assert P["b"].load_rgb().shape == (400, 300, 3) and P["b"].K[0, 0] == by["b"]["f_px"] and P["c"].load_rgb().shape[0] == by["c"]["height"]
 
 
+@pytest.mark.parametrize("angle", [0, 25, 90, 130])
+def test_a_shaken_photo_is_noticed_whatever_it_shows(tmp_path, angle):
+    """Few or many edges, a soft lampshade in it: only the shake counts."""
+    import cv2
+    rng = np.random.default_rng(angle)
+    for busy in (6, 60):
+        a = np.full((1600, 1200), 205, np.uint8)
+        for _ in range(busy):
+            box = cv2.boxPoints((tuple(map(float, rng.uniform(100, 1100, 2))), tuple(map(float, rng.uniform(60, 500, 2))), float(rng.uniform(0, 90)))).astype(int)
+            cv2.fillPoly(a, [box], int(rng.integers(20, 240)))
+        lamp = np.zeros_like(a); cv2.circle(lamp, (800, 1350), 130, 255, -1); w = cv2.GaussianBlur(lamp, (0, 0), 14) / 255.; a = a * (1 - w) + 250 * w
+        t = np.radians(angle); K = np.zeros((21, 21)); [K.__setitem__((round(10 + s * np.sin(t)), round(10 + s * np.cos(t))), 1) for s in np.linspace(-8.5, 8.5, 90)]
+        seen = lambda a: (Image.fromarray(np.clip(a + rng.normal(0, 2, a.shape), 0, 255).astype(np.uint8)).save(tmp_path / "a.jpg", quality=92), ph.sharpness(tmp_path / "a.jpg"))[1]
+        assert seen(cv2.GaussianBlur(a, (0, 0), .7)) > ph.BLURRED > seen(cv2.filter2D(a, -1, K / K.sum()))
+    Image.new("L", (800, 600), 220).save(tmp_path / "b.jpg"); assert ph.sharpness(tmp_path / "b.jpg") == float("inf")       # a bare wall: nothing to say
+
+
 def test_too_few_photos_and_missing_folder(tmp_path):
     with pytest.raises(SystemExit, match="at least 3"):
         ph.ingest(tmp_path, tmp_path / "o")

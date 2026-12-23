@@ -154,15 +154,15 @@ def session_names(items):
     return {s: [i["name"] for i in items if i["session"] == s] for s in sorted({i["session"] for i in items})}
 
 
-BLURRED = 1.75               # below this the camera has moved by 9 px of 1600 or more, or missed the focus
+BLURRED = 2.05               # below this the camera has moved by about 10 px of 1600 or more, or missed the focus
 
 
 def sharpness(path, long_side=1024):
-    """How sharp the strongest edges are: 2.3 to 3.1 in 48 sharp photos, below 1.55 for a hand shake of 17 px (of 1600), 1 at worst.
+    """How sharp the strongest edges are: 2.7 to 3.9 in 48 sharp photos, 1.3 to 1.8 after a hand shake of 17 px (of 1600), 1 at worst.
 
     Compares every edge with itself: its steepness now against its steepness after a blur of 3 px. So it does not matter how much there is to
-    see in a photo. Shake only blurs the edges across its direction, hence the worst of eight directions counts (each with its neighbours: a
-    single soft lampshade is no shake). inf when there are too few edges to tell."""
+    see in a photo. Shake only blurs the edges across its direction, hence the worst of eight directions counts, and
+    there the sharpest quarter of the edges: shake spares none of them, a soft lampshade or shadow is one of many. inf when there are too few edges to tell."""
     import cv2
     g = np.asarray(ImageOps.exif_transpose(Image.open(path)).convert("L"), np.float32)
     s = long_side / max(g.shape)
@@ -173,4 +173,4 @@ def sharpness(path, long_side=1024):
     top = (coarse > .98 * cv2.dilate(coarse, np.ones((5, 5)))) & (coarse > 12) & (coarse < 400)           # the ridges of the edges
     ratio, way = fine[top] / coarse[top], np.round(np.arctan2(cy, cx)[top] / np.pi * 8).astype(int) % 8
     fans = [ratio[np.isin(way, [(i - 1) % 8, i, (i + 1) % 8])] for i in range(8)]
-    return min((float(np.median(q)) for q in fans if len(q) >= max(150, .06 * len(ratio))), default=float("inf"))
+    return min((float(np.percentile(q, 75)) for q in fans if len(q) >= max(150, .06 * len(ratio))), default=float("inf"))
