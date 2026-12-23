@@ -69,12 +69,15 @@ passes. Search and explanation must use the same terms, so that a shot is never 
 ## 4. Commands
 
 ```
-roomtwin new photos/ --out rooms/x        cameras, scale, shell, depth
+roomtwin new photos/ --out rooms/x        cameras, scale, shell, depth         (--known "ceiling=2.60": a length from a tape measure)
+roomtwin scale rooms/x --known "desk width=1.20"     corrects the size of everything, at any time
+roomtwin wall rooms/x 2 --move 0.12       corrects one wall by hand
 roomtwin objects rooms/x                  keypoint tasks → answers → fit → room.json      (a Claude session answers the tasks, or a click page)
 roomtwin blend rooms/x                    room.blend + room.glb
 roomtwin shots rooms/x                    finds shots, writes them into room.json and the .blend, prints reasons
 roomtwin light rooms/x                    light advice
 roomtwin build photos/ --out rooms/x      all of the above
+roomtwin status rooms/x; roomtwin doctor  what is there and what is missing
 ```
 
 Private things (photos, crops, textures, meshes made from photos, renders of the real room, .blend, .glb) stay in git-ignored folders. In git:

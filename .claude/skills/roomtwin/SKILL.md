@@ -19,7 +19,7 @@ Do not use `--auto` unless the user asks for it.
 - `rt doctor`. Fix what is MISSING, or tell the user what to install.
 - **Ask for one measured length**, in one message, and start without waiting for the answer: "Please measure one thing with a tape while I compute: best the
   ceiling height, or the longest wall, or the desk width. Photos do not contain the size of a room. Without a measurement everything can be up to
-  10 % too large or too small (a 1.20 m desk may come out as 1.08 or 1.33 m); with one it is about 2 %." It costs the user a minute and is worth more than anything you can do.
+  10 % too large or too small (a 1.20 m desk may come out as 1.07 or 1.33 m); with one it is about 2 %." It costs the user a minute and is worth more than anything you can do.
 - Fewer than 8 photos: say that 12 or more would be better, from every corner, standing, each piece of furniture in two photos from clearly different spots with its feet visible.
 
 ## 2. Cameras, scale, walls (about 15 minutes for 14 photos, longer when other heavy jobs run)
@@ -78,7 +78,7 @@ A length of a piece of furniture works from here on: `rt scale rooms/<name> --kn
 ## 4. Room, shots, light
 
     rt objects rooms/<name>      # fits the furniture into room.json; check private/overlays/all_objects.jpg
-    rt shots rooms/<name> --aspect 16:9 9:16
+    rt shots rooms/<name> --aspect 16:9 9:16      # wishes: --shot MCU --wish background=shelf seat=desk; --shot BROLL films a thing, nobody in it
     rt light rooms/<name> --shot 1       # --when night for the evening
     rt blend rooms/<name>        # work/room.blend and work/room.glb, with the shots and light settings in it
 
