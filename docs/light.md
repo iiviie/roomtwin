@@ -105,9 +105,9 @@ Put both numbers into the light in room.json. The advice then stops saying "nobo
 | what the advice buys there | median score before 34 to 68, after the advice (same shot) 98 to 99, per batch of 40 views. Lowest result 84, except three views where the head or the phone was inside furniture (the verdict says so first) |
 | speed | prepare a room 0.4 s; score 2 to 5 ms; `luminance` 1 to 1.5 ms per view on one seat, about 3 ms on changing seats; `advise` 0.6 to 0.9 s typically, 4.8 s worst; `joint` for 50 shots about 1 s |
 
-These compare the model with another computation and with itself. **No picture of a real person has been judged with it.** Fourteen advised set-ups of the
-demo room were rendered in Blender and looked at: the ranking agrees with the eye (flat and dim, then split light, then even light). Two weak spots: 78 and 99
-points for "Desk talk" by day look closer than the numbers say, and in wide shots a lamp can hardly stay out of the picture, so without turning they stop at 55 to 60.
+These compare the model with another computation and with itself. **No picture of a real person has been judged with it.** Fifteen set-ups of the
+demo room (four as it is now, eleven advised) were rendered in Blender and looked at, five of them again after a lamp turned out to stand in the picture: the ranking agrees with the eye (flat and dim, then split light, then even light). Two weak spots: 78 and 99
+points for "Desk talk" by day look closer than the numbers say, and in wide shots a lamp can hardly stay out of the picture, so without turning they stop at 55 to 57.
 
 
 **Assumed, not measured**
