@@ -9,4 +9,4 @@ blender_version_min = "5.0.0"
 license = ["SPDX:GPL-3.0-or-later"]
 tags = ["Camera", "Lighting"]
 [permissions]
-files = "Saves pictures next to the .blend and starts the search for shots beside Blender"
+files = "Save pictures and look for the shot search of the project"

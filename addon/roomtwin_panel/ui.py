@@ -33,8 +33,8 @@ def _choose(key, items):
 
 
 LENS = [("0.5x", "0.5x", "Ultra wide. Shows the whole room, but stretches what is near the edge"), ("1x", "1x", "The main camera: the best picture quality"), ("2x", "2x", "Closer. Flatters a face and shows less of the room. Stand further away"), ("front", "Selfie", "The camera on the side of the screen: you can see yourself while you film")]
-MORE_SHAPES = SHAPE + [("4:5", "Portrait 4:5", "Instagram feed"), ("1:1", "Square", "Square"), ("4:3", "Photo 4:3", "The shape of a normal phone photo")]
-POSE = [("standing", "Standing", "You stand"), ("seated", "Sitting", "You sit, hands in your lap or on the table"), ("talking", "Talking", "You sit and talk with one hand")]
+MORE_SHAPES = SHAPE + [("4:5", "Portrait 4:5", "The upright shape of the Instagram feed"), ("1:1", "Square", "As wide as it is high, for profile pictures"), ("4:3", "Photo 4:3", "The shape of a normal phone photo")]
+POSE = [("standing", "Standing", "You stand on your feet, arms relaxed"), ("seated", "Sitting", "You sit, hands in your lap or on the table"), ("talking", "Talking", "You sit and talk with one hand")]
 
 
 def _enum(key, items, default, put, **kw):
