@@ -121,12 +121,25 @@ def test_a_corridor_without_a_known_lamp(J0, shots):
         J = {**J0, "lights": lights, "room": {"polygon_xz": [[-.28, -1.5], [.28, -1.5], [.28, 1.5], [-.28, 1.5]], "height": 2.6}}; assert all(np.isfinite(c.rgb).all() for c in K.measure(J, shots).values())
 
 
+def test_a_lamp_of_unknown_style_may_shine_down_or_all_around(J0):
+    """The furniture step never says which. Taken for a bare globe, a lamp with a metal shade lit the walls from a wrong side: a real run on an invented room had a chair 40 off."""
+    from roomtwin.light.engine import Room
+    n = lambda **kw: sum(l.id == "bulb" for l in K.sources({**J0, "lights": [{**{k: v for k, v in J0["lights"][0].items() if k != "style"}, **kw}]}, Room(J0["room"]["polygon_xz"], J0["room"]["height"])))
+    assert n() == 2 and n(style="globe") == 1
+
+
 def test_stripes_and_check_are_told_apart_and_measured(J0):
     rng = np.random.default_rng(1); q = np.c_[rng.uniform(-.5, .5, 4000), np.full(4000, .1), rng.uniform(-.9, .9, 4000)]; bed = {"id": "m", "kind": "mattress", "pos": [.4, 0, -.2], "size": [1., .12, 1.9], "yaw_deg": 30.}; y = np.radians(30)
     X = np.c_[np.cos(y) * q[:, 0] + np.sin(y) * q[:, 2], q[:, 1], -np.sin(y) * q[:, 0] + np.cos(y) * q[:, 2]] + bed["pos"]; N = np.tile([0., 1, 0], (4000, 1)); row = lambda v, w: np.floor(v / w).astype(int) % 2
     f = lambda n: K._weave(bed, X, N, np.where(rng.random(4000) < .1, 2, n)); a, b, c = f(row(q[:, 2] + .03, .11)), f(row(q[:, 0], .08)), f(np.where(row(q[:, 0], .06) == row(q[:, 2], .06), row(q[:, 0], .06), 2))
     assert a["along"] == "u" and a["unit_m"] == pytest.approx(.11, abs=.005) and b["along"] == "v" and b["unit_m"] == pytest.approx(.08, abs=.005) and set(c) == {"check_m"} and c["check_m"] == pytest.approx(.06, abs=.005) and f(rng.integers(0, 2, 4000)) is None
     J = {**copy.deepcopy(J0), "objects": [bed]}; K.paint(J, {("m", "mat"): colour("#eeeeee", more=[(K.unhex("#803070"), .5)], weave=a)}); m = bed["mat"]; assert m["kind"] == "stripes" and m["along"] == "u" and [c for c, _ in m["bands"]] == ["#eeeeee", "#803070"]
+
+
+def test_stripes_too_little_of_is_seen_stay_stripes():
+    bed = lambda **kw: {"objects": [{"id": "bed", "kind": "bed", **kw}], "room": {}}; c = {("bed", "blanket"): colour("#f0f0f0", more=[(K.unhex("#702868"), .4)])}
+    for J, kind in ((bed(blanket={"kind": "stripes", "color": "#eeeeee", "unit_m": .2, "along": "v"}), "stripes"), (bed(desc="white and purple striped cover"), "stripes"), (bed(desc="striped pillow", blanket={"kind": "fabric_check", "color": "#eeeeee"}), "fabric_check"), (bed(), "fabric_check")):
+        told = J["objects"][0].get("blanket", {}); K.paint(J, c); m = J["objects"][0]["blanket"]; assert m["kind"] == kind and m.get("unit_m") == told.get("unit_m", .05 if kind == "stripes" else None) and ("bands" in m) == (kind == "stripes")
 
 
 def test_boards_with_grain_look_like_the_measured_colour_on_average():

@@ -207,6 +207,9 @@ def _direct(lights, X, N, own, room):
 
 
 
+ALL_AROUND = {"pendant": ("globe", "shade"), "lamp": ("shade", "disc")}
+
+
 def sources(J, room):
     """Everything that may light the room: windows, the lamps that are on, and, because lamps get forgotten and sun comes in, a few invented lamps under the ceiling."""
     from ..light import lamps
@@ -214,7 +217,8 @@ def sources(J, room):
     for j, o in enumerate(J["room"].get("openings", [])):
         if o["kind"] == "window" and not any(l["kind"] == "window" for l in have):
             p, yaw = spec.on_wall(J, o["wall"], (o["s0"] + o["s1"]) / 2, (o["y0"] + o["y1"]) / 2, .03); S.append(lamps.make(dict(id=f"window {j}", kind="window", pos=p, yaw_deg=yaw, size=[.9 * (o["s1"] - o["s0"]), .9 * (o["y1"] - o["y0"])], lumens=1000), room))
-    S += [lamps.make({**l, "lumens": 1000}, room) for l in have]; P = np.array(J["room"]["polygon_xz"]); lo, hi = P.min(0), P.max(0); n = np.clip(np.round((hi - lo) / 1.3), 1, 3).astype(int)
+    # does it shine all around or only down? The reader is not asked, and it decides how much of the light gets to the ceiling: both, the photos choose
+    S += [lamps.make({**l, "lumens": 1000, **st}, room) for l in have for st in ([{"style": q} for q in ALL_AROUND[l["kind"]]] if l["kind"] in ALL_AROUND and "style" not in l else [{}])]; P = np.array(J["room"]["polygon_xz"]); lo, hi = P.min(0), P.max(0); n = np.clip(np.round((hi - lo) / 1.3), 1, 3).astype(int)
     grid = [(x, z) for x in lo[0] + (np.arange(n[0]) + .5) / n[0] * (hi - lo)[0] for z in lo[1] + (np.arange(n[1]) + .5) / n[1] * (hi - lo)[1]]
     for x, z in [q for q in grid if spec.inside(J, *q, .3)] or [q for q in grid if spec.inside(J, *q, .02)][:1] or [P.mean(0)]:          # at least one, also in a corridor
         S += [lamps.make(dict(id="spot", kind="pendant", style="bulb", pos=[float(x), J["room"]["height"], float(z)], size=[.1, .3, .1], lumens=1000), room)]
@@ -585,11 +589,12 @@ def paint(J, found):
         else:
             done[key] = put(d, f, c, "laminate" if f"{d['kind']}.{f}" in BOARDS and d.get("style") != "shell" else ""); m = d[f] if done[key] != "kept" else None
             if m and (f == "blanket" or d["kind"] == "mattress"):              # these builders draw a check when nobody says otherwise
-                w = c.weave or {}
+                # not measured (too little of it seen): as the reader or an earlier run has it, stripes if a word says so, else a check
+                w = c.weave or {k: m[k] for k in ("unit_m", "along", "check_m") if k in m}; stripes = "along" in w if c.weave else m.get("kind") == "stripes" or m.get("kind") != "fabric_check" and "strip" in str(d.get("desc", "")).lower()
                 if not c.more: m.setdefault("kind", "fabric")
                 elif m.get("kind", "fabric") in ("fabric", "fabric_check", "stripes"):
                     m = d[f] = {k: v for k, v in m.items() if k not in ("bands", "stripe", "unit_m", "along", "check_m", "cloth")}; other = hexed(c.more[0][0])
-                    m.update({"kind": "stripes", "bands": [[m["color"], 1], [other, 1]], **w} if "along" in w else {"kind": "fabric_check", "stripe": other, **w})
+                    m.update({"kind": "stripes", "bands": [[m["color"], 1], [other, 1]], "unit_m": .05, "along": "u", **w} if stripes else {"kind": "fabric_check", "stripe": other, **w})
             elif m and c.more: m.update(second=hexed(c.more[0][0]), share=round(c.share, 2))
     own = dict(R.get("wall_mats") or {})
     walls = [k for k in found if str(k).startswith("wall ")]
