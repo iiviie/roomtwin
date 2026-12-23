@@ -211,7 +211,7 @@ class Problem:
         if isinstance(L, Rim):
             n = math.hypot(cx, cz) + 1e-9; e = np.array([cx, cz]) / n * (-1 if self.C[i, 1] > t[1] + L.h else 1); k = math.hypot(L.rx * e[0], L.rz * e[1]) + 1e-9
             return L.rx ** 2 * e[0] / k, L.h, L.rz ** 2 * e[1] / k
-        q = np.array([cx / L.rx, cz / L.rz]); D = max(np.linalg.norm(q), 1.001); a = math.atan2(q[1], q[0]) + L.sign * math.acos(1 / D)
+        q = np.array([cx / L.rx, cz / L.rz]); D = max(np.linalg.norm(q), 1.001); a = math.atan2(q[1], q[0]) - L.sign * math.acos(1 / D)
         x, z = L.rx * math.cos(a), L.rz * math.sin(a); return (x, .1 * L.h, z), (x, .9 * L.h, z)
 
     def residual(self, x, soft=1.):
@@ -342,8 +342,8 @@ def fit_object(a, J, views, done, use_depth=False):
         Q = Problem(a, J, views, done, False).solve()
         if np.median(Q.px()) < 1.25 * np.median(P.px()) + .5 and np.max(Q.px()) < 1.25 * np.max(P.px()) + 2:
             P = Q; notes.append("stands in the same place in all sessions")
-    M = Problem(a, J, views, done, len(P.groups) > 1, flipped=True)
-    if np.median(P.px()) > 4 and any(n != m for (n, _), (m, _) in zip(M.obs, P.obs)):       # left and right exchanged in all photos?
+    M = Problem(a, J, views, done, P.groups != ["*"], flipped=True)
+    if a["kind"] not in ROUND and np.median(P.px()) > 4 and any(n != m for (n, _), (m, _) in zip(M.obs, P.obs)):       # left and right exchanged in all photos?
         M.solve()
         if M.sol.cost < .4 * P.sol.cost and np.median(M.px()) < .5 * np.median(P.px()):
             M.flipped = True; P = M; notes.append("left and right were exchanged in the reading: corrected")

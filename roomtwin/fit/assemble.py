@@ -24,16 +24,20 @@ from .solve import fit_object, session_name
 LUMENS = {"tube": (1800, 5500), "ring": (1000, 4800), "lamp": (300, 2700), "pendant": (800, 3000), "panel": (900, 5000), "fairy": (40, 2700)}      # usual ones, when nobody measured
 
 
+def _json(f):
+    try:
+        return json.loads(f.read_text())
+    except json.JSONDecodeError as e:
+        raise SystemExit(f"{f} is not valid JSON: {e}")
+
+
 def read_answers(root):
     """All answer files as one, and which file every object came from."""
     root = Path(root); out, src = {"schema": T.SCHEMA, "objects": []}, {}
     for f in [root / "answers.json", *sorted((root / "answers").glob("*.json"))]:
         if not f.exists():
             continue
-        try:
-            A = json.loads(f.read_text())
-        except json.JSONDecodeError as e:
-            raise SystemExit(f"{f} is not valid JSON: {e}")
+        A = _json(f)
         for o in A.get("objects", []):
             if o["id"] in src:
                 raise SystemExit(f"{o['id']!r} is in {src[o['id']]} and in {f.name}: one object, one file")
@@ -104,13 +108,23 @@ def add_fitted(J, a, e):
         J[k].append(e)
 
 
-def fit(J, answers, views, use_depth=False, problems=None):
-    """Fit every object of the answers into scene J (the interface roomtwin.capture.objects calls). -> J, changed in place."""
-    J.setdefault("objects", []); J.setdefault("lights", []); J.setdefault("schema", spec.SCHEMA); problems = {} if problems is None else problems
+def fit(J, answers, views, use_depth=False):
+    """Fit every object of the answers into scene J and clean up the layout (the interface roomtwin.capture.objects calls). -> J, changed in place."""
+    return settle(J, fit_all(J, answers, views, use_depth), views)
+
+
+def fit_all(J, answers, views, use_depth=False, known=()):
+    """-> {id: solved problem}; the entries are added to J. known: objects from elsewhere that things may stand on."""
+    J.setdefault("objects", []); J.setdefault("lights", []); J.setdefault("schema", spec.SCHEMA); problems = {}
     todo = [a for a in answers["objects"] if a.get("points")]
-    done = {o["id"]: o for o in J["objects"] if o["id"] not in {a["id"] for a in todo}}
+    done = {o["id"]: o for o in [*J["objects"], *known] if o["id"] not in {a["id"] for a in todo} and "pos" in o}
     for a in order(todo, done):
         e, P = fit_object(a, J, views, done, use_depth); done[a["id"]] = e; problems[a["id"]] = P; add_fitted(J, a, e)
+    return problems
+
+
+def settle(J, problems, views):
+    """Layout clean-up; the evidence of whatever moved is measured again at its new place."""
     notes = layout.settle(J, sorted({session_name(v) for v in views.values()}) if len({v.session for v in views.values()}) > 1 else ())
     by = {o["id"]: o for o in J["objects"] + J["lights"]}
     for i, P in problems.items():
@@ -131,18 +145,16 @@ def assemble(root, only=(), use_depth=False, log=print):
     base = root / "base.json"
     if not base.exists():
         raise SystemExit(f"{base} is missing: it holds the empty room (walls, openings, lights). See roomtwin/fit/README.md")
-    J = json.loads(base.read_text()); answers, src = read_answers(root); problems, notes = {}, []
+    J = json.loads(base.read_text()); answers, src = read_answers(root); notes = []
     if answers["objects"]:
         errors, warnings = T.check(answers, views)
         for q, w in [("ERROR", e) for e in errors] + [("note", w) for w in warnings if w["object"] in only]:
             log(f"{q} {src.get(w['object'], '')} " + " ".join(str(w[k]) for k in ("object", "photo", "point") if w.get(k)) + f": {w['text']}")
-    fit(J, answers, views, use_depth, problems)
-    for f in sorted((root / "parts").glob("*.json")):
-        try:
-            notes += merge(J, json.loads(f.read_text()), f.name)
-        except json.JSONDecodeError as e:
-            raise SystemExit(f"{f} is not valid JSON: {e}")
-    by = {o["id"]: o for o in J["objects"] + J["lights"]}
+    parts = {f.name: _json(f) for f in sorted((root / "parts").glob("*.json"))}
+    problems = fit_all(J, answers, views, use_depth, [o for p in parts.values() for o in p.get("objects", [])])
+    for name, p in parts.items():
+        notes += merge(J, p, name)
+    settle(J, problems, views); by = {o["id"]: o for o in J["objects"] + J["lights"]}
     for i, P in problems.items():
         if P is not None and i in by:
             ev = by[i]["evidence"]; q = P.leave_one_out()

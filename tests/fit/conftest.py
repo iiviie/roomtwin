@@ -38,14 +38,16 @@ def read(kind, p, poses, views, J, rng, noise=.7, names=None, photos=None, on="f
             continue
         g = "ABCDEFGH"[v.session]; x, y, z, yaw = poses.get(g, poses.get("*")) if isinstance(poses, dict) else poses
         t = (np.array([x, y, z]), math.cos(math.radians(yaw)), math.sin(math.radians(yaw))); out = {}
-        q = Problem.__new__(Problem); q.C = v.C[None]
+        pose = t
         for m, L in MODELS[kind].points(p).items():
+            t = pose
             if (names and m not in names) or m not in T.KINDS[kind].points:
                 continue
             if isinstance(L, Circle):
                 i = int(m[-1]); L = (L.r * math.sin(2.1 * i), L.y, L.r * math.cos(2.1 * i))
-            elif isinstance(L, Rim): L = q._place(L, 0, *t)
-            elif isinstance(L, Side): e = q._place(L, 0, *t); L = tuple(np.mean(e, 0))
+            elif isinstance(L, (Rim, Side)):                       # drawn, not taken from the code under test: the outermost of many surface points
+                b = np.linspace(0, 2 * np.pi, 721); ring = [Problem._world((L.rx * math.cos(w), (1. if isinstance(L, Rim) else .5) * L.h, L.rz * math.sin(w)), *t) for w in b]; px, _ = v.project(ring)
+                L = ring[int(np.argmin(px[:, 1]) if isinstance(L, Rim) else np.argmin(px[:, 0]) if L.sign < 0 else np.argmax(px[:, 0]))]; t = (np.zeros(3), 1., 0.)
             px, d = v.project(Problem._world(L, *t))
             if v.in_frame(px, d)[0]:
                 out[m] = [float(c) for c in px[0] / T.unit(v) + rng.normal(0, noise, 2)]

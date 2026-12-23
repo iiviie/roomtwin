@@ -172,7 +172,7 @@ MODELS = {
     "stool": Model(rounded, soft=.01), "clutter": Model(rounded), "mug": Model(rounded), "pillow": Model(heap, soft=.03), "blanket": Model(heap, soft=.05), "blob": Model(heap, soft=.05), "mesh": Model(heap, soft=.03),
     "frame": Model(flat), "note_grid": Model(flat), "wall_plate": Model(flat), "panel": Model(flat), "door": Model(flat), "window": Model(flat),
     "curtain": Model(curtain, off=(.05, .05), soft=.02), "fan": Model(fan, {"up": (.0, .03, -.1, .15)}, soft=.01),
-    "beam": Model(beam), "tube": Model(tube, off=(.03, .02)),
+    "beam": Model(beam), "tube": Model(tube, off=(.005, .02)),
     "ring": Model(ring, {"tilt": (20., 60., -90., 90.), "head_z": (0., .06, -.3, .3), "hub_h": (.35, .15, .05, .9), "leg_r": (.35, .1, .1, .8)}, lambda p, s: {"tilt_deg": p["tilt"]}, soft=.01),
     "lamp": Model(lamp, {"neck": (-.1, .15, -.4, .4)}, soft=.01), "pendant": Model(pendant, soft=.01),
     **{k: _plain(k) for k in ("cabinet", "shelf", "column", "suitcase", "purifier", "box", "rounded_box", "rug")}, "mattress": _plain("mattress", soft=.02),
