@@ -525,7 +525,8 @@ def measure(J, views, log=None, pixels=None, light=True, **kw):
         if P.what[k] == "wall" and key not in say: q = USUAL["wall"]; mean = np.r_[np.log(q[0]) - DYE * np.hypot(*a[1:]), a[1:]]; sig[0] = q[1] * np.hypot(1, (a[0] - mean[0]) / np.hypot(q[1], s[0]) / 1.5)
         g = sig ** 2 / (sig ** 2 + s ** 2); b = mean + g * (a - mean); s = np.sqrt(g) * s; rgb = np.exp(T3i @ b)
         off = np.sqrt(sum(((lab(np.exp(T3i @ (b + s * e))) - lab(rgb)) ** 2).sum() for e in np.eye(3))); part = lambda u: bounded(np.exp(T3i @ (calm(_median(x[u], w[u]), DEEPER) + b - a)))
-        sure = float(1 - np.exp(-(10 / max(off, 1.)) ** 2)); sure = min(sure, .7) if key == "ceiling" and key not in say else sure          # that it is white was assumed, not seen
+        sure = float(1 - np.exp(-(10 / np.hypot(off, 6.)) ** 2))          # never quite certain: a dark red curtain in a dark corner looks black
+        sure = min(sure, .7) if key == "ceiling" and key not in say else sure          # that it is white was assumed, not seen
         out[key] = Colour(part(first), sure, len(np.unique(i)), int(m.sum()), [(part(n == j), float(w[n == j].sum() / w.sum())) for j in range(1, 3) if (n == j).any()] if n is not None else [], float(w[first].sum() / w.sum()), raw, _weave(slot(J, key)[0], P.X[m], P.N[m], n) if check else None)
     return out
 
