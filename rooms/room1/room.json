@@ -945,7 +945,7 @@
    "plank_w": 0.1827,
    "plank_l": 1.2035,
    "rough": 0.3,
-   "contrast": 1.1,
+   "contrast": 0.95,
    "variation": 0.07,
    "gap_mm": 1.2,
    "joints": {
@@ -7271,13 +7271,13 @@
       "color": "#d9a3a3",
       "thread_mm": 1.2,
       "print": [
-       "#f0e2dc",
-       "#c2466e",
-       "#5f86a8",
-       "#6d8a58"
+       "#eadad3",
+       "#b56079",
+       "#7892a6",
+       "#8a9a76"
       ],
-      "print_m": 0.15,
-      "print_size": 0.34,
+      "print_m": 0.115,
+      "print_size": 0.33,
       "flowers": 1
      }
     }
@@ -9600,7 +9600,7 @@
      "name": "cushion",
      "mat": {
       "kind": "fabric",
-      "color": "#3e494d",
+      "color": "#353f43",
       "thread_mm": 0.7,
       "bump_mm": 0.12,
       "rough": 0.9,
@@ -9610,7 +9610,7 @@
    ],
    "mat": {
     "kind": "fabric",
-    "color": "#3e494d",
+    "color": "#353f43",
     "thread_mm": 0.7,
     "bump_mm": 0.12,
     "rough": 0.9,
