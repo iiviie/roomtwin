@@ -135,7 +135,7 @@ def cmd_blend(a):
     p = places(r); log = p["dir"] / "log/blend.txt"; log.unlink(missing_ok=True); n = len(J.get("shots", []))
     say(f"Building {p['blend']}: {len(J['objects'])} things, {n} shots ({'about 15 seconds' if a.quick else 'two to four minutes, most of it for measuring the light'}, plus waiting when other heavy jobs run) ...")
     if p["blend"].exists():
-        say("The file that is there is kept as room_before.blend. Frames you kept in it come along; furniture you moved in it does not (move it in room.json).")
+        say("If you worked in the file that is there, it is kept as room_before.blend. Frames you kept in it come along; furniture you moved in it does not (move it in room.json).")
     run([*LOCK, BLENDER, "-b", "--factory-startup", "--python-exit-code", "3", "--python", ROOT / "roomtwin/capture/blend_job.py", "--", r.room_json, p["dir"],
          *(["--cams", r.cams] if r.cams.exists() else []), *(["--photos", p["photos"]] if p["photos"].is_dir() else []), *(["--quick"] if a.quick else [])], log)
     for t in log.read_text().splitlines():

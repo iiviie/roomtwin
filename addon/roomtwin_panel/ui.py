@@ -264,6 +264,7 @@ class ROOM_PT_show(P_, Panel):
         if core.has_photos():
             l.operator("room.photo", icon="IMAGE_DATA")
             if sc.camera.data.background_images: l.prop(sc.camera.data, "show_background_images", text="Photo over the view", toggle=True)
+            if sc.camera.data.background_images and sc.camera.data.show_background_images: l.prop(sc.camera.data.background_images[0], "alpha", text="Strength", slider=True)
 
 
 class ROOM_PT_picture(P_, Panel):
@@ -301,12 +302,21 @@ def shapes(sc):
 def text(x, y, t, size, c): blf.position(0, x, y, 0); blf.size(0, size); blf.color(0, *c, 1.); blf.draw(0, t); return blf.dimensions(0, t)[0]
 
 
+def photo_over(ctx, cam, R):
+    """The photo on top of the view. Blender does this as well, but only together with all its own overlays (outlines of lamps and cameras), which are off here."""
+    b = cam.data.background_images[0] if cam.data.background_images and cam.data.show_background_images else None
+    if not b or not b.image or ctx.space_data.overlay.show_overlays: return
+    import gpu; from gpu_extras.batch import batch_for_shader
+    s = gpu.shader.from_builtin("IMAGE_COLOR_SCENE_LINEAR_TO_REC709_SRGB"); x0, y0, x1, y1 = R; gpu.state.blend_set("ALPHA"); s.bind(); s.uniform_sampler("image", gpu.texture.from_image(b.image)); s.uniform_float("color", (1, 1, 1, b.alpha))
+    batch_for_shader(s, "TRI_FAN", {"pos": [(x0, y0), (x1, y0), (x1, y1), (x0, y1)], "texCoord": [(0, 0), (1, 0), (1, 1), (0, 1)]}).draw(s); gpu.state.blend_set("NONE")
+
+
 def draw_over():
     ctx = bpy.context; sc = ctx.scene
     if "rt_room" not in sc: return
     R = frame_px(ctx)
     if not R: return
-    at = lambda x, y: (R[0] + x * (R[2] - R[0]), R[1] + y * (R[3] - R[1])); overlay.draw(shapes(sc), at); k = scale(ctx)
+    photo_over(ctx, sc.camera, R); at = lambda x, y: (R[0] + x * (R[2] - R[0]), R[1] + y * (R[3] - R[1])); overlay.draw(shapes(sc), at); k = scale(ctx)
     if sc.rt_idea and not live.changed_place():
         for g in (full(sc.camera).get("idea") or {}).get("guides", []):
             if g.get("label"): x, y = at(g["xy"][0][0], 1 - g["xy"][0][1]); blf.enable(0, blf.SHADOW); blf.shadow(0, 5, 0, 0, 0, .9); text(x + 6 * k, y - 16 * k, g["label"], 12 * k, (1, .84, .35)); blf.disable(0, blf.SHADOW)
