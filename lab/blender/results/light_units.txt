@@ -1,0 +1,13 @@
+UNITS CYCLES         POINT                               measured 0.5066 theory 0.5066 ratio 1.000
+UNITS CYCLES         SPOT                                measured 0.5066 theory 0.5066 ratio 1.000
+UNITS CYCLES         AREA                     SQUARE     measured 2.0259 theory 2.0264 ratio 1.000
+UNITS CYCLES         AREA                     RECTANGLE  measured 1.9138 theory 1.9139 ratio 1.000
+UNITS CYCLES         AREA                     DISK       measured 2.0150 theory 2.0151 ratio 1.000
+UNITS BLENDER_EEVEE  POINT                               measured 0.5047 theory 0.5066 ratio 0.996
+UNITS BLENDER_EEVEE  SPOT                                measured 0.5047 theory 0.5066 ratio 0.996
+UNITS BLENDER_EEVEE  AREA                     SQUARE     measured 2.0186 theory 2.0264 ratio 0.996
+UNITS BLENDER_EEVEE  AREA                     RECTANGLE  measured 1.9062 theory 1.9139 ratio 0.996
+UNITS BLENDER_EEVEE  AREA                     DISK       measured 2.0048 theory 2.0151 ratio 0.995
+UNITS CYCLES         POINT 2700K luminance               measured 0.5066 theory 0.5066 ratio 1.000
+UNITS CYCLES         POINT 5500K luminance               measured 0.5067 theory 0.5066 ratio 1.000
+UNITS 100 lx on 0.8 wall = 25.5 cd/m2 -> scene-linear 1.146, EV100 7.67, exposure -2.67, pixel 0.180 (should be 0.18)
