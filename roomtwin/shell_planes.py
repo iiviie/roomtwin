@@ -148,6 +148,28 @@ class Scene:
             path = next((p for p in sorted(image_dir.glob(name + ".*"))), None)
             self.views.append(View(name, rec["K"][i].astype(float), Rc[i], tc[i], int(rec["width"][i]),
                                    int(rec["height"][i]), depth, conf, depthK, path))
+        self._collect()
+
+    @classmethod
+    def from_views(cls, views, points, max_points=700_000):
+        """Scene from roomtwin.views photos with their metric depth maps (roomtwin.metric_depth): what new rooms use. These
+        maps agree between photos to about 1 cm where MASt3R's own differ by up to 8 cm on white walls."""
+        self = cls.__new__(cls)
+        self.method_dir, self.s = Path("."), 1.0
+        P, col = points["xyz"].astype(float), points["rgb"]
+        if len(P) > max_points:
+            idx = np.random.default_rng(0).choice(len(P), max_points, replace=False)
+            P, col = P[idx], col[idx]
+        self.P, self.col, self.views = P, col, []
+        for v in views.values():
+            d = v.depth()
+            D = np.where(d.mask & (d.violate <= d.agree), d.depth_m, 0)[::2, ::2]           # ~512 px, like MASt3R's
+            K = d.K.copy(); K[:2, 2] -= 0.5; K[:2] /= 2                                     # its pixel-index intrinsics
+            self.views.append(View(v.name, v.K, v.R, v.t, v.width, v.height, D.astype(float), None, K, v.path))
+        self._collect()
+        return self
+
+    def _collect(self):
         self.names = [v.name for v in self.views]
         # per-view depth points (stride 2) with their view index: tells from which side a surface was seen
         dp, dv = [], []
@@ -184,7 +206,12 @@ def fit_ceiling(P, rng=None):
 
 # ----------------------------------------------------------------------------- normals / Manhattan yaw
 def normals(P, voxel=0.02, radius=0.08):
-    import open3d as o3d
+    try:
+        import open3d as o3d
+    except ImportError:              # same thing with scipy (open3d is not in .venv)
+        from roomtwin.capture.frame import local_normals, thin
+        Q = thin(P, voxel)
+        return Q, *local_normals(Q, 30)
     pc = o3d.geometry.PointCloud(o3d.utility.Vector3dVector(P))
     pc = pc.voxel_down_sample(voxel)
     pc.estimate_normals(o3d.geometry.KDTreeSearchParamHybrid(radius=radius, max_nn=40))

@@ -58,7 +58,8 @@ def main():
     fx = {o["rt_id"]: o for o in sc.objects if o.get("rt_role") == "fixture"}
     S.set_light(fx["tube"], 1500, None, True); S.set_light(fx["lamp"], None, None, True)
     RR.settings(sc, "CYCLES", a.samples)
-    sc.view_settings.exposure -= 0.15                             # the extra lamps
+    sc.view_settings.exposure -= 0.35                             # the extra lamps
+    sc.timeline_markers.clear()                                   # the file's shots are bound to frames and would win over sc.camera
     cam = bpy.data.objects.new("PhonePhoto", bpy.data.cameras.new("PhonePhoto")); sc.collection.objects.link(cam); sc.camera = cam
     cam.data.sensor_fit = "AUTO"; cam.data.sensor_width = math.hypot(36, 24) * 0.8; cam.data.lens = MM; cam.data.clip_start = .03
     out = os.path.abspath(a.out); os.makedirs(os.path.join(out, "raw"), exist_ok=True)

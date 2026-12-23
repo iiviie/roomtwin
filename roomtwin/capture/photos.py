@@ -74,6 +74,8 @@ def split_sessions(times, gap_min=GAP_MIN):
 def model_crop(w, h):
     """Size to crop to (centred) so that the photo scaled to 512 px has both sides on multiples of 16. (w, h) when it fits."""
     long, short = max(w, h), min(w, h)
+    if w == h:                                       # MASt3R cannot take square photos
+        return w, int(w * 3 / 8) * 2
     k = MODEL_LONG * short / long
     if abs(k - round(k / PATCH) * PATCH) / k < 1e-3:
         return w, h

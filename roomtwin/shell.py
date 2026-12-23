@@ -585,6 +585,27 @@ def dollhouse(surfs, textures, geo, path, width=1400):
     cv2.imwrite(str(path), rgb[..., ::-1])
 
 
+def room_shell(room, photo_refine=True):
+    """Shell of a new room from its metric depth maps. Writes rooms/<name>/shell.json and a plan picture (private)."""
+    from roomtwin.views import load_views, scene_paths
+    t0, paths = time.time(), scene_paths(room)
+    with np.load(paths["recon"] / "points.npz") as z:
+        scene = sp.Scene.from_views(load_views(room), {k: z[k] for k in ("xyz", "rgb")})
+    geo = detect_structure(scene, photo_refine=photo_refine)
+    geo["openings"] = detect_openings(scene, geo)
+    for o in geo["openings"]:
+        log(f"opening on wall {o['wall']}: {o['kind']} {o['width_m']:.2f} m wide, y {o['y0']:.2f}-{o['y1']:.2f}; {o['height_note']}")
+    geo["measures"] = room_measures(geo)
+    check = paths["root"] / "private/checks"
+    check.mkdir(parents=True, exist_ok=True)
+    plan_png(scene, geo, check / "plan.png")
+    geo.pop("cells", None); geo.pop("method_dir", None)
+    geo["runtime_s"] = time.time() - t0
+    paths["shell"].write_text(json.dumps(_round(geo), indent=1))
+    log("wrote", paths["shell"], f"({geo['runtime_s']:.0f} s)")
+    return geo
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("method_dir", nargs="?", default="outputs/room1/best")
@@ -593,9 +614,13 @@ def main(argv=None):
     ap.add_argument("--texel", type=float, default=0.005, help="texture resolution, metres per texel")
     ap.add_argument("--no-photo-refine", action="store_true")
     ap.add_argument("--no-texture", action="store_true")
+    ap.add_argument("--room", default=None, help="a room made by `roomtwin new` (rooms/<name>): photos + metric depth maps in, "
+                    "shell.json next to cams.json out; no textures")
     ap.add_argument("--combine-only", action="store_true",
                     help="only (re)build scene.glb from an existing shell + <method_dir>/fused/mesh.ply")
     a = ap.parse_args(argv)
+    if a.room:
+        return room_shell(a.room, photo_refine=not a.no_photo_refine)
     md = Path(a.method_dir)
     out_dir = Path(a.out) if a.out else md / "shell"
     out_dir.mkdir(parents=True, exist_ok=True)
