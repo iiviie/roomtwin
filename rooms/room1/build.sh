@@ -8,7 +8,8 @@ cd "$(dirname "$0")/../.."
 S=A; case "$1" in A|B) S=$1; shift;; esac
 PY=.venv/bin/python; BLENDER=${BLENDER:-/Applications/Blender.app/Contents/MacOS/Blender}; CAMS=outputs/room1/best/cams.json; OUT=work/room1; J=rooms/room1/room.json
 B=$OUT/room.blend; [ $S = A ] || B=$OUT/room_$S.blend
-[ -f $OUT/meshes/chair.npz ] || $PY -m roomtwin.softmesh rooms/room1/soft_tasks.json rooms/room1/parts/soft.json
+[ -f $OUT/meshes/chair_tufted.npz ] || $PY -m roomtwin.softmesh rooms/room1/soft_tasks.json rooms/room1/parts/soft.json
+[ -f $OUT/meshes/clothes_cloth.npz -a -f $OUT/meshes/mattress_cloth.npz ] || $PY -m roomtwin.softmesh.drape rooms/room1/soft_tasks.json rooms/room1/parts/soft_cloth.json      # cloth falls over them: about five minutes, once
 $PY -m roomtwin.fit rooms/room1 --no-overlays | tail -1
 # upright, smaller copies of the photos, to lay over the views of their cameras
 $PY - $OUT/photos <<'P'

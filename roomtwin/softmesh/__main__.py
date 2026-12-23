@@ -33,7 +33,7 @@ def masks(tasks, path, out, only):
 def main():
     ap = argparse.ArgumentParser(prog="roomtwin.softmesh"); ap.add_argument("tasks"); ap.add_argument("fragment"); ap.add_argument("--only"); ap.add_argument("--look"); ap.add_argument("--force", action="store_true"); a = ap.parse_args()
     T = json.load(open(a.tasks)); only = a.only.split(",") if a.only else None; meshes = ROOT / T["meshes"]; meshes.mkdir(parents=True, exist_ok=True); mdir = meshes / "masks"; masks(T, a.tasks, mdir, only)
-    code = b"".join(p.read_bytes() for p in sorted(Path(__file__).parent.glob("*.py")) if p.name not in ("__main__.py", "look.py")); R = build.Room(T, ROOT, mdir, meshes); old = json.load(open(a.fragment)) if Path(a.fragment).exists() else {"objects": []}
+    code = b"".join(p.read_bytes() for p in sorted(Path(__file__).parent.glob("*.py")) if p.name not in ("__main__.py", "look.py", "drape.py", "cloth.py")); R = build.Room(T, ROOT, mdir, meshes); old = json.load(open(a.fragment)) if Path(a.fragment).exists() else {"objects": []}
     out = {o["id"]: o for o in old["objects"]}; cache = meshes / "cache.json"; C = json.loads(cache.read_text()) if cache.exists() else {}
     for t in T["objects"]:
         if only and t["id"] not in only: continue

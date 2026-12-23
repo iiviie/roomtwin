@@ -1,0 +1,505 @@
+{
+ "note": "Written by roomtwin.softmesh.drape from the list \"cloth\" of soft_tasks.json; do not edit.",
+ "objects": [
+  {
+   "id": "pillow_low",
+   "kind": "mesh",
+   "pos": [1.9856, 0.0613, -1.3568],
+   "yaw_deg": 0.0,
+   "size": [0.4487, 0.1506, 0.3825],
+   "mesh": "../../work/room1/meshes/pillow_low_cloth.npz",
+   "parts": [
+    {
+     "group": 0,
+     "name": "case",
+     "mat": {
+      "kind": "fabric",
+      "color": "#d3ccbd",
+      "thread_mm": 1.6
+     }
+    }
+   ],
+   "boxes": [[0.001, 0.0, 0.0, 0.424, 0.05, 0.353], [0.0, 0.05, 0.0, 0.449, 0.05, 0.382], [0.0, 0.1, 0.0, 0.41, 0.05, 0.349]],
+   "source": "generated",
+   "name": "Off-white pillow, flat",
+   "on": "mattress",
+   "movable": true
+  },
+  {
+   "id": "mattress",
+   "kind": "mesh",
+   "pos": [1.6948, 0.0037, -0.6949],
+   "yaw_deg": 0.0,
+   "size": [1.0994, 0.0769, 1.978],
+   "mesh": "../../work/room1/meshes/mattress_cloth.npz",
+   "parts": [
+    {
+     "group": 0,
+     "name": "sheet",
+     "mat": {
+      "kind": "fabric_check",
+      "bands": [["#13161a", 1.35], ["#274a86", 1.25], ["#d8d3c9", 1.15]],
+      "check_m": 0.0098,
+      "wrinkle_mm": 2,
+      "crease_mm": 0.6
+     }
+    }
+   ],
+   "boxes": [[0.0, 0.0, -0.0, 1.099, 0.026, 1.978], [0.0, 0.026, -0.0, 1.099, 0.026, 1.978], [-0.001, 0.051, -0.001, 1.08, 0.026, 1.964]],
+   "source": "generated",
+   "name": "Floor mattress",
+   "tags": ["unmade_bed"],
+   "movable": true
+  },
+  {
+   "id": "pillow_floral",
+   "kind": "mesh",
+   "pos": [1.7306, 0.086, -1.3969],
+   "yaw_deg": 0.0,
+   "size": [0.5733, 0.1859, 0.3995],
+   "mesh": "../../work/room1/meshes/pillow_floral_cloth.npz",
+   "parts": [
+    {
+     "group": 0,
+     "name": "case",
+     "mat": {
+      "kind": "fabric",
+      "color": "#d9a3a3",
+      "thread_mm": 1.2,
+      "print": ["#eadad3", "#b56079", "#7892a6", "#8a9a76"],
+      "print_m": 0.115,
+      "print_size": 0.33,
+      "flowers": 1
+     }
+    }
+   ],
+   "boxes": [[0.004, 0.0, -0.004, 0.534, 0.062, 0.355], [0.0, 0.062, 0.0, 0.573, 0.062, 0.399], [-0.005, 0.124, 0.006, 0.532, 0.062, 0.357]],
+   "source": "generated",
+   "name": "Pillow under a flowered cloth",
+   "on": "mattress",
+   "movable": true
+  },
+  {
+   "id": "pillow_white",
+   "kind": "mesh",
+   "pos": [1.7751, 0.1227, -1.578],
+   "yaw_deg": 0.0,
+   "size": [0.466, 0.4263, 0.198],
+   "mesh": "../../work/room1/meshes/pillow_white_cloth.npz",
+   "parts": [
+    {
+     "group": 0,
+     "name": "case",
+     "mat": {
+      "kind": "stripes",
+      "bands": [["#cfc6b4", 3], ["#bdb3a0", 0.5]],
+      "unit_m": 0.01,
+      "along": "u"
+     }
+    }
+   ],
+   "boxes": [[0.0, 0.0, 0.009, 0.465, 0.142, 0.18], [-0.001, 0.142, -0.0, 0.418, 0.142, 0.197], [-0.002, 0.284, -0.008, 0.463, 0.142, 0.181]],
+   "source": "generated",
+   "name": "Off-white pillow, upright",
+   "on": "mattress",
+   "movable": true
+  },
+  {
+   "id": "pillow_striped",
+   "kind": "mesh",
+   "pos": [1.9519, 0.1944, -1.486],
+   "yaw_deg": 0.0,
+   "size": [0.4402, 0.384, 0.2122],
+   "mesh": "../../work/room1/meshes/pillow_striped_cloth.npz",
+   "parts": [
+    {
+     "group": 0,
+     "name": "case",
+     "mat": {
+      "kind": "stripes",
+      "bands": [["#4f4c4e", 2.6], ["#c8bdaa", 0.4], ["#4f4c4e", 0.4], ["#c8bdaa", 0.4], ["#90605e", 2.4], ["#c8bdaa", 0.4], ["#90605e", 0.4], ["#c8bdaa", 0.4]],
+      "unit_m": 0.01,
+      "along": "v"
+     }
+    }
+   ],
+   "boxes": [[0.001, 0.0, 0.011, 0.437, 0.128, 0.19], [-0.002, 0.128, -0.0, 0.384, 0.128, 0.211], [-0.004, 0.256, -0.013, 0.433, 0.128, 0.186]],
+   "source": "generated",
+   "name": "Striped pillow, upright",
+   "on": "mattress",
+   "movable": true
+  },
+  {
+   "id": "suitcase_clothes",
+   "kind": "mesh",
+   "pos": [0.3189, 0.0065, 0.7957],
+   "yaw_deg": 0.0,
+   "size": [0.4988, 0.2013, 0.2707],
+   "mesh": "../../work/room1/meshes/suitcase_cloth.npz",
+   "parts": [
+    {
+     "group": 0,
+     "name": "white",
+     "mat": {
+      "kind": "fabric",
+      "color": "#dcdde0",
+      "sheen": 0.1
+     }
+    },
+    {
+     "group": 1,
+     "name": "pale",
+     "mat": {
+      "kind": "fabric",
+      "color": "#cfd0d2",
+      "sheen": 0.1
+     }
+    },
+    {
+     "group": 2,
+     "name": "black",
+     "mat": {
+      "kind": "fabric",
+      "color": "#0f0f11",
+      "sheen": 0.08
+     }
+    },
+    {
+     "group": 3,
+     "name": "black hem",
+     "mat": {
+      "kind": "fabric",
+      "color": "#0f0f11",
+      "sheen": 0.08
+     }
+    }
+   ],
+   "boxes": [[-0.009, 0.0, -0.085, 0.181, 0.067, 0.101], [0.014, 0.067, -0.024, 0.463, 0.067, 0.107], [0.0, 0.134, 0.057, 0.499, 0.067, 0.157]],
+   "source": "generated",
+   "name": "Clothes hanging out of the suitcase",
+   "tidy": "remove",
+   "tags": ["laundry"],
+   "movable": true
+  },
+  {
+   "id": "clothes",
+   "kind": "mesh",
+   "pos": [-0.9002, -0.0004, 0.6782],
+   "yaw_deg": 0.0,
+   "size": [1.742, 0.6538, 1.3125],
+   "mesh": "../../work/room1/meshes/clothes_cloth.npz",
+   "parts": [
+    {
+     "group": 0,
+     "name": "beige",
+     "mat": {
+      "kind": "fabric",
+      "color": "#b8aa8c",
+      "sheen": 0.05,
+      "wrinkle_mm": 3
+     }
+    },
+    {
+     "group": 1,
+     "name": "jeans",
+     "mat": {
+      "kind": "fabric",
+      "color": "#5a6875",
+      "sheen": 0.05,
+      "thread_mm": 2.2,
+      "mottling": 0.22,
+      "wrinkle_mm": 3.5
+     }
+    },
+    {
+     "group": 2,
+     "name": "jeans hem",
+     "mat": {
+      "kind": "fabric",
+      "color": "#5a6875",
+      "sheen": 0.05,
+      "thread_mm": 2.2,
+      "mottling": 0.22,
+      "wrinkle_mm": 3.5
+     }
+    },
+    {
+     "group": 3,
+     "name": "jacket",
+     "mat": {
+      "kind": "fabric",
+      "color": "#46566a",
+      "sheen": 0.05,
+      "thread_mm": 2.2,
+      "mottling": 0.25,
+      "wrinkle_mm": 3.5
+     }
+    },
+    {
+     "group": 4,
+     "name": "jacket hem",
+     "mat": {
+      "kind": "fabric",
+      "color": "#46566a",
+      "sheen": 0.05,
+      "thread_mm": 2.2,
+      "mottling": 0.25,
+      "wrinkle_mm": 3.5
+     }
+    },
+    {
+     "group": 5,
+     "name": "rose",
+     "mat": {
+      "kind": "fabric",
+      "color": "#a8685a",
+      "sheen": 0.03,
+      "print": ["#ecdcd0"],
+      "print_m": 0.022,
+      "print_size": 0.26,
+      "wrinkle_mm": 3
+     }
+    },
+    {
+     "group": 6,
+     "name": "turquoise",
+     "mat": {
+      "kind": "fabric",
+      "color": "#1f8f9b",
+      "sheen": 0.03,
+      "wrinkle_mm": 3
+     }
+    },
+    {
+     "group": 7,
+     "name": "sleeve one",
+     "mat": {
+      "kind": "fabric",
+      "color": "#46566a",
+      "sheen": 0.05,
+      "thread_mm": 2.2,
+      "mottling": 0.25,
+      "wrinkle_mm": 3.5
+     }
+    },
+    {
+     "group": 8,
+     "name": "sleeve one hem",
+     "mat": {
+      "kind": "fabric",
+      "color": "#46566a",
+      "sheen": 0.05,
+      "thread_mm": 2.2,
+      "mottling": 0.25,
+      "wrinkle_mm": 3.5
+     }
+    },
+    {
+     "group": 9,
+     "name": "sleeve two",
+     "mat": {
+      "kind": "fabric",
+      "color": "#46566a",
+      "sheen": 0.05,
+      "thread_mm": 2.2,
+      "mottling": 0.25,
+      "wrinkle_mm": 3.5
+     }
+    },
+    {
+     "group": 10,
+     "name": "sleeve two hem",
+     "mat": {
+      "kind": "fabric",
+      "color": "#46566a",
+      "sheen": 0.05,
+      "thread_mm": 2.2,
+      "mottling": 0.25,
+      "wrinkle_mm": 3.5
+     }
+    },
+    {
+     "group": 11,
+     "name": "royal",
+     "mat": {
+      "kind": "fabric",
+      "color": "#172f86",
+      "sheen": 0.03,
+      "wrinkle_mm": 3
+     }
+    },
+    {
+     "group": 12,
+     "name": "royal hem",
+     "mat": {
+      "kind": "fabric",
+      "color": "#172f86",
+      "sheen": 0.03,
+      "wrinkle_mm": 3
+     }
+    },
+    {
+     "group": 13,
+     "name": "yellow",
+     "mat": {
+      "kind": "fabric",
+      "color": "#c9b256",
+      "sheen": 0.05,
+      "wrinkle_mm": 3
+     }
+    },
+    {
+     "group": 14,
+     "name": "charcoal",
+     "mat": {
+      "kind": "fabric",
+      "color": "#353436",
+      "sheen": 0.02,
+      "thread_mm": 1.2,
+      "mottling": 0.3,
+      "wrinkle_mm": 2.5
+     }
+    },
+    {
+     "group": 15,
+     "name": "charcoal hem",
+     "mat": {
+      "kind": "fabric",
+      "color": "#353436",
+      "sheen": 0.02,
+      "thread_mm": 1.2,
+      "mottling": 0.3,
+      "wrinkle_mm": 2.5
+     }
+    },
+    {
+     "group": 16,
+     "name": "black",
+     "mat": {
+      "kind": "fabric",
+      "color": "#0b0b0c",
+      "sheen": 0.03,
+      "wrinkle_mm": 3.5,
+      "thread_mm": 0.8
+     }
+    },
+    {
+     "group": 17,
+     "name": "black hem",
+     "mat": {
+      "kind": "fabric",
+      "color": "#0b0b0c",
+      "sheen": 0.03,
+      "wrinkle_mm": 3.5,
+      "thread_mm": 0.8
+     }
+    },
+    {
+     "group": 18,
+     "name": "teal",
+     "mat": {
+      "kind": "fabric",
+      "color": "#28454f",
+      "sheen": 0.04,
+      "wrinkle_mm": 2.5,
+      "thread_mm": 0.8
+     }
+    },
+    {
+     "group": 19,
+     "name": "teal edge",
+     "mat": {
+      "kind": "fabric",
+      "color": "#c9a040",
+      "sheen": 0.05
+     }
+    },
+    {
+     "group": 20,
+     "name": "orange",
+     "mat": {
+      "kind": "fabric",
+      "color": "#c08229",
+      "sheen": 0.03,
+      "print": ["#e8c070"],
+      "print_m": 0.03,
+      "print_size": 0.2,
+      "wrinkle_mm": 3,
+      "thread_mm": 1.0
+     }
+    },
+    {
+     "group": 21,
+     "name": "core beige",
+     "mat": {
+      "kind": "fabric",
+      "color": "#b8aa8c",
+      "sheen": 0.15,
+      "wrinkle_mm": 3
+     }
+    },
+    {
+     "group": 22,
+     "name": "core rose",
+     "mat": {
+      "kind": "fabric",
+      "color": "#a8685a",
+      "sheen": 0.1,
+      "print": ["#ecdcd0"],
+      "print_m": 0.022,
+      "print_size": 0.26,
+      "wrinkle_mm": 3
+     }
+    },
+    {
+     "group": 23,
+     "name": "core turquoise",
+     "mat": {
+      "kind": "fabric",
+      "color": "#1f8f9b",
+      "sheen": 0.1,
+      "print": ["#d9e6df", "#d4682f"],
+      "print_m": 0.05,
+      "print_size": 0.3,
+      "wrinkle_mm": 3
+     }
+    },
+    {
+     "group": 24,
+     "name": "core pillow",
+     "mat": {
+      "kind": "fabric",
+      "color": "#85807a",
+      "sheen": 0.15
+     }
+    },
+    {
+     "group": 25,
+     "name": "core black",
+     "mat": {
+      "kind": "fabric",
+      "color": "#101012",
+      "sheen": 0.06,
+      "wrinkle_mm": 3
+     }
+    },
+    {
+     "group": 26,
+     "name": "hanger",
+     "mat": {
+      "kind": "plastic",
+      "color": "#d9d8d4",
+      "rough": 0.35
+     }
+    }
+   ],
+   "boxes": [[0.195, 0.0, 0.239, 0.328, 0.218, 0.771], [-0.286, 0.218, 0.205, 1.069, 0.218, 0.903], [-0.359, 0.436, 0.196, 1.025, 0.218, 0.797]],
+   "source": "generated",
+   "name": "Clothes on the bean bag",
+   "on": "bean_bag",
+   "tidy": "remove",
+   "tags": ["laundry"],
+   "movable": true
+  }
+ ]
+}

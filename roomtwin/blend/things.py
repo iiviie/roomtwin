@@ -5,6 +5,7 @@ import numpy as np
 from mathutils import Matrix, Vector
 from .mesh import Mesh, curve, fbm, mat as M, rounded_rect, rx, ry, rz
 from .furniture import BLACK, DARK, STEEL, WHITE, blob
+from . import small
 
 
 def face_quad(m, w, h, y, z0, mat, M4=None):
@@ -16,12 +17,12 @@ def face_quad(m, w, h, y, z0, mat, M4=None):
 
 # ------------------------------------------------------------------------------------------------ electronics
 
-def monitor(name, size=(.61, .46, .2), nits=0.0, look="desktop", panel_h=None, stand="center", bezel=.008, lean_deg=0, feet_x=.32, **_):
-    """lean_deg tips the panel back, the foot stays flat. stand: "center" (foot and neck), "feet" (two splayed feet, like a TV), "none" (on the wall). panel_h defaults to 16:9."""
+def monitor(name, size=(.61, .46, .2), nits=0.0, look="desktop", panel_h=None, stand="center", bezel=.008, lean_deg=0, feet_x=.32, dust=0, wiped=(), **_):
+    """lean_deg tips the panel back, the foot stays flat. stand: "center" (foot and neck), "feet" (two splayed feet, like a TV), "none" (on the wall). panel_h defaults to 16:9. dust, wiped: see the material "screen"."""
     w, h, d = size; m = Mesh(name); sh = min(panel_h or w * 9 / 16, h - (0 if stand == "none" else .02)); z0 = h - sh; T = Matrix.Translation((0, 0, z0)) @ Matrix.Rotation(math.radians(-lean_deg), 4, "X")
     q = Mesh("_"); q.slab(w, sh, .012, (0, 0, 0), DARK, r=.005, edge=.002); q.slab(w * .82, sh * .72, .028, (0, -sh * .06, -.028), DARK, r=.03, edge=.012)      # built lying down, face up
     m.join(q, T @ Matrix.Translation((0, 0, sh / 2)) @ Matrix.Rotation(math.radians(90), 4, "X"))
-    face_quad(m, w - 2 * bezel, sh - bezel * 2.6, -.0126, bezel * 1.7, {"kind": "screen", "nits": nits, "w": w - 2 * bezel, "h": sh - 2.6 * bezel, "look": look}, T)
+    face_quad(m, w - 2 * bezel, sh - bezel * 2.6, -.0126, bezel * 1.7, {"kind": "screen", "nits": nits, "w": w - 2 * bezel, "h": sh - 2.6 * bezel, "look": look, **({"dust": dust, "wiped": [list(q) for q in wiped]} if dust else {})}, T)
     if stand == "center": m.box((.05, .02, z0 + .12), (0, .032, 0), STEEL, bevel=.004); m.slab(.24, d, .008, (0, .02, 0), STEEL, r=.02, edge=.002)
     elif stand == "feet":
         for s in (-1, 1):
@@ -46,8 +47,14 @@ def laptop(name, size=(.31, .22, .22), nits=0.0, open_deg=105, mat=None, emblem=
     return m.finish()
 
 
-def suitcase(name, size, mat=None, open_deg=0.0, ribs="diamond", wheels="left", pose=None, lying=None, inside=None, lid_shift=(0, 0), lid_turn=0, **_):
-    """lid_shift, lid_turn: a case that was only dropped shut: how far the upper shell lies to the right and back, and how many degrees it is turned. Hard-shell case. pose "flat": lies on one shell, w = its long side, wheels at the "left" or "right" end, h = both shells;
+def blend_hex(a, b, k):
+    """Colour between two "#rrggbb"."""
+    p, q = ([int(c.lstrip("#")[i:i + 2], 16) for i in (0, 2, 4)] for c in (a, b)); return "#" + "".join(f"{round(x + (y - x) * k):02x}" for x, y in zip(p, q))
+
+
+def suitcase(name, size, mat=None, open_deg=0.0, ribs="diamond", wheels="left", pose=None, lying=None, inside=None, lid_shift=(0, 0), lid_turn=0, stickers=(), **_):
+    """ribs: "diamond", "dashes", "lines", "facets" (a shell pressed into shallow slanting facets with pale worn lines) or "none". stickers = [["lid" | "base" | "lid_end" | "base_end", place along that side from its middle, height on the shell, width, height, turn in degrees], ..].
+    lid_shift, lid_turn: a case that was only dropped shut: how far the upper shell lies to the right and back, and how many degrees it is turned. Hard-shell case. pose "flat": lies on one shell, w = its long side, wheels at the "left" or "right" end, h = both shells;
     "upright": stands on its wheels (what is lower than wide lies), size = [short side, tall side, thickness]. open_deg lifts the upper shell, opening at the front."""
     w, h, d = size; up = pose == "upright" if pose else not (h < w if lying is None else lying); m = Mesh(name)
     if up: w, h, d = h, d, w                                     # built flat, turned at the end
@@ -64,8 +71,18 @@ def suitcase(name, size, mat=None, open_deg=0.0, ribs="diamond", wheels="left", 
             n = max(2, round(L / .17)); xs = [-k + 2 * k * i / n for i in range(n + 1)]
             for i in range(n):
                 for (ax, ay), (bx, by) in ((((xs[i], -e)), ((xs[i + 1], e))), (((xs[i], e)), ((xs[i + 1], -e)))): R += [[(ax + (bx - ax) * u, ay + (by - ay) * u, z), (ax + (bx - ax) * v, ay + (by - ay) * v, z)] for u, v in ((.04, .30), (.62, .92))]
+        elif ribs == "facets":                                      # upside-down Vs in two broken strokes, over folds of the shell a few millimetres deep
+            p = L * .41; X, Y = L / 2 - .045, D / 2 - .045; tri = lambda q: abs(2 * (q - math.floor(q + .5)))
+            for c in (-.54 * L, -.13 * L, .28 * L):
+                for q in (-1, 1): R += [[(c + q * p * .55 * a, Y * (.92 - 1.84 * a), z + s * .0035) for a in f] for f in ((.05, .20, .37), (.54, .75, .97)) if all(abs(c + q * p * .55 * a) < X for a in f)]
+            if not top and not up: R = []                            # it lies on that face
+            def fold(i, j, X=X, Y=Y):
+                x, y = (2 * i - 1) * X, (2 * j - 1) * Y; e = min(1, min(X - abs(x), Y - abs(y)) / .03); return T @ Vector((x * s, y, z + s * (-.0006 + e * (.0014 + .0042 * tri((x + y * .62) / p) + .0016 * tri((x - y * .62) / p + .3)))))
+            if top or up: m.grid(fold, 72, 50, sh)
         elif ribs == "lines": R = [[(-k, y, z), (k, y, z)] for y in (e * (2 * i / 6 - 1) for i in range(7))]
-        for a0, b0 in R: m.tube([T @ Vector(p) for p in (a0, b0)], .0026 if ribs == "dashes" else .0032, sh, seg=8)
+        worn = {**sh, "color": blend_hex(sh.get("color", "#1f7d86"), "#c9c6bd", .22)} if ribs == "facets" else sh
+        for l in R: m.tube([T @ Vector(p) for p in l], {"dashes": .0026, "facets": .0017}.get(ribs, .0032), worn, seg=8)
+        if ribs == "facets": m.tube([T @ Vector((*p, t * (.50 if top else .42))) for p in out(-.0002)], .0016, worn, seg=6, closed=True)      # the pressed line all round each shell
     I = Matrix.Translation((x0, 0, 0)); m.loft(out, prof(t, True), (x0, 0, 0), sh); ridges(False, I)
     hinge = Matrix.Translation((x0, D / 2, t + gap)) @ Matrix.Rotation(-a, 4, "X") @ Matrix.Translation((lid_shift[0], -D / 2 + lid_shift[1], 0)) @ Matrix.Rotation(math.radians(lid_turn), 4, "Z"); b = Mesh("_"); b.loft(out, prof(t, False), mat=sh); m.join(b, hinge); ridges(True, hinge)
     for T, z in ((I, t - .010), (hinge, -.001)):                    # black rim with the zip on both shells, dark lining inside
@@ -75,7 +92,10 @@ def suitcase(name, size, mat=None, open_deg=0.0, ribs="diamond", wheels="left", 
     for z0 in (.03, h - D * 0 - .035 if not open_deg else 2 * t + gap - .03):
         for y in (-1, 1): c = (s * (w / 2 - wr), y * (D / 2 - .05), z0); [m.cyl(wr, .011, (c[0], c[1] + q * .008 - .0055, c[2]), BLACK, seg=24, rot=rx(-90)) for q in (-1, 1)]; m.slab(.035, .032, .04, (c[0] - s * .008, c[1], c[2] - .02), DARK, r=.008, edge=.004)
     m.tube(curve([(x0 - .08, -D / 2 + .002, t - .03), (x0 - .07, -D / 2 - .012, t - .03), (x0 + .07, -D / 2 - .012, t - .03), (x0 + .08, -D / 2 + .002, t - .03)], 5), .007, BLACK, seg=12)
-    m.slab(.05, .022, .006, (x0 + L * .3, -D / 2 + .001, t - .03), DARK, r=.006, edge=.0015, rot=rx(90))
+    m.slab(.098, .032, .008, (x0 + L * .33 * -s, -D / 2 + .001, t - .034), DARK, r=.007, edge=.002, rot=rx(90)); [m.cyl(.0032, .009, (x0 + L * .33 * -s + q * .013, -D / 2 - .001, t - .034), {"kind": "plastic", "color": "#8c8c8e", "rough": .4}, seg=12, rot=rx(90)) for q in (0, 1, 2)]
+    for k, (where, a0, z0, sw, sh_, *turn) in enumerate(stickers):
+        T = (hinge if where.startswith("lid") else I) @ (Matrix.Translation((-s * (L / 2 + .0006), a0, z0)) @ Matrix.Rotation(math.radians(-90 * s if s < 0 else 90), 4, "Z") if where.endswith("end") else Matrix.Translation((a0, -D / 2 - .0006, z0))) @ Matrix.Rotation(math.radians(turn[0] if turn else 0), 4, "Y")
+        m.grid(lambda i, j: T @ Vector(((i - .5) * sw, 0, (j - .5) * sh_)), 1, 1, {"kind": "label", "color": "#e9e6de", "ink": "#3a3a3c", "w": sw, "h": sh_, "seed": 5 + k}, size_uv=(sw, sh_))
     if up: q = -s; m.turn(Matrix(((0, 1, 0, 0), (0, 0, q, -q * h / 2), (q, 0, 0, w / 2), (0, 0, 0, 1))))      # wheels down, one big face to the front
     return m.finish()
 
@@ -94,7 +114,11 @@ def purifier(name, size, mat=None, radius=.035, grille="front", vents=True, hole
     if label:
         m.box((.052, .0006, .046), (-w / 2 + r + .034, d / 2 + .0001, .035), {"kind": "paint", "color": "#a39a8c", "rough": .5}, bevel=0); g = {"kind": "plastic", "color": "#8d8a82", "rough": .6}
         for s in (-1, 1): m.box((.0008, .0022, h - .05), (s * (w / 2), -d * .14, .022), g, bevel=0)
-    if vents:                                                      # slots along both short edges of the top, panel in the middle
+    if vents == "full":                                            # one dark opening over nearly the whole top, thin ribs from side to side, the switches on a smooth strip at the front
+        g = {"kind": "plastic", "color": "#c9c7c0", "rough": .4}; W, D = w - .022, d - .022; rr = max(.004, r - .011); m.slab(W, D, .0016, (0, 0, h - .0006), BLACK, r=rr, edge=.0006); q = D * .24; n = max(4, round((D - q) / .0098))
+        for k in range(n): t = -D / 2 + q + (D - q - .006) * (k + .6) / n; b = W - 2 * max(0, rr - (D / 2 - t)) * .9; m.box((b, .0030, .0046), (0, t, h - .0010), g, bevel=.0010)
+        m.slab(W, q, .0034, (0, -D / 2 + q / 2, h - .0006), g, r=min(rr, q * .45), edge=.001)
+    elif vents:                                                    # slots along both short edges of the top, panel in the middle
         n = 13; long = w >= d; A = (w if long else d) / 2 - .045; B = (d if long else w)
         for s in (-1, 1):
             for k in range(n): t = (k / (n - 1) - .5) * (B - 2 * r - .02); m.box((.055, .0052, .003) if long else (.0052, .055, .003), (s * A, t, h - .0022) if long else (t, s * A, h - .0022), BLACK, bevel=.001)
@@ -176,7 +200,7 @@ def _tube(m, w, h, d, c, c2, R):
 
     def fn(s, t): a = 2 * math.pi * s; k = t ** 1.5; return (r * math.cos(a) * (1 + .25 * k), r * math.sin(a) * (1 - .96 * k), cap + (h - cap) * t)
     m.grid(fn, 28, 12, c, size_uv=(2 * math.pi * r, h))
-    if R.label: m.grid(lambda s, t: Vector(fn(.75 + (s - .5) * .34, .25 + .5 * t)) + Vector((0, -.0004, 0)), 10, 6, {"kind": "plastic", "color": R.label, "rough": .4})
+    if R.label: m.grid(lambda s, t: Vector(fn(.75 + (s - .5) * .34, .25 + .5 * t)) + Vector((0, -.0004, 0)), 10, 6, {"kind": "label", "color": R.label, "ink": R.ink or "#33343a", "band": R.band, "w": round(2 * r * .95, 4), "h": round((h - cap) * .5, 4), "seed": R.seed}, size_uv=(2 * r * .95, (h - cap) * .5))
 
 
 def _box(m, w, h, d, c, c2, R): m.box((w, d, h), mat=c, bevel=min(.002, h * .1)); m.box((w * .5, .0006, h * .5), (0, -d / 2 - .0001, h * .25), c2, bevel=0) if h > .02 else m.box((w * .5, d * .4, .0006), (0, 0, h), c2, bevel=0)
@@ -213,7 +237,7 @@ def _headphones(m, w, h, d, c, c2, R):
     """Lying on a table: two big ear cups on their rims, facing each other, and the padded band on its edge in an arch behind them."""
     r = min(h / 2, d * .3); y = -d / 2 + r + .002; x0 = w / 2 - .034
     for s in (-1, 1):
-        q = Mesh("_"); q.lathe([(0, .0), (r * .9, .0), (r * .96, .006), (r * .93, .016), (r * .70, .026), (0, .028)], mat=c); q.tube([(r * .66 * math.cos(a), r * .70 * math.sin(a), -.010) for a in (2 * math.pi * k / 40 for k in range(40))], r * .29, c2, seg=16, closed=True); q.lathe([(0, -.004), (r * .7, -.004)], mat=c2)
+        q = Mesh("_"); q.lathe([(0, .0), (r * .9, .0), (r * .96, .006), (r * .93, .016), (r * .70, .026), (0, .028)], mat=c); q.tube([(r * .66 * math.cos(a), r * .70 * math.sin(a), -.010) for a in (2 * math.pi * k / 40 for k in range(40))], r * .29, c2, seg=16, closed=True); q.lathe([(0, -.0085), (r * .5, -.0085), (r * .7, -.004)], mat={"kind": "fabric", "color": "#0c0c0e", "thread_mm": 1.2})
         m.join(q, Matrix.Translation((s * x0, y, r)) @ Matrix.Rotation(math.radians(8 * s), 4, "Z") @ Matrix.Rotation(math.radians(90 * s), 4, "Y"))
         m.tube(curve([(s * (x0 + .026), y, r), (s * (x0 + .030), y + r * .6, r * .9), (s * (x0 + .024), y + r * 1.25, r * .55)], 6), .006, c, seg=10)      # fork that carries the cup
     P = curve([(-x0 - .022, y + r * .9, r * .62), (-x0 - .012, y + (d - r) * .55, .020), (-x0 * .6, d / 2 - .022, .017), (0, d / 2 - .008, .017), (x0 * .6, d / 2 - .022, .017), (x0 + .012, y + (d - r) * .55, .020), (x0 + .022, y + r * .9, r * .62)], 10); n = len(P) - 1
@@ -290,12 +314,18 @@ PROXY_LOOK = {                                                      # default co
     "mouse": ({"kind": "plastic", "color": "#eceae5", "rough": .35}, {"kind": "plastic", "color": "#8b8d92"}), "phone": ({"kind": "plastic", "color": "#1b1c1f", "rough": .25}, BLACK), "tape": ({"kind": "plastic", "color": "#dcc79a", "rough": .3}, {"kind": "paint", "color": "#c7a878"}), "toy": ({"kind": "plastic", "color": "#f4f3ef", "rough": .4}, BLACK), "clock": ({"kind": "brushed_metal", "color": "#a9826a"}, BLACK),
     "bag": ({"kind": "fabric", "color": "#2e3b52", "thread_mm": 1.8}, {"kind": "fabric", "color": "#252c3a"}), "glass": (WHITE, WHITE), "keyboard": ({"kind": "plastic", "color": "#26272a"}, {"kind": "plastic", "color": "#34363a"}), "speaker": ({"kind": "plastic", "color": "#232427"}, BLACK), "strip": (WHITE, {"kind": "plastic", "color": "#cfcdc7"}), "coil": ({"kind": "plastic", "color": "#e8e6e0", "rough": .4}, BLACK), "shoes": ({"kind": "fabric", "color": "#3c4048"}, {"kind": "plastic", "color": "#e4e2dc"})}
 SHAPES = {"cylinder": "jar", "round": "jar", "bag": "bag", "sheet": "papers", "pen_holder": "pens"}      # plain words -> proxy
-PROXIES["pen_holder"] = PROXIES["pens"]; PROXY_LOOK["pen_holder"] = PROXY_LOOK["pens"]
+PROXIES.update(small.SMALL); PROXY_LOOK.update(small.LOOK); PROXIES["pen_holder"] = PROXIES["pens"]; PROXY_LOOK["pen_holder"] = PROXY_LOOK["pens"]
 
 
-def clutter(name, size=(.1, .12, .1), proxy=None, shape="box", mat=None, mat2=None, seed=1, label="auto", **_):
-    """label: colour of the label on a bottle, jar or tube, null = none; "auto" = only bottles have one. One small thing. shape = the plain word of whoever read the photo, used when there is no proxy; proxy = one of PROXIES; mat = main colour, mat2 = lid, cap, cushion or label."""
-    m = Mesh(name); proxy = proxy if proxy in PROXIES else SHAPES.get(proxy or shape, shape if shape in PROXIES else "box"); a, b = PROXY_LOOK[proxy]; w, h, d = size; R = random.Random(seed); R.label = label if label != "auto" else "#e9e4d8" if proxy == "bottle" else None; PROXIES[proxy](m, w, h, d, M(mat, a), M(mat2, b), R); return m.finish(weighted=proxy not in ("papers", "coil"))
+def clutter(name, size=(.1, .12, .1), proxy=None, shape="box", mat=None, mat2=None, seed=1, label="auto", ink=None, band=None, lie=False, fill=0, drink=None, count=None, ribs=14, soil=True, open_deg=70, tilt_deg=28, art=None, bind="left", crumbs=26, top=None, label_turn=0, pitch=.0048, r_mm=1.7, **_):
+    """One small thing. shape = the plain word of whoever read the photo, used when there is no proxy; proxy = one of PROXIES; mat = main colour, mat2 = lid, cap, cushion or label.
+    label: colour of the paper label, null = none, "auto" = only bottles have one; ink, band = colours printed on it. lie = tipped over: the top points to the front and the thing rests on its side (size stays that of the standing thing).
+    The rest belongs to single proxies, see docs/objects.md."""
+    m = Mesh(name); proxy = proxy if proxy in PROXIES else SHAPES.get(proxy or shape, shape if shape in PROXIES else "box"); a, b = PROXY_LOOK[proxy]; w, h, d = size; R = random.Random(seed); R.label = label if label != "auto" else "#e9e4d8" if proxy in ("bottle", "dropper", "spray") else None; R.ink, R.band, R.seed = ink, band, seed
+    R.opt = {k: v for k, v in dict(fill=fill, drink=drink, count=count, ribs=ribs, soil=soil, open_deg=open_deg, tilt_deg=tilt_deg, art=art, bind=bind, crumbs=crumbs, top=top, label_turn=label_turn, pitch=pitch, r_mm=r_mm).items() if v is not None}; PROXIES[proxy](m, w, h, d, M(mat, a), M(mat2, b), R)
+    if proxy in small.FIT: m.fit(w, h, d)
+    if lie: m.turn(Matrix.Translation((0, h / 2, d / 2)) @ Matrix.Rotation(math.radians(90), 4, "X")); lo = min(v.co.z for v in m.bm.verts); m.turn(Matrix.Translation((0, 0, -lo)))
+    return m.finish(weighted=proxy not in ("papers", "coil", "bundle", "spring", "lanyard", "crumple", "tulips", "sheet", "strap"))
 
 
 # ------------------------------------------------------------------------------------------------ on the wall
@@ -320,12 +350,14 @@ def note_grid(name, size=(.5, .5, .003), notes=None, colors=None, note=.076, den
                     k -= share
                     if k <= 0: c = q; break
                 notes.append([min(w - note / 2, max(note / 2, x + R.gauss(0, note * .13))), min(h - note / 2, max(note / 2, y + R.gauss(0, note * .16))), c])
-    for k, q in enumerate(notes):
-        x, y, c = q[:3]; a = math.radians(q[3] if len(q) > 3 else R.gauss(0, 3.2)); s = q[4] if len(q) > 4 else note; up, tw = R.uniform(.3, 1) * curl, R.uniform(-.4, .4); base = .0004 + .00035 * (k % 5)
+    laid = []
+    for q in notes:
+        x, y, c = q[:3]; a = math.radians(q[3] if len(q) > 3 else R.gauss(0, 3.2)); s = q[4] if len(q) > 4 else note; up = R.uniform(.35, 1.1) * curl * (1.9 if R.random() < .22 else 1); tw, corner, side = R.uniform(-.5, .5), max(0, R.gauss(-.1, .55)) * curl, R.choice((-1, 1))
+        base = max([b + .0008 for X, Y, S, b in laid if abs(X - x) < (S + s) / 2 and abs(Y - y) < (S + s) / 2], default=.0005); laid.append((x, y, s, base))      # a note stuck over others lies on them
 
-        def fn(i, t, s=s, up=up, tw=tw, base=base):      # the glued strip at the top touches the wall, the bottom edge lifts off
-            b = 1 - t; lift = up * max(0, b - .25) ** 1.8 * (1 + tw * (2 * i - 1)); return ((i - .5) * s, -base - lift, (t - .5) * s)
-        g = Mesh("_"); g.grid(fn, 3, 7, {"kind": "paper", "color": c, **({"ink": ink} if c in written else {})}, size_uv=(s, s)); m.join(g, Matrix.Translation((x - w / 2, d / 2, y)) @ Matrix.Rotation(a, 4, "Y"))
+        def fn(i, t, s=s, up=up, tw=tw, base=base, corner=corner, side=side):      # the glued strip at the top touches the wall, the bottom edge lifts off, one corner of some more than the other
+            b = 1 - t; lift = up * max(0, b - .25) ** 1.8 * (1 + tw * (2 * i - 1)) + corner * max(0, b + side * (i - .5) - .72) ** 1.5 * 2; return ((i - .5) * s, -base - lift, (t - .5) * s + lift * .25 * b)
+        g = Mesh("_"); g.grid(fn, 5, 8, {"kind": "paper", "color": c, **({"ink": ink} if c in written else {})}, size_uv=(s, s)); m.join(g, Matrix.Translation((x - w / 2, d / 2, y)) @ Matrix.Rotation(a, 4, "Y"))
     return m.finish(weighted=False)
 
 
@@ -338,7 +370,7 @@ def curtain(name, size=(1.4, 2.4, .1), mat=None, panels=None, folds_per_m=13, ga
         pw = w * p.get("w", 1) / tot; n = max(2, int(p.get("folds") or pw * folds_per_m)); sd = seed + 7.3 * i; cx = x + pw / 2; A = min(d * .42, pw / n * .8)
 
         def fn(s, t, pw=pw, n=n, sd=sd, cx=cx):
-            z = (1 - t) * (top + (rr * 1.9 if rod else 0)); ph = 2 * math.pi * (n * s + (.30 * fbm((s * n * .45, t * .7, sd)) + .10 * fbm((s * n, t * 3, sd + 9))) * min(1, .15 + 2.2 * t)); a = A * (1 - .15 * t + (.75 * fbm((s * n * .5, t * .9, sd + 3)) + .15) * min(1, 2 * t))      # even at the rings, further down every fold goes its own way
+            z = (1 - t) * (top + (rr * 1.9 if rod else 0)); ph = 2 * math.pi * (n * s + (.48 * fbm((s * n * .45, t * .7, sd)) + .10 * fbm((s * n, t * 3, sd + 9))) * min(1, .15 + 2.2 * t)); a = A * (1 - .15 * t + (.75 * fbm((s * n * .5, t * .9, sd + 3)) + .15) * min(1, 2 * t))      # even at the rings, further down every fold goes its own way
             y = a * math.sin(ph) + .03 * t * fbm((s * 3, t * 2, sd)); wide = 1 + (gather - 1) * t + .04 * t
             return (cx + (s - .5) * pw * wide - .13 * pw / n * math.sin(2 * ph), y, max(z, 0) + .006 + .006 * math.sin(ph) * t)
         m.grid(fn, n * 20, 44, M(p.get("mat"), M(mat, {"kind": "fabric", "color": "#c9bfae", "thread_mm": 1.2})), size_uv=(pw * 1.9, h))
@@ -381,8 +413,11 @@ def wall_plate(name, size=(.15, .1, .012), mat=None, type="switch", n=None, **_)
 
 # ------------------------------------------------------------------------------------------------ lines and loaded meshes
 
-def cable(name, points, r=.003, mat=None, sag=True, **_):
-    m = Mesh(name); m.tube(curve(points, 10, tight=True) if sag else points, r, M(mat, DARK), seg=16 if r > .006 else 8); return m.finish(weighted=False)
+def cable(name, points, r=.003, mat=None, sag=True, flat=0, **_):
+    """flat = width of a ribbon or strap instead of a round cable."""
+    m = Mesh(name)
+    if flat: small.ribbon(m, [Vector(p) for p in points], flat, M(mat, DARK)); return m.finish(weighted=False)
+    m.tube(curve(points, 10, tight=True) if sag else points, r, M(mat, DARK), seg=16 if r > .006 else 8); return m.finish(weighted=False)
 
 
 def light_wire(m, pts, spacing, bulb, wire, heaps=(), seed=1, r=.0011, heap_bulb=None):
