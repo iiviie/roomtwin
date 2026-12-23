@@ -189,6 +189,11 @@ def by_hand(J, by="direct"):
     return J
 
 
+def in_order(shots):
+    """The shots as a list for people: the planned ones first (they are the answer), then the views somebody made by hand."""
+    return sorted(shots, key=lambda s: s.get("by") != "direct")
+
+
 PRESET_SETS = ("pos", "yaw_deg", "tilt_deg", "size", "lumens", "cct", "covered")   # what a light preset may change about a lamp
 SCREEN_NITS = 120.                                                                # a screen that is on, when nobody gave its brightness
 

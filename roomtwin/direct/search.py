@@ -11,10 +11,10 @@ from .. import light, spec
 from ..compose import search as cs, terms, view, words as cw
 from ..compose.fast import OUT_T, evaluate
 from ..compose.spots import QT
-from . import clear, words
+from . import GROUPS, clear, words
 from .lights import Lights
+from .rate import light_of
 
-GROUPS = {"talk": ("MCU", "MS"), "desk": ("MS",), "wide": ("WS",), "detail": ("BROLL",)}
 SHARE = {"talk": 3, "desk": 1, "wide": 1, "detail": 1}                 # of six shots, when no group is asked for
 KEY = 220., 50.                                    # lux on the face and in the room of the good light the first step takes for granted
 LOOK = {"talk": 100, "desk": 50, "wide": 70, "detail": 24}            # frames per group that go to step 2
@@ -154,7 +154,10 @@ class Director:
         tick("exact"); chosen = []; self.found = rows, done
         for g in share:                            # different pictures again, now with the exact numbers
             D = sorted((f for f in done if f["group"] == g), key=lambda f: -f["rank"]); chosen += self.differ(D, share[g], chosen)
-        left = sorted((f for f in done if not any(f is c for c in chosen)), key=lambda f: -f["rank"]); chosen += self.differ(left, k - len(chosen), chosen); return sorted(chosen, key=lambda f: -f["total"])
+        left = sorted((f for f in done if not any(f is c for c in chosen)), key=lambda f: -f["rank"]); chosen += self.differ(left, k - len(chosen), chosen)
+        for f in chosen:                           # the light was searched in the room as it is; its number is that of the room as it will be, with the chores done
+            if f["shot"]["dress"]: f["light"] = light_of(f["J"], f["shot"])[0]; f["total"] = float(worth(f["frame"], f["light"]))
+        return sorted(chosen, key=lambda f: -f["total"])
 
     def differ(self, D, n, have):
         """The n best of the finalists D that are different pictures from each other and from `have`. One more person standing before the same wall has to be better by a few points than somebody on a chair or before another wall."""

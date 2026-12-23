@@ -176,6 +176,11 @@ def turn_words(r):
     return f"turn about {5 * round(abs(r.get('looks', 0)) / 5)} degrees to your {'right' if r.get('looks', 0) > 0 else 'left'}"
 
 
+def listed(names):
+    """"desk lamp and the fairy lights and the ..." -> "the desk lamp, the fairy lights and the ..."."""
+    L = ["the " + n for n in names.split(" and the ")]; return " and ".join([", ".join(L[:-1])] * (len(L) > 1) + L[-1:])
+
+
 def many(name):
     """"the notes are", "the mattress is"."""
     return name.endswith("s") and not name.endswith("ss")
@@ -197,7 +202,7 @@ GOOD = {
     "layers": lambda r: "there is something near, in the middle and far away", "lines": lambda r: "lines in the room lead to you", "frame_in": lambda r: f"the edge of the {r['frame_name']} frames you from the side" if r.get("frame_side") else f"the {r.get('frame_name', 'opening')} behind you works as a frame",
     "balance": lambda r: "left and right feel evenly weighted", "tidy": lambda r: "nothing untidy is in the picture",
     "setting": lambda r: f"the {r.get('nice', 'background')} give{'' if many(r.get('nice', '')) else 's'} the background some character",
-    "lamps": lambda r: f"the {r.get('lamp_names', 'small lamp')} behind you {'are' if many(r.get('lamp_names', '')) else 'is'} on: small warm lights give the room depth", "third": lambda r: f"you stand a little to one side and {('the ' + r['nice']) if r.get('nice') else 'the room'} fill{'' if many(r.get('nice', '')) else 's'} the other",
+    "lamps": lambda r: f"{listed(r.get('lamp_names', 'small lamp'))} {'are' if many(r.get('lamp_names', '')) or ' and the ' in r.get('lamp_names', '') else 'is'} on behind you: small warm lights give the room depth", "third": lambda r: f"you stand a little to one side and {('the ' + r['nice']) if r.get('nice') else 'the room'} fill{'' if many(r.get('nice', '')) else 's'} the other",
     "calm": lambda r: "you are in the middle of a calm background: nothing pulls the eye away"}
 BAD = {
     "size": lambda r: f"you are too {'small' if r['small'] else 'large'} for this shot: {'move the phone closer or use a longer lens' if r['small'] else 'move the phone back or use a wider lens'}",

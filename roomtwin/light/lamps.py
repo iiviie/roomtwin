@@ -142,7 +142,7 @@ class Lab:
 
     def __init__(self, J, room=None):
         self.J, self.room = J, room or Room.from_spec(J); self.entries = [{**o, "size": _size(o), "yaw_deg": o.get("yaw_deg", 0.), "cct": o.get("cct", 5000)} for o in J.get("lights", []) + daylight(J)] + screens(J)      # defaults go in here, once
-        self.by_id = {o["id"]: o for o in self.entries}; self.known = {o["id"] for o in J.get("lights", [])} | {o["id"] for o in J.get("objects", [])}; self._lamps, self._heads, self._things = {}, {}, {}
+        self.by_id = {o["id"]: o for o in self.entries}; self.known = {o["id"] for o in J.get("lights", [])} | {o["id"] for o in J.get("objects", [])}; self._things = {}; self._lamps, self._heads = self.room.__dict__.setdefault("met", ({}, {}))      # what a lamp or a head finds in a room stays true for as long as the room does
 
     def lamps(self, entries, coarse=1):
         """Lights for entries, each evaluated on the walls once and then kept."""

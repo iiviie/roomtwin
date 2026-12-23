@@ -4,14 +4,22 @@
     write(J, plan)                                                    puts them into J; what people made by hand stays
     save(path, plan)                                                  the same for a file, and for the parts it is built from
     improve(J, view, when)                                            a camera somebody placed: its score, what is good, the changes that help most, the improved shot
+    rate(J, view)                                                     only its score, with reasons, in a few hundredths of a second: for live numbers while somebody moves the camera
 """
 import copy, json, pathlib
 from .. import spec
-from .search import GROUPS, Director
-from . import words
-from .better import improve
 
 BY = "direct"
+GROUPS = {"talk": ("MCU", "MS"), "desk": ("MS",), "wide": ("WS",), "detail": ("BROLL",)}
+
+from . import words                                # noqa: E402
+from .rate import rate                             # noqa: E402
+
+
+def improve(J, view, when="night", threads=3):
+    """What helps a camera that stands already: better.py. Like plan it needs numba, which Blender's own Python does not have; rate works everywhere."""
+    from .better import improve as f
+    return f(J, view, when, threads)
 
 
 def plan(J, group=None, when="night", aspect="16:9", k=6, wish=None, threads=3, seed=0, say=None):
@@ -19,6 +27,7 @@ def plan(J, group=None, when="night", aspect="16:9", k=6, wish=None, threads=3, 
     wish: as in compose.find_shots. Frame, light and clearing up are decided together."""
     if group is not None and group not in GROUPS: raise ValueError(f"group {group!r} is not known; possible: {', '.join(GROUPS)}")
     if when not in ("day", "night"): raise ValueError(f'when {when!r} is not known; possible: "day", "night"')
+    from .search import Director
     D = Director(J, when, aspect, wish, threads, group, seed); found = D.run(k, say); shots, presets, names = [], {}, set()
     for f in found:
         s, p = entry(D, f, names); shots.append(s); presets[s["preset"]] = p

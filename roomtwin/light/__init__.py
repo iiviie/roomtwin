@@ -31,8 +31,8 @@ def _kept(store, key, make, n=4):
 
 
 def prepare(J):
-    """The room solved for light (about a second), kept until walls or furniture change. Moving a lamp costs milliseconds."""
-    R = [J["room"], J.get("objects")]; L = _kept(_labs, [R, J.get("lights")], lambda: Lab(copy.deepcopy(J), _kept(_rooms, R, lambda: Room.from_spec(J))))
+    """The room solved for light (about a second), kept until walls or furniture change. Moving a lamp costs milliseconds, and so does a chair that comes along with the person: seats are left out of the light."""
+    seats = {i for o in J.get("objects", []) if spec.is_seat(o) for i in spec.riders(J, o["id"])}; R = [J["room"], [o for o in J.get("objects", []) if o["id"] not in seats]]; L = _kept(_labs, [J["room"], J.get("objects"), J.get("lights")], lambda: Lab(copy.deepcopy(J), _kept(_rooms, R, lambda: Room.from_spec(J))))
     L.J["light_presets"], L.J["subject"], L.J["start_preset"], L.J["phone"] = J.get("light_presets", {}), J.get("subject"), J.get("start_preset"), J.get("phone", {}); return L
 
 

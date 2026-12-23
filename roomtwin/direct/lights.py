@@ -14,6 +14,16 @@ WORK = 1.                                          # points of the total that on
 MIRRORED = 15.                                     # points off the light for a ring that shows in a black screen or a mirror of the picture
 
 
+def glass(lab, lit):
+    """Mirror, dark screens and the windows that are dark (not in `lit`), a little larger than they are: nobody puts a stand down to the centimetre."""
+    return [(c, m, w + .04, h + .04) for _, (c, m, w, h) in panes(lab, lit)]
+
+
+def reflected(b, P):
+    """Points off because the ring light of set-up b shows as a white circle in one of the panes P: a mirror or a black screen of the picture."""
+    return MIRRORED * any(w > 0 and e["kind"] == "ring" and any(mirrored(b.cam, p, b.lab.lamps([e])[0], b.lab.room, 1.12) for p in P) for e, w in zip(b.entries, b.w))
+
+
 class Lights:
     """The lamps of one room at one time of day. combos: every mix of the lamps that stay where they are."""
 
@@ -27,13 +37,9 @@ class Lights:
         """A combo as a light preset for the frame score (the movable lights are not in it: they stay out of the picture)."""
         return {"lights": {**{i: {"on": v > 0} for i, v in combo.items()}, **{i: {"on": bool(v)} for i, v in self.windows.items()}}}
 
-    def panes(self):
-        """Mirror, dark screens and dark windows, a little larger than they are: nobody puts a stand down to the centimetre."""
-        return [(c, m, w + .04, h + .04) for _, (c, m, w, h) in panes(self.lab, {i for i, v in self.windows.items() if v})]
+    def panes(self): return glass(self.lab, {i for i, v in self.windows.items() if v})
 
-    def mirrored(self, b):
-        """Points off because the ring light of this set-up shows as a white circle in a mirror or a black screen of the picture."""
-        return MIRRORED * any(w > 0 and e["kind"] == "ring" and any(mirrored(b.cam, p, b.lab.lamps([e])[0], b.lab.room, 1.12) for p in self.panes()) for e, w in zip(b.entries, b.w))
+    def mirrored(self, b): return reflected(b, self.panes())
 
     def room(self, view):
         """A picture of a thing is taken with the chair out of the way: else the chair before the desk is what the light would be judged on."""

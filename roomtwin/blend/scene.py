@@ -42,6 +42,7 @@ def place(o, spec, by_id):
     par = by_id.get(spec_.support(spec))
     if par:   # keep the world position, but follow the parent when it is moved
         bpy.context.view_layer.update(); mw = o.matrix_world.copy(); o.parent = par; o.matrix_parent_inverse = par.matrix_world.inverted(); o.matrix_world = mw
+    o["rt_set"] = [*o.location, *o.rotation_euler]      # as it was measured: state.py sees by this what somebody has moved by hand
 
 
 def local_points(spec):
@@ -364,10 +365,10 @@ def build(J, session=None, tidy=False, cams=None, root=None):
     if J.get("subject"):
         q = J["subject"]; o = subject.add_subject(q.get("height", 1.75), q.get("pose", "talking"), q.get("seat_h", .47), subj); place(o, q, {}); ids["subject"] = o
         if q.get("hidden"): show_person(s, False)
-    J["shots"] = J.get("shots") or [overview(J)]
+    J["shots"] = spec_.in_order(J.get("shots") or [overview(J)])
     for i, q in enumerate(J["shots"]): ids["shot:" + q["name"]] = build_shot({"subject": None if (J.get("subject") or {}).get("hidden") else J.get("subject"), **q}, shots, i)
     if cams: c = coll("Photo cameras"); build_photo_cameras(cams, c); find_layer(bpy.context.view_layer.layer_collection, c.name).hide_viewport = True
-    s.frame_start = 1; s.frame_end = len(J["shots"]); s["rt_presets"] = json.dumps(J.get("light_presets", {})); s["rt_lights"] = json.dumps(J["lights"]); s["rt_schema"] = SCHEMA; s["rt_room"] = json.dumps(J["room"])
+    s.frame_start = 1; s.frame_end = len(J["shots"]); s["rt_presets"] = json.dumps(J.get("light_presets", {})); s["rt_lights"] = json.dumps(J["lights"]); s["rt_json"] = json.dumps({k: v for k, v in J.items() if k not in ("shots", "light_presets")}); s["rt_schema"] = SCHEMA; s["rt_room"] = json.dumps(J["room"])
     cam = next((o for o in shots.objects), None)
     if cam: s.camera = cam; phone.apply_aspect(s, cam.data["rt_aspect"], 1920)
     first = J.get("start_preset", next(iter(J.get("light_presets", {})), None))
