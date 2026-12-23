@@ -40,9 +40,11 @@ addon/build_extension.sh --install                    # or install the panel onc
 
 The window shows the picture the phone takes. Everything else is in the sidebar on the right, tab **Room** (if the sidebar is hidden: mouse over the picture, key **N**).
 
+![The Blender window with the panel "Room": the list of shots, the points and the reasons beside the picture the phone takes](docs/img/panel-demo.jpg)
+
 | part of the panel | what it is for |
 |---|---|
-| **Shots** | the list with points; Previous and Next, or the arrow keys. "Find new shots" searches again while you go on working |
+| **Shots** | the list with points, best picture first (one with an idea comes before a correct but empty one, even with a few points less); Previous and Next, or the arrow keys. "Find new shots" searches again while you go on working |
 | **This frame** | what you see right now, with points that follow while you move the camera: why it works, what to fix. "Improve this frame" looks for the few small changes that help most, "Keep this frame" puts it into the list |
 | **Set it up** | what to do in the real room, step by step |
 | **Camera** | lens 0.5x, 1x, 2x or selfie, shape, height. "Walk around with the phone" is like a computer game: mouse and W A S D |
