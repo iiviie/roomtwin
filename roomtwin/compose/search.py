@@ -20,7 +20,9 @@ from .view import CHAIR, CX, CY, CZ, HERO, NV, NX, POSE, PX, PYAW, PZ, TU, TV
 
 SMALL = 54                                         # rows of the pictures the search looks at; view.HEIGHT decides
 AZ = 36                                            # directions round a person
-TURNS = np.array([-.42, 0., .42])                  # facing the phone, or turned 24 degrees either way
+# how far the body may turn away from the phone: someone who talks to the camera faces it; at the desk, or in a wide shot, they may be busy
+TURNS = {"CU": (0.,), "MCU": (0.,), "MS": (-.7, -.35, 0., .35, .7), "WS": (-.6, -.3, 0., .3, .6)}
+MAX_TURN = {"CU": .2, "MCU": .2, "MS": .2, "WS": .8, "BROLL": 1.}
 ABOVE = {"wide": (-3., 2.), "normal": (2.,)}       # degrees the camera looks down on the eyes; a wide lens a little lower keeps walls upright
 
 
@@ -37,7 +39,7 @@ def solve_all(A, G, L, stands, tans, S, C, col, allowed, sizes, U, turns, above,
             az = 2 * math.pi * d / AZ if d < AZ else math.atan2(C[d - AZ, 0] - S[i, 0], C[d - AZ, 2] - S[i, 1])
             for k in range(nt):
                 yaw = az + turns[k]
-                if not spots.face_ok(G, L, t, S[i, 0], S[i, 1], yaw): continue
+                if not spots.turn_ok(G, L, t, turns[k]) or not spots.face_ok(G, L, t, S[i, 0], S[i, 1], yaw): continue
                 ex, ey, ez = S[i, 0] + math.sin(yaw) * e[2], e[1], S[i, 1] + math.cos(yaw) * e[2]
                 for l in range(nl):
                     q[QLENS] = l; seen = -1
@@ -88,7 +90,7 @@ class Pool:
     def __init__(self, Q, P, out, sig, wall):
         self.Q, self.P, self.out, self.sig, self.wall, self.score = Q, P, out, sig, wall, out[:, 0].copy(); self.col = out[:, 1].astype(int)
         # besides the background: shot size (twice as big = different), side of the frame, sitting or standing
-        self.x = np.stack([np.log2(np.maximum(out[:, OUT_EXT + view.HH], 1e-3)), 1.5 * (P[:, 0] * 0 + Q[:, QU]), .4 * (P[:, POSE] > 0), 1. * (P[:, HERO] >= 0)], 1).astype(np.float32)
+        self.x = np.stack([np.log2(np.maximum(out[:, OUT_EXT + view.HH], 1e-3)), Q[:, QU], .25 * (P[:, POSE] > 0), 1. * (P[:, HERO] >= 0)], 1).astype(np.float32)
 
     def __len__(self): return len(self.Q)
 
@@ -152,7 +154,7 @@ class Search:
         if w:
             ps = [q.mean(0) for q, g in zip(self.S.A.quads[self.S.n_walls:], self.S.groups[2 + self.S.n_walls:]) if g[0] != "door"]
             if ps: x, z = ps[0][0], ps[0][2]; lo, hi = {"front": (0, .9), "beside": (.75, 2.0), "behind": (2.2, math.pi)}[w]
-        return Limits(*u, x, z, lo, hi)
+        return Limits(*u, x, z, lo, hi, 0., 0)
 
     def _groups(self, name):
         """Groups a wish such as "shelf", an object id or "wall 2" means."""
@@ -170,14 +172,14 @@ class Search:
 
     def first_look(self, col, budget, rng):
         """Best variant of every place and direction, drawn in order of the upper limit until the budget is spent or the rest cannot win."""
-        self.allowed = np.array([k == col for k in range(4)]); s = terms.SHOT[col] if col < 5 else None
+        self.allowed = np.array([k == col for k in range(4)]); self.L = self.L._replace(turn=.8 if self.wish.get("look") == "away" else MAX_TURN[SHOTS[col]], busy=int(col in (2, 3))); s = terms.SHOT[col] if col < 5 else None
         if col == BROLL:
             Q = solve_heroes(self.A, self.G, self.stands, self.tans, self.places.C); Q = Q[spots.feasible_many(self.A, self.G, self.L, self.stands, Q)]; bound = np.full(len(Q), 100.)
         else:
             sizes = np.array([s[1], (s[1] * s[2]) ** .5, s[2]]) if col < 3 else np.array([s[1], .095, s[2], .15]); U = np.array([u for u in ((.42, .5, .58) if self.tans[0, 0] < self.tans[0, 1] else (.36, .43, .5, .57, .64)) if self.L.u0 <= u <= self.L.u1])
             above = np.array([ABOVE["wide"] if m < 20 else ABOVE["normal"] * 2 for m in self.mm]); v = float(terms.EYES[col, 1:3].mean())
             if not len(self.places.S_): return None
-            bound, Q = solve_all(self.A, self.G, self.L, self.stands, self.tans, self.places.S_, self.places.C, col, self.allowed, sizes, U, TURNS, above, v + (.02 if self.tans[0, 0] < self.tans[0, 1] else 0))
+            bound, Q = solve_all(self.A, self.G, self.L, self.stands, self.tans, self.places.S_, self.places.C, col, self.allowed, sizes, U, np.array(TURNS["WS" if self.L.turn > .7 else SHOTS[col]]), above, v + (.02 if self.tans[0, 0] < self.tans[0, 1] else 0))
             ok = bound > 0; bound, Q = bound[ok], Q[ok]
         if not len(Q): return None
         o = rng.permutation(len(Q)); o = o[np.argsort(-np.round(bound[o] / 2), kind="stable")][:budget]; bag = []; n = 0
@@ -228,14 +230,19 @@ def candidates(F, shots, plan, seed=0, clock=None):
 
 def choose(F, a, k, shots, plan, per_wall=2):
     """Step 5: best average under placement errors, all requested kinds of shot where the room allows it, different pictures."""
-    F.allowed = np.array([s in shots for s in SHOTS[:4]]); per = [np.flatnonzero(a.col == SHOTS.index(s)) for s in shots]; keep = []
+    F.allowed = np.array([s in shots for s in SHOTS[:4]]); desk = np.array([F.places.near_desk(q[QX], q[QZ]) for q in a.Q]); per = [np.flatnonzero(a.col == SHOTS.index(s)) for s in shots]; keep = []
     for i in per:
-        if len(i): keep += list(i[pick(a[i], plan[2] // len(shots), .3, 20000)])
+        for j in (i, i[desk[i]]) if len(i) else ():
+            if len(j): keep += list(j[pick(a[j], plan[2] // len(shots) // (1 if j is i else 3), .3, 20000)])
+    keep = sorted(set(keep))
     a = a[np.array(keep, int)]; a.score = .3 * a.score + .7 * F.steady(a, 24); a = a[np.concatenate([(i := np.flatnonzero(a.col == SHOTS.index(s)))[np.argsort(-a.score[i])[:max(8, plan[3] // len(shots))]] for s in shots])]
     b = F.score(a.Q, F.big); s = F.steady(b, 12, F.big, 1); b.score = np.where(b.score > 0, .3 * b.score + .7 * s, 0); b.steady = s
     chosen, start = [], []
     for s in shots:                                # one of each kind first, unless it is clearly worse than what the room can do
-        i = np.flatnonzero(b.col == SHOTS.index(s)); p = pick(b[i], 1, 1., None, per_wall, start)
+        i = np.flatnonzero(b.col == SHOTS.index(s))
+        if s == "MS" and not F.wish.get("seat"):   # a waist-up shot is for desk tutorials: show the desk when that works at all
+            d = i[[F.places.near_desk(q[QX], q[QZ]) for q in b.Q[i]]] if len(i) else i; i = d if len(d) and b.score[d].max() > b.score[i].max() - 15 else i
+        p = pick(b[i], 1, 1., None, per_wall, start)
         if p and len(chosen) < k and b.score[i[p[0]]] > b.score.max() - 25: j = i[p[0]]; chosen.append(j); start.append((b.sig[j], b.x[j], b.wall[j]))
     cap = math.ceil(k / max(len(shots), 1)) + 1
     while len(chosen) < k:
@@ -252,7 +259,7 @@ def find_shots(J, k=6, shots=("MCU", "MS", "WS"), aspect="16:9", subject=None, w
     shots: which of CU, MCU, MS (desk tutorial), WS, BROLL (a thing, nobody in the picture).
     subject: {"height": 1.8} for another person; with "pos" (and "yaw_deg", "pose", "seat_h") the person stays there and only the phone moves.
     wish: {"background": "shelf" | id | "wall 2", "side": "left" | "right" | "middle", "seat": "chair" | "bed" | "desk" | "standing", "window": "front" | "beside" | "behind",
-           "lens": "1x", "preset": name of a light preset}.
+           "lens": "1x", "look": "away", "preset": name of a light preset}.
     info: a dict that receives timings and counts."""
     t0 = time.perf_counter(); shots = tuple(shots); plan = PLANS["quick" if budget_s < 3 else "normal" if budget_s < 15 else "slow"]
     F = Search(J, aspect, subject, wish, preset, threads); t1 = time.perf_counter(); a = candidates(F, shots, plan, seed, budget_s); t2 = time.perf_counter()

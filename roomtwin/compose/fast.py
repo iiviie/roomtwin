@@ -7,7 +7,7 @@ import numba as nb
 from . import terms
 from .person import CHEST, HEAD
 from .scene import NPART, expose, lit_side, person_light, to_lab
-from .terms import (ARITH, BALANCE, BROLL, CLEAR, CLUTTER, CLUTTER_RING, FRAME_IN, GAP, LAYERS, LINES, MERGER, NT, RIVALS, SEPARATION, WEIGHTS)
+from .terms import (ARITH, BALANCE, BROLL, CLEAR, CLUTTER, CLUTTER_RING, FRAME_IN, GAP, LAYERS, LINES, MERGER, NT, RIVALS, SEPARATION, SETTING, WEIGHTS)
 from .view import (CHAIR, CX, CY, CZ, EDGE, HERO, HH, HX, HY, NV, NX, PITCH, POSE, PX, PYAW, PZ, TU, TV, VCHIN, VCROWN, VE, VNECK, YAW, ZE, arithmetic, picture_bits)
 
 F = np.float32
@@ -221,7 +221,9 @@ def measure(A, P, ids, iz, lab, cnt, order, k, hidden, ext, col, raw, B, sig):
         if subj[s]: nS += cnt[s]; continue
         if lab[s, 0] > top: bright += cnt[s]
         tagged += rival[A.group[s]] * cnt[s]
-    raw[RIVALS] = 3 * bright / N + 2 * tagged / N; n_bg = max(N - nS, 1)
+    t = 0.
+    for g in range(ng): t += A.nice[g] * min(1., area[g] / N / .03) if not (hero and A.member[hi, g]) else 0.
+    raw[SETTING] = min(1., t); raw[RIVALS] = 3 * bright / N + 2 * tagged / N; n_bg = max(N - nS, 1)
     # one pass: edges between background pixels, depth layers, balance, small detail
     e_scale, m_per_px = H / 180., 2 * P[TV] / 180; dens = 0.; fg = mid = far = near = 0; bal = tot = 0.
     want_lines = WEIGHTS[col, LINES] >= .03; n_line = n_hit = 0; z75, z100, z80 = F(1 / (.75 * ze)), F(1 / (ze + 1)), F(1 / (.8 * ze))

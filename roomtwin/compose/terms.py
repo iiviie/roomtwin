@@ -10,24 +10,24 @@ import numpy as np
 from ._jit import jit
 
 NAMES = ("size", "eyeline", "place_x", "lookroom", "distance", "elevation", "stretch", "verticals",
-         "clear", "separation", "gap", "merger", "clutter_ring", "clutter", "rivals", "layers", "lines", "frame_in", "balance")
+         "clear", "separation", "gap", "merger", "clutter_ring", "clutter", "rivals", "layers", "lines", "frame_in", "balance", "setting")
 SIZE, EYELINE, PLACE_X, LOOKROOM, DISTANCE, ELEVATION, STRETCH, VERTICALS, CLEAR, SEPARATION, GAP, MERGER, CLUTTER_RING, CLUTTER, RIVALS, LAYERS, LINES, \
-    FRAME_IN, BALANCE = range(19)
-NT, ARITH = 19, 8
+    FRAME_IN, BALANCE, SETTING = range(20)
+NT, ARITH = 20, 8
 SHOTS = ("CU", "MCU", "MS", "WS", "BROLL")        # BROLL: no person; the "head" is then the whole hero object
 BROLL = 4
 #                        head (or hero) height / frame height: low edge, plateau, high edge
 SHOT = np.array([(.36, .42, .58, .72), (.21, .26, .36, .44), (.13, .165, .235, .29), (.05, .075, .125, .17), (.18, .34, .66, .90)])
 #                        eye height (hero centre) below the top edge
 EYES = np.array([(.22, .34, .42, .62), (.13, .28, .39, .62), (.10, .27, .39, .62), (.08, .24, .38, .62), (.22, .42, .62, .80)])
-WEIGHTS = np.array([     # size eye  plcx look dist elev strc vert clr  sep  gap  merg ring clut rivl layr line fram bal
-    (.08, .12, .10, .05, .12, .09, .03, .01, .05, .12, .03, .10, .08, .02, .03, .00, .00, .00, .02),
-    (.08, .12, .10, .05, .10, .08, .03, .03, .06, .11, .06, .09, .07, .04, .04, .01, .01, .01, .02),
-    (.08, .10, .08, .04, .04, .05, .03, .05, .06, .10, .07, .07, .05, .07, .06, .04, .03, .03, .03),
-    (.08, .05, .06, .03, .00, .02, .02, .08, .05, .10, .05, .05, .03, .09, .06, .10, .08, .06, .05),
-    (.12, .08, .12, .00, .00, .08, .04, .10, .16, .10, .00, .00, .00, .08, .10, .08, .04, .00, .04)])
-CRITICAL = np.array([1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 0, 1, 0, 0, 0, 0], bool)       # one of these being bad sinks the shot
-BONUS = ("lines", "layers", "frame_in")           # their absence is never reported as a fault
+WEIGHTS = np.array([     # size eye  plcx look dist elev strc vert clr  sep  gap  merg ring clut rivl layr line fram bal  sett
+    (.08, .12, .10, .05, .12, .09, .03, .01, .05, .12, .03, .10, .08, .02, .03, .00, .00, .00, .02, .03),
+    (.08, .12, .10, .05, .10, .08, .03, .03, .06, .11, .06, .09, .07, .04, .04, .01, .01, .01, .02, .06),
+    (.08, .10, .08, .04, .04, .05, .03, .05, .06, .10, .07, .07, .05, .07, .06, .04, .03, .03, .03, .06),
+    (.08, .05, .06, .03, .00, .02, .02, .08, .05, .10, .05, .05, .03, .09, .06, .10, .08, .06, .05, .06),
+    (.12, .08, .12, .00, .00, .08, .04, .10, .16, .10, .00, .00, .00, .08, .10, .08, .04, .00, .04, .00)])
+CRITICAL = np.array([1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 0, 1, 0, 0, 0, 0, 0], bool)       # one of these being bad sinks the shot
+BONUS = ("lines", "layers", "frame_in", "setting")           # their absence is never reported as a fault
 
 (HIDDEN, EDGE_SIDE, EDGE_TOP, EDGE_BOTTOM, WRONG_SIZE, TOO_CLOSE, ROLLED, STEEP, FOREGROUND) = (1 << i for i in range(9))
 REASONS = {HIDDEN: "something blocks {the face}", EDGE_SIDE: "{the head} leaves the frame at the side", EDGE_TOP: "the top of {the head} is cut off",
@@ -89,6 +89,7 @@ def grade(raw, col, tall, T, n):
     T[LINES] = .45 + .55 * trap(raw[LINES], .10, .35, 98., 99.)
     T[FRAME_IN] = .5 + .5 * raw[FRAME_IN]
     T[BALANCE] = bell(raw[BALANCE], 0., 0., .12)
+    T[SETTING] = .4 + .6 * raw[SETTING]
 
 
 @jit
@@ -141,7 +142,7 @@ GOOD = {
     "gap": lambda r: f"about {r['gap']:.1f} m of air behind you gives depth", "merger": lambda r: "nothing seems to grow out of your head", "clutter_ring": lambda r: "it is calm around your face",
     "clutter": lambda r: "the background has some life without being busy", "rivals": lambda r: "nothing bright or readable competes with your face",
     "layers": lambda r: "there is something near, in the middle and far away", "lines": lambda r: "lines in the room lead to you", "frame_in": lambda r: f"the {r.get('frame_name', 'opening')} behind you works as a frame",
-    "balance": lambda r: "left and right feel evenly weighted"}
+    "balance": lambda r: "left and right feel evenly weighted", "setting": lambda r: f"the {r.get('nice', 'background')} gives the background some character"}
 BAD = {
     "size": lambda r: f"you are too {'small' if r['small'] else 'large'} for this shot: {'move the phone closer or use a longer lens' if r['small'] else 'move the phone back or use a wider lens'}",
     "eyeline": lambda r: f"your eyes sit {_pct(r['eyeline'])} of the way down: tilt the phone {'down' if r['eyeline'] > .4 else 'up'} until they are about a third from the top",
@@ -157,7 +158,7 @@ BAD = {
     "merger": lambda r: f"{r.get('behind', 'an edge')} {'seems to grow out of your head' if r.get('merge_top', 1) >= r.get('merge_side', 0) else 'draws a line through your head or neck'}: shift the phone or yourself 10 to 20 cm sideways",
     "clutter_ring": lambda r: "busy detail right around your face: clear it or shift the phone sideways", "clutter": lambda r: "the background is busy: take things away or choose another direction",
     "rivals": lambda r: f"{r.get('rival', 'something bright')} competes with your face: turn it off, remove it or keep it out of the frame", "balance": lambda r: "all the weight is on one side",
-    "layers": lambda r: "the picture is flat", "lines": lambda r: "no lines lead to you", "frame_in": lambda r: "nothing frames you"}
+    "layers": lambda r: "the picture is flat", "lines": lambda r: "no lines lead to you", "frame_in": lambda r: "nothing frames you", "setting": lambda r: "nothing behind you says anything about you"}
 HERO_GOOD = {"size": "it fills the frame well", "eyeline": "it sits at a natural height", "place_x": "it sits between the middle and the third line", "elevation": "a natural camera height for it",
              "stretch": "the lens does not stretch it", "clear": "you see all of it", "separation": "it stands out from what is behind it", "clutter": "the rest of the picture is calm",
              "verticals": "walls and edges stand upright", "rivals": "nothing brighter competes with it", "lines": "lines in the room lead to it", "layers": "there is something near, in the middle and far away"}

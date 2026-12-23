@@ -11,7 +11,7 @@ from . import framing, person, terms
 from ._jit import jit
 from .scene import NPART, Scene, expose, lit_side, person_light, to_lab, hit, blocked
 from .terms import (ARITH, BALANCE, BROLL, CLEAR, CLUTTER, CLUTTER_RING, DISTANCE, ELEVATION, EYELINE, FRAME_IN, GAP, LAYERS, LINES, LOOKROOM, MERGER, NT, PLACE_X,
-                    RIVALS, SEPARATION, SIZE, STRETCH, VERTICALS)
+                    RIVALS, SEPARATION, SETTING, SIZE, STRETCH, VERTICALS)
 
 HEIGHT = 180                                       # rows of the picture that decides. The search looks at smaller ones first
 EDGE = 8.                                          # Delta-E between neighbours that a viewer sees as an edge
@@ -155,7 +155,7 @@ def dilate(m, r):
 
 def measure(buf, ext, col, raw):
     """The picture terms. buf: lab (H, W, 3), subj (H, W) bool, z (H, W) depth, group (H, W) int, detail (H, W) edge share of flat-looking things,
-    rival[group], frame[group], face_L, hidden (head, chest). Fills raw; returns extras for the sentences. Works on real render passes too."""
+    rival[group], frame[group], nice[group], face_L, hidden (head, chest). Fills raw; returns extras for the sentences. Works on real render passes too."""
     lab, S, Z, group = buf["lab"], buf["subj"], buf["z"], buf["group"]; H, W = S.shape; bg = ~S; n_bg = max(bg.sum(), 1); X_ = {}
     y, x = np.mgrid[:H, :W]; X, Y = (x + .5) / H, (y + .5) / H; hh, cx, cy, ze = ext[HH], ext[HX], ext[HY], ext[ZE]; hw = .72 * hh; hero = col == BROLL; L = lab[..., 0]
     q = np.hypot((X - cx) / (hw / 2), (Y - cy) / (hh / 2))                   # 1 = outline of the head
@@ -189,6 +189,8 @@ def measure(buf, ext, col, raw):
     lit = bg & (L > max(buf["face_L"] + 12, 88)); tag = np.bincount(group[bg], minlength=len(buf["rival"])) * buf["rival"] / S.size; raw[RIVALS] = 3 * lit.mean() + 2 * tag.sum()
     if raw[RIVALS] > 0:
         hot = np.bincount(group[lit], minlength=len(buf["rival"])) * 3 / S.size; X_["rival_group"], X_["rival_bright"] = int((hot + 2 * tag).argmax()), bool(hot.max() > 2 * tag.max())
+    seen = np.bincount(group[bg], minlength=len(buf["nice"])) / S.size; good = buf["nice"] * np.minimum(1, seen / .03); raw[SETTING] = min(1., good.sum())
+    if good.max() > .2: X_["nice_group"] = int(good.argmax())
     # near, middle, far
     zb = Z[bg]; fg, mid = (zb < .75 * ze).sum() / n_bg, ((zb >= .75 * ze) & (zb < ze + 1)).sum() / n_bg; far = (zb >= ze + 1).sum() / n_bg
     raw[LAYERS] = (terms.trap(fg, 0, .04, .22, .4) + terms.trap(mid, .02, .10, 98, 99) + terms.trap(far, .05, .2, 98, 99)) / 3
@@ -290,7 +292,7 @@ def score_view(J, view, height=HEIGHT, parts=False):
 def buffers(A, ids, iz, lab, hidden, col, V):
     """Per-pixel pictures from surface numbers and the colour table."""
     H = ids.shape[0]; room = len(A.lum) - NPART; group = A.group[ids]; z = 1 / np.maximum(iz, 1e-6)
-    return dict(lab=lab[ids], subj=A.member[int(V[HERO])][group] if V[HERO] >= 0 else ids >= room, z=z, group=group, hidden=hidden, rival=A.rival_ms if col == 2 else A.rival, frame=A.frame,
+    return dict(lab=lab[ids], subj=A.member[int(V[HERO])][group] if V[HERO] >= 0 else ids >= room, z=z, group=group, hidden=hidden, rival=A.rival_ms if col == 2 else A.rival, frame=A.frame, nice=A.nice,
                 face_L=lab[room, 0] if V[POSE] >= 0 else 60., detail=np.minimum(.10, A.detail[group] * z * 2 * V[TV] / 180))
 
 
@@ -301,6 +303,7 @@ def result(T, raw, words, bits, col, impossible, name, ext):
         g = words["behind_groups"]; things = [name(i) for i in g[g < len(name.__self__.groups)]]; own = [t for t in things if t not in ("wall", "floor", "ceiling")]
         r["behind"] = f"the {max(own, key=own.count)}" if own else "the line where wall and ceiling or floor meet" if {"ceiling", "floor"} & set(things) else "a corner of the walls"
     if "rival_group" in words: g = name(words["rival_group"]); r["rival"] = f"the {'bright ' if words.get('rival_bright') else ''}{g}"
+    if "nice_group" in words: r["nice"] = name(words["nice_group"])
     if "frame_group" in words: r["frame_name"] = name(words["frame_group"])
     why, fix = terms.explain(T, raw, r, col); reasons = [t.format(**({"the face": "it", "the head": "it"} if hero else {"the face": "your face", "the head": "your head"})) for b, t in terms.REASONS.items() if bits & b]
     if impossible: reasons.insert(0, impossible)

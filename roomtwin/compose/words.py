@@ -17,6 +17,8 @@ def metres(x):
 def side_of(o, x, z):
     """(distance to the outline on the floor, "in front of" | "behind" | "left of" | "right of") of a point, left and right as seen when you stand in front."""
     w, _, d = spec.size_of(o); lx, lz = spec.yaw_xz(-o.get("yaw_deg", 0.), x - o["pos"][0], z - o["pos"][2]); ox, oz = max(abs(lx) - w / 2, 0), max(abs(lz) - d / 2, 0)
+    if o["kind"] in ("bed", "mattress"): return math.hypot(ox, oz), "beside" if ox > oz else "from the foot of" if lz > 0 else "from the head of"
+    if o["kind"] in ("plant", "box", "rounded_box", "purifier", "suitcase", "mesh"): return math.hypot(ox, oz), "from"
     return math.hypot(ox, oz), ("in front of" if lz > 0 else "behind") if oz >= ox else ("right of" if lx > 0 else "left of")
 
 

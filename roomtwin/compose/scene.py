@@ -33,7 +33,12 @@ RIVAL_TAG = {"text": 1., "face": 1., "screen_on": .8, "laundry": .5, "unmade_bed
 DETAIL_TAG = {"books": 11., "plant": 9., "text": 9., "laundry": 7., "open_wardrobe": 9., "unmade_bed": 3.}
 DETAIL_KIND = {"shelf": 8., "clutter": 9., "note_grid": 9., "plant": 9., "string_lights": 9., "frame": 2.5, "blob": 4., "curtain": 3., "wardrobe": 1.}
 
-Arr = namedtuple("Arr", """poly height quads qnorm boxes chair0 chair_local chair_home box_light lum ca cb group rival rival_ms frame detail notice
+# what makes a background pleasant (0..1). Plants and bookshelves got the best marks on video-call stills (Cook 2023), by a small margin;
+# pictures and small lamps are craft
+NICE_TAG = {"books": 1., "plant": 1., "frame": .5}
+NICE_KIND = {"plant": 1., "shelf": .8, "frame": .5, "lamp": .6, "string_lights": .8, "fairy": .8, "note_grid": .4, "sofa": .3, "desk": .3, "window": .3}
+
+Arr = namedtuple("Arr", """poly height quads qnorm boxes chair0 chair_local chair_home box_light lum ca cb group rival rival_ms frame detail notice nice
     lamps lamp_id bounce member hero_box solid_c solid_w solid_col solid_cls marks clothes pose_h""")
 
 
@@ -205,15 +210,16 @@ class Scene:
         # groups = the things a viewer sees: floor, ceiling, walls, openings, objects, lights
         self.groups = [("floor", None), ("ceiling", None)] + what + [(o["kind"], o["id"]) for o in J["objects"] + J["lights"]]
         gid = {g[1]: i for i, g in enumerate(self.groups) if isinstance(g[1], str)}
-        n = len(self.groups); rival, notice, detail = np.zeros(n), np.zeros(n), np.zeros(n); frame = np.zeros(n, np.int64); rival_ms = np.zeros(n)
+        n = len(self.groups); rival, notice, detail = np.zeros(n), np.zeros(n), np.zeros(n); frame = np.zeros(n, np.int64); rival_ms, nice = np.zeros(n), np.zeros(n)
         for i in range(2 + self.n_walls, 2 + len(what)):
-            frame[i], notice[i] = 1, .5 if self.groups[i][0] != "door" else .25
+            frame[i], notice[i], nice[i] = 1, .5 if self.groups[i][0] != "door" else .25, NICE_KIND.get(self.groups[i][0], 0)
         for k, i in gid.items():
             o = self.by_id[k]; tags = [t for t in o.get("tags", []) if not (t == "screen_on" and not o.get("nits", 120))]; kind = o["kind"]
             rival[i] = max([RIVAL_TAG.get(t, 0) for t in tags] + [.5 if kind == "ring" else 0])
             rival_ms[i] = .25 if rival[i] == .8 else rival[i]                   # in a desk tutorial the screen belongs to the topic
             notice[i] = o.get("interest", max([spec.KINDS.get(kind, (0, .4))[1]] + [.7 for t in tags if t in ("books", "plant")]))
             detail[i] = o.get("detail", max([DETAIL_TAG.get(t, 0) for t in tags] + [DETAIL_KIND.get(kind, 0)])); frame[i] = int("frame" in tags and "mirror" not in tags)
+            nice[i] = 0. if rival[i] >= .3 else max([NICE_TAG.get(t, 0) for t in tags] + [NICE_KIND.get(kind, 0)])
         self.notice = notice
         # surfaces: floor, ceiling, quads, then 6 faces per box (+x -x +y -y +z -z in the box's own axes), then the person's clothes
         col = lambda m, d: srgb((m or {}).get("color") or MAT_COLOR.get((m or {}).get("kind"), d))
@@ -270,7 +276,7 @@ class Scene:
         self.height = float(height or (J.get("subject") or {}).get("height") or 1.75); self.poses = []
         self._poses = ([], [], [], [], [], [])
         self.A = Arr(self.poly, H, quads, qn, np.ascontiguousarray(B), chair0, np.ascontiguousarray(loc), home, box_light, lum, ca, cb, np.array(group, np.int64), np.append(rival, 0.),
-                     np.append(rival_ms, 0.), np.append(frame, 0), np.append(detail, 0.), np.append(notice, 0.), lamps, lamp_id, float(self.bounce), *self._heroes(gid, owner), *[np.zeros(0)] * 5, Y[self.room_surfaces:].copy(), np.zeros(0))
+                     np.append(rival_ms, 0.), np.append(frame, 0), np.append(detail, 0.), np.append(notice, 0.), np.append(nice, 0.), lamps, lamp_id, float(self.bounce), *self._heroes(gid, owner), *[np.zeros(0)] * 5, Y[self.room_surfaces:].copy(), np.zeros(0))
         self.pose("standing"); self.pose("talking", .47)
 
     def _heroes(self, gid, owner):

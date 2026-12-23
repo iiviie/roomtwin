@@ -18,9 +18,9 @@ QX, QZ, QT, QCX, QCY, QCZ, QU, QV, QTURN, QLENS = range(10)
 NQ = 10
 jit = nb.njit(cache=True)
 # one row per kind of place: body pose, chair carried along?, where the body may face (centre, half width, radians), the edge it must sit on
-# (ax az bx bz, NaN = anywhere), rule: 0 standing, 1 chair, 2 edge of a bed or sofa, 3 fixed by the user
-Places = namedtuple("Places", "pose chair face turn edge rule")
-Limits = namedtuple("Limits", "u0 u1 window_x window_z window_lo window_hi")      # what a wish restricts
+# (ax az bx bz, NaN = anywhere), rule: 0 standing, 1 chair, 2 edge of a bed or sofa, 3 fixed by the user; busy: 1 = working at the desk, need not face the phone
+Places = namedtuple("Places", "pose chair face turn edge rule busy")
+Limits = namedtuple("Limits", "u0 u1 window_x window_z window_lo window_hi turn busy")      # what the wish and the kind of shot allow
 STANDS = ("desk", "table", "cabinet", "shelf", "box", "rounded_box", "stool", "suitcase", "purifier", "wardrobe")      # a phone stands on these, not on a bed
 RAISE = (.10, .27, .45)                            # lens above the surface: phone on its small stand, on a few books, on a table tripod
 
@@ -81,6 +81,12 @@ def person_fits(A, G, q, t):
 
 
 @jit
+def turn_ok(G, L, t, turn):
+    """Talking to the phone means facing it; only somebody who works at the desk, or is put there by the user, may look elsewhere."""
+    return L.busy > 0 and abs(turn) < 1.1 if G.busy[t] else abs(turn) <= L.turn or G.rule[t] == 3
+
+
+@jit
 def face_ok(G, L, t, x, z, yaw):
     """Is the body turned in a way this seat, and the wish about the window, allows?"""
     d = yaw - G.face[t]
@@ -124,7 +130,7 @@ def to_views(A, G, tans, Q):
 def feasible(A, G, L, stands, q):
     """The rules above for one candidate the polish has moved. Changes q when a seat has to stay on its edge."""
     t = int(q[QT]); lo, hi = (L.u0, L.u1) if t >= 0 else (.2, .8)
-    if not lo <= q[QU] <= hi or not .08 < q[QV] < .8 or abs(q[QTURN]) > 1.1: return False
+    if not lo <= q[QU] <= hi or not .08 < q[QV] < .8 or (t >= 0 and not turn_ok(G, L, t, q[QTURN])): return False
     if t < 0: return phone_fits(A, stands, len(A.boxes), q[QCX], q[QCY], q[QCZ]) > 0
     if not person_fits(A, G, q, t): return False
     dx, dz = q[QCX] - q[QX], q[QCZ] - q[QZ]
@@ -170,12 +176,12 @@ class Spots:
     """Places for the person and the phone in one Scene. S = rows (x, z, t); labels[t] = dict(what, id, seat_h, pose)."""
 
     def __init__(self, S, subject=None, seat_wish=None, step=.33):
-        A, J = S.A, S.J; self.S = S; pose, chair, face, turn, edge, rule, self.labels, spots = [], [], [], [], [], [], [], []; nan = (np.nan,) * 4
+        A, J = S.A, S.J; self.S = S; pose, chair, face, turn, edge, rule, busy, self.labels, spots = [], [], [], [], [], [], [], [], []; nan = (np.nan,) * 4
         lo, hi = S.poly.min(0), S.poly.max(0); axis = lambda a, b: a + (b - a - (n := max(1, round((b - a - .5) / step))) * step) / 2 + step * np.arange(n + 1)
         grid = [(x, z) for x in axis(lo[0], hi[0]) for z in axis(lo[1], hi[1])]
 
-        def kind(what, id_, pose_, seat_h, chair_, face_=0., turn_=9., edge_=nan, rule_=0):
-            pose.append(S.pose(pose_, seat_h)); chair.append(chair_); face.append(face_); turn.append(turn_); edge.append(edge_); rule.append(rule_)
+        def kind(what, id_, pose_, seat_h, chair_, face_=0., turn_=9., edge_=nan, rule_=0, busy_=0):
+            pose.append(S.pose(pose_, seat_h)); chair.append(chair_); face.append(face_); turn.append(turn_); edge.append(edge_); rule.append(rule_); busy.append(busy_)
             self.labels.append(dict(what=what, id=id_, pose=pose_, seat_h=seat_h)); return len(pose) - 1
         wish = str(seat_wish).lower() if seat_wish else None; ok = lambda *names: wish is None or any(wish in str(n).lower() for n in names if n)
         by = S.by_id; seat = by.get(S.seat); seat_h = float(seat.get("seat_h", .47)) + .02 if seat else .47
@@ -192,7 +198,7 @@ class Spots:
                 here += [(x, z) for x, z in grid if inside(A.poly, x, z, .32) and clear(A.boxes, A.chair0, x, z, .30, .1, 1.2)]; spots += [(x, z, t) for x, z in here if wish is None or wish != "desk" or near_desk(x, z)]
             for o in desks if ok("desk", "chair") else []:      # working at the desk: the body faces it, the phone looks from the side
                 w, h, d = spec.size_of(o); yaw = o.get("yaw_deg", 0.)
-                t = kind("desk", o["id"], "talking", seat_h, int(seat is not None), math.radians(yaw + 180), math.radians(20), rule_=1 if seat else 0)
+                t = kind("desk", o["id"], "talking", seat_h, int(seat is not None), math.radians(yaw + 180), math.radians(20), rule_=1 if seat else 0, busy_=1)
                 for lx in (-.25, 0., .25):
                     if abs(lx) < w / 2 - .2: dx, dz = spec.yaw_xz(yaw, lx, d / 2 + .34); spots.append((o["pos"][0] + dx, o["pos"][2] + dz, t))
                 if seat and near_desk(*A.chair_home[:2]): spots.append((*A.chair_home[:2], t))
@@ -206,7 +212,7 @@ class Spots:
                     if not free: continue
                     a, b = at(min(free), r / 2 - .22), at(max(free) + 1e-3, r / 2 - .22); dx, dz = spec.yaw_xz(yaw, nx, nz)
                     t = kind(o["kind"], o["id"], "talking", top, 0, math.atan2(dx, dz), math.radians(40), (*a, *b), 2); spots += [(*at(s, r / 2 - .22), t) for s in free]
-        self.S_ = np.array(spots, float).reshape(-1, 3); self.G = Places(np.array(pose + [0], np.int64), np.array(chair + [0], np.int64), np.array(face + [0.]), np.array(turn + [0.]), np.array(edge + [nan], float), np.array(rule + [0], np.int64))
+        self.S_ = np.array(spots, float).reshape(-1, 3); self.G = Places(np.array(pose + [0], np.int64), np.array(chair + [0], np.int64), np.array(face + [0.]), np.array(turn + [0.]), np.array(edge + [nan], float), np.array(rule + [0], np.int64), np.array(busy + [0], np.int64)); self.near_desk = near_desk if not (subject and subject.get("pos")) else lambda x, z: True
         self.stands = np.array([by[o]["kind"] in STANDS for o in S.owner], bool).reshape(-1)
         # phone standing on furniture
         C = []
