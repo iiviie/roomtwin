@@ -66,7 +66,7 @@ def sheet(J, shots, path=None, long_side=480, title=""):
         ty = y + h + 3; p = s.get("phone")
         for line in textwrap.wrap(f"{i + 1}  {s['score']:.0f}  {s['name']}", max(24, c - 10)): d.text((x, ty), line, fill="black", font=font(14)); ty += 17
         if p: d.text((x, ty), f"{s['shot']}, {s['lens']}, {p['distance_m']} m, lens {p['height_cm']} cm, {p['support']}, steady {s['steady']:.0f}", fill=(90, 90, 90), font=font(11)); ty += 14
-        for sign, L, col in (("+", s["why"], (30, 110, 50)), ("-", s["fix"], (170, 50, 40))):
+        for sign, L, col in (("+", [t for t in s["why"] if not t.startswith("but ")], (30, 110, 50)), ("-", [t for t in s["why"] if t.startswith("but ")] + s["fix"], (170, 50, 40))):
             for t in L:
                 for line in textwrap.wrap(f"{sign} {t}", c)[:2]:
                     if ty < y + h + text - 12: d.text((x, ty), line, fill=col, font=font(11)); ty += 13

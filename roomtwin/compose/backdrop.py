@@ -6,9 +6,8 @@ behind the head, judged by the same score as everything else, plus what is on it
 import math
 import numpy as np
 from . import search, terms, view, words
-from .scene import person_light
 from .spots import QX, QZ
-from .view import CHAIR, CX, CZ, POSE, PX, PYAW, PZ
+from .view import CX, CZ, PX, PZ
 
 CORNER = math.radians(11)                          # a corner this close behind the head is a corner shot, not a wall shot
 
@@ -24,16 +23,6 @@ def behind(F, a):
     return out
 
 
-def light_words(F, V):
-    """Where the strongest light on the face comes from."""
-    A = F.A; h = A.marks[int(V[POSE]), 4]; x, y, z = V[PX] + math.sin(V[PYAW]) * h[2], h[1], V[PZ] + math.cos(V[PYAW]) * h[2]; lit = np.empty((len(A.lamps), 4)); person_light(A, A.chair0 if V[CHAIR] > 0 else len(A.boxes), x, y, z, lit); ids = [o["id"] for o in F.S.J["lights"]]; per = {}
-    for j, l in enumerate(lit):
-        e = per.setdefault(ids[A.lamp_id[j]], np.zeros(4)); e[0] += l[0]; e[1:] += l[0] * l[1:]
-    if not per or max(v[0] for v in per.values()) < .3 * F.S.bounce: return None, "no lamp shines at you there directly"
-    k = max(per, key=lambda k: per[k][0]); d = per[k][1:]; a = abs(math.degrees(math.remainder(math.atan2(d[0], d[2]) - V[PYAW], math.tau))); n = F.S.by_id[k].get("name", k).lower().removesuffix(" light")
-    return a < 110, f"light from the {n} reaches your face from the front" if a < 35 else f"light from the {n} reaches your face from the side" if a < 80 else f"light from the {n} only grazes your face from the side" if a < 110 else f"the {n} is behind you, so your face stays dark"
-
-
 def backdrops(J, aspect="16:9", preset=None, subject=None, threads=4):
     """-> [{"name", "walls": [i] or [i, j], "score", "why": [...], "against": [...], "shot": the best shot there}], best first."""
     F = search.Search(J, aspect, subject, None, preset, threads); F.warm(); kinds = ("MCU", "MS"); a = search.candidates(F, kinds, search.PLANS["normal"]); F.allowed = np.array([s in kinds for s in terms.SHOTS[:4]]); S = F.S
@@ -45,7 +34,7 @@ def backdrops(J, aspect="16:9", preset=None, subject=None, threads=4):
             m = np.flatnonzero(c.col == col)
             if len(m): d = c[m[search.pick(c[m], 24, .15)]]; e = F.score(d.Q, F.big); s = np.where(e.score > 0, .3 * e.score + .7 * F.steady(e, 10, F.big), 0); best.append((float(s.max()), e[[int(s.argmax())]]))
         if not best: continue
-        top = max(best, key=lambda t: t[0]); V = top[1].P[0]; shot = words.shot(F, top[1].Q[0], V, terms.SHOTS[int(top[1].col[0])], top[0])
+        top = max(best, key=lambda t: t[0]); V = top[1].P[0]; shot = words.shots(F, [(top[1].Q[0], V, terms.SHOTS[int(top[1].col[0])], top[0])])[0]
         walls = [w for w in k if w >= 0]; things = [words.on_wall(S, w) for w in walls]; own = [[t for t in a if t not in b] or a for a, b in zip(things, things[::-1])]; score = float(np.mean([b[0] for b in best])) if len(best) == 2 else best[0][0] - 5
         name = words.wall_name(S, walls[0]) if len(walls) == 1 else "the corner between " + " and ".join(f"the {t[0]}" if t else f"bare wall {w}" for t, w in zip(own, walls)); why, against = [], []
         nice = [S.name(g) for g, (kind, i_) in enumerate(S.groups) if S.A.nice[g] >= .5 and S.name(g) in sum(things, [])]; bad = [S.name(g) for g in range(len(S.groups)) if S.A.rival[g] >= .3 and S.name(g) in sum(things, [])]
@@ -54,7 +43,7 @@ def backdrops(J, aspect="16:9", preset=None, subject=None, threads=4):
         gap = max(float((np.array([q[QX], q[QZ]]) - S.walls[walls[0]]["A"]) @ S.walls[walls[0]]["n"]) for q, s in zip(c.Q, c.score) if s > c.score.max() - 8)
         (why if gap > 1.3 else against).append(f"you can be up to {gap:.1f} m in front of it" if gap > 1.3 else f"you can only get {gap:.1f} m away from it, so the picture stays flat")
         if len(walls) == 2: why.append("two walls running away behind you give depth")
-        ok, t = light_words(F, V); (why if ok else against).append(t)
+        side, t = words.light_words(F, V); (why if side in ("front", "side") else against).append(t)
         if bad: against.append(f"{' and '.join(dict.fromkeys(bad))} on it draw{'s' if len(set(bad)) == 1 else ''} the eye away from you")
         out.append(dict(name=name, walls=walls, score=round(score, 1), why=why, against=against + [f for f in shot["fix"] if len(against) < 2], shot=shot))
     for w in range(S.n_walls):

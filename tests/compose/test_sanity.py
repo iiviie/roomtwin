@@ -3,7 +3,7 @@ terms: every good frame must beat every bad one, and the planted fault must be a
 import importlib.util, pathlib, sys
 import numpy as np
 from roomtwin.compose import terms, view
-from roomtwin.compose.scene import OUTLINE
+from roomtwin.compose.scene import OUTLINE, SOFT_OUTLINE
 
 HERE = pathlib.Path(__file__).resolve().parents[2] / "docs/research/composition_checks"
 FAULT = {"turned 30 deg, facing out": ("face the near edge",), "0.75 m on the 1x": ("the phone is only", "closer than"), "eyes at 58%": ("your eyes sit",), "head cut off": ("cut off",),
@@ -32,7 +32,7 @@ def judge(v, shot):
     bits = terms.arithmetic(raw, col, W < H, s["crown"][1], s["chin"][1], s["eyes"][0] - hw, s["eyes"][0] + hw) | (terms.ROLLED if abs(cam["roll"]) > 1.5 else 0)
     subj = np.isin(ids, [i for i, m in meta.items() if m.get("subject")]); face = ids == 100; tab = lambda k: np.array([float(meta.get(i, {}).get(k, 0)) for i in range(n)])
     buf = dict(lab=v["lab"], subj=subj, z=np.where(v["depth"] > 0, v["depth"], 50.), group=ids, detail=np.zeros(ids.shape), rival=tab("rival"), frame=tab("opening"), nice=np.array([float(meta.get(i, {}).get("cls") in ("shelf", "plant")) for i in range(n)]), hidden=(1 - s["vis"], 0., 0.), quiet=np.zeros(ids.shape, bool), cover=np.ones(n), lux=200.,
-               outline=np.array([0. if meta.get(i, {}).get("cls", "wall") in ("wall", "floor", "ceiling") else OUTLINE for i in range(n)]),
+               outline=np.array([SOFT_OUTLINE.get(meta.get(i, {}).get("cls", "wall"), OUTLINE) for i in range(n)]),
                face_L=float(np.median(v["lab"][..., 0][face])) if face.any() else 60.)
     words = view.measure(buf, ext, col, raw); bits |= view.picture_bits(1 - s["vis"], words["foreground"], col); terms.grade(raw, col, W < H, T, terms.NT)
 

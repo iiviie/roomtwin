@@ -39,9 +39,9 @@ NICE_TAG = {"books": 1., "plant": 1., "frame": .5}
 NICE_KIND = {"plant": 1., "shelf": .8, "frame": .5, "lamp": .6, "string_lights": .8, "fairy": .8, "note_grid": .4, "sofa": .3, "desk": .3, "window": .3}
 
 # Things have an outline that a viewer sees whatever its colour: a cream door on a cream wall has a casing and a shadow line, a mirror has a frame.
-# The preview paints both in one flat colour, so the line where one thing meets another counts as at least this Delta-E. Not for parts of the building.
-OUTLINE = 12.
-NO_OUTLINE = ("floor", "ceiling", "wall", "beam", "column", "cable", "wall_plate", "rug")
+# The preview paints both in one flat colour, so the line where one thing meets another counts as at least this Delta-E; the corner of a room only just (view.EDGE).
+OUTLINE, CORNER = 12., 8.
+SOFT_OUTLINE = {"wall": CORNER, "ceiling": CORNER, "floor": CORNER, "beam": 0., "column": 0., "cable": 0., "wall_plate": 0., "rug": 0.}
 # what hides your lower body or stands near the lens counts this much: a desk in front of you is normal, a lamp is not
 COVER = {"desk": .5, "table": .5, "bed": .7, "mattress": .7, "sofa": .7, "rug": 0., "floor": 0.}
 
@@ -233,7 +233,7 @@ class Scene:
         # groups = the things a viewer sees: floor, ceiling, walls, openings, objects, lights
         self.groups = [("floor", None), ("ceiling", None)] + what + [(o["kind"], o["id"]) for o in J["objects"] + J["lights"]]
         gid = {g[1]: i for i, g in enumerate(self.groups) if isinstance(g[1], str)}; self.first_object = 2 + len(what)
-        n = len(self.groups); outline = np.array([0. if g[0] in NO_OUTLINE else OUTLINE for g in self.groups]); cover = np.array([COVER.get(g[0], 1.) for g in self.groups])
+        n = len(self.groups); outline = np.array([SOFT_OUTLINE.get(g[0], OUTLINE) for g in self.groups]); cover = np.array([COVER.get(g[0], 1.) for g in self.groups])
         rival, notice, detail = np.zeros(n), np.zeros(n), np.zeros(n); frame = np.zeros(n, np.int64); rival_ms, nice = np.zeros(n), np.zeros(n)
         for i in range(2 + self.n_walls, 2 + len(what)):
             frame[i], notice[i], nice[i] = 1, .5 if self.groups[i][0] != "door" else .25, NICE_KIND.get(self.groups[i][0], 0)

@@ -334,9 +334,9 @@ def score_view(J, view, height=HEIGHT, parts=False):
     if abs(view.get("roll_deg", 0)) > 1.5: bits |= terms.ROLLED
     W, H = frame_size(V[TU], V[TV], height); ids, iz, hidden, by = render(A, V, W, H); notes = {}; lab = shade(A, V, ids, notes); buf = buffers(A, ids, iz, lab, hidden, col, V, notes)
     words = measure(buf, ext, col, raw); low = hidden[1] < raw[CLEAR]; words.update(cover_group=by[2 if low else 1], covered=hidden[2 if low else 1], covers="you" if low and col == 3 else "your lower body" if low else "your chest", blocker=by[0], sits=V[POSE] >= 0 and S.poses[int(V[POSE])][0] != "standing", looks=ext[LOOKS]); bits |= picture_bits(hidden[0], words["foreground"], col); terms.grade(raw, col, W < H, T, NT)
-    impossible = physical(S, V); r = dict(result(T, raw, words, bits, col, impossible, S.name, ext), shot=terms.SHOTS[col])
+    impossible = physical(S, V); r = dict(result(T, raw, words, bits, col, impossible, S.name, ext), shot=terms.SHOTS[col]); said = r.pop("said")
     if notes["pulled"] and V[POSE] >= 0 and "rival_group" in words: r["fix"] = [f"the {S.name(words['rival_group'])} in the picture makes the phone darken your face: turn away from it or cover it"] + r["fix"][:2]
-    if parts: r["buffers"] = dict(ids=ids, iz=iz, lab=lab[ids], V=V, scene=S, raw=raw, ext=ext, words=words, notes=notes, bits=bits)
+    if parts: r["buffers"] = dict(ids=ids, iz=iz, lab=lab[ids], V=V, scene=S, raw=raw, ext=ext, words=words, notes=notes, bits=bits, said=said)
     return r
 
 
@@ -370,4 +370,4 @@ def result(T, raw, words, bits, col, impossible, name, ext):
     if bits & terms.HIDDEN and "blocker" in words: reasons = [t.replace("something", f"the {name(words['blocker'])}") if t.startswith("something blocks") else t for t in reasons]
     if impossible: reasons.insert(0, impossible)
     used = [i for i in range(NT) if terms.WEIGHTS[col, i] > 0 and not (i == LOOKROOM and raw[LOOKROOM] < 0)]
-    return dict(total=0. if reasons else round(float(terms.total(T, raw, col, False)), 1), terms={terms.NAMES[i]: round(float(T[i]), 3) for i in used}, why=why, fix=reasons + fix[:3 - min(2, len(reasons))], rejected=reasons[0] if reasons else None)
+    return dict(said=r, total=0. if reasons else round(float(terms.total(T, raw, col, False)), 1), terms={terms.NAMES[i]: round(float(T[i]), 3) for i in used}, why=why, fix=reasons + fix[:3 - min(2, len(reasons))], rejected=reasons[0] if reasons else None)

@@ -13,10 +13,10 @@ import numba as nb
 from .. import spec
 from . import framing, spots, terms, view, words
 from ._jit import compiled, jit
-from .fast import OUT_EXT, evaluate
+from .fast import OUT_EXT, OUT_T, evaluate
 from .scene import Scene
 from .spots import NQ, QCX, QCY, QCZ, QLENS, QT, QTURN, QU, QV, QX, QZ, Limits
-from .terms import ARITH, BROLL, NT, SHOTS
+from .terms import ARITH, BROLL, NT, SETTING, SHOTS
 from .view import HERO, NV, NX, POSE
 
 SMALL = 54                                         # rows of the pictures the search looks at; view.HEIGHT decides
@@ -291,7 +291,7 @@ def choose(F, a, k, shots, plan, per_wall=2):
         return a[np.array(sorted(keep), int)]
     a = shortlist(a, plan[2], .3); a.score = .3 * a.score + .7 * F.steady(a, 24); a = shortlist(a, plan[3], .5)
     b = F.score(a.Q, F.big); s = F.steady(b, 10, F.big, 1); b.score = np.where(b.score > 0, .3 * b.score + .7 * s, 0); b.steady = s
-    chosen, start = [], []
+    chosen, start = [], []; plain = (b.out[:, OUT_T + SETTING] < .5) & (b.col < BROLL)
     if shots == ("BROLL",): return broll(F, b, k)
     for s in shots:                                # one of each kind first, unless it is clearly worse than what the room can do
         i = np.flatnonzero(b.col == SHOTS.index(s))
@@ -301,7 +301,7 @@ def choose(F, a, k, shots, plan, per_wall=2):
         if p and len(chosen) < k and b.score[i[p[0]]] > b.score.max() - 25: j = i[p[0]]; chosen.append(j); start.append((b.sig[j], b.x[j], b.wall[j]))
     cap = math.ceil(k / max(len(shots), 1)) + 1
     while len(chosen) < k:
-        c = b[np.arange(len(b))]; full = [SHOTS.index(s) for s in shots if sum(b.col[j] == SHOTS.index(s) for j in chosen) >= cap]; c.score = np.maximum(0, c.score - 12 * np.isin(c.col, full))      # variety is worth 12 points, not more
+        c = b[np.arange(len(b))]; full = [SHOTS.index(s) for s in shots if sum(b.col[j] == SHOTS.index(s) for j in chosen) >= cap]; c.score = np.maximum(0, c.score - 12 * np.isin(c.col, full) - 8 * plain * plain[chosen].any())      # variety is worth 12 points, a second picture of plain wall costs 8
         p = pick(c, 1, 1., None, per_wall, start)
         if not p: break
         chosen.append(p[0]); start.append((b.sig[p[0]], b.x[p[0]], b.wall[p[0]]))
@@ -332,8 +332,8 @@ def find_shots(J, k=6, shots=("MCU", "MS", "WS"), aspect="16:9", subject=None, w
     if not len(b):
         if info is not None: info["note"] = "nothing works" + (f" with {wish}: ask for less" if wish else ": there is no free place for both you and the phone")
         return []
-    t3 = time.perf_counter(); out = [words.shot(F, b.Q[i], b.P[i], SHOTS[b.col[i]], float(steady[i])) for i in range(len(b))]
-    names = {}; out.sort(key=lambda s: -s["score"])
+    t3 = time.perf_counter(); out = words.shots(F, [(b.Q[i], b.P[i], SHOTS[b.col[i]], float(steady[i])) for i in range(len(b))])
+    names = {}
     for s in out: n = names[s["name"]] = names.get(s["name"], 0) + 1; s["name"] += f" ({n})" if n > 1 else ""
     if info is not None: info.update(setup=t1 - t0, search=t2 - t1, choose=t3 - t2, explain=time.perf_counter() - t3, total=time.perf_counter() - t0, renders=F.renders, pool=len(a), F=F)
     return out

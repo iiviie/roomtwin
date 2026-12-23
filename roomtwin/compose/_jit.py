@@ -16,7 +16,8 @@ except ImportError:
 
 
 def _cache_dir():
-    src = sorted(pathlib.Path(__file__).parent.glob("*.py")); key = hashlib.sha1(numba.__version__.encode() + b"".join(p.read_bytes() for p in src)).hexdigest()[:12]
+    src = sorted(p for p in pathlib.Path(__file__).parent.glob("*.py") if p.name not in ("words.py", "sheet.py", "backdrop.py", "__init__.py"));        # those hold nothing compiled
+    key = hashlib.sha1(numba.__version__.encode() + b"".join(p.read_bytes() for p in src)).hexdigest()[:12]
     root = pathlib.Path(os.environ.get("ROOMTWIN_CACHE", pathlib.Path.home() / ".cache/roomtwin")) / "compose"; new = root / key
     if not new.exists():
         new.mkdir(parents=True, exist_ok=True)
