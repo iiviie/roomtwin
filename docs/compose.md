@@ -100,7 +100,7 @@ On an M1 Pro that other jobs kept busy (load 7 to 17). `python tests/compose/val
 | Inside Blender 5.2's Python (numpy only)? | same total as outside on the demo shot, 90 ms per view |
 | Do bad frames lose? | the research note's test frames: lowest good 92.3, highest bad 87.9; every planted fault among the first two fixes |
 | Planted faults, 10 good shots each | see below |
-| 1 cm and 0.5 degrees of shake | 95.0 % of 9,860 cases move less than 3 points (half of them less than 0.28; the worst 1 % more than 6.1, mostly an edge that starts to touch the head). Before the ideas it was 97.1 % |
+| 1 cm and 0.5 degrees of shake | 96.3 % of 9,916 cases move less than 3 points (half of them less than 0.27; the worst 1 % more than 5.7, mostly an edge that starts to touch the head). Before the ideas it was 97.1 % |
 | Time, new process | 4.7 s with 4 threads; about 25 s the first time after a code change, while it compiles in two processes |
 | Time, same process | 3.7 s with 4 threads, 2.9 s with 6, in the demo room |
 | Do the placement terms order crops as people do? | 353 photos with one face, about 86 crops each, rated by 7 people (GAICD v2): rank correlation 0.66 inside a photo, 0.65 on the 41 test photos (bar: 0.60), 0.15 with the face position of another photo (bar: under 0.10, **missed**: people like large crops, and that part needs no face). The best crop is in the human top 10 in 37 % (chance 12 %, bar 55 %, **missed**: these terms ignore everything but the face) |
@@ -108,21 +108,21 @@ On an M1 Pro that other jobs kept busy (load 7 to 17). `python tests/compose/val
 
 | fault | demo room: smallest, median drop | named in the first two fixes | real room: smallest, median drop | named |
 |---|---|---|---|---|
-| back against the wall | 20, 32 | 10 of 10 | 20, 29 | 10 of 10 |
-| dark pole behind the head | 4, 12 | 10 of 10 | 1, 14 | 10 of 10 |
-| pole in the colour of the wall | 5, 13 | 10 of 10 | 1, 14 | 10 of 10 |
-| edge of a door behind the head | 11, 14 | 8 of 10 | 1, 12 | 10 of 10 |
-| mirror right behind the head | 12, 20 | 10 of 10 | 8, 18 | 10 of 10 |
-| screen in front of the face | 78, 93 | 10 of 10 | 80, 90 | 10 of 10 |
-| lamp in front of the belly | 10, 29 | 10 of 10 | 0, 27 | 9 of 10 |
-| plant close to the lens | 35, 81 | 10 of 10 | 33, 81 | 10 of 10 |
-| camera too low | 35, 86 | 10 of 10 | 47, 89 | 10 of 10 |
-| body turned by 75 degrees | 17, 36 | 10 of 10 | 16, 37 | 10 of 10 |
-| back to the phone | 78, 93 | 10 of 10 | 80, 90 | 10 of 10 |
-| all lights off | 25, 37 | 10 of 10 | 26, 34 | 10 of 10 |
+| back against the wall | 26, 33 | 10 of 10 | 20, 30 | 10 of 10 |
+| dark pole behind the head | 10, 13 | 10 of 10 | 1, 12 | 10 of 10 |
+| pole in the colour of the wall | 12, 13 | 10 of 10 | 1, 12 | 10 of 10 |
+| edge of a door behind the head | 12, 14 | 10 of 10 | 0, 11 | 9 of 10 |
+| mirror right behind the head | 15, 17 | 10 of 10 | 8, 16 | 10 of 10 |
+| screen in front of the face | 88, 93 | 10 of 10 | 80, 90 | 10 of 10 |
+| lamp in front of the belly | 14, 30 | 10 of 10 | 0, 27 | 9 of 10 |
+| plant close to the lens | 35, 66 | 10 of 10 | 37, 81 | 10 of 10 |
+| camera too low | 33, 92 | 10 of 10 | 80, 90 | 8 of 10 |
+| body turned by 75 degrees | 20, 35 | 10 of 10 | 20, 38 | 10 of 10 |
+| back to the phone | 88, 93 | 10 of 10 | 80, 90 | 10 of 10 |
+| all lights off | 32, 38 | 10 of 10 | 26, 35 | 10 of 10 |
 
 The real room is the measured one as it is, with everything that lies about; it is not in this repository, so only the numbers are here. The smallest drops come from the weakest of the ten shots: in it the head touches an edge already, so one
-more pole costs little; and a planted lamp that falls below the lower edge of the picture is no fault. The brute-force table below was measured before the ideas changed the scale.
+more pole or door edge costs next to nothing (that is a weakness: the score does not count a second fault of the same kind); and a planted lamp that falls below the lower edge of the picture is no fault. The brute-force table below was measured before the ideas changed the scale.
 
 **Against brute force.** Reference: a grid with a place every 25 cm, 10 degrees between directions, 4 sizes, 5 camera heights, 7 places across and all lenses (at most
 1.2 million pictures per kind of shot, drawn at random when the grid has more), then ten times the normal polish and the same final choice. So it is a

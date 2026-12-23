@@ -89,17 +89,18 @@ Every round: render the plan in Blender (Cycles, 640 pixels, person in place, la
 | 3 | "tube on" and "tube off" with equal points, although one was clearly better | the background should be one to two stops (2 to 4 times) darker than the face; lit patches of wall cost; the 15 points above |
 | 4 | plain walls ranked above the corner with the notes; a suitcase in front counted as depth | an idea counts in the choice; only furniture counts as a near layer |
 | 5 | the ring light in the wardrobe mirror; standing people marked down because the stand ends at eye height | the mirror turns with its door; light at eye height is as good as above it, as the study in the light note found |
-| 6 | three pictures of somebody standing before the same wall; "a frame in a frame" for a white door in a white wall | a second picture of the same kind has to be 5 points better; a frame has to stand out by its brightness |
+| 6 | three pictures of somebody standing before the same wall; "a frame in a frame" for a white door in a white wall | a second picture of the same kind has to be 5 points better; most of what is round a frame has to be lighter or darker than the frame |
 
 **Against two baselines**, scored and rendered the same way, in the evening and sideways. "The obvious set-up" is what most people do: sit down where the chair stands, put the phone on a few books on the desk, leave the lamps as they
 are. The random views are the first three of all views that are possible at all (you in the picture, nothing in front of your face).
 
 | | real room | demo room |
 |---|---|---|
-| the six planned shots | 82 to 95 | 87 to 96 |
+| the six planned shots | 80 to 96 | 91 to 95 |
 | the obvious set-up | 60 (frame 50, light 71) | 69 (frame 59, light 82) |
 | three random views | 18, 23, 45 | 39, 62, 70 |
-| `improve` on the obvious set-up | 81 after two changes | see the tests: every hand-placed demo camera gains at least 15 |
+| `improve` on the obvious set-up | 81, after two changes | 90, after three changes |
+| `improve` on the random views | 76, 77, 77 | 88, 89, 93 |
 
 By eye in the real room: the phone on the desk looks up into the face from below, with a bare wall and the back of a wardrobe; the random views cut the room anywhere, one of them with the bean bag full of washing in front. The first planned
 shots show the corner with the notes, the desk and a glowing lamp behind a face with a soft shadow on one side. A plain wall still turns up as one of six, on purpose: it is the simplest set-up there is.
