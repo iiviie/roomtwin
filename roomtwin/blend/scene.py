@@ -263,7 +263,9 @@ def show_person(scene, on):
 def bring_chair(scene, seat=None):
     """Seated: the chair belongs under the person, unless they sit much lower than a chair (bean bag, mattress). seat = what they sit on, when known: an id, or "desk" for whatever chair stands there."""
     p = person(); chairs = [o for o in scene.objects if o.get("rt_seat") and (seat in (None, "desk") or o["rt_id"] == seat)]
-    if p and not p.hide_render and chairs and p.data.get("rt_pose") != "standing" and p.data.get("rt_seat_h", .45) > .36: move(chairs[0], p_y(world(p).translation), math.degrees(p.rotation_euler.z))
+    if p and not p.hide_render and chairs and p.data.get("rt_pose") != "standing" and p.data.get("rt_seat_h", .45) > .36:
+        if chairs[0].get("rt_gone"): del chairs[0]["rt_gone"]; hide(chairs[0], False)      # the shot had carried it out, but nobody sits on air
+        move(chairs[0], p_y(world(p).translation), math.degrees(p.rotation_euler.z))
 
 
 def leave_chair(scene):
