@@ -63,6 +63,7 @@ def build_object(spec, C, by_id, root=".", wall_mat=None):
     o = fn(spec.get("name", spec["id"]), **kw)
     move_to(o, C); place(o, spec, by_id); o["rt_id"] = spec["id"]; o["rt_kind"] = kind; o["rt_role"] = "object"
     if kind in ("office_chair", "chair") or "chair" in spec["id"].lower() or "seat" in spec.get("tags", []): o["rt_seat"] = True
+    mirror_probe(o, C)
     by_id[spec["id"]] = o; return o
 
 
@@ -97,6 +98,18 @@ def set_light(fix, lumens=None, cct=None, on=None):
         for m in fix.data.materials:
             if '"emitter"' not in m.get("rt_spec", "") or '"rt"' in m["rt_spec"]: continue
             e = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"); e.inputs["Emission Color"].default_value = (*materials.cct(fix["rt_cct"]), 1); e.inputs["Emission Strength"].default_value = units.radiance(nits) if lm else 0
+
+
+def mirror_probe(o, C):
+    """EEVEE only reflects what the camera sees anyway, so a mirror stays blank in the live view. A plane probe on the glass renders the room once more from behind it.
+    Cycles does not need it and ignores it."""
+    slots = {i for i, m in enumerate(o.data.materials) if m and m.get("rt_spec", "").startswith('{"kind": "mirror"')}; P = [p for p in o.data.polygons if p.material_index in slots]
+    if not P: return
+    big = max(P, key=lambda p: (round(p.area, 4), -p.normal.y)); n = big.normal.copy()      # front and back of the glass are equally big: take the front
+    if big.area < .02: return      # hand mirrors are not worth another render of the room
+    V = [o.data.vertices[i].co for p in P if p.normal.dot(n) > .99 for i in p.vertices]; R = n.to_track_quat("Z", "Y").to_matrix(); Q = [R.transposed() @ v for v in V]; lo, hi = ([f(q[i] for q in Q) for i in range(3)] for f in (min, max))
+    d = bpy.data.lightprobes.new(o.name + " reflection", "PLANE"); d.influence_distance = .05; d.clip_start = .01; q = bpy.data.objects.new(d.name, d); C.objects.link(q); q.parent = o
+    q.matrix_local = Matrix.Translation(R @ Vector(((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, hi[2] + .002))) @ R.to_4x4() @ Matrix.Diagonal(((hi[0] - lo[0]) / 2, (hi[1] - lo[1]) / 2, 1, 1)); q["rt_role"] = "helper"; q.hide_select = True
 
 
 def twins(specs):

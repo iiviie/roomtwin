@@ -157,7 +157,7 @@ def laminate(g, color="#3a2a21", dark=None, rough=0.38, grain="v", figure=1.0, s
     li = srgb(color); da = srgb(dark) if dark else tuple(x * (1 - contrast) for x in li)
     x, y, _z = g.xyz(g.uv)
     v = g.vec(y, x, 0.0) if grain == "v" else g.uv
-    col, f, pores = _grain(g, v, seed, li, da, figure, 1.5)
+    col, f, pores = _grain(g, v, seed, li, da, figure, 2.0)
     n = g.bump(g.math("SUBTRACT", 1.0, pores), 0.00004)
     g.principled(color=col, rough=g.math("ADD", rough, g.math("MULTIPLY", f, .1)), normal=n, spec=0.45)
 
@@ -415,6 +415,7 @@ def make(spec, name=None):
     KINDS[kind](g, **{k: v for k, v in spec.items() if k not in ("kind", "name")})
     m = g.mat
     m["rt_spec"] = key
+    if kind == "glass": m.surface_render_method = "BLENDED"      # EEVEE: the default dithers, a window pane then looks like static
     m.use_transparent_shadow = kind == "sheer"      # on by default and 10x slower in EEVEE (352 -> 38 ms per sample, measured)
     dflt = inspect.signature(KINDS[kind]).parameters; bands = spec.get("bands"); c = spec.get("color") or (bands[0][0] if bands else dflt["color"].default if "color" in dflt else "#888888")
     m.diffuse_color = PREVIEW.get(kind) or (*srgb(c), 1)   # solid-mode viewport colour

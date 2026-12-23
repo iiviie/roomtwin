@@ -50,6 +50,9 @@ assert seen(ids["heap"].name) and seen(ids["sock"].name); S.set_tidy(sc, True); 
 t = ids["tent"]; assert near(box(t)[1] - box(t)[0], [.4, .6, .5]) and [json.loads(m["rt_spec"]).get("color") for m in t.data.materials if m.users][-1] == "#00ff00", [m["rt_spec"] for m in t.data.materials]
 g = ids["gone"]; assert g["rt_missing_mesh"] and near(box(g)[1] - box(g)[0], [.5, .3, .4], .02); print("SCENE own mesh with named parts; a missing mesh is a lump of the right size")
 
+# the live view needs a probe in front of every mirror, looking out of it
+m = S.build_object({"id": "m", "kind": "frame", "mirror": True, "size": [.4, 1.2, .03], "pos": [-1.9, .5, 0], "yaw_deg": 90}, bpy.data.collections["Furniture"], {}); bpy.context.view_layer.update(); q = next(o for o in sc.objects if o.type == "LIGHT_PROBE"); z = q.matrix_world.to_3x3() @ Vector((0, 0, 1)); assert z.normalized().x > .99 and -1.95 < q.matrix_world.translation.x < -1.8, (z, q.matrix_world.translation); bpy.data.objects.remove(q); bpy.data.objects.remove(m); print("SCENE mirrors get a reflection probe")
+
 # doors: hinge left / right as seen from inside, the leaf swings into the room
 for i, n in ((1, "left"), (2, "right")):
     leaf = next(o for o in sc.objects if o.name.startswith(f"Door {i}.0 leaf")); W = spec.walls(J)[i]; hinge = leaf.matrix_world.translation; tip = leaf.matrix_world @ Vector(((.7 if leaf.bound_box[6][0] > .3 else -.7), 0, 0)); mid = W["A"] + W["u"] * 1.4; into = lambda p: (np.array([p.x, -p.y]) - W["A"]) @ W["n"]
