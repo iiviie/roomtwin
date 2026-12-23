@@ -13,5 +13,5 @@ def find_shots(J, *a, **k):
 
 
 def backdrops(J, *a, **k):
-    from .search import backdrops as f
+    from .backdrop import backdrops as f
     return f(J, *a, **k)
