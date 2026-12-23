@@ -21,6 +21,7 @@ LOOK = {"talk": 100, "desk": 50, "wide": 70, "detail": 24}            # frames p
 LAST = {"talk": 7, "desk": 3, "wide": 5, "detail": 3}                 # finalists; wide pictures more, because in many of them no place is left for the ring light, and only the exact search sees that
 MOOD = 15.                                         # points a glowing small lamp may cost when mixes of lamps are compared: nobody knows the lamps better than to a few points, and side by side the darker room with the lamp glowing looked better every time (docs/direct.md)
 IDEAS = 10.                                        # points between a picture that an idea carries and one with none, when faultless frames compete for a place in the plan; the score itself may not say it so loudly (compose/terms.py: STAKE)
+AGAIN = 5.                                         # points a second picture of the same kind (standing or sitting, before the same wall) must be better by
 POOR = 60                                          # nobody is sent to set up a shot below this
 
 
@@ -156,11 +157,10 @@ class Director:
         left = sorted((f for f in done if not any(f is c for c in chosen)), key=lambda f: -f["rank"]); chosen += self.differ(left, k - len(chosen), chosen); return sorted(chosen, key=lambda f: -f["total"])
 
     def differ(self, D, n, have):
-        out = []
-        for f in D:
-            if len(out) >= n: break
-            b = f["b"]; same = [h for h in have + out if cs.distance(b.sig, b.x, h["b"].sig[0], h["b"].x[0])[0] < 1.]; idea = [h for h in have + out if h["group"] == f["group"] and h["b"].wall[0] == b.wall[0] and words.idea(h)[0] == words.idea(f)[0]]
-            f.setdefault("title", words.title(self, f))
-            if same or len(idea) > 1 or any(h["title"] == f["title"] for h in have + out) or any(h["shot"]["shot"] == f["shot"]["shot"] and h["lab"]["pose"] == f["lab"]["pose"] for h in idea if h["lab"] and f["lab"]): continue
-            out.append(f)
+        """The n best of the finalists D that are different pictures from each other and from `have`. One more person standing before the same wall has to be better by a few points than somebody on a chair or before another wall."""
+        out, D = [], list(D); person = lambda f: f["lab"] and (f["lab"]["pose"] == "standing", int(f["b"].wall[0]))
+        while D and len(out) < n:
+            f = max(D, key=lambda f: f["rank"] - AGAIN * sum(person(h) == person(f) for h in have + out if h["group"] == f["group"])); D = [d for d in D if d is not f]; b = f["b"]; f.setdefault("title", words.title(self, f))
+            same = any(cs.distance(b.sig, b.x, h["b"].sig[0], h["b"].x[0])[0] < 1. or h["title"] == f["title"] for h in have + out); idea = [h for h in have + out if h["group"] == f["group"] and h["b"].wall[0] == b.wall[0] and words.idea(h)[0] == words.idea(f)[0]]
+            if not same and len(idea) < 2 and not any(h["shot"]["shot"] == f["shot"]["shot"] and h["lab"]["pose"] == f["lab"]["pose"] for h in idea if h["lab"] and f["lab"]): out.append(f)
         return out
