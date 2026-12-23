@@ -2,9 +2,9 @@
 the picture than the few lux it gives, so for every mix of the fixed lamps ("combo") the best place of the movable light is found, and the search weighs frame and light together."""
 import itertools
 import numpy as np
-from ..light.advise import DIM, Search, Setup, shown
+from ..light.advise import DIM, Search, Setup, panes, shown
 from ..light.lamps import body, tabletop
-from ..light.score import join, score, stack
+from ..light.score import join, mirrored, score, stack
 
 DIMS = (.25, .5, 1.)
 WORK = 1.                                          # points of the total that one unit of effort (light/advise.py: a switch .3, moving a lamp about .8) has to bring
@@ -38,6 +38,7 @@ class Lights:
         aside = {n.entries[k]["id"]: q.put_aside(n.entries[k], n.cam, n.head.pos, q.view.get("subject")) for k in move if seen[k]} if thorough else {}
         for k in move:
             o = n.entries[k]; there = q.perches(n, o) if tabletop(self.lab.by_id.get(o["id"], o)) else q.stands(n, o, 1 if thorough else 5)
+            if thorough and there: glass = panes(self.lab, {i for i, v in self.windows.items() if v}); there = [e for e, l in zip(there, self.lab.lamps(there)) if not any(mirrored(n.cam, p, l, q.room) for _, p in glass)]      # not where a black screen or a mirror shows it
             if not there: continue
             X = stack(self.lab.lamps(there, 4), n.head, n.cam, 4, n.S["skin"] if "skin" in n.S else .25); work = q.reach(n)
             for c, e in enumerate(there):

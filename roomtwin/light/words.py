@@ -104,7 +104,7 @@ def faults(s, m, j=0, S=None, W=None, entries=None, below=.75):
         "direction": way,
         "eyes": f"Your eyes sit in shadow: they get {num(100 * g['eye'])}% of the light on your forehead" + (f", the darker one {num(100 * g['eye_dark'])}%." if g["eye_dark"] < .3 else "."),
         "ratio": "Your face looks flat: both sides get the same light." if g["ratio_ev"] < 1 else f"One side of your face is {times(g['ratio_ev'])} times darker than the other.",
-        "background": f"What is behind you is {times(g['bg_ev'])} times brighter than your face, so eyes go there first." if g["bg_ev"] > 0 else f"What is behind you is {times(g['bg_ev'])} times darker than your face, so you float in a black picture.",
+        "background": f"A part of the wall behind you is lit brighter than your face, so eyes go there first." if g.get("hot", 0) > .06 and g["bg_ev"] < .4 else f"What is behind you is {times(g['bg_ev'])} times brighter than your face, so eyes go there first." if g["bg_ev"] > 0 else f"What is behind you is {times(g['bg_ev'])} times darker than your face, so you float in a black picture.",
         "clipping": f"{cap(both([the(e) for e in burnt])) if burnt else 'A lit patch of wall'} {'are' if len(burnt) > 1 else 'is'} in the picture and pure white: {num(100 * g['clip'])}% of it is burnt out.",
         "softness": f"{key} looks small from where you sit, so shadows on your face have hard edges.",
         "separation": "Your hair is about as bright as what is behind it, so your outline gets lost.",

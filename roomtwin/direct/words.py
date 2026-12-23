@@ -58,7 +58,7 @@ def guides(f, k):
             if i is None or i >= len(S.groups): continue
             m = S.A.tall[g].astype(bool); m = m if not side else m[:, ::-1]; w = np.where(m.all(1), W, m.argmin(1)); x = float(np.median(w[w > 0])) / W; x = 1 - x if side else x; line((x, 0), (x, 1), label=nm(i))
     if k == "layers":
-        z = 1 / np.maximum(B["iz"], 1e-6); ze = B["ext"][7] if False else float(np.median(z[ids >= len(S.A.lum) - 7])) if (ids >= len(S.A.lum) - 7).any() else float(np.median(z)); near = (z < .75 * ze) & (ids < len(S.A.lum) - 7)
+        z = 1 / np.maximum(B["iz"], 1e-6); ze = float(np.median(z[ids >= len(S.A.lum) - 7])) if (ids >= len(S.A.lum) - 7).any() else float(np.median(z)); near = (z < .75 * ze) & (ids < len(S.A.lum) - 7) & (S.A.notice[g] > 0)
         if near.any(): i = int(np.bincount(g[near]).argmax()); rect(near & (g == i), "near: " + nm(i))
         far = (z > ze + 1) & (ids < len(S.A.lum) - 7)
         if far.any():
@@ -95,7 +95,7 @@ def leading(S, V, g, iz, f, most=3):
 
 def steps(D, f):
     """What to do, camera and light in one list, in the order somebody alone does it: clear, chair, phone, lamps, sit, check. Each thing is touched once and left as the shot needs it."""
-    F, S, shot, b = D.F, D.S, f["shot"], f["setup"]; V = f["b"].P[0]; J = D.J; name = {o["id"]: o for o in J["objects"] + J["lights"]}; out, done = [], set(); gone = {i for d in shot["dress"] for i in spec.riders(J, d["id"])}; keep = S.J; S.J = {**S.J, "objects": [o for o in S.J["objects"] if o["id"] not in gone]}
+    F, S, shot, b = D.F, D.S, f["shot"], f["setup"]; V = f["b"].P[0]; J = D.J; name = {o["id"]: o for o in J["objects"] + J["lights"]}; out, done = [], set(); gone = {i for d in shot["dress"] for i in spec.riders(J, d["id"])}; keep = S.J, S.A, F.A; S.A = F.A = f["A"]; S.J = {**S.J, "objects": [o for o in S.J["objects"] if o["id"] not in gone]}
     try:
         for d in shot["dress"]:
             c = next(c for j, c in enumerate(D.chores) if j in f["do"] and d["id"] in c["ids"])
@@ -113,8 +113,18 @@ def steps(D, f):
         if sit: t = sit.split(", ")[-1] if "body turned" in sit else "facing the phone."; up = f["lab"]["pose"] == "standing"; out.append((seat if up else ("Sit down on " + (chair if V[CHAIR] == 1 else the(S.name(S.gid[f["lab"]["id"]])) if f["lab"].get("id") in S.gid else "the seat"))) + (", " + sit.split(", ", sit.count(", ") - 1)[-1] if "body turned" in sit else ", facing the phone.") + (" Put a strip of tape on the floor where your feet are." if up else ""))
         if aim: out.append(aim.replace("Turn it", "Film three seconds, look at them, and turn the phone"))
         out.append(CONSTANT.format(of=of))
-    finally: S.J = keep
+    finally: S.J, S.A, F.A = keep
     return out
+
+
+def title(D, f):
+    """The name of the shot: how much of you, where, and the one or two things behind you that make the picture."""
+    S, R, shot = D.S, f["R"], f["shot"]; X, r = R["buffers"]["words"], R["buffers"]["said"]; hero = shot.get("hero"); keep = S.A, D.F.A; S.A = D.F.A = f["A"]
+    try:
+        behind = cw.seen_behind(S, R["buffers"], R["buffers"]["V"]); name, _ = cw.title(D.F, f["b"].P[0], shot["shot"], f["lab"], hero, behind)
+    finally: S.A, D.F.A = keep
+    T = R["terms"]; own = S.hero_name(hero) if hero else ""; back = [r["nice"]] if "nice" in r and T["setting"] > .3 else []; back += [r["lamp_names"].split(" and the ")[0]] if "lamp_names" in r and T["lamps"] > .25 else []; back = [n for n in dict.fromkeys(back) if n not in own][:2]
+    return name.rsplit(", ", 1)[0] + f", {' and '.join(back)} behind" if back else name
 
 
 def order(t):
@@ -143,7 +153,7 @@ def reasons(D, f):
     if hero: bad = [(.5, t.split(":")[0]) for t in R["fix"][:1]]; good = []
     else:
         good, bad = cw.facts(D.F, S, V, R, s, behind, f["lab"]); bad = [q for q in bad if not q[1].startswith(("nothing behind you says", "the light", "no lamp shines", "it is a simple", "it is dim", "light from", "the wall behind you is plain")) and " has to move first" not in q[1] and "behind you, so your face" not in q[1]]; why += [cap(t) + "." for k, _, t in good if k in ("depth", "use")]
-    dark = b.faults(); bad += [(1.1 * (1 - b.total / 100), low(t)) for t in dark[:1] if b.total < 85]; bad += [(.45, low(t.rstrip("."))) for t in watch_out(b) if "glasses" in t or "in the picture. Cover" in t or "in the picture. Close" in t][:1]
+    dark = b.faults(); bad += [(1.1 * (1 - b.total / 100), low(t)) for t in dark[:1] if b.total < 85]; bad += [(.45, low(t.rstrip("."))) for t in watch_out(b) if "glasses" in t or ("in the picture. Cover" in t or "in the picture. Close" in t) and "shows the fairy" not in t][:1]
     top = max(bad, default=(0, "")); return why[:3], cap(top[1].rstrip(".")) + "." if top[0] > .12 else ""
 
 

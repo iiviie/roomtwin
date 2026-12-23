@@ -112,6 +112,7 @@ def measure(W, S):
     if not S["bw"].any():
         back = Lf                                                         # nothing to be seen around the person: no verdict on it
     m["face_nits"], m["back_nits"] = Lf, back; m["bg_ev"] = np.log2(back / Lf + 1e-9)
+    m["hot"] = np.clip(np.log2(bg / Lf[:, None] + 1e-9) - .5, 0, 1) @ S["bw"]                                                                      # share of the background that outshines the face: the patch of wall under a tube
     over = lambda L: np.clip(2 * np.log2(np.maximum(L, 1e-9) / white[:, None]), 0, 1)              # burnt out from half a stop above white; a ramp, so that nothing hangs on one lumen
     m["clip"] = over(bg) @ S["bw"] + over(own) @ S["inframe"]
     m["hair_ev"] = np.log2(RHO_HAIR * f[:, HAIR].mean(1) / np.pi / (back + 1e-9))
@@ -131,7 +132,7 @@ def score(W, S, style="natural"):
         ip(m["el"], [(-30, .1), (-5, .5), (12, 1), (45, 1), (60, .55), (75, .15)])
     s["eyes"] = ip(m["eye"], [(.15, .05), (.35, .5), (.6, 1)]) * ip(m["eye_dark"], [(.05, .4), (.3, 1)])
     s["ratio"] = ip(m["ratio_ev"], STYLE[style])
-    s["background"] = ip(m["bg_ev"], [(-5, .3), (-3, .8), (-2, 1), (0, 1), (1, .7), (2, .35), (3.5, .05)])
+    s["background"] = ip(m["bg_ev"], [(-5, .3), (-3, .8), (-2, 1), (-1, 1), (0, .85), (1, .65), (2, .35), (3.5, .05)]) * ip(m["hot"], [(.03, 1), (.3, .5)])       # one to two stops darker is what makes a face stand out; as bright as the face is flat
     s["clipping"] = np.exp(-m["clip"] / .02)
     s["softness"] = 1 - m["direct_share"] * (1 - ip(m["delta"], [(1, .2), (5, .5), (15, .9), (25, 1)]))
     s["separation"] = ip(np.abs(m["hair_ev"]), [(0, .3), (.5, .7), (1.5, 1)])

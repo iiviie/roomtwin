@@ -160,14 +160,14 @@ class Search:
         if inside_ring:
             q = np.vstack([q, cam.pos])                                              # the phone in the middle of the ring
         ok = self.free(q, .12) & (q[:, 1] <= hi + .01) & (q[:, 1] >= lo - .01) & self.standing_room(q[:, [0, 2]], .15, q[:, 1]) & self.off_legs(q[:, [0, 2]], at.view["subject"]) & (np.hypot(*(q - h.pos)[:, [0, 2]].T) > (.5 if self.face else .3))
-        ok &= (np.hypot(*(q - cam.pos)[:, [0, 2]].T) > .25) | (np.arange(len(q)) == len(D.ravel()))           # not where the phone stands
+        ok &= (np.hypot(*(q - cam.pos)[:, [0, 2]].T) > .3 + s[0] / 2) | (np.arange(len(q)) == len(D.ravel()))           # not where the phone stands
         if every > 1: ok &= (np.arange(len(q)) % every == 0) | (np.arange(len(q)) == len(D.ravel()))          # a first look: every n-th place
         ok[ok] = ~self.room.blocked(h.pos, q[ok])[0]; out = []
         for p in q[ok]:
             d = h.pos - p; yaw, tilt = round(math.degrees(math.atan2(d[0], d[2]))), round(-math.degrees(math.asin(d[1] / np.linalg.norm(d))))
             e = {**o, "yaw_deg": yaw, "tilt_deg": tilt, "placed": "stand", "in_ring": bool(np.allclose(p, cam.pos))}
             e.update({"pos": r2([p[0], 0, p[2]]), "size": [s[0], round(float(p[1]), 2), s[2] if len(s) > 2 else s[0]]} if o["kind"] == "ring" else {"pos": r2(p)})
-            if not shown(self.room, cam, body(e)):
+            if not shown(self.room, cam, body(e), 1.08):                              # a stand is never put down to the centimetre
                 out.append(e)
         return out
 

@@ -27,8 +27,7 @@ def plan(J, group=None, when="night", aspect="16:9", k=6, wish=None, threads=3, 
 
 def entry(D, f, names):
     """A finished find as (shot, light preset) for room.json."""
-    shot, b, R = f["shot"], f["setup"], f["R"]; V = R["buffers"]["V"]; hero = shot.get("hero"); behind = words.cw.seen_behind(D.S, R["buffers"], V); name, _ = words.cw.title(D.F, f["b"].P[0], shot["shot"], f["lab"], hero, behind)
-    base = name = name + (", upright" if D.F.tans[0, 0] < D.F.tans[0, 1] else "") + (", by day" if D.when == "day" else ""); n = 1
+    shot, b, R = f["shot"], f["setup"], f["R"]; base = name = words.title(D, f) + (", upright" if D.F.tans[0, 0] < D.F.tans[0, 1] else "") + (", by day" if D.when == "day" else ""); n = 1
     while name in names: n += 1; name = f"{base} ({n})"
     names.add(name); title, because, guides = words.idea(f); why, but = words.reasons(D, f); p = b.preset(why=why[-1:]); p.update(name=name, by=BY); exposure = p.pop("exposure", None)
     keep = {k: v for k, v in shot.items() if k not in ("dress", "preset", "name")}

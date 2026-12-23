@@ -252,7 +252,7 @@ def measure(buf, ext, col, raw):
     for k, w in got.items(): q_ *= 1 - max(v for *_, i, v in buf["lamps"] if i == k) * min(1., w)
     raw[LAMPS] = 1 - q_
     # near, middle, far
-    zb = Z[bg]; fg, mid = (zb < .75 * ze).sum() / n_bg, ((zb >= .75 * ze) & (zb < ze + 1)).sum() / n_bg; far = (zb >= ze + 1).sum() / n_bg
+    zb = Z[bg]; fg, mid = ((zb < .75 * ze) * buf.get("near_ok", np.ones(int(group.max()) + 1))[group[bg]]).sum() / n_bg, ((zb >= .75 * ze) & (zb < ze + 1)).sum() / n_bg; far = (zb >= ze + 1).sum() / n_bg
     raw[LAYERS] = (terms.trap(fg, 0, .04, .22, .4) + terms.trap(mid, .02, .10, 98, 99) + terms.trap(far, .05, .2, 98, 99)) / 3
     raw[LINES] = 0.
     if IDEA[col, LINES - IDEA0] > 0:                                     # which edges point at the person? slope from a 5 x 5 patch
@@ -381,7 +381,7 @@ def buffers(A, ids, iz, lab, hidden, col, V, notes):
     for q in A.prac:
         u, v, d = framing.project(V[CX], V[CY], V[CZ], V[YAW], V[PITCH], V[TU], V[TV], q[0], q[1], q[2])
         if d > .1 and 0 <= u < 1 and 0 <= v < 1: lamps.append((u * V[TU] / V[TV], v, d, q[3], int(q[4]), q[5]))
-    return dict(stops=notes["stops"], lux=notes["lux"], mirrors=mirrors, mess=A.mess, tall=A.tall, lamps=lamps, outline=A.outline, cover=A.cover, lab=lab[ids], subj=A.member[int(V[HERO])][group] if V[HERO] >= 0 else ids >= room, z=z, group=group, hidden=hidden, rival=A.rival_ms if col == 2 else A.rival, frame=A.frame, nice=A.nice, quiet=(group == A.group[2 + len(A.quads) + 6 * A.chair0]) if V[CHAIR] == 1 else np.zeros(ids.shape, bool),
+    return dict(stops=notes["stops"], lux=notes["lux"], mirrors=mirrors, mess=A.mess, tall=A.tall, near_ok=(A.notice > 0) & (A.mess < .1), lamps=lamps, outline=A.outline, cover=A.cover, lab=lab[ids], subj=A.member[int(V[HERO])][group] if V[HERO] >= 0 else ids >= room, z=z, group=group, hidden=hidden, rival=A.rival_ms if col == 2 else A.rival, frame=A.frame, nice=A.nice, quiet=(group == A.group[2 + len(A.quads) + 6 * A.chair0]) if V[CHAIR] == 1 else np.zeros(ids.shape, bool),
                 face_L=lab[room, 0] if V[POSE] >= 0 else 60., detail=np.minimum(.10, A.detail[group] * z * 2 * V[TV] / 180))
 
 

@@ -17,9 +17,9 @@ from .lights import Lights
 GROUPS = {"talk": ("MCU", "MS"), "desk": ("MS",), "wide": ("WS",), "detail": ("BROLL",)}
 SHARE = {"talk": 3, "desk": 1, "wide": 1, "detail": 1}                 # of six shots, when no group is asked for
 KEY = 220., 50.                                    # lux on the face and in the room of the good light the first step takes for granted
-LOOK = {"talk": 110, "desk": 50, "wide": 60, "detail": 36}            # frames per group that go to step 2
-LAST = 3                                           # finalists per shot that is wanted
-POOR = 45                                          # nobody is sent to set up a shot below this
+LOOK = {"talk": 80, "desk": 40, "wide": 50, "detail": 20}            # frames per group that go to step 2
+LAST = 2                                           # finalists per shot that is wanted
+POOR = 60                                          # nobody is sent to set up a shot below this
 
 
 def worth(frame, lit):
@@ -38,13 +38,22 @@ class Director:
     # ---- 1
 
     def frames(self, plan="quick"):
-        F = self.F; F.warm(); kinds = tuple(dict.fromkeys(s for g in ([self.group] if self.group else GROUPS) for s in GROUPS[g])); a = cs.candidates(F, kinds, cs.PLANS[plan], self.seed); F.allowed = np.ones(4, bool)
-        if a is None or not len(a): return None
-        desk = F.at_desk(a.Q); self_ = np.where(a.col == terms.BROLL, "detail", np.where(a.col == 3, "wide", np.where((a.col == 2) & desk, "desk", "talk"))); keep = []
-        for g in ([self.group] if self.group else GROUPS):
-            i = np.flatnonzero(self_ == g)
-            if len(i): keep += list(i[cs.pick(a[i], LOOK[g] * (2 if self.group else 1), .3, 20000)])
-        self.groups = self_[keep]; return a[np.array(keep, int)]
+        """Good frames of two rooms: the one where every chore is done, which shows what is possible, and the one as it is now, which costs nobody any work."""
+        F = self.F; F.warm(); kinds = tuple(dict.fromkeys(s for g in ([self.group] if self.group else GROUPS) for s in GROUPS[g])); pools = [cs.candidates(F, kinds, cs.PLANS[plan], self.seed)]; spots, C, gone = F.places.S_, F.places.C, self.S.hidden
+        if self.chores:
+            F.A = self.S.hide(()).A; q = np.zeros(cs.NQ); ok = []
+            for x, z, t in spots: q[[cs.QX, cs.QZ, QT]] = x, z, t; ok.append(cs.spots.person_fits(F.A, F.G, q, int(t)))
+            F.places.S_ = np.ascontiguousarray(spots[np.array(ok, bool)]); F.places.C = np.ascontiguousarray(C[[cs.spots.phone_fits(F.A, F.stands, F.A.chair0, *p) > 0 for p in C]]) if len(C) else C
+            if len(F.places.S_): pools.append(cs.candidates(F, kinds, cs.PLANS[plan], self.seed + 1))
+            F.places.S_, F.places.C, F.A = spots, C, self.S.hide(gone).A
+        F.allowed = np.ones(4, bool); out, self.groups = [], []
+        for a in pools:
+            if a is None or not len(a): continue
+            mine = np.where(a.col == terms.BROLL, "detail", np.where(a.col == 3, "wide", np.where((a.col == 2) & F.at_desk(a.Q), "desk", "talk")))
+            for g in ([self.group] if self.group else GROUPS):
+                i = np.flatnonzero(mine == g)
+                if len(i): i = i[cs.pick(a[i], LOOK[g] * (2 if self.group else 1) // len(pools), .3, 20000)]; out.append(a[i]); self.groups += [g] * len(i)
+        self.groups = np.array(self.groups); return cs.Pool.cat(out) if out else None
 
     # ---- 2
 
@@ -87,11 +96,11 @@ class Director:
 
     def finish(self, a, i, k, do, lit):
         """One finalist, exactly: -> dict(shot, setup, R = score_view with parts, frame, light, total, ...)"""
-        F, S, L = self.F, self.S, self.lights; S.relight(L.preset(L.combos[k]), KEY); F.A = self.without(do); b, steady = cs.nudge(F, a[np.array([i])], 24); shot, lab, dist = self.shot(b, 0); q = L.ask(shot); s, setup, work = L.best(q, True)
+        F, S, L = self.F, self.S, self.lights; S.relight(L.preset(L.combos[k]), KEY); F.A = self.without(do); b, steady = cs.settle(F, a[np.array([i])], 24); shot, lab, dist = self.shot(b, 0); q = L.ask(shot); s, setup, work = L.best(q, True)
         k = int(np.argmax(worth(self.table[0][:, i], s) - work)); b_ = setup(k); shot.update(preset="this", dress=self.dress(shot, b.P[0], do, b_)); J = {**self.J, "light_presets": {**self.J["light_presets"], "this": b_.preset()}}
         R = view.score_view(J, shot, parts=True)
         if R["rejected"]: return None
-        t = float(worth(R["total"], b_.total)); return dict(shot=shot, setup=b_, q=q, R=R, J=J, frame=R["total"], light=b_.total, total=t, steady=float(steady[0]), b=b, lab=lab, dist=dist, do=do, k=k, rank=t - .5 * max(0., R["total"] - float(steady[0]) - 4) - clear.GAIN * sum(self.chores[j]["work"] for j in do) / 2 - float(work[k]))
+        t = float(worth(R["total"], b_.total)); return dict(shot=shot, setup=b_, q=q, R=R, J=J, frame=R["total"], light=b_.total, total=t, steady=float(steady[0]), b=b, lab=lab, dist=dist, do=do, k=k, A=F.A, rank=t - .5 * max(0., R["total"] - float(steady[0]) - 4) - clear.GAIN * sum(self.chores[j]["work"] for j in do) / 2 - float(work[k]))
 
     def dress(self, shot, V, do, setup):
         """The chores as entries of the shot: only what the picture shows or what is in the way."""
@@ -115,7 +124,7 @@ class Director:
         if a is None: return []
         F_, L_, K = self.lit(a); t = worth(F_, L_); tick("light"); share = {self.group: k} if self.group else {g: max(1, round(n * k / 6)) for g, n in SHARE.items()}; rest, rows = {}, []
         for g in dict.fromkeys(self.groups):       # the best of each group, clearly different, go on to the chores
-            i = np.flatnonzero(self.groups == g); b = a[i]; b.score = t[i].copy(); i = i[cs.pick(b, 8 * share.get(g, 1) + 8, .5)]
+            i = np.flatnonzero(self.groups == g); b = a[i]; b.score = t[i].copy(); i = i[cs.pick(b, 14 * share.get(g, 1) + 10, .4)]
             for j in sorted(i, key=lambda j: K[j]):
                 if rest.get("k") != K[j]: self.S.relight(self.lights.preset(self.lights.combos[K[j]]), KEY); rest["k"] = K[j]
                 r = self.tidy(a, j, L_[j])
@@ -128,10 +137,10 @@ class Director:
             for n in order:
                 _, j, do, _ = R[n]; f = self.finish(a, j, K[j], do, L_[j])
                 if f and f["total"] > POOR: f["group"] = g; done.append(f)
-        tick("exact"); chosen = []
+        tick("exact"); chosen = []; self.found = rows, done
         for g in share:                            # different pictures again, now with the exact numbers
             D = sorted((f for f in done if f["group"] == g), key=lambda f: -f["rank"]); chosen += self.differ(D, share[g], chosen)
-        left = sorted((f for f in done if not any(f is c for c in chosen)), key=lambda f: -f["rank"]); chosen += self.differ(left, k - len(chosen), chosen); return sorted(chosen, key=lambda f: -f["rank"])
+        left = sorted((f for f in done if not any(f is c for c in chosen)), key=lambda f: -f["rank"]); chosen += self.differ(left, k - len(chosen), chosen); return sorted(chosen, key=lambda f: -f["total"])
 
     def differ(self, D, n, have):
         out = []
