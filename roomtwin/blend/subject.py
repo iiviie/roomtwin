@@ -105,7 +105,7 @@ def build_head(m, c, k):
             if d <= d1: t = (d - d0) / (d1 - d0); return z0 + (z1 - z0) * t * t * (3 - 2 * t)
 
     def hair(s, t):
-        a = ang(s); z0 = hairline(a); z = z0 - .006 + (HEAD[-1][0] - z0 + .006) * t; full = min(1, max(0, (z - z0) / .022)) ** .6; d = abs(math.degrees(a)); vol = (.007 + .010 * min(1, max(0, (z - .12) / .07)) + .006 * max(0, 1 - d / 60) * min(1, max(0, (z - .185) / .02))) * full - .0025 * (1 - full)
+        a = ang(s); z0 = hairline(a); z = z0 - .006 + (HEAD[-1][0] - z0 + .006) * t; full = min(1, max(0, (z - z0) / .022)) ** .6; d = abs(math.degrees(a)); vol = (.007 + .010 * min(1, max(0, (z - .12) / .07)) + .006 * max(0, 1 - d / 60) * min(1, max(0, (z - .185) / .02)) * min(1, max(0, (.229 - z) / .022))) * full - .0025 * (1 - full)
         p = head_point(z, a, 0, face=False); p += (p - Vector((0, 0, .105))).normalized() * vol; r = noise.fractal(Vector((p.x * 38, p.y * 30 + p.z * 14, p.z * 38)), 1.0, 2.0, 3); return at(p + (p - Vector((0, 0, .11))).normalized() * r * .0045 * full)
     m.grid(hair, 130, 50, HAIR, size_uv=(.5, .2)); m.blob((.034 * k, .034 * k, .007 * k), at((0, .0, .2405)), HAIR, seg=28)
     for s in (-1, 1):
