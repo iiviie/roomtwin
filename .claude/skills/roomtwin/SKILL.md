@@ -33,6 +33,9 @@ with all photos, and with `--known` it corrects the size (that takes seconds). T
 - `rooms/<name>/private/checks/walls_all.jpg`, and two or three single `walls_*.jpg`: green lines must run along the real edges between wall, floor and
   ceiling. A few pixels off is normal. A line through the middle of a wall is not.
 
+**If it warns that photos "probably got a wrong place"**, stop there: everything those photos show would be wrong. Ask the user for one or two photos that show the same things together with a part of the room that other photos show, put them
+into the folder and repeat the command. If no new photo is possible, take the named ones out of the folder and say what is then missing (often the door).
+
 If one wall is wrong, move it: `rt wall rooms/<name> 2 --move 0.12` (metres, outwards; negative = into the room), then look at the pictures again. It stays where you
 put it when the size is corrected later. If the cameras are wrong (lines fit in no photo), look at the photos the program called blurred and for photos of another room, move
 them out of the folder and repeat the command.
