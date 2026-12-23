@@ -220,8 +220,14 @@ def scale_scene(J, k):
 def find_walls(room):
     """shell.json from the metric depth maps (roomtwin/shell.py), in its own process because it talks a lot."""
     run([sys.executable, "-m", "roomtwin.shell", "--room", room.root], room.work / "log/shell.txt")
-    for a in room.shell().get("assumed", []):
-        say(f"      No photo shows the {a.split(' at ')[0]}: assumed ({a}). A photo towards it makes it real.")
+    say(_assumed(room.shell()))
+
+
+def _assumed(shell):
+    a = shell.get("assumed", []); sides = sum(x.startswith("wall") for x in a)
+    return "\n".join(["      The ceiling is in no photo: its height is assumed."] * ("ceiling" in a)
+                     + [f"      {sides} side{'s' if sides > 1 else ''} of the room {'are' if sides > 1 else 'is'} in no photo: closed where the photographed things end (see plan.png). "
+                        "A photo towards it makes it real."] * (sides > 0)) or "      every wall and the ceiling were seen"
 
 
 def _shell(room, known=()):
@@ -301,5 +307,5 @@ def summary(room):
     dist = ", ".join(f"wall {p['walls'][0]} to wall {p['walls'][1]} {p['distance_m']:.2f} m" for p in d[:3])
     J = json.loads(room.room_json.read_text())                          # its openings also know the answers
     ops = ", ".join(f"{o['kind']} {o['s1'] - o['s0']:.2f} m wide in wall {o['wall']}" for o in J["room"]["openings"]) or "none seen from here (closed doors come with the furniture step)"
-    return (f"\nThe room: {g['floor_area_m2']:.1f} m2, {len(g['walls'])} walls, ceiling {g['H']:.2f} m; {dist}.\nOpenings: {ops}.\n"
+    return (f"\nThe room{' (partly assumed)' if g.get('assumed') else ''}: {g['floor_area_m2']:.1f} m2, {len(g['walls'])} walls, ceiling {g['H']:.2f} m; {dist}.\nOpenings: {ops}.\n"
             f"Scale: {c['source']}, expected error about {sc.percent(c['sigma'])}.")

@@ -116,7 +116,8 @@ the chair (17 cm off along the line of sight): two photos from similar direction
 
 - **One room per folder.** Photos of a second room, or of the corridor through the door, confuse the walls.
 - **Walls are at right angles** to each other. A slanted wall comes out as the nearest square one. Alcoves and L-shapes work.
-- **Few or similar photos.** Below 8 the result is a sketch. Two groups of photos that share no view cannot be joined.
+- **Few or similar photos.** Below 8 the result is a sketch. (Tried: 4 of the 14 photos, all towards the desk, gave the three walls they show to 4 cm and the size to 0.7 %; the fourth side was closed 1.2 m too early, and the
+  program said that no photo shows it.) Two groups of photos that share no view cannot be joined.
 - **Mirrors and windows** put points behind walls; the wall search copes with one of each, not with a mirrored wall.
 - **Furniture against a wall** hides it: the wall's place then comes from what is visible above.
 - **Nothing here is automatic seeing.** The furniture step needs a reader, a person or an assistant.
