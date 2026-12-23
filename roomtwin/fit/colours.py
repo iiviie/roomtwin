@@ -2,6 +2,7 @@
 
     measure(J, views)      -> {key: Colour}, key = "wall 2", "floor", "ceiling", "door 0" or (object id, field), field = where the colour goes: "mat", "wood", ...
     paint(J, found)        writes the sure ones into room.json; unsure ones only correct the brightness, or nothing
+    colour(J, views)       both
 
 1. look():   which pixels of a photo really show which part of which thing (boxes of room.json, checked against the depth map)
 2. light():  how much light falls where, from windows, lamps and what the walls send back (roomtwin.light), fitted to the photos
@@ -83,6 +84,7 @@ class Pixels:
     C: np.ndarray                 # places of the cameras
     rough: list                   # per key: how rough its surface usually is
     what: list                    # per key: "wall", "floor", ... or the kind of thing
+    visit: np.ndarray             # per photo: which visit (session) it is from. Every visit has its own light
 
 
 def rays(v, w, h):
@@ -182,7 +184,7 @@ def pick(J, views, seed=0):
         many = len({q.session for q in views.values()}) > 1; got, _ = look(spec.for_session(J, "ABCDEFGH"[v.session] if many else None), v, keys, rng); rows += [(r[0], np.full(len(r[0]), i), *r[1:]) for r in got]
     k, i, rgb, X, N, d, at = (np.concatenate(c) for c in zip(*rows)) if rows else (np.zeros(0, int), np.zeros(0, int), *[np.zeros((0, 3))] * 3, np.zeros(0), np.zeros((0, 2)))
     kind = {o["id"]: o["kind"] for o in J.get("objects", [])}; what = [q.split()[0] if isinstance(q, str) else kind[q[0]] for q in keys]
-    return Pixels(keys, list(views), k, i, rgb, X, N, d, at, np.array([v.C for v in views.values()]), [.95 if isinstance(q, tuple) and q[1] in ("blanket", "seat_mat", "art") or q[0:1] == ("bed",) and q[1] == "mat" else SHINY.get(w, .9) for q, w in zip(keys, what)], what)
+    return Pixels(keys, list(views), k, i, rgb, X, N, d, at, np.array([v.C for v in views.values()]), [.95 if isinstance(q, tuple) and q[1] in ("blanket", "seat_mat", "art") or q[0:1] == ("bed",) and q[1] == "mat" else SHINY.get(w, .9) for q, w in zip(keys, what)], what, np.array([v.session for v in views.values()], int))
 
 
 # ------------------------------------------------------------------------------------------------ light
@@ -288,9 +290,11 @@ class Colour:
     raw: np.ndarray               # as the photos alone say, without the reader
 
 
-USUAL = {"ceiling": (.82, .10, .03, .01, -.03), "wall": (.72, .18, .06, .02, -.06), "door": (.75, .4, .10, .02, -.04), "floor": (.25, .7, .3, .25, -.4), "": (.25, 1., .4, 0., 0.)}
+USUAL = {"ceiling": (.82, .10, .03, .01, -.03), "wall": (.72, .18, .06, .02, -.06), "door": (.75, .4, .10, .02, -.04), "floor": (.2, .7, .3, .25, -.4), "": (.15, 1., .4, 0., 0.)}
 # what a colour is before anybody looks: brightness 0..1, how unsure (log), tint unsure, tint (log r/g, b/g). Nothing in a photo tells a white room in dim light from a grey one in bright light;
 # this does. Paint is a little warm. A wall far from it is believed after all (cauchy): one blue wall does not make the light yellow.
+DOUBT = (.25, .1, .1), (.9, .35, .35)      # how wrong a measured colour is (log of brightness, r/g, b/g): always, and more the more a thing mirrors. Fitted to the invented rooms
+SAME = (.06, .03)                # how much walls of one paint seem to differ (log): brightness, tint
 TRUST = (.30, .10)               # how far a measured colour is off when all goes well (log): brightness, tint. From the invented rooms
 T3 = np.array([LUMA, [1, -1, 0], [0, -1, 1]]); T3i = np.linalg.inv(T3)      # log rgb <-> brightness, r/g, b/g
 
@@ -301,12 +305,12 @@ def expected(key, guess=None):
     a = USUAL.get(key.split()[0] if isinstance(key, str) else "", USUAL[""]); return np.array([np.log(a[0]), a[3], a[4]]), np.array([a[1], a[2], a[2]])
 
 
-def ls(rows, prior, n):
-    """Weighted least squares: rows = (columns (m, 2), values, weights), prior = (value, sigma) per unknown."""
-    (cols, y, w), (m, s) = rows, prior; A = np.zeros((n, n)); b = np.zeros(n)
-    for a in range(cols.shape[1]):
-        np.add.at(b, cols[:, a], w * y)
-        for c in range(cols.shape[1]): np.add.at(A, (cols[:, a], cols[:, c]), w)
+def ls(rows, prior, n, sign=1.):
+    """Weighted least squares: rows = (columns (m, 2), values, weights): unknown a + sign * unknown b = value; prior = (value, sigma) per unknown."""
+    (cols, y, w), (m, s) = rows, prior; A = np.zeros((n, n)); b = np.zeros(n); f = np.ones(len(y)), sign * np.ones(len(y))
+    for a in (0, 1):
+        np.add.at(b, cols[:, a], w * y * f[a])
+        for c in (0, 1): np.add.at(A, (cols[:, a], cols[:, c]), w * f[a] * f[c])
     return np.linalg.solve(A + np.diag(1 / s ** 2 + 1e-9), b + m / s ** 2)
 
 
@@ -320,24 +324,30 @@ def solve(P, light=None, guess=None, film=.75, rounds=8, glare=1., tint=.3, log=
     if light is None: R, M, names = np.ones((G, 1)), np.zeros((O, 1)), ["everywhere"]
     else:
         U = light(X, N, [of[k] for k in gk]); R, names = U.E, U.names; M = glare * U.mirrored(X[og], N[og], P.C[oi], np.array([P.rough[k] for k in ok]))
-    s = R.mean(); R, M = R / s, M / s; q = [expected(k, (guess or {}).get(k)) for k in P.keys]; pm, ps = np.array([a[0] for a in q]), np.array([a[1] for a in q]); phi = np.ones((R.shape[1], 3)); hist = []; S = np.zeros((I + K, 3)); wp = np.ones((K, 3))
-    plain = np.array([k not in (guess or {}) for k in P.keys]); paint = plain & np.array([str(k).startswith("wall") for k in P.keys]); ps[paint] *= max(paint.sum(), 1) ** .5; firm = np.array([k == "ceiling" for k in P.keys])      # walls mostly share one paint: together one opinion
+    s = R.mean(); R, M = R / s, M / s; q = [expected(k, (guess or {}).get(k)) for k in P.keys]; pm, ps = np.array([a[0] for a in q]), np.array([a[1] for a in q]); hist = []; S = np.zeros((I + K, 3)); wp = np.ones((K, 3))
+    visit = np.unique(P.visit, return_inverse=True)[1]; vo = visit[oi]; phi = np.ones((visit.max() + 1, R.shape[1], 3)); at = lambda A, g, v: np.einsum("ij,ijk->ik", A[g], phi[v])      # light per row: every visit has its own lamps on
+    walls = np.array([j for j, k in enumerate(P.keys) if str(k).startswith("wall")], int); paint = {}; [paint.setdefault(tuple((guess or {}).get(P.keys[j], ("",))[0]), []).append(j) for j in walls]; paint = list(paint.values()); T = len(paint); firm = np.array([k == "ceiling" for k in P.keys])
+    # walls that nobody told apart share one paint, an unknown of its own; each wall is that or, now and then, something quite different (cauchy)
+    tie = np.array([(I + j, I + K + t) for t, w in enumerate(paint) for j in w], int).reshape(-1, 2); wt = np.ones((len(tie), 3)); pt, st = np.array([pm[w[0]] for w in paint]).reshape(-1, 3), np.array([ps[w[0]] for w in paint]).reshape(-1, 3); ps[walls] = 5.; S = np.zeros((I + K + T, 3)); row = np.r_[np.c_[oi, I + ok], tie]
     for r in range(rounds):
-        L = np.maximum(R @ phi, 1e-6); share = np.clip(1 - (M @ phi) / np.maximum(np.exp(Y - S[oi]), 1e-6), .15, 1) if r else np.ones((O, 3))      # share of a pixel that is the thing's own colour, not a reflection
-        Z = (Y + np.log(share) - np.log(L[og])) @ T3.T; w1 = w0 * share.min(1) ** 2; sure = np.minimum(1, np.bincount(ok, w1, K) / 6)[ok] / np.maximum(np.bincount(ok, w1, K), 1e-6)[ok] * w1; new = np.zeros((I + K, 3)); e = Z - (S @ T3.T)[oi] - (S @ T3.T)[I + ok] if r else 0 * Z
+        L = np.maximum(at(R, og, vo), 1e-6); share = np.clip(1 - at(M, np.arange(O), vo) / np.maximum(np.exp(Y - S[oi]), 1e-6), .15, 1) if r else np.ones((O, 3))      # share of a pixel that is the thing's own colour, not a reflection
+        Z = (Y + np.log(share) - np.log(L)) @ T3.T; w1 = w0 * share.min(1) ** 2; sure = np.minimum(1, np.bincount(ok, w1, K) / 6)[ok] / np.maximum(np.bincount(ok, w1, K), 1e-6)[ok] * w1; new = np.zeros_like(S); e = Z - (S @ T3.T)[oi] - (S @ T3.T)[I + ok] if r else 0 * Z
         for c in range(3):                                              # camera and own colours, given the light: brightness and the two tints each on their own. All pixels of one surface share the errors of the light on it: together they count as one opinion
-            t = TRUST[min(c, 1)]
+            t, d1 = TRUST[min(c, 1)], SAME[min(c, 1)]; one = np.r_[np.ones(O), -np.ones(len(tie))]
             for _ in range(4 if r else 6):
-                new[:, c] = ls((np.c_[oi, I + ok], Z[:, c], sure / t ** 2 * huber(e[:, c], .6 * t)), (np.r_[np.zeros(I), pm[:, c]], np.r_[np.full(I, 3. if c == 0 else .5), ps[:, c] / np.sqrt(wp[:, c])]), I + K); e[:, c] = Z[:, c] - new[oi, c] - new[I + ok, c]; d = (new[I:, c] - pm[:, c]) / ps[:, c]; wp[:, c] = np.where(firm, 1, 1 / (1 + (d * np.where(paint, max(paint.sum(), 1) ** .5, 1) / 1.5) ** 2))
-                if c == 0: hot = new[I:, 0] > np.log(.88); pm[hot, 0], ps[hot, 0], wp[hot, 0] = np.log(.85), .05, 1.                    # nothing sends back more than white paint does
-        S = new @ T3i.T; e = Y + np.log(share) - np.log(L[og]) - S[oi] - S[I + ok]; hist.append(float(np.sqrt(np.average(e.mean(1) ** 2 * huber(e.mean(1), .3), weights=w1))))
+                new[:, c] = ls((row, np.r_[Z[:, c], np.zeros(len(tie))], np.r_[sure / t ** 2 * huber(e[:, c], .6 * t), wt[:, c] / d1 ** 2]), (np.r_[np.zeros(I), pm[:, c], pt[:, c]], np.r_[np.full(I, 3. if c == 0 else .5), ps[:, c] / np.sqrt(wp[:, c]), st[:, c]]), I + K + T, one)
+                e[:, c] = Z[:, c] - new[oi, c] - new[I + ok, c]; d = (new[I:I + K, c] - pm[:, c]) / ps[:, c]; wp[:, c] = np.where(firm, 1, 1 / (1 + (d / 1.5) ** 2)); wt[:, c] = 1 / (1 + ((new[tie[:, 0], c] - new[tie[:, 1], c]) / (1.5 * d1)) ** 2)
+                if c == 0: hot = new[I:I + K, 0] > np.log(.88); pm[hot, 0], ps[hot, 0], wp[hot, 0] = np.log(.85), .05, 1.                    # nothing sends back more than white paint does
+        S = new @ T3i.T; e = Y + np.log(share) - np.log(L) - S[oi] - S[I + ok]; hist.append(float(np.sqrt(np.average(e.mean(1) ** 2 * huber(e.mean(1), .3), weights=w1))))
         if light is not None and r < rounds - 1:
-            rho = np.exp(S[I + ok]); F = np.exp(Y - S[oi]); A = R[og][:, :, None] * rho[:, None, :] + M[:, :, None]; W = np.sqrt(w0[:, None] * huber(e, .2)) / np.maximum(np.sqrt(F * rho * L[og]), 1e-6); lam = np.sqrt(O) * R.mean(0)
-            grey = nnls(np.r_[np.concatenate([A[:, :, c] * W[:, c:c + 1] for c in range(3)]) * 3 ** -.5, np.diag(.015 * lam)], np.r_[(F * W).T.ravel() * 3 ** -.5, 0 * lam])[0]      # how bright each lamp is, given camera and own colours
-            for c in range(3): phi[:, c] = nnls(np.r_[A[:, :, c] * W[:, c:c + 1], np.diag(tint * lam)], np.r_[F[:, c] * W[:, c], tint * lam * grey])[0]                              # then its tint: near white unless the photos insist
-            phi /= max((R @ phi).mean(), 1e-9)
-    if log is not None: log.update(hist=hist, phi=[(a, b.round(2).tolist()) for a, b in zip(names, phi)], cam=S[:I])
-    return S[I:], S[:I], np.maximum(R @ phi, 1e-6)[g], (M @ phi)[o]
+            rho = np.exp(S[I + ok]); F = np.exp(Y - S[oi]); A = R[og][:, :, None] * rho[:, None, :] + M[:, :, None]; W = np.sqrt(w0[:, None] * huber(e, .2)) / np.maximum(np.sqrt(F * rho * L), 1e-6)
+            for u in range(len(phi)):
+                m = vo == u; lam = np.sqrt(m.sum()) * R.mean(0); a, f, w = A[m], F[m], W[m]
+                grey = nnls(np.r_[np.concatenate([a[:, :, c] * w[:, c:c + 1] for c in range(3)]) * 3 ** -.5, np.diag(.015 * lam)], np.r_[(f * w).T.ravel() * 3 ** -.5, 0 * lam])[0]      # how bright each lamp is, given camera and own colours
+                for c in range(3): phi[u, :, c] = nnls(np.r_[a[:, :, c] * w[:, c:c + 1], np.diag(tint * lam)], np.r_[f[:, c] * w[:, c], tint * lam * grey])[0]                              # then its tint: near white unless the photos insist
+                phi[u] /= max((R[og[m]] @ phi[u]).mean(), 1e-9)
+    if log is not None: log.update(hist=hist, phi=[[(a, b.round(2).tolist()) for a, b in zip(names, p)] for p in phi], cam=S[:I])
+    return S[I:I + K], S[:I], np.maximum(at(R, og, vo), 1e-6)[o], at(M, np.arange(O), vo)[o]
 
 
 def _groups(a):
@@ -374,6 +384,17 @@ def said(mat, stock=()):
     """What is known about a material before measuring: (linear rgb or None, may it be changed?)."""
     m = {"color": mat} if isinstance(mat, str) else mat or {}; c = m.get("reader") if m.get("source") == "photo" else m.get("color") if m.get("color") not in stock else None
     return unhex(c) if isinstance(c, str) and len(c) == 7 else None, not (m.get("sure") is True or m.get("source") == "user")
+
+
+def unmeasured(J):
+    """The room as it was before colours were measured: the light in it is worked out from that, so a second run gives the same answer as the first."""
+    def back(d):
+        for k, m in list(d.items()):
+            if isinstance(m, dict) and m.get("source") == "photo":
+                if c := m.get("reader"): d[k] = {**{a: b for a, b in m.items() if a not in ("reader", "source", "confidence")}, "color": c}
+                else: del d[k]
+        return d
+    R = J["room"]; R = back({**R, "openings": [back(dict(o)) for o in R.get("openings", [])], "wall_mats": back(dict(R.get("wall_mats") or {}))}); return {**J, "room": R, "objects": [back(dict(o)) for o in J.get("objects", [])]}
 
 
 def slot(J, key):
@@ -425,14 +446,16 @@ def measure(J, views, log=None, pixels=None, light=True, **kw):
     """{key: Colour} for everything the photos show."""
     P = pixels or pick(J, views)
     if not P.keys: return {}
-    say = opinions(J, P.keys); rho, cam, L, G = solve(P, (lambda X, N, own: Light(J, X, N, own)) if light else None, guess=say, log=log, **kw)
+    say = opinions(J, P.keys); rho, cam, L, G = solve(P, (lambda X, N, own: Light(unmeasured(J), X, N, own)) if light else None, guess=say, log=log, **kw)
     v = developed(P.rgb, kw.get("film", .75)) * np.exp(-cam[P.i]); own = np.clip(1 - G / v, .3, 1); r = np.clip(v * own / L, .003, 1.); share = own.min(1); bright = L.mean(1); see = (.04 / (.04 + (G / L).mean(1))) ** 2 * (bright > .12 * np.median(bright)) + 1e-6; out = {}      # see: how little a pixel can be spoilt by reflections, from where it lies and not from how bright it is (else dark things come out bright)
     for k, key in enumerate(P.keys):
         m = P.k == k; x, w, i = r[m], see[m], P.i[m]; q = lab(x); field_ = key[1] if isinstance(key, tuple) else ""; n = _clusters(q, w, 3) if field_ == "art" else _two(q, w, i) if field_ == "blanket" or field_ == "mat" and P.what[k] in TWO else None
         first = np.ones(len(x), bool) if n is None else n == 0; raw = _median(x[first], w[first]); each = np.array([_median(x[first & (i == p)], w[first & (i == p)]) for p in np.unique(i) if (first & (i == p)).sum() > 40]); apart = np.std(np.log(each) @ T3.T, 0) if len(each) > 1 else np.array([.3, .1, .1])
         dull = 1 - float(np.average(share[m])); thin = .5 if field_ in ("art", "colors") or field_ == "mat" and P.what[k] in ("frame", "plant") else 0.
-        s = np.sqrt(np.array([.2, .08, .08]) ** 2 + (dull * np.array([.9, .35, .35])) ** 2 + (.6 * apart) ** 2 + (thin * np.array([1., .4, .4])) ** 2)      # how wrong it may be (log); fitted to the invented rooms
-        a = T3 @ np.log(raw); mean, sig = expected(key, say[key]) if key in say else (a, s * 9); g = sig ** 2 / (sig ** 2 + s ** 2); b = mean + g * (a - mean); s = np.sqrt(g) * s; rgb = np.clip(np.exp(T3i @ b), .003, .95)      # weighed mean of the reader and the photos
+        if isinstance(key, tuple): o = slot(J, key)[0]; thin = np.hypot(thin, 3 * (.02 + min(_unsure(o), .1)) / max(sorted(spec.size_of(o))[1], .02))      # cameras and places are a few cm off: a can on the desk may be missed altogether
+        s = np.sqrt(np.array(DOUBT[0]) ** 2 + (dull * np.array(DOUBT[1])) ** 2 + (.6 * apart) ** 2 + (thin * np.array([1., .4, .4])) ** 2)      # how wrong it may be (log); fitted to the invented rooms
+        a = T3 @ np.log(raw); mean, sig = expected(key, say.get(key)) if key in say or key == "ceiling" else (a, s * 9)      # without a reader only the ceiling has something to lean on: it is white (tried for walls and things too: made them worse)
+        g = sig ** 2 / (sig ** 2 + s ** 2); b = mean + g * (a - mean); s = np.sqrt(g) * s; rgb = np.clip(np.exp(T3i @ b), .003, .95)      # weighed mean of the reader and the photos
         off = np.sqrt(sum((lab(np.exp(T3i @ (b + s * e))) - lab(rgb)) @ (lab(np.exp(T3i @ (b + s * e))) - lab(rgb)) for e in np.eye(3)))
         more = [] if n is None else [(np.clip(_median(x[n == j], w[n == j]) * rgb / raw, .003, .95), float(w[n == j].sum() / w.sum())) for j in range(1, n.max() + 1)]
         out[key] = Colour(rgb, float(1 - np.exp(-(10 / max(off, 1.)) ** 2)), len(np.unique(i)), int(m.sum()), more, 1. if n is None else float(w[first].sum() / w.sum()), raw)
@@ -441,57 +464,78 @@ def measure(J, views, log=None, pixels=None, light=True, **kw):
 
 # ------------------------------------------------------------------------------------------------ into room.json
 
-GRAIN = {"laminate": (.42, (.55, .55, .55)), "wood_planks": (.56, (.52, .60, .65))}      # the builders draw dark grain into the colour: usual contrast, and how much darker the average gets per unit of it (measured on renders)
-USUAL_KIND = {"floor": "wood_planks", "wardrobe": "laminate", "cabinet": "laminate", "shelf": "laminate", "desk": "laminate", "table": "laminate", "stool": "laminate", "chair": "laminate", "frame": "laminate", "bed.wood": "laminate"}      # what a builder takes when room.json names no material
-GOOD, POOR = .45, .15             # sure enough to replace a colour the reader guessed; not even good for its brightness
+# The builders draw dark grain into the colour, so what one sees is darker than "color". Usual contrast, and how much darker (r, g, b) per unit of it, measured on renders
+GRAIN = {"laminate": (.42, (.55, .55, .55)), "wood_planks": (.56, (.52, .60, .65))}
+BOARDS = ("wardrobe.mat", "cabinet.mat", "shelf.mat", "desk.mat", "table.mat", "stool.mat", "chair.mat", "frame.mat", "bed.wood")      # drawn as laminate when room.json names no material
+ONE_PAINT = 18.                  # walls closer than this in CIELAB (brightness counts .6) get one paint, unless the reader told them apart. Less keeps pale accent walls, but makes a patchwork of a real room lit by window and lamps
+GOOD, POOR = .45, .15             # sure enough to replace what the reader guessed; not even good for its brightness
 
 
-def as_paint(rgb, mat, usual):
-    """The "color" that a material needs so that it looks like rgb on average."""
-    m = mat if isinstance(mat, dict) else {}; g = GRAIN.get(m.get("kind", usual)); return rgb if g is None else np.minimum(rgb / (1 - m.get("contrast", g[0]) * np.array(g[1])), .95)
+def _woody(rgb):
+    """Could it be wood? White, black, grey and blue boards get no grain."""
+    _, a, b = lab(rgb); return np.hypot(a, b) > 6 and 25 < np.degrees(np.arctan2(b, a)) < 100
 
 
-def _same_paint(found, keys):
-    """Walls that look alike get one colour: the light on a single wall is known less well than on all of them. -> {key: linear rgb}"""
-    left, out = sorted(keys, key=lambda k: -found[k].pixels * found[k].sure), {}
+def material(rgb, old, usual):
+    """room.json material that looks like rgb on average. old = what stands there now; usual = the kind the builder takes by itself."""
+    m = {k: v for k, v in old.items() if k not in ("reader", "confidence", "source", "second", "share")} if isinstance(old, dict) else {}
+    if (g := GRAIN.get(m.get("kind", usual))) is not None:
+        if m.get("kind", usual) == "laminate" and "contrast" not in m and not _woody(rgb): m["contrast"] = 0
+        rgb = np.minimum(rgb / (1 - m.get("contrast", g[0]) * np.array(g[1])), .95)
+    return {**m, "color": hexed(rgb)}
+
+
+def _paints(found, walls, told={}, same=ONE_PAINT):
+    """Walls that look alike got the same paint, and all of them together know its colour better than each alone. -> [(Colour, walls)], the most common first."""
+    left, out = sorted(walls, key=lambda k: -found[k].pixels * found[k].sure), []
     while left:
-        a = lab(found[left[0]].rgb); mine = [k for k in left if np.linalg.norm((lab(found[k].rgb) - a) * [.6, 1, 1]) < 9]; w = np.array([found[k].pixels * found[k].sure for k in mine]); mix = np.exp(np.average([np.log(found[k].rgb) for k in mine], 0, w))
-        out.update(dict.fromkeys(mine, mix)); left = [k for k in left if k not in mine]
-    return out
+        a = lab(found[left[0]].rgb); mine = [k for k in left if told.get(k) == told.get(left[0]) and np.linalg.norm((lab(found[k].rgb) - a) * [.6, 1, 1]) < same]; w = np.array([found[k].pixels * found[k].sure for k in mine]); c = [found[k] for k in mine]; left = [k for k in left if k not in mine]
+        out.append((Colour(np.exp(np.average([np.log(q.rgb) for q in c], 0, w)), float(np.average([q.sure for q in c], 0, w)), max(q.photos for q in c), sum(q.pixels for q in c), [], 1., c[0].raw), mine))
+    return sorted(out, key=lambda q: -q[0].pixels)
 
 
 def paint(J, found):
-    """Write measured colours into J (changed in place). -> notes for people. What the reader is sure of stays; a poor measurement only corrects the brightness of a guess, a very poor one nothing."""
-    notes, R, info = [], J["room"], {}; walls = [k for k in found if str(k).startswith("wall ")]; rgb = {k: c.rgb for k, c in found.items()}; rgb.update(_same_paint(found, walls))
+    """Write measured colours into J (changed in place) -> {key: "measured" | "brightness" | "kept"}. What the reader is sure of stays; a poor measurement
+    only corrects the brightness of a guess, a very poor one nothing. The guess is kept as "reader": the next run starts from it again, not from its own answer."""
+    R, done = J["room"], {}
 
-    def put(d, f, key, usual):
-        c, old = found[key], d.get(f); was, free = said(old, STOCK if isinstance(key, str) else ()); x = rgb[key]
-        if not free or c.sure < POOR: return
-        if c.sure < GOOD and was is not None: x = np.minimum(was * float(x @ LUMA) / max(float(was @ LUMA), .003), .95)
-        m = {k: v for k, v in old.items() if k not in ("reader", "confidence", "source")} if isinstance(old, dict) else {}; new = {**m, "color": hexed(as_paint(x, old, usual)), "source": "photo", "confidence": round(c.sure, 2)}
-        if was is not None: new["reader"] = hexed(was)
-        if f == "blanket" or f == "mat" and usual == "mattress":          # these builders draw a check when nobody says otherwise
-            new.setdefault("kind", "fabric_check" if c.more else "fabric")
-            if c.more and new["kind"] == "fabric_check": new.pop("bands", None); new["stripe"] = hexed(c.more[0][0])
-        elif c.more: new["second"] = hexed(c.more[0][0]); new["share"] = round(c.share, 2)
-        d[f] = new; return new
+    def put(d, f, c, usual, stock=()):
+        old = d.get(f); was, free = said(old, stock); x = c.rgb
+        if not free or c.sure < POOR: return "kept"
+        if weak := c.sure < GOOD and was is not None: x = np.minimum(was * float(x @ LUMA) / max(float(was @ LUMA), .003), .95)
+        d[f] = {**material(x, old, usual), "source": "photo", "confidence": round(c.sure, 2), **({"reader": hexed(was)} if was is not None else {})}; return "brightness" if weak else "measured"
     for key, c in found.items():
-        if key in walls: continue
+        if str(key).startswith("wall "): continue
+        d, f = slot(J, key)
         if isinstance(key, str):
-            d, f = slot(J, key)
-            if put(d, f, key, {"floor": "wood_planks"}.get(key, "paint")) and "kind" not in d[f]: d[f]["kind"] = {"ceiling": "plaster", "floor": "wood_planks"}.get(key, "paint")
-        elif key[1] == "art":
-            o, _ = slot(J, key); cols = [c.rgb] + [q[0] for q in c.more]
-            if c.sure >= POOR and "art" not in o or o.get("art", {}).get("source") == "photo": o["art"] = {**{n: hexed(x) for n, x in zip("abc", cols)}, "source": "photo", "confidence": round(c.sure, 2)}
+            usual = {"floor": "wood_planks", "ceiling": "plaster"}.get(key, "paint"); done[key] = put(d, f, c, usual, STOCK)
+            if done[key] != "kept": d[f].setdefault("kind", usual)
+        elif f == "art":
+            old = d.get("art"); done[key] = "kept"
+            if c.sure >= POOR and (old is None or old.get("source") == "photo"): d["art"] = {**{n: hexed(x) for n, x in zip("abc", [c.rgb] + [q[0] for q in c.more])}, "source": "photo", "confidence": round(c.sure, 2)}; done[key] = "measured"
+        elif f == "seat_mat" and f not in d and ((b := found.get((key[0], "mat"))) is None or np.linalg.norm(lab(c.rgb) - lab(b.rgb)) < 20): done[key] = "kept"      # naming a seat_mat adds a cushion: only when the seat clearly has another colour
         else:
-            o, f = slot(J, key); put(o, f, key, "mattress" if o["kind"] == "mattress" else USUAL_KIND.get(o["kind"] if f in ("mat", "leg_mat")[:1] else f"{o['kind']}.{f}"))
-    free = [k for k in walls if found[k].sure >= POOR]
-    if free:                                                                # the most common wall colour is "wall_mat", the others get their own
-        size = {}; [size.__setitem__(hexed(rgb[k]), size.get(hexed(rgb[k]), 0) + found[k].pixels) for k in free]; main = max(size, key=size.get); own = R.setdefault("wall_mats", {}); base = R.get("wall_mat")
-        if said(base, STOCK)[1]: k = max((k for k in free if hexed(rgb[k]) == main), key=lambda k: found[k].sure); put(R, "wall_mat", k, "plaster"); R["wall_mat"].setdefault("kind", "plaster") if isinstance(R.get("wall_mat"), dict) else None
-        for k in free:
+            done[key] = put(d, f, c, "laminate" if f"{d['kind']}.{f}" in BOARDS and d.get("style") != "shell" else ""); m = d[f] if done[key] != "kept" else None
+            if m and (f == "blanket" or d["kind"] == "mattress"):              # these builders draw a check when nobody says otherwise
+                m.setdefault("kind", "fabric_check" if c.more else "fabric")
+                if c.more and m["kind"] == "fabric_check": m.pop("bands", None); m["stripe"] = hexed(c.more[0][0])
+            elif m and c.more: m.update(second=hexed(c.more[0][0]), share=round(c.share, 2))
+    own = dict(R.get("wall_mats") or {})
+    walls = [k for k in found if str(k).startswith("wall ")]
+    for i, (c, walls) in enumerate(_paints(found, walls, {k: hexed(v[0]) for k, v in opinions(J, walls).items()})):
+        for k in walls:
             n = k.split()[1]
-            if hexed(rgb[k]) != main and said(own.get(n), STOCK)[1]: put(own, n, k, "plaster"); own[n].setdefault("kind", "plaster")
-            elif hexed(rgb[k]) == main and isinstance(own.get(n), dict) and own[n].get("source") == "photo": own.pop(n)
-        if not own: R.pop("wall_mats")
-    return notes
+            if i == 0 and said(own.get(n))[0] is None and said(own.get(n))[1]: own.pop(n, None); continue      # has the colour of the most walls
+            done[k] = put(own, n, c, "plaster", STOCK)
+            if done[k] != "kept": own[n].setdefault("kind", "plaster")
+        if i == 0:
+            how = put(R, "wall_mat", c, "plaster", STOCK); done.update({k: how for k in walls if k not in done})
+            if how != "kept": R["wall_mat"].setdefault("kind", "plaster")
+    R.pop("wall_mats", None)
+    if own: R["wall_mats"] = own
+    return done
+
+
+def colour(J, views, log=None):
+    """measure() and paint() in one: what `roomtwin objects` calls. -> ({key: Colour}, {key: what was done})"""
+    found = measure(J, views, log=log); return found, paint(J, found)
