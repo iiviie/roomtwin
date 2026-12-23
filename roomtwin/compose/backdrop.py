@@ -46,8 +46,8 @@ def backdrops(J, aspect="16:9", preset=None, subject=None, threads=4):
             if len(m): d = c[m[search.pick(c[m], 24, .15)]]; e = F.score(d.Q, F.big); s = np.where(e.score > 0, .3 * e.score + .7 * F.steady(e, 10, F.big), 0); best.append((float(s.max()), e[[int(s.argmax())]]))
         if not best: continue
         top = max(best, key=lambda t: t[0]); V = top[1].P[0]; shot = words.shot(F, top[1].Q[0], V, terms.SHOTS[int(top[1].col[0])], top[0])
-        walls = [w for w in k if w >= 0]; things = [words.on_wall(S, w) for w in walls]; score = float(np.mean([b[0] for b in best])) if len(best) == 2 else best[0][0] - 5
-        name = words.wall_name(S, walls[0]) if len(walls) == 1 else "the corner between " + " and ".join(f"the {t[0]}" if t else f"bare wall {w}" for t, w in zip(things, walls)); why, against = [], []
+        walls = [w for w in k if w >= 0]; things = [words.on_wall(S, w) for w in walls]; own = [[t for t in a if t not in b] or a for a, b in zip(things, things[::-1])]; score = float(np.mean([b[0] for b in best])) if len(best) == 2 else best[0][0] - 5
+        name = words.wall_name(S, walls[0]) if len(walls) == 1 else "the corner between " + " and ".join(f"the {t[0]}" if t else f"bare wall {w}" for t, w in zip(own, walls)); why, against = [], []
         nice = [S.name(g) for g, (kind, i_) in enumerate(S.groups) if S.A.nice[g] >= .5 and S.name(g) in sum(things, [])]; bad = [S.name(g) for g in range(len(S.groups)) if S.A.rival[g] >= .3 and S.name(g) in sum(things, [])]
         if nice: why.append(f"{' and '.join(dict.fromkeys(nice[:2]))} give{'s' if len(set(nice[:2])) == 1 else ''} it character")
         elif not sum(things, []): against.append("nothing on it: calm, but bare")

@@ -314,7 +314,7 @@ class Scene:
     def name(self, g):
         """What to call group g in a sentence."""
         kind, k = self.groups[g]
-        return self.by_id[k].get("name", CALLED.get(kind, kind.replace("_", " "))).lower() if isinstance(k, str) else kind
+        return self.by_id[k].get("name", CALLED.get(kind, kind.replace("_", " "))).split(",")[0].lower() if isinstance(k, str) else kind      # "Sticky notes, desk wall" -> "sticky notes"
 
 
 def irradiance(P, N, lamps, lamp_id, B, box_light):
