@@ -104,6 +104,8 @@ def _photos(room, folder, gap_min):
                                        + "; ".join(f"{v[0]} to {v[-1]}" for v in s.values()) if len(s) > 1 else ", one session"))
     if len(items) < 8:
         say("      That is few. 12 or more, from every corner and with the furniture's feet visible, give a better room.")
+    if len(items) > 25:
+        say("      That is many: every photo is compared with every other. 12 to 20, spread over the room, are enough and much faster.")
     sharp = {i["name"]: ph.sharpness(room.images / f"{i['name']}.jpg") for i in items}
     blurred = [n for n, v in sharp.items() if v < 0.15 * np.median(list(sharp.values()))]
     if blurred:

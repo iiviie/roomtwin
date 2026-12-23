@@ -92,13 +92,11 @@ def cmd_blend(a):
     part("blend", "Building the Blender file")
     if not BLENDER:
         raise SystemExit("Blender was not found. Install it from https://www.blender.org/download/ or set BLENDER=/path/to/blender")
-    log = r.work / "log/blend.txt"; log.parent.mkdir(parents=True, exist_ok=True)
+    from .capture.new import LOCK, run
+    log = r.work / "log/blend.txt"
+    log.unlink(missing_ok=True)
     say(f"Building {r.work / 'room.blend'} with {len(J.get('objects', []))} objects (about a minute) ...")
-    with open(log, "w") as f:
-        rc = subprocess.call([sys.executable, str(ROOT / "roomtwin/gpulock.py"), "--", BLENDER, "-b", "--factory-startup", "--python-exit-code", "3", "--python",
-                              str(ROOT / "roomtwin/capture/blend_job.py"), "--", str(r.room_json), str(r.work)], stdout=f, stderr=subprocess.STDOUT)
-    if rc:
-        raise SystemExit(f"Blender stopped with an error. The end of {log}:\n    " + "\n    ".join(log.read_text(errors="replace").splitlines()[-12:]))
+    run([*LOCK, BLENDER, "-b", "--factory-startup", "--python-exit-code", "3", "--python", ROOT / "roomtwin/capture/blend_job.py", "--", r.room_json, r.work], log)
     say(f"Done. Open it:  open {r.work / 'room.blend'}   (walk through the shots in the \"Room\" tab of the sidebar, key N)\nNext:  roomtwin shots {r.root}")
 
 
