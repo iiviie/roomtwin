@@ -3,13 +3,13 @@
     envs/objgen/bin/python methods/midi/run.py photo.png mask.png out.ply [--steps 35] [--seed 42] [--res 256]
     envs/objgen/bin/python methods/midi/run.py --latents out.latents.npy out.ply --res 384          # only decode again (small model, ~1 min)
 
-photo and mask have the same size; the object should fill most of the picture. The mesh comes out in the generator's own frame:
+The mask may be smaller than the photo (it is scaled up); the object is cut out and centred here. The mesh comes out in the generator's own frame:
 y up, arbitrary size and heading. Needs about 6.5 GB of GPU memory, so run it through roomtwin/gpulock.py.
 """
 import argparse, os, sys, time, types
 from pathlib import Path
 import numpy as np, torch
-from PIL import Image
+from PIL import Image, ImageOps
 
 HOME = Path(os.environ.get("ROOMTWIN_MIDI", Path(__file__).resolve().parents[2] / "work/research-objects/gen"))
 sys.path.insert(0, str(HOME / "MIDI-3D"))
@@ -29,7 +29,7 @@ def square(rgb, seg):
     n = int(max(y1 - y0, x1 - x0) / .8); ox, oy = (n - (x1 - x0)) // 2 - x0, (n - (y1 - y0)) // 2 - y0
     im = Image.new("RGB", (n, n), "white"); im.paste(rgb.convert("RGB"), (int(ox), int(oy)))
     mk = Image.new("L", (n, n), 0); mk.paste(Image.fromarray((a * 255).astype(np.uint8)), (int(ox), int(oy)))
-    return im, mk
+    return im.resize((1024, 1024), Image.LANCZOS), mk.resize((1024, 1024), Image.NEAREST)
 
 
 def denoise(rgb, seg, steps, seed):
@@ -72,7 +72,7 @@ def main():
     ap.add_argument("--seed", type=int, default=42); ap.add_argument("--res", type=int, default=256); a = ap.parse_args(); out = Path(a.files[-1])
     if a.latents: lat = np.load(a.latents)
     else:
-        lat = denoise(Image.open(a.files[0]), Image.open(a.files[1]), a.steps, a.seed); np.save(out.with_suffix(".latents.npy"), lat)
+        rgb = ImageOps.exif_transpose(Image.open(a.files[0])); lat = denoise(rgb, Image.open(a.files[1]).resize(rgb.size, Image.BILINEAR), a.steps, a.seed); np.save(out.with_suffix(".latents.npy"), lat)
         if DEV == "mps": torch.mps.empty_cache()
     import trimesh
     from scipy.ndimage import gaussian_filter

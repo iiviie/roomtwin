@@ -7,8 +7,8 @@ Why by hand: the generated mesh had the right design but wavy plastic, spikes wh
 import numpy as np
 from .kit import Mesh, loft, outward, rounded, shell, spline
 
-P0 = dict(h=.873, seat_h=.405, arm_h=.637, back_w=.400, arm_w=.057, front_x=.249, front_z=.246, rear_x=.217, rear_z=-.188,
-          top_z=-.284, hip_z=-.130, bulge=.034, cols=8, rows=10, pads=2, pad_t=.050, pad_front=.292)
+P0 = dict(h=.873, seat_h=.405, arm_h=.637, back_w=.400, arm_w=.057, front_x=.249, front_z=.225, foot_x=.262, foot_z=.255, rear_x=.217, rear_z=-.188,
+          top_z=-.284, hip_z=-.130, bulge=.034, corner=.014, cols=8, rows=10, pads=2, pad_t=.056, pad_front=.292)
 PLASTIC = {"kind": "plastic", "color": "#33251f", "rough": .36, "texture": False}
 FABRIC = {"kind": "fabric", "color": "#46555c", "thread_mm": .7, "bump_mm": .12, "rough": .9}
 
@@ -33,20 +33,20 @@ def back_plate(p):
     x = np.sign(S) * np.where(np.abs(S) <= 1, q * pw, pw + (np.abs(S) - 1) / .5 * (W - pw)); z = z - p["bulge"] * np.interp(y, [.36, .6, .87], [.7, 1, 1]) * (1 - (x / W) ** 2)
     inside = (np.abs(S) < 1) & (T > 0) & (T < 1); u, v = (S + 1) / 2 * nc, T * nr; cu, cv = np.abs(np.sin(np.pi * u)), np.abs(np.sin(np.pi * v))
     du, dv = (np.abs(u - np.round(u)) / nc * 2 * pw), np.abs(v - np.round(v)) / nr * (y1 - y0); knot = (np.round(u) % nc > 0) & (np.round(v) % nr > 0); r = np.hypot(du, dv)
-    d = np.where(inside, -.0062 + .0058 * (cu * cv) ** .42 - .0012 * np.exp(-(r / .006) ** 2) + np.where(knot, .0022 * np.exp(-(r / .0028) ** 4), 0), 0.)
+    d = np.where(inside, -.0062 + .0058 * (cu * cv) ** .42 - .0016 * np.exp(-(r / .0065) ** 2) + np.where(knot, .0034 * np.exp(-(r / .0036) ** 4), 0), 0.)
     d -= .0022 * (np.isclose(np.abs(S), 1) & (T > 1)) + .0022 * (np.isclose(T, 1) & (np.abs(S) > 1)) + .002 * (np.isclose(T, 0) & (np.abs(S) > 1)) + .004 * (np.isclose(np.abs(S), 1) & (T <= 1) & (T >= 0))
+    r0 = p["corner"]; ex, ey = np.abs(x) - (W - r0), y - (p["h"] - r0); e2 = np.hypot(ex, ey); c = (ex > 0) & (ey > 0) & (e2 > r0); x = np.where(c, np.sign(x) * (W - r0 + ex * r0 / np.maximum(e2, 1e-9)), x); y = np.where(c, p["h"] - r0 + ey * r0 / np.maximum(e2, 1e-9), y)
     P = np.stack([x, y, z], -1); N = np.cross(np.gradient(P, axis=1), np.gradient(P, axis=0)); N /= np.linalg.norm(N, axis=-1, keepdims=True); N *= np.sign(N[..., 2:3])
     return shell(P + N * d[..., None], .0062)
 
 
 def band(p, side):
     """The flange of the back that turns into the arm and folds down in front: one ribbon that twists by 90 degrees."""
-    A, w = p["arm_h"], p["arm_w"]; xi = p["front_x"] - .003 - w; zf = p["front_z"]; e = lambda y: back_edge(p, y)
-    S = [(e(p["h"])[0], p["h"] - .002, p["top_z"], 0, .024, .012), (e(.80)[0], .80, e(.80)[1], 0, .025, .012), (e(.735)[0], .735, e(.735)[1] + .001, 10, .025, .013),
-         (e(.69)[0] + .001, .688, e(.69)[1] + .005, 30, .028, .015), (e(.66)[0] + .001, A + .016, e(.66)[1] + .030, 60, .038, .019), (xi + .004, A - .010, p["hip_z"] + .010, 80, .050, .022), (xi + .002, A - .022, p["hip_z"] + .064, 90, w, .023),
-         (xi, A - .021, 0, 90, w, .023), (xi, A - .012, .09, 90, w, .023), (xi, A - .002, .17, 90, w, .023), (xi, A, zf - .034, 90, w, .023), (xi, A - .0008, zf - .013, 90, w, .022), (xi, A - .005, zf - .004, 90, w, .02),
-         (xi, A - .016, zf - .0003, 90, w, .017), (xi, A - .036, zf + .0004, 90, w, .013), (xi, A - .075, zf - .003, 90, w - .002, .008)]
-    C = spline(S, 74, 1); X = C[:, :3]; t = np.gradient(X, axis=0); t[:, 0] = 0; t /= np.linalg.norm(t, axis=1, keepdims=True); n = np.c_[np.zeros(len(t)), -t[:, 2], t[:, 1]]; ex = np.array([1., 0, 0]); R = []
+    A, w = p["arm_h"], p["arm_w"]; xi = p["front_x"] - .003 - w; zf = p["front_z"]; hz = p["hip_z"]; r = p["corner"]
+    S = [(back_edge(p, y)[0] + dx, y, back_edge(p, y)[1] + dz, a, W, th) for y, dx, dz, a, W, th in ((p["h"] - r, 0, 0, 0, .023, .012), (A + .15, 0, 0, 0, .023, .012), (A + .10, 0, .001, 6, .024, .013), (A + .062, .001, .005, 20, .028, .014), (A + .030, .002, .016, 42, .036, .017), (A + .004, .003, .038, 63, .045, .020))]
+    S += [(xi + .001, A - .017, hz + .022, 78, w - .003, .022), (xi, A - .031, hz + .054, 87, w, .023), (xi, A - .036, hz + .090, 90, w, .023), (xi, A - .034, hz + .135, 90, w, .023), (xi, A - .022, zf - .115, 90, w, .023), (xi, A - .009, zf - .065, 90, w, .023),
+          (xi, A - .001, zf - .030, 90, w, .023), (xi, A - .0008, zf - .013, 90, w, .022), (xi, A - .005, zf - .004, 90, w, .02), (xi, A - .016, zf - .0003, 90, w, .017), (xi, A - .036, zf + .0014, 90, w, .013), (xi, A - .075, zf + .0005, 90, w - .002, .008)]
+    C = spline(S, 84, 1); X = C[:, :3]; t = np.gradient(X, axis=0); t[:, 0] = 0; t /= np.linalg.norm(t, axis=1, keepdims=True); n = np.c_[np.zeros(len(t)), -t[:, 2], t[:, 1]]; ex = np.array([1., 0, 0]); R = []
     for c, q, k in zip(C, X, range(len(C))):
         a = np.radians(c[3]); wd = np.cos(a) * n[k] + np.sin(a) * ex; nb = np.cos(a) * ex - np.sin(a) * n[k]; W, th = c[4:6]
         sec = rounded([(0, 0), (W, -.0015), (W, -th), (0, -th)], [.0045, min(.011, .45 * th), .003, .003], 4); R.append(q + sec[:, :1] * wd + sec[:, 1:] * nb)
@@ -55,12 +55,14 @@ def band(p, side):
 
 def rim(p):
     """Rolled edge along the top of the back, and down its sides below the arms."""
-    w = p["back_w"] / 2; x = np.r_[np.linspace(-w + .001, -.140, 6), -.134, np.linspace(-.128, .128, 24), .134, np.linspace(.140, w - .001, 6)]
-    y = p["h"] - .0015 + np.where(np.abs(x) < .131, -.0035 + .0035 * (1 - (x / .131) ** 2), 0); z = p["top_z"] - p["bulge"] * (1 - (x / w) ** 2)
-    n = np.array([0, -.31, -.95]); up = np.array([0, .95, -.31]); sec = rounded([(-.0035, 0), (.024, 0), (.024, -.013), (-.0035, -.013)], .0045, 4)
-    out = [loft(np.stack([np.array([a, b, c]) + sec[:, :1] * n + sec[:, 1:] * up for a, b, c in zip(x, y, z)]))]
+    w, r = p["back_w"] / 2, p["corner"]; q = np.linspace(0, np.pi / 2, 7); ax, ay = np.r_[-w + r - r * np.cos(q), w - r + r * np.sin(q)], np.r_[p["h"] - r + r * np.sin(q), p["h"] - r + r * np.cos(q)]
+    m = np.r_[np.linspace(-w + r + .012, -.142, 4), -.134, np.linspace(-.128, .128, 24), .134, np.linspace(.142, w - r - .012, 4)]; x = np.r_[ax[:7], m, ax[7:]]
+    y = np.r_[ay[:7], p["h"] + np.where(np.abs(m) < .131, -.0035 * (m / .131) ** 2, 0), ay[7:]] - .0012; nx = np.r_[-np.cos(q), 0 * m, np.sin(q)]; ny = np.r_[np.sin(q), 0 * m + 1, np.cos(q)]
+    z = np.where(y < p["h"] - r, 0, (y - p["h"]) * -.31) + p["top_z"] - p["bulge"] * (1 - (x / w) ** 2)
+    n = np.array([0, -.31, -.95]); up = nx[:, None] * [1., 0, 0] + ny[:, None] * [0, .95, -.31]; sec = rounded([(-.0035, 0), (.023, 0), (.023, -.012), (-.0035, -.012)], .0045, 4)
+    out = [loft(np.stack([np.array([a, b, c]) + sec[:, :1] * n + sec[:, 1:] * u for a, b, c, u in zip(x, y, z, up)]))]
     for side in (-1, 1):
-        ys = np.linspace(.70, .372, 16); W, z = back_edge(p, ys); sec = rounded([(-.0032, 0), (.015, 0), (.015, -.009), (-.0032, -.009)], .003, 3)
+        ys = np.linspace(p["arm_h"] + .02, .372, 16); W, z = back_edge(p, ys); sec = rounded([(-.0032, 0), (.015, 0), (.015, -.009), (-.0032, -.009)], .003, 3)
         R = np.stack([np.array([a, b, c]) + sec[:, :1] * n + sec[:, 1:] * np.array([1., 0, 0]) for a, b, c in zip(W, ys, z)]); R[..., 0] *= side; out.append(loft(R))
     return out
 
@@ -85,9 +87,9 @@ def seat(p):
 
 def pad(p, y, seed, front, tuft=True, n=60):
     """Stitched seat pad: flat pillow with 3 x 3 tufts, pulled seams and small folds. Different seeds give different pads."""
-    rng = np.random.default_rng(seed); hw, z0, z1 = .187, p["hip_z"] - .012, front; t = p["pad_t"]
+    rng = np.random.default_rng(seed); hw, z0, z1 = .2, p["hip_z"] - .014, front; t = p["pad_t"]
     g = np.sin(np.linspace(-1, 1, n) * np.pi / 2) * .35 + np.linspace(-1, 1, n) * .65; U, V = np.meshgrid(g, g); k = np.maximum(np.abs(U), np.abs(V)); ph = np.arctan2(V, U)
-    X = U * hw * (1 - .10 * smooth(-V, .2, 1) - .025 * V ** 2 * U ** 2) ; Z = (z0 + z1) / 2 + V * (z1 - z0) / 2 * (1 - .03 * U ** 2)
+    X = U * hw * (1 - .04 * smooth(-V, .2, 1) - .03 * V ** 2 * U ** 2) ; Z = (z0 + z1) / 2 + V * (z1 - z0) / 2 * (1 - .03 * U ** 2)
     edge = (1 - np.abs(U) ** 7) * (1 - np.abs(V) ** 7); f = np.clip(edge, 0, 1) ** .3
     w = sum(rng.uniform(.3, 1) * np.sin(q * ph + rng.uniform(0, 6.28)) for q in (9, 14, 21, 29, 38)) / 2.2; top = t * .56 * f * (1 + .10 * w * smooth(k, .55, .95))
     for i in range(2):      # large soft unevenness
@@ -118,7 +120,7 @@ def ribbon(path, w=.011, th=.0016, up=(0, 1, 0), n=40):
 
 def ties(p, side):
     """The tape that holds the pad: once around the front post, with a loose bow on the outside."""
-    x0, x1, z0, z1, y = p["front_x"] - p["arm_w"] - .006, p["front_x"] + .004, p["front_z"] - .064, p["front_z"] + .005, p["seat_h"] + .022
+    y = p["seat_h"] + .022; k = 1 - y / p["arm_h"]; fx, fz = p["front_x"] + (p["foot_x"] - p["front_x"]) * k, p["front_z"] + (p["foot_z"] - p["front_z"]) * k; x0, x1, z0, z1 = fx - p["arm_w"] - .006, fx + .004, fz - .064, fz + .005
     L = [ribbon([(x0, y, z0), (x0 + .02, y, z0 - .004), (x1 - .008, y - .001, z0 - .002), (x1 + .001, y - .002, z0 + .02), (x1 + .001, y - .003, z1 - .015), (x1 - .008, y - .002, z1), (x0 + .02, y, z1 + .002), (x0, y, z1)], n=44)]
     k = np.array([x1 + .004, y - .003, z0 + .018])
     for d in ([(0, 0, 0), (.010, .006, .022), (.012, -.004, .042), (.004, -.012, .030), (0, -.002, .002)], [(0, 0, 0), (.010, .004, -.018), (.012, -.008, -.032), (.004, -.012, -.02), (0, -.002, 0)],
@@ -133,8 +135,9 @@ def keypoints(p):
     """Named points for clicks in photos. "right" is the side of the sitter's right hand (-x). back_top = front edge, rim_top = rear edge."""
     w, K = p["back_w"] / 2, {}
     for n, s in (("right", -1), ("left", 1)):
-        K |= {f"back_top_{n}": (s * w, p["h"], p["top_z"]), f"rim_top_{n}": (s * w, p["h"] - .009, p["top_z"] - .023), f"arm_front_{n}": (s * (p["front_x"] - .004), p["arm_h"] - .002, p["front_z"] - .006),
-              f"foot_back_{n}": (s * p["rear_x"], 0, p["rear_z"]), f"foot_front_{n}": (s * (p["front_x"] + .011), 0, p["front_z"] + .006)}
+        y = p["h"] - .083; W, z = back_edge(p, y); x = .134 * p["back_w"] / .4
+        K |= {f"panel_top_{n}": (s * x, y, z - p["bulge"] * (1 - (x / W) ** 2)), f"arm_inner_{n}": (s * (p["front_x"] - .003 - p["arm_w"]), p["arm_h"] - .001, p["front_z"] - .006), f"back_top_{n}": (s * w, p["h"], p["top_z"]), f"rim_top_{n}": (s * w, p["h"] - .009, p["top_z"] - .023), f"arm_front_{n}": (s * (p["front_x"] - .004), p["arm_h"] - .002, p["front_z"] - .006),
+              f"foot_back_{n}": (s * p["rear_x"], 0, p["rear_z"]), f"foot_front_{n}": (s * p["foot_x"], 0, p["foot_z"]), f"hip_{n}": (s * back_edge(p, .425)[0], .425, back_edge(p, .425)[1])}
     return K
 
 
@@ -145,14 +148,15 @@ def build(plastic=PLASTIC, fabric=FABRIC, **kw):
     for V, F in rim(p): b.add(V, F, "plastic", plastic)
     for s in (-1, 1):
         b.add(*band(p, s), "plastic", plastic)
-        b.add(*leg([(A - .021, fx - .002, fz, .055, .050), (H + .06, fx, fz, .056, .057), (H - .01, fx + .001, fz + .001, .062, .070), (H - .07, fx + .003, fz + .002, .055, .062), (.16, fx + .007, fz + .004, .043, .048), (0, fx + .011, fz + .006, .034, .038)], s, 1), "plastic", plastic)
+        at = lambda y: (y, fx - .002 + (p["foot_x"] - fx + .002) * (A - y) / A, fz + (p["foot_z"] - fz) * (A - y) / A)      # one straight line from the arm to the foot
+        b.add(*leg([(*at(A - .021), .055, .050), (*at(H + .06), .056, .058), (*at(H - .01), .062, .072), (*at(H - .07), .055, .062), (*at(.16), .043, .048), (*at(0), .034, .038)], s, 1), "plastic", plastic)
         zr = p["hip_z"] - .012; xr = back_edge(p, .38)[0] + .002
         b.add(*leg([(H + .02, xr, zr, .055, .050), (H - .03, xr + .001, zr - .003, .078, .074), (H - .09, xr + .005, zr - .010, .068, .066), (.16, (xr + rx) / 2 + .006, (zr + rz) / 2 - .012, .052, .052), (0, rx, rz, .042, .042)], s, -1), "plastic", plastic)
     y = H + .001
     for i in range(p["pads"]):
         top = i == p["pads"] - 1
         for V, F in pad(p, y, 3 + i, p["pad_front"] - (0 if top else .012), tuft=True): c.add(V, F, "cushion", fabric)
-        y += p["pad_t"] * .93
+        y += p["pad_t"] * .75
     for s in (-1, 1):
         for V, F in ties(p, s): c.add(V, F, "cushion", fabric)
     return b, c

@@ -17,15 +17,16 @@ class Target:
         for n, M in masks.items():
             c = views[n]; s = px / max(M.shape); h, w = round(M.shape[0] * s), round(M.shape[1] * s); r = lambda a: cv2.resize(a.astype(np.float32), (w, h), interpolation=cv2.INTER_AREA) > .5
             q = {"m": r(M), "K": c.K_at(w, h), "R": c.R, "t": c.t, "w": w, "h": h, "skip": r(ignore[n]) if ignore and n in ignore else np.zeros((h, w), bool)}      # skip: something else may hide it here
-            try: d = c.depth(); z = cv2.resize(np.where(d.mask, d.depth_m, 0).astype(np.float32), (w, h), interpolation=cv2.INTER_NEAREST); q["z"] = np.where(cv2.erode(q["m"].astype(np.uint8), np.ones((3, 3))) > 0, z, 0)
-            except FileNotFoundError: q["z"] = np.zeros((h, w), np.float32)
+            try: d = c.depth(); z = cv2.resize(np.where(d.mask, d.depth_m, 0).astype(np.float32), (w, h), interpolation=cv2.INTER_NEAREST); q["z"] = np.where(cv2.erode(q["m"].astype(np.uint8), np.ones((3, 3))) > 0, z, 0); q["all"] = np.where(q["m"], 0, z)
+            except FileNotFoundError: q["z"] = q["all"] = np.zeros((h, w), np.float32)
             self.v[n] = q
 
     def compare(self, V, F):
-        """{view: (outline overlap 0..1, mean depth difference in metres, signed median: + = mesh behind the photo)}"""
+        """Pixels where something measured stands in front of the mesh do not count.
+        {view: (outline overlap 0..1, mean depth difference in metres, signed median: + = mesh behind the photo)}"""
         out = {}
         for n, q in self.v.items():
-            D, _ = render(V, F, q["K"], q["R"], q["t"], q["w"], q["h"]); s = np.isfinite(D); a = s & ~q["skip"]; b = q["m"] & ~q["skip"]; ok = s & (q["z"] > 0); e = D[ok] - q["z"][ok]
+            D, _ = render(V, F, q["K"], q["R"], q["t"], q["w"], q["h"]); s = np.isfinite(D); hid = q["skip"] | ((q["all"] > 0) & (q["all"] < D - .03)); a = s & ~hid; b = q["m"] & ~hid; ok = s & (q["z"] > 0); e = D[ok] - q["z"][ok]
             out[n] = (float((a & b).sum() / max(1, (a | b).sum())), float(np.minimum(np.abs(e), .2).mean()) if ok.any() else .2, float(np.median(e)) if ok.any() else .2)
         return out
 
