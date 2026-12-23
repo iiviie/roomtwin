@@ -1,0 +1,497 @@
+"""What colour are the walls, the floor and the things themselves, without the light that falls on them? Measured in the photos.
+
+    measure(J, views)      -> {key: Colour}, key = "wall 2", "floor", "ceiling", "door 0" or (object id, field), field = where the colour goes: "mat", "wood", ...
+    paint(J, found)        writes the sure ones into room.json; unsure ones only correct the brightness, or nothing
+
+1. look():   which pixels of a photo really show which part of which thing (boxes of room.json, checked against the depth map)
+2. light():  how much light falls where, from windows, lamps and what the walls send back (roomtwin.light), fitted to the photos
+3. measure(): pixel = the thing's own colour x light x what the camera did with this photo. Solved for all photos together.
+"""
+from __future__ import annotations
+from dataclasses import dataclass, field
+
+import cv2
+import numpy as np
+
+from .. import spec
+
+LONG = 640                       # photos are read at this size: a desk leg is still 8 pixels wide
+TIGHT = ("wardrobe", "cabinet", "desk", "table", "monitor", "laptop", "suitcase", "purifier", "frame", "note_grid", "rug", "box", "rounded_box", "wall_plate", "column", "beam", "mattress")
+AIRY = ("chair", "office_chair", "stool", "plant", "ring", "lamp", "fan", "table", "desk", "cable", "string_lights", "fairy", "pendant", "tube", "clutter")
+# not TIGHT = looser than its box: a pixel counts when its measured point lies inside the box. AIRY = one sees through between its parts
+
+
+# ------------------------------------------------------------------------------------------------ which part of a thing gives which field of room.json
+
+def _all(q, s, o): return np.ones(len(q), bool)
+
+
+def _shelf(q, s, o):                                  # the boards that are not hidden by books: sides and top
+    return (np.abs(q[:, 0]) > s[0] / 2 - .021) | (q[:, 1] > s[1] - .03)
+
+
+def _inside(q, s, o, m): return (np.abs(q[:, 0]) < s[0] / 2 - m) & (q[:, 1] > m) & (q[:, 1] < s[1] - m)
+
+
+def _no_mirror(q, s, o):
+    m = o.get("mirror")
+    return ~((q[:, 2] > 0) & (q[:, 0] > m[0] - .02) & (q[:, 0] < m[2] + .02) & (q[:, 1] > m[1] - .02) & (q[:, 1] < m[3] + .02)) if isinstance(m, list) else np.ones(len(q), bool)
+
+
+def _bed(what):
+    def f(q, s, o):
+        top, head = o.get("mattress_h", .5), q[:, 2] < -s[2] / 2 + .06; low = q[:, 1] < top - .33
+        return {"wood": head & (q[:, 1] > top + .12) & (np.abs(q[:, 0]) < .4 * s[0]) | ~head & low & (q[:, 1] > .05),
+                "blanket": ~head & (q[:, 2] > -s[2] / 2 + .4 * s[2]) & (q[:, 1] > top - .2),
+                "mat": ~head & (q[:, 2] < -s[2] / 2 + .3 * s[2]) & (q[:, 2] > -s[2] / 2 + .08) & (q[:, 1] < top + .03) & (q[:, 1] > top - .15)}[what]
+    return f
+
+
+REGIONS = {                                           # kind: ((field, which points of it, local x y z from the middle of its underside), ...); not listed = all of it is "mat"
+    "wardrobe": (("mat", _no_mirror),), "shelf": (("mat", _shelf),),
+    "desk": (("mat", lambda q, s, o: q[:, 1] > s[1] - o.get("top", .03) - .005), ("leg_mat", lambda q, s, o: (q[:, 1] < s[1] - .36) & (np.abs(q[:, 0]) > s[0] / 2 - .08))),
+    "table": (("mat", lambda q, s, o: q[:, 1] > s[1] - o.get("top", .025) - .005),),
+    "bed": tuple((k, _bed(k)) for k in ("wood", "blanket", "mat")),
+    "chair": (("mat", lambda q, s, o: q[:, 1] > o.get("seat_h", .45) + .1), ("seat_mat", lambda q, s, o: (np.abs(q[:, 1] - o.get("seat_h", .45)) < .05) & (np.abs(q[:, 0]) < .42 * s[0]))),
+    "office_chair": (("mat", lambda q, s, o: (q[:, 1] > o.get("seat_h", .47) + .12) & (np.abs(q[:, 0]) < .3 * s[0]) & (q[:, 2] < -.15 * s[2]) | (np.abs(q[:, 1] - o.get("seat_h", .47)) < .05) & (np.abs(q[:, 0]) < .38 * s[0])),),
+    "stool": (("mat", lambda q, s, o: q[:, 1] > s[1] - .04),),
+    "plant": (("pot_mat", lambda q, s, o: (q[:, 1] < .2 * s[1]) & (q[:, 1] > .02) & (np.hypot(q[:, 0], q[:, 2]) < .33 * s[0])), ("mat", lambda q, s, o: q[:, 1] > .4 * s[1])),
+    "frame": (("art", lambda q, s, o: _inside(q, s, o, .065)), ("mat", lambda q, s, o: ~_inside(q, s, o, .018))),
+    "laptop": (("mat", lambda q, s, o: q[:, 1] < .03),),
+    "monitor": (), "note_grid": (), "cable": (), "string_lights": (), "wall_plate": (), "beam": (), "column": (), "mesh": (("mat", _all),),
+}
+
+
+def regions(o):
+    if o["kind"] == "frame" and (o.get("mirror") or "mirror" in o.get("tags", ())):
+        return REGIONS["frame"][1:]
+    return REGIONS.get(o["kind"], (("mat", _all),))
+
+
+# ------------------------------------------------------------------------------------------------ pixels
+
+@dataclass
+class Pixels:
+    """Everything that was picked, one row per pixel."""
+    keys: list                    # key[i] = what row k == i shows
+    photos: list
+    k: np.ndarray; i: np.ndarray  # number of the key, of the photo
+    rgb: np.ndarray               # 0..1 as in the file
+    X: np.ndarray; N: np.ndarray  # place and normal in the room
+    d: np.ndarray                 # distance to the camera
+    at: np.ndarray                # pixel in the photo read at LONG (x, y)
+    C: np.ndarray                 # places of the cameras
+    rough: list                   # per key: how rough its surface usually is
+    what: list                    # per key: "wall", "floor", ... or the kind of thing
+
+
+def rays(v, w, h):
+    """Directions of the pixel centres in the room, one unit deep: C + z * d is the point at depth z."""
+    x, y = np.meshgrid(np.arange(w) + .5, np.arange(h) + .5); return (np.stack([x, y, np.ones_like(x)], -1) @ np.linalg.inv(v.K_at(w, h)).T) @ v.R
+
+
+def _slabs(b, C, d):
+    """Depth at which rays enter a box of spec.boxes (inf: miss), and the outward normal there."""
+    X = np.array([[b[6], 0, -b[7]], [0, 1, 0], [b[7], 0, b[6]]]); a, e = X @ (C - b[:3]), d @ X.T; e = np.where(np.abs(e) < 1e-9, 1e-9, e)
+    mid, half = -a / e, b[3:6] / np.abs(e); lo = mid - half; near = lo.max(-1); ax = lo.argmax(-1); hit = (near < (mid + half).min(-1)) & (near > .05)
+    return np.where(hit, near, np.inf), -np.sign(np.take_along_axis(e, ax[..., None], -1)) * X[ax]
+
+
+def _window(b, v, w, h, pad=3):
+    """The part of a w x h picture a box can appear in, as slices, or None."""
+    q = np.array([[x, y, z] for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)]) * b[3:6]
+    P = np.c_[b[0] + b[6] * q[:, 0] + b[7] * q[:, 2], b[1] + q[:, 1], b[2] - b[7] * q[:, 0] + b[6] * q[:, 2]]; px, z = v.project(P)
+    if (z <= .1).all(): return None
+    if (z <= .1).any(): return np.s_[0:h, 0:w]
+    px = px * [w / v.width, h / v.height]; x0, y0 = np.maximum(np.floor(px.min(0)) - pad, 0).astype(int); x1, y1 = np.minimum(np.ceil(px.max(0)) + pad, [w, h]).astype(int)
+    return np.s_[y0:y1, x0:x1] if x1 > x0 and y1 > y0 else None
+
+
+def _shell(J, C, d):
+    """Depth, normal and number (0.. walls, then floor, ceiling) of the empty room behind every pixel; and openings: which one, -1 = none."""
+    t = np.full(d.shape[:2], np.inf); n = np.zeros(d.shape); k = np.full(d.shape[:2], -1); op = np.full(d.shape[:2], -1); W = spec.walls(J); div = lambda a, b: a / np.where(np.abs(b) < 1e-9, 1e-9, b)
+
+    def put(m, tt, nn, i): t[m] = tt[m]; n[m] = nn; k[m] = i; op[m] = -1
+    for w in W:
+        u = np.array([w["u"][0], 0, w["u"][1]]); nn = np.array([w["n"][0], 0, w["n"][1]]); A = np.array([w["A"][0], 0, w["A"][1]]); den = d @ nn; tt = div((A - C) @ nn, den); s = (C - A) @ u + tt * (d @ u); m = (den < 0) & (tt > .05) & (tt < t) & (s > -.01) & (s < w["L"] + .01); put(m, tt, nn, w["i"])
+        for j, o in enumerate(J["room"].get("openings", [])):
+            if o["wall"] == w["i"]:
+                y = C[1] + tt * d[..., 1]; op[m & (s > o["s0"] - .09) & (s < o["s1"] + .09) & (y < o["y1"] + .09) & (y > o["y0"] - .09)] = 1000 + j; op[m & (s > o["s0"] + .05) & (s < o["s1"] - .05) & (y < o["y1"] - .05) & (y > o["y0"] + .03)] = j      # 1000 = its frame
+    for j, (y, s) in enumerate(((0., 1), (J["room"]["height"], -1))):
+        tt = div(y - C[1], d[..., 1]); put((d[..., 1] * s < 0) & (tt > .05) & (tt < t), tt, (0, s, 0), len(W) + j)
+    return t, n, k, op
+
+
+def _unsure(o):
+    """How far off the thing may stand (m), as the fit says."""
+    s = o.get("sigma", {}); return max(float(s.get("pos", 0.)), .5 * max(s.get("size", [0.])))
+
+
+def look(J, v, keys, rng, per_key=1200):
+    """Rows for Pixels from one photo. keys: list that is filled with what was found."""
+    im = v.rgb(LONG); h, w = im.shape[:2]; d = rays(v, w, h); C = v.C; t, n, k, op = _shell(J, C, d); nw = len(J["room"]["polygon_xz"]); objs = {o["id"]: o for o in J.get("objects", []) + J.get("lights", [])}; ids = list(objs)
+    who = np.full((h, w), -1); off = np.zeros((h, w)); D = None; solid = np.zeros((h, w), bool); loose = np.full((h, w), -1); vol = np.full((h, w), np.inf)
+    if v.depth_path is not None and v.depth_path.exists():
+        dm = v.depth(); a, b = dm.size; x, y = ((np.arange(w) + .5) * a / w).astype(int), ((np.arange(h) + .5) * b / h).astype(int); D = np.where(dm.mask, dm.depth_m, 0)[np.ix_(y, x)]; ND = dm.normal_world[np.ix_(y, x)]; P = C + D[..., None] * d
+    for b, i in zip(*spec.boxes(J)):
+        s = _window(b, v, w, h); far = _unsure(objs[i])
+        if s is None or far > .3: continue
+        if D is None or objs[i]["kind"] in TIGHT:
+            tt, nn = _slabs(b, C, d[s]); m = tt < t[s]; e = 0.
+            if far > .02 and D is not None:              # its place is only roughly known: the depth map says how far off it is here
+                q = (D[s] - tt)[m & (D[s] > 0) & (np.abs(D[s] - np.where(m, tt, 0)) < 2 * far + .05)]; e = float(np.median(q)) if len(q) > 200 and v.name.replace("IMG_", "") in objs[i].get("evidence", {}).get("photos", ()) else 0.
+            t[s][m], n[s][m], who[s][m], off[s][m] = tt[m], nn[m], ids.index(i), e
+        else:                                          # measured point inside the box, a little enlarged
+            q = P[s] - b[:3]; x, z = b[6] * q[..., 0] - b[7] * q[..., 2], b[7] * q[..., 0] + b[6] * q[..., 2]; g = .03
+            if objs[i]["kind"] not in AIRY: solid[s] |= _slabs(b, C, d[s])[0] < np.inf
+            m = (np.abs(x) < b[3] + g) & (np.abs(q[..., 1]) < b[4] + g) & (np.abs(z) < b[5] + g) & (D[s] > 0) & (np.prod(b[3:6]) < vol[s]); loose[s][m] = ids.index(i); vol[s][m] = np.prod(b[3:6])
+    lab = np.where(who >= 0, who + nw + 2, np.where(op >= 0, -2 - op, k)); X = C + t[..., None] * d            # -2 - j = opening j
+    if D is not None:
+        tol = .03 + .012 * t; ok = (np.abs(D - t - np.where(who >= 0, off, 0)) < tol) & (D > 0); m = (loose >= 0) & (D < t - .025) & (P[..., 1] > .025); lab = np.where(m, loose + nw + 2, np.where(ok, lab, -1)); n = np.where(m[..., None], ND, n); X = np.where(m[..., None], P, X)
+        lab[solid & (lab >= 0) & (lab < nw + 2)] = -1          # the back of a shelf is as deep as the wall behind it
+    lab[(lab >= 0) & (lab < nw) & (X[..., 1] < J["room"].get("skirting", .07) + .04)] = -1
+    # what the camera could not record: burnt out or black, and the soft edge of it
+    v8 = im.astype(np.uint8); bad = ((v8.max(-1) > 249) | (v8.max(-1) < 5)).astype(np.uint8); bad = cv2.dilate(bad, np.ones((3, 3), np.uint8)) > 0
+    # edges: a pixel counts when everything around it shows the same thing
+    L = lab.astype(np.float32); r = np.ones((5, 5), np.uint8); same = cv2.erode(L, r) == cv2.dilate(L, r); same[:3] = same[-3:] = False; same[:, :3] = same[:, -3:] = False; good = same & ~bad & (lab != -1)
+    rows = []
+
+    def add(key, m):
+        yx = np.argwhere(m)
+        if len(yx) < 12: return
+        if len(yx) > per_key: yx = yx[rng.choice(len(yx), per_key, replace=False)]
+        if key not in keys: keys.append(key)
+        y, x = yx.T; rows.append((np.full(len(yx), keys.index(key)), im[y, x] / 255., X[y, x], n[y, x], np.linalg.norm(X[y, x] - C, axis=1), np.c_[x, y]))
+    for c in np.unique(lab[good]):
+        m = good & (lab == c)
+        if c <= -2:
+            o = J["room"]["openings"][-2 - c] if -2 - c < 1000 else None
+            if o and o["kind"] == "door" and not o.get("open") and abs(o.get("open_deg", 0)) < 5: add(f"door {-2 - c}", m)
+        elif c < nw + 2: add(f"wall {c}" if c < nw else ("floor", "ceiling")[c - nw], m)
+        elif "lumens" not in (o := objs[ids[c - nw - 2]]):
+            s = spec.size_of(o); yaw = np.radians(o.get("yaw_deg", 0.)); yx = np.argwhere(m); q = X[yx[:, 0], yx[:, 1]] - o["pos"]; q = np.c_[np.cos(yaw) * q[:, 0] - np.sin(yaw) * q[:, 2], q[:, 1], np.sin(yaw) * q[:, 0] + np.cos(yaw) * q[:, 2]]
+            for field_, f in regions(o):
+                e = np.zeros_like(m); g = yx[f(q, s, o)]; e[g[:, 0], g[:, 1]] = True; add((o["id"], field_), e)
+    return rows, lab
+
+
+def pick(J, views, seed=0):
+    """All photos -> Pixels."""
+    keys, rows, rng = [], [], np.random.default_rng(seed)
+    for i, v in enumerate(views.values()):
+        many = len({q.session for q in views.values()}) > 1; got, _ = look(spec.for_session(J, "ABCDEFGH"[v.session] if many else None), v, keys, rng); rows += [(r[0], np.full(len(r[0]), i), *r[1:]) for r in got]
+    k, i, rgb, X, N, d, at = (np.concatenate(c) for c in zip(*rows)) if rows else (np.zeros(0, int), np.zeros(0, int), *[np.zeros((0, 3))] * 3, np.zeros(0), np.zeros((0, 2)))
+    kind = {o["id"]: o["kind"] for o in J.get("objects", [])}; what = [q.split()[0] if isinstance(q, str) else kind[q[0]] for q in keys]
+    return Pixels(keys, list(views), k, i, rgb, X, N, d, at, np.array([v.C for v in views.values()]), [.95 if isinstance(q, tuple) and q[1] in ("blanket", "seat_mat", "art") or q[0:1] == ("bed",) and q[1] == "mat" else SHINY.get(w, .9) for q, w in zip(keys, what)], what)
+
+
+# ------------------------------------------------------------------------------------------------ light
+
+CELL = .2                        # m: pixels of one surface closer than this share one light value
+
+
+def _direct(lights, X, N, own, room):
+    """(lights, points) lux that comes straight from every lamp, with the shadows of the furniture. own = the thing each point lies on: it does not shade itself."""
+    from ..light.engine import _flatten
+    pos, idx, beam = _flatten(lights); d = X[None] - pos[:, None]; r2 = (d ** 2).sum(-1); d /= np.sqrt(r2)[..., None]; e = beam(d) * np.clip(-(d * N[None]).sum(-1), 0, None) / np.maximum(r2, .01); s, p = np.nonzero(e > 0); see = np.zeros(len(s), bool)
+    for o in set(own):
+        m = np.array([q == o for q in own])[p]; see[m] = ~room.crosses(X[p[m]] + .02 * N[p[m]], pos[s[m]], o)
+    s, p = s[see], p[see]; return np.bincount(idx[s] * len(X) + p, e[s, p], len(lights) * len(X)).reshape(len(lights), -1)
+
+
+DROPS = (.3, .8)
+
+
+def sources(J, room):
+    """Everything that may light the room: windows, the lamps that are on, and, because lamps get forgotten and sun comes in, a few invented lamps under the ceiling."""
+    from ..light import lamps
+    S = []; have = [l for l in J.get("lights", []) if spec.lit(l)]
+    for j, o in enumerate(J["room"].get("openings", [])):
+        if o["kind"] == "window" and not any(l["kind"] == "window" for l in have):
+            p, yaw = spec.on_wall(J, o["wall"], (o["s0"] + o["s1"]) / 2, (o["y0"] + o["y1"]) / 2, .03); S.append(lamps.make(dict(id=f"window {j}", kind="window", pos=p, yaw_deg=yaw, size=[.9 * (o["s1"] - o["s0"]), .9 * (o["y1"] - o["y0"])], lumens=1000), room))
+    S += [lamps.make({**l, "lumens": 1000}, room) for l in have]; P = np.array(J["room"]["polygon_xz"]); lo, hi = P.min(0), P.max(0); n = np.clip(np.round((hi - lo) / 1.3), 1, 3).astype(int)
+    for x in lo[0] + (np.arange(n[0]) + .5) / n[0] * (hi - lo)[0]:
+        for z in lo[1] + (np.arange(n[1]) + .5) / n[1] * (hi - lo)[1]:
+            if spec.inside(J, x, z, .3): S += [lamps.make(dict(id="spot", kind="pendant", style="bulb", pos=[x, J["room"]["height"], z], size=[.1, h, .1], lumens=1000), room) for h in DROPS]
+    return S
+
+
+SHINY = {"desk": .4, "table": .4, "shelf": .4, "cabinet": .4, "wardrobe": .38, "suitcase": .4, "purifier": .42, "floor": .36, "door": .38, "mug": .25, "frame": .4, "laptop": .4, "box": .5, "chair": .42, "stool": .42, "fan": .4}      # how rough; not listed = matt
+
+
+class Light:
+    """What every source would do at 1000 lumens. E: (places, sources) light on the places, bounces included. The last source is light that is everywhere the same."""
+
+    def __init__(self, J, X, N, own):
+        from ..light.engine import Room
+        self.room = room = Room.from_spec(J, step=.3); self.S = S = sources(J, room); self.B = B = room.respond(S); E = _direct(S, X, N, own, room); tag = np.array([str(t) for t in room.tag]); q = np.array([str(o) for o in own])
+        near = np.concatenate([(((X[k:k + 200, None] - room.C[None]) ** 2).sum(-1) + 50 * ((N[k:k + 200] @ room.N.T) < .8) + 4 * (q[k:k + 200, None] != tag[None]) + 12 * room.buried[None]).argmin(1) for k in range(0, len(X), 200)])
+        self.names = [s.id for s in S] + ["everywhere"]; self.E = np.c_[(E + (room.F[near] @ B.T).T).T, np.full(len(X), 100.)]
+
+    def mirrored(self, X, N, C, rough):
+        """(rows, sources) what a surface at X shows of its surroundings to a camera at C, on top of its own colour: 4 % of what lies in the mirror direction, more at a flat angle."""
+        R, S = self.room, self.S; P, A, NP = R.C, R.A, R.N; B = self.B.copy()
+        for k, s in enumerate(S):                             # windows glow themselves, lamps are added as small glowing patches
+            if s.surface: B[k] += s.lm / s.area * np.array([np.abs(p - s.pos.mean(0)).max() < 1.2 * s.size and str(t).startswith("opening") for p, t in zip(P, R.tag)])
+        lamp = [k for k, s in enumerate(S) if not s.surface]; P = np.r_[P, [S[k].pos.mean(0) for k in lamp]].reshape(-1, 3); A = np.r_[A, [S[k].area for k in lamp]]; glow = np.zeros((len(S), len(lamp))); glow[lamp, range(len(lamp))] = [S[k].lm / S[k].area / 4 for k in lamp]; B = np.c_[B, glow]; out = np.zeros((len(X), len(S) + 1))
+        for i in range(0, len(X), 400):
+            x, n = X[i:i + 400], N[i:i + 400]; v = C[i:i + 400] - x; v /= np.linalg.norm(v, axis=1, keepdims=True); c = np.clip((v * n).sum(1), .08, 1); r = 2 * (v * n).sum(1, keepdims=True) * n - v; d = P[None] - x[:, None]; r2 = (d ** 2).sum(-1) + .02; d /= np.sqrt(r2)[..., None]
+            w = np.clip(np.einsum("ijk,ik->ij", d, n), 0, None) * A / r2; w[:, :len(NP)] *= np.clip(-(d[:, :len(NP)] * NP[None]).sum(-1), 0, None); ro = rough[i:i + 400]; w *= np.clip(np.einsum("ijk,ik->ij", d, r), 1e-3, 1) ** (.5 / ro ** 4 + .5)[:, None]
+            F = .04 + np.clip(.96 - ro, 0, 1) * (1 - c) ** 5; out[i:i + 400] = np.c_[F[:, None] * (w @ B.T) / np.maximum(w.sum(1), 1e-9)[:, None], F * 100.]
+        return out
+
+
+# ------------------------------------------------------------------------------------------------ colour numbers
+
+LUMA = np.array([.2126, .7152, .0722])
+
+
+def linear(v):
+    v = np.asarray(v, float); return np.where(v <= .04045, v / 12.92, ((v + .055) / 1.055) ** 2.4)
+
+
+def encoded(x):
+    x = np.clip(x, 0, 1); return np.where(x <= .0031308, 12.92 * x, 1.055 * x ** (1 / 2.4) - .055)
+
+
+def hexed(x): return "#%02x%02x%02x" % tuple(int(round(255 * float(v))) for v in encoded(x))
+
+
+def unhex(s): return linear([int(s.lstrip("#")[i:i + 2], 16) / 255 for i in (0, 2, 4)])
+
+
+def lab(x):
+    """CIELAB (D65) of linear sRGB."""
+    q = np.asarray(x, float) @ np.array([[.4124, .3576, .1805], [.2126, .7152, .0722], [.0193, .1192, .9505]]).T / [.9505, 1., 1.089]; f = np.where(q > .008856, np.cbrt(np.maximum(q, 1e-9)), 7.787 * q + 16 / 116)
+    return np.stack([116 * f[..., 1] - 16, 500 * (f[..., 0] - f[..., 1]), 200 * (f[..., 1] - f[..., 2])], -1)
+
+
+def developed(v, film=1.):
+    """Light in the scene from the values in the file. film: how much of a phone's contrast curve to take back (0 = the file is plain sRGB)."""
+    a = np.log(np.maximum(linear(v), 1e-5)); return np.exp(a if not film else (1 - film) * a + film * np.interp(v, FILM[1], np.log(FILM[0])))
+
+
+# what a phone does with light: scene -> file, both 0..1 and more. Measured on Blender's "Filmic, Medium High Contrast", of seven curves the closest to this project's phone photos
+FILM = np.array([[.001, .009], [.003, .026], [.01, .074], [.03, .173], [.06, .278], [.1, .375], [.18, .5], [.3, .616], [.5, .721], [.7, .779], [1, .836], [1.5, .886], [2, .914], [3, .945], [4, .962], [8, .988], [16, 1.]]).T
+
+
+# ------------------------------------------------------------------------------------------------ all photos together
+
+@dataclass
+class Colour:
+    rgb: np.ndarray               # own colour, linear 0..1: what one sees on average, grain and weave included
+    sure: float                   # chance that it is within 10 CIELAB steps of the truth
+    photos: int
+    pixels: int
+    more: list                    # other clear colours of the same thing: [(rgb, share of the pixels)], the biggest first
+    share: float                  # of the first colour
+    raw: np.ndarray               # as the photos alone say, without the reader
+
+
+USUAL = {"ceiling": (.82, .10, .03, .01, -.03), "wall": (.72, .18, .06, .02, -.06), "door": (.75, .4, .10, .02, -.04), "floor": (.25, .7, .3, .25, -.4), "": (.25, 1., .4, 0., 0.)}
+# what a colour is before anybody looks: brightness 0..1, how unsure (log), tint unsure, tint (log r/g, b/g). Nothing in a photo tells a white room in dim light from a grey one in bright light;
+# this does. Paint is a little warm. A wall far from it is believed after all (cauchy): one blue wall does not make the light yellow.
+TRUST = (.30, .10)               # how far a measured colour is off when all goes well (log): brightness, tint. From the invented rooms
+T3 = np.array([LUMA, [1, -1, 0], [0, -1, 1]]); T3i = np.linalg.inv(T3)      # log rgb <-> brightness, r/g, b/g
+
+
+def expected(key, guess=None):
+    """(mean, sigma), each (brightness, r/g, b/g) in logs. guess: (linear rgb, sigma of brightness, sigma of tint) from the reader."""
+    if guess is not None: return T3 @ np.log(np.maximum(guess[0], .004)), np.array([guess[1], guess[2], guess[2]])
+    a = USUAL.get(key.split()[0] if isinstance(key, str) else "", USUAL[""]); return np.array([np.log(a[0]), a[3], a[4]]), np.array([a[1], a[2], a[2]])
+
+
+def ls(rows, prior, n):
+    """Weighted least squares: rows = (columns (m, 2), values, weights), prior = (value, sigma) per unknown."""
+    (cols, y, w), (m, s) = rows, prior; A = np.zeros((n, n)); b = np.zeros(n)
+    for a in range(cols.shape[1]):
+        np.add.at(b, cols[:, a], w * y)
+        for c in range(cols.shape[1]): np.add.at(A, (cols[:, a], cols[:, c]), w)
+    return np.linalg.solve(A + np.diag(1 / s ** 2 + 1e-9), b + m / s ** 2)
+
+
+def solve(P, light=None, guess=None, film=.75, rounds=8, glare=1., tint=.3, log=None):
+    """-> own colour per key (log of linear rgb), camera factor per photo (log), and per pixel the light on it and what it mirrors. light: function (X, N, own) -> Light, None = the same light everywhere."""
+    from scipy.optimize import nnls
+    y = np.log(np.maximum(developed(P.rgb, film), 1e-5)); K, I = len(P.keys), len(P.photos); cell = np.floor(P.X / CELL).astype(int); face = np.round(P.N * 2).astype(int); of = [k if isinstance(k, str) else k[0] for k in P.keys]
+    g, G, n = _groups(np.c_[P.k, cell, face]); mean = lambda a, g, n: np.stack([np.bincount(g, a[:, j]) / n for j in range(a.shape[1])], 1)
+    X, N = mean(P.X, g, n), mean(P.N, g, n); N /= np.linalg.norm(N, axis=1, keepdims=True); gk = np.zeros(G, int); gk[g] = P.k
+    o, O, m = _groups(np.c_[P.i, g]); oi, og = np.zeros(O, int), np.zeros(O, int); oi[o], og[o] = P.i, g; Y = mean(y, o, m); ok = gk[og]; w0 = np.minimum(m, 40.) / 40 * (m >= 6)
+    if light is None: R, M, names = np.ones((G, 1)), np.zeros((O, 1)), ["everywhere"]
+    else:
+        U = light(X, N, [of[k] for k in gk]); R, names = U.E, U.names; M = glare * U.mirrored(X[og], N[og], P.C[oi], np.array([P.rough[k] for k in ok]))
+    s = R.mean(); R, M = R / s, M / s; q = [expected(k, (guess or {}).get(k)) for k in P.keys]; pm, ps = np.array([a[0] for a in q]), np.array([a[1] for a in q]); phi = np.ones((R.shape[1], 3)); hist = []; S = np.zeros((I + K, 3)); wp = np.ones((K, 3))
+    plain = np.array([k not in (guess or {}) for k in P.keys]); paint = plain & np.array([str(k).startswith("wall") for k in P.keys]); ps[paint] *= max(paint.sum(), 1) ** .5; firm = np.array([k == "ceiling" for k in P.keys])      # walls mostly share one paint: together one opinion
+    for r in range(rounds):
+        L = np.maximum(R @ phi, 1e-6); share = np.clip(1 - (M @ phi) / np.maximum(np.exp(Y - S[oi]), 1e-6), .15, 1) if r else np.ones((O, 3))      # share of a pixel that is the thing's own colour, not a reflection
+        Z = (Y + np.log(share) - np.log(L[og])) @ T3.T; w1 = w0 * share.min(1) ** 2; sure = np.minimum(1, np.bincount(ok, w1, K) / 6)[ok] / np.maximum(np.bincount(ok, w1, K), 1e-6)[ok] * w1; new = np.zeros((I + K, 3)); e = Z - (S @ T3.T)[oi] - (S @ T3.T)[I + ok] if r else 0 * Z
+        for c in range(3):                                              # camera and own colours, given the light: brightness and the two tints each on their own. All pixels of one surface share the errors of the light on it: together they count as one opinion
+            t = TRUST[min(c, 1)]
+            for _ in range(4 if r else 6):
+                new[:, c] = ls((np.c_[oi, I + ok], Z[:, c], sure / t ** 2 * huber(e[:, c], .6 * t)), (np.r_[np.zeros(I), pm[:, c]], np.r_[np.full(I, 3. if c == 0 else .5), ps[:, c] / np.sqrt(wp[:, c])]), I + K); e[:, c] = Z[:, c] - new[oi, c] - new[I + ok, c]; d = (new[I:, c] - pm[:, c]) / ps[:, c]; wp[:, c] = np.where(firm, 1, 1 / (1 + (d * np.where(paint, max(paint.sum(), 1) ** .5, 1) / 1.5) ** 2))
+                if c == 0: hot = new[I:, 0] > np.log(.88); pm[hot, 0], ps[hot, 0], wp[hot, 0] = np.log(.85), .05, 1.                    # nothing sends back more than white paint does
+        S = new @ T3i.T; e = Y + np.log(share) - np.log(L[og]) - S[oi] - S[I + ok]; hist.append(float(np.sqrt(np.average(e.mean(1) ** 2 * huber(e.mean(1), .3), weights=w1))))
+        if light is not None and r < rounds - 1:
+            rho = np.exp(S[I + ok]); F = np.exp(Y - S[oi]); A = R[og][:, :, None] * rho[:, None, :] + M[:, :, None]; W = np.sqrt(w0[:, None] * huber(e, .2)) / np.maximum(np.sqrt(F * rho * L[og]), 1e-6); lam = np.sqrt(O) * R.mean(0)
+            grey = nnls(np.r_[np.concatenate([A[:, :, c] * W[:, c:c + 1] for c in range(3)]) * 3 ** -.5, np.diag(.015 * lam)], np.r_[(F * W).T.ravel() * 3 ** -.5, 0 * lam])[0]      # how bright each lamp is, given camera and own colours
+            for c in range(3): phi[:, c] = nnls(np.r_[A[:, :, c] * W[:, c:c + 1], np.diag(tint * lam)], np.r_[F[:, c] * W[:, c], tint * lam * grey])[0]                              # then its tint: near white unless the photos insist
+            phi /= max((R @ phi).mean(), 1e-9)
+    if log is not None: log.update(hist=hist, phi=[(a, b.round(2).tolist()) for a, b in zip(names, phi)], cam=S[:I])
+    return S[I:], S[:I], np.maximum(R @ phi, 1e-6)[g], (M @ phi)[o]
+
+
+def _groups(a):
+    _, g, n = np.unique(a, axis=0, return_inverse=True, return_counts=True); return g.ravel(), len(n), n
+
+
+def huber(e, s): return 1 / np.maximum(1, np.abs(e) / s)
+
+
+# ------------------------------------------------------------------------------------------------ what the reader says
+
+WORDS = {"white": "#efede8", "cream": "#e9e0c9", "ivory": "#ebe4d2", "beige": "#cdbfa6", "grey": "#8c8c8c", "gray": "#8c8c8c", "black": "#1d1d1e", "brown": "#6b4a33", "wood": "#a97c50", "oak": "#b98f5f", "pine": "#cfa671", "birch": "#d6b98a", "walnut": "#6b4730", "mahogany": "#6a3524",
+         "red": "#a5302a", "maroon": "#5e1d22", "orange": "#cf6a2c", "yellow": "#dfbf4a", "green": "#4c7a48", "olive": "#6d6c3a", "teal": "#1f7278", "turquoise": "#2f9a9a", "blue": "#33567f", "navy": "#1f2c4a", "purple": "#6a4684", "violet": "#6a4684", "pink": "#d99aa6", "silver": "#a9abae",
+         "aluminium": "#a9abae", "steel": "#a9abae", "brass": "#b08d4c", "gold": "#b08d4c"}
+PLACES = {"leg": "leg_mat", "legs": "leg_mat", "pot": "pot_mat", "blanket": "blanket", "cover": "blanket", "duvet": "blanket", "cushion": "seat_mat", "seat": "seat_mat", "sheet": "mat"}
+MAIN = {"bed": "wood", "plant": "none"}
+
+
+def words(desc, kind):
+    """{field: linear rgb} from "light wood top, black metal legs". A rough first idea, better than none."""
+    out = {}
+    for part in str(desc or "").lower().replace(" with ", ",").replace(";", ",").split(","):
+        w = [q.strip(".()").removesuffix("ish") for q in part.replace("-", " ").split()]; c = [WORDS[q] for q in w if q in WORDS]
+        if not c: continue
+        x = np.mean([unhex(q) for q in c], 0) if "and" not in w else unhex(c[0]); x = x * (.45 if {"dark", "deep"} & set(w) else 1); x = x + (.9 - x) * .35 if {"light", "pale", "off"} & set(w) else x
+        f = next((PLACES[q] for q in w if q in PLACES), MAIN.get(kind, "mat")); out.setdefault(f, x)
+    return out
+
+
+STOCK = ("#e6e1d6", "#efede7", "#b08a62")                       # what `roomtwin new` paints an empty room with: nobody's opinion
+
+
+def said(mat, stock=()):
+    """What is known about a material before measuring: (linear rgb or None, may it be changed?)."""
+    m = {"color": mat} if isinstance(mat, str) else mat or {}; c = m.get("reader") if m.get("source") == "photo" else m.get("color") if m.get("color") not in stock else None
+    return unhex(c) if isinstance(c, str) and len(c) == 7 else None, not (m.get("sure") is True or m.get("source") == "user")
+
+
+def slot(J, key):
+    """(dict that holds it, name in there) for a key."""
+    R = J["room"]
+    if not isinstance(key, str): return next(o for o in J["objects"] if o["id"] == key[0]), key[1]
+    k, *n = key.split(); return (R["openings"][int(n[0])], "mat") if k == "door" else (R, k + "_mat")
+
+
+def opinions(J, keys):
+    """{key: (rgb, sigma brightness, sigma tint)} for expected()."""
+    out = {}
+    for k in keys:
+        d, f = slot(J, k); mat = d.get("wall_mats", {}).get(k.split()[1], d.get(f)) if str(k).startswith("wall") else d.get(f); c, free = said(mat, STOCK if isinstance(k, str) else ())
+        if c is not None: out[k] = (c, .25, .08) if free else (c, .03, .02)
+        elif not isinstance(k, str) and (w := words(d.get("desc"), d["kind"]).get(f)) is not None: out[k] = (w, .5, .2)
+        elif str(k).startswith("door") and (w := words(d.get("desc"), "door").get("mat")) is not None: out[k] = (w, .4, .12)
+    return out
+
+
+# ------------------------------------------------------------------------------------------------ the answer
+
+def _clusters(q, w, k):
+    """k-means of colours in CIELAB -> number of the cluster per row, biggest first."""
+    c = q - np.average(q, 0, w); _, v = np.linalg.eigh((c * w[:, None]).T @ c); t = c @ v[:, -1]; M = np.array([q[np.argsort(t)[int(f * (len(t) - 1))]] for f in np.linspace(.05, .95, k)])
+    for _ in range(12):
+        n = ((q[:, None] - M[None]) ** 2).sum(-1).argmin(1); M = np.array([np.average(q[n == j], 0, w[n == j]) if (n == j).any() else M[j] for j in range(k)])
+    o = np.argsort([-w[n == j].sum() for j in range(k)]); return np.argsort(o)[n]
+
+
+def _median(x, w):
+    o = np.argsort(x, 0); return np.array([x[o[:, j], j][np.searchsorted(np.cumsum(w[o[:, j]]), .5 * w.sum())] for j in range(x.shape[1])])
+
+
+TWO = ("blanket", "mattress", "rug", "curtain", "sofa", "pillow", "blob", "mesh", "chair", "office_chair", "clutter")      # things that often have two; on others a second "colour" is nearly always a shine or a shadow
+
+
+def _two(q, w, i):
+    """Two clear colours? Then the cluster per pixel, else None: far apart, each in one piece, and both seen in most photos (else it is only the light)."""
+    q = q.copy(); mid = np.average(q, 0, w)
+    for p in np.unique(i): q[i == p] += mid - np.average(q[i == p], 0, w[i == p])      # photos differ in light, not in pattern
+    n = _clusters(q, w, 2); s = [w[n == j].sum() / w.sum() for j in (0, 1)]
+    if min(s) < .15: return None
+    m = [np.average(q[n == j], 0, w[n == j]) for j in (0, 1)]; r = [np.sqrt(np.average(((q[n == j] - m[j]) ** 2).sum(1), weights=w[n == j])) for j in (0, 1)]; d = np.linalg.norm(m[0] - m[1])
+    both = [min(np.mean(n[i == p] == 0), np.mean(n[i == p] == 1)) > .08 for p in np.unique(i) if (i == p).sum() > 60]; return n if d > 20 and d > 1.5 * sum(r) and np.mean(both or [0]) >= .6 else None
+
+
+def measure(J, views, log=None, pixels=None, light=True, **kw):
+    """{key: Colour} for everything the photos show."""
+    P = pixels or pick(J, views)
+    if not P.keys: return {}
+    say = opinions(J, P.keys); rho, cam, L, G = solve(P, (lambda X, N, own: Light(J, X, N, own)) if light else None, guess=say, log=log, **kw)
+    v = developed(P.rgb, kw.get("film", .75)) * np.exp(-cam[P.i]); own = np.clip(1 - G / v, .3, 1); r = np.clip(v * own / L, .003, 1.); share = own.min(1); bright = L.mean(1); see = (.04 / (.04 + (G / L).mean(1))) ** 2 * (bright > .12 * np.median(bright)) + 1e-6; out = {}      # see: how little a pixel can be spoilt by reflections, from where it lies and not from how bright it is (else dark things come out bright)
+    for k, key in enumerate(P.keys):
+        m = P.k == k; x, w, i = r[m], see[m], P.i[m]; q = lab(x); field_ = key[1] if isinstance(key, tuple) else ""; n = _clusters(q, w, 3) if field_ == "art" else _two(q, w, i) if field_ == "blanket" or field_ == "mat" and P.what[k] in TWO else None
+        first = np.ones(len(x), bool) if n is None else n == 0; raw = _median(x[first], w[first]); each = np.array([_median(x[first & (i == p)], w[first & (i == p)]) for p in np.unique(i) if (first & (i == p)).sum() > 40]); apart = np.std(np.log(each) @ T3.T, 0) if len(each) > 1 else np.array([.3, .1, .1])
+        dull = 1 - float(np.average(share[m])); thin = .5 if field_ in ("art", "colors") or field_ == "mat" and P.what[k] in ("frame", "plant") else 0.
+        s = np.sqrt(np.array([.2, .08, .08]) ** 2 + (dull * np.array([.9, .35, .35])) ** 2 + (.6 * apart) ** 2 + (thin * np.array([1., .4, .4])) ** 2)      # how wrong it may be (log); fitted to the invented rooms
+        a = T3 @ np.log(raw); mean, sig = expected(key, say[key]) if key in say else (a, s * 9); g = sig ** 2 / (sig ** 2 + s ** 2); b = mean + g * (a - mean); s = np.sqrt(g) * s; rgb = np.clip(np.exp(T3i @ b), .003, .95)      # weighed mean of the reader and the photos
+        off = np.sqrt(sum((lab(np.exp(T3i @ (b + s * e))) - lab(rgb)) @ (lab(np.exp(T3i @ (b + s * e))) - lab(rgb)) for e in np.eye(3)))
+        more = [] if n is None else [(np.clip(_median(x[n == j], w[n == j]) * rgb / raw, .003, .95), float(w[n == j].sum() / w.sum())) for j in range(1, n.max() + 1)]
+        out[key] = Colour(rgb, float(1 - np.exp(-(10 / max(off, 1.)) ** 2)), len(np.unique(i)), int(m.sum()), more, 1. if n is None else float(w[first].sum() / w.sum()), raw)
+    return out
+
+
+# ------------------------------------------------------------------------------------------------ into room.json
+
+GRAIN = {"laminate": (.42, (.55, .55, .55)), "wood_planks": (.56, (.52, .60, .65))}      # the builders draw dark grain into the colour: usual contrast, and how much darker the average gets per unit of it (measured on renders)
+USUAL_KIND = {"floor": "wood_planks", "wardrobe": "laminate", "cabinet": "laminate", "shelf": "laminate", "desk": "laminate", "table": "laminate", "stool": "laminate", "chair": "laminate", "frame": "laminate", "bed.wood": "laminate"}      # what a builder takes when room.json names no material
+GOOD, POOR = .45, .15             # sure enough to replace a colour the reader guessed; not even good for its brightness
+
+
+def as_paint(rgb, mat, usual):
+    """The "color" that a material needs so that it looks like rgb on average."""
+    m = mat if isinstance(mat, dict) else {}; g = GRAIN.get(m.get("kind", usual)); return rgb if g is None else np.minimum(rgb / (1 - m.get("contrast", g[0]) * np.array(g[1])), .95)
+
+
+def _same_paint(found, keys):
+    """Walls that look alike get one colour: the light on a single wall is known less well than on all of them. -> {key: linear rgb}"""
+    left, out = sorted(keys, key=lambda k: -found[k].pixels * found[k].sure), {}
+    while left:
+        a = lab(found[left[0]].rgb); mine = [k for k in left if np.linalg.norm((lab(found[k].rgb) - a) * [.6, 1, 1]) < 9]; w = np.array([found[k].pixels * found[k].sure for k in mine]); mix = np.exp(np.average([np.log(found[k].rgb) for k in mine], 0, w))
+        out.update(dict.fromkeys(mine, mix)); left = [k for k in left if k not in mine]
+    return out
+
+
+def paint(J, found):
+    """Write measured colours into J (changed in place). -> notes for people. What the reader is sure of stays; a poor measurement only corrects the brightness of a guess, a very poor one nothing."""
+    notes, R, info = [], J["room"], {}; walls = [k for k in found if str(k).startswith("wall ")]; rgb = {k: c.rgb for k, c in found.items()}; rgb.update(_same_paint(found, walls))
+
+    def put(d, f, key, usual):
+        c, old = found[key], d.get(f); was, free = said(old, STOCK if isinstance(key, str) else ()); x = rgb[key]
+        if not free or c.sure < POOR: return
+        if c.sure < GOOD and was is not None: x = np.minimum(was * float(x @ LUMA) / max(float(was @ LUMA), .003), .95)
+        m = {k: v for k, v in old.items() if k not in ("reader", "confidence", "source")} if isinstance(old, dict) else {}; new = {**m, "color": hexed(as_paint(x, old, usual)), "source": "photo", "confidence": round(c.sure, 2)}
+        if was is not None: new["reader"] = hexed(was)
+        if f == "blanket" or f == "mat" and usual == "mattress":          # these builders draw a check when nobody says otherwise
+            new.setdefault("kind", "fabric_check" if c.more else "fabric")
+            if c.more and new["kind"] == "fabric_check": new.pop("bands", None); new["stripe"] = hexed(c.more[0][0])
+        elif c.more: new["second"] = hexed(c.more[0][0]); new["share"] = round(c.share, 2)
+        d[f] = new; return new
+    for key, c in found.items():
+        if key in walls: continue
+        if isinstance(key, str):
+            d, f = slot(J, key)
+            if put(d, f, key, {"floor": "wood_planks"}.get(key, "paint")) and "kind" not in d[f]: d[f]["kind"] = {"ceiling": "plaster", "floor": "wood_planks"}.get(key, "paint")
+        elif key[1] == "art":
+            o, _ = slot(J, key); cols = [c.rgb] + [q[0] for q in c.more]
+            if c.sure >= POOR and "art" not in o or o.get("art", {}).get("source") == "photo": o["art"] = {**{n: hexed(x) for n, x in zip("abc", cols)}, "source": "photo", "confidence": round(c.sure, 2)}
+        else:
+            o, f = slot(J, key); put(o, f, key, "mattress" if o["kind"] == "mattress" else USUAL_KIND.get(o["kind"] if f in ("mat", "leg_mat")[:1] else f"{o['kind']}.{f}"))
+    free = [k for k in walls if found[k].sure >= POOR]
+    if free:                                                                # the most common wall colour is "wall_mat", the others get their own
+        size = {}; [size.__setitem__(hexed(rgb[k]), size.get(hexed(rgb[k]), 0) + found[k].pixels) for k in free]; main = max(size, key=size.get); own = R.setdefault("wall_mats", {}); base = R.get("wall_mat")
+        if said(base, STOCK)[1]: k = max((k for k in free if hexed(rgb[k]) == main), key=lambda k: found[k].sure); put(R, "wall_mat", k, "plaster"); R["wall_mat"].setdefault("kind", "plaster") if isinstance(R.get("wall_mat"), dict) else None
+        for k in free:
+            n = k.split()[1]
+            if hexed(rgb[k]) != main and said(own.get(n), STOCK)[1]: put(own, n, k, "plaster"); own[n].setdefault("kind", "plaster")
+            elif hexed(rgb[k]) == main and isinstance(own.get(n), dict) and own[n].get("source") == "photo": own.pop(n)
+        if not own: R.pop("wall_mats")
+    return notes
