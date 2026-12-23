@@ -8,7 +8,7 @@ Without outdir it only checks: every kind of spec.KINDS and spec.LIGHTS is here,
 import argparse, contextlib, io, json, math, os, sys, time
 
 
-def sheet(folder, out, w=1500, size=15):
+def sheet(folder, out, w=1000, size=13):
     """Put the rendered rows below each other, every name under its thing."""
     from PIL import Image, ImageDraw, ImageFont
     font = ImageFont.truetype("/System/Library/Fonts/Helvetica.ttc", size); parts = []
@@ -17,8 +17,12 @@ def sheet(folder, out, w=1500, size=15):
         for i, (t, x) in enumerate(n["marks"]):
             d.multiline_text((min(max(x * w, 45), w - 45), im.height + 5), t, fill=(40, 40, 40), font=font, anchor="ma", align="center", spacing=2)
         parts.append(q)
-    S = Image.new("RGB", (w, sum(p.height for p in parts)), "white"); y = 0
-    for p in parts: S.paste(p, (0, y)); y += p.height
+    half = sum(p.height for p in parts) / 2; cols = [[], []]      # two columns of about the same height
+    for p in parts: cols[sum(q.height for q in cols[0]) + p.height / 2 > half].append(p)
+    S = Image.new("RGB", (2 * w + 20, max(sum(p.height for p in c) for c in cols)), "white")
+    for i, c in enumerate(cols):
+        y = 0
+        for p in c: S.paste(p, (i * (w + 20), y)); y += p.height
     S.save(out, quality=82, optimize=True); print(out, S.size, os.path.getsize(out) // 1000, "kB")
 
 
@@ -58,8 +62,8 @@ ROWS = {
         ("detector", dict(kind="wall_plate", type="detector", size=[.11, .11, .04], y=1.9))],
     "wall2": [("curtain\ntwo panels, rod", dict(kind="curtain", size=[.55, 2.3, .12], panels=[{"w": 1, "mat": "#6e1a22"}, {"w": 1.1, "mat": "#2a2222"}], rod={"x0": -.5, "x1": .75, "dark_ends": True})), ("beam", dict(kind="beam", size=[.8, .35, .12], y=2.2)), ("column", dict(kind="column", size=[.25, 3.4, .2])), ("fan", dict(kind="fan", size=[1.1, .4, 1.1], y=3.4, z=1.1, phase_deg=80))],
     "lamps": [
-        ("ring, phone", dict(kind="ring", size=[.32, 1.6, .32], tilt_deg=15, lumens=300, cct=4500, yaw_deg=10)), ("ring, flat", dict(kind="ring", size=[.32, 1.5, .32], tilt_deg=75, lumens=0, on=False)), ("lamp: disc", dict(kind="lamp", size=[.14, .38, .3], lumens=120, cct=2700, yaw_deg=60, z=.5)), ("mushroom", dict(kind="lamp", style="mushroom", size=[.15, .26, .15], lumens=60, cct=2700, z=.5)), ("shade", dict(kind="lamp", style="shade", size=[.26, .45, .26], lumens=300, cct=2700, z=.5)), ("arm", dict(kind="lamp", style="arm", size=[.17, .45, .45], lumens=200, cct=3000, z=.5, mat={"kind": "paint", "color": "#31333a"}, yaw_deg=60)),
-        ("panel, stand", dict(kind="panel", size=[.4, .3], y=1.45, z=.7, stand=True, tilt_deg=10, lumens=300, cct=5000)), ("pendant: globe", dict(kind="pendant", size=[.3, .7, .3], y=2.75, z=.7, lumens=300, cct=2900)), ("pendant: shade", dict(kind="pendant", style="shade", size=[.34, .8, .34], y=2.75, z=.7, lumens=300, cct=2900)), ("tube", dict(kind="tube", y=2.2, z=.035, length=1.2, lumens=500, cct=5500))],
+        ("ring, phone", dict(kind="ring", size=[.32, 1.6, .32], tilt_deg=15, lumens=300, cct=4500, yaw_deg=10)), ("ring, flat", dict(kind="ring", size=[.32, 1.5, .32], tilt_deg=75, lumens=0, on=False)), ("disc", dict(kind="lamp", size=[.14, .38, .3], lumens=120, cct=2700, yaw_deg=60, z=.5)), ("hole", dict(kind="lamp", size=[.155, .32, .28], hole=.6, lumens=100, cct=2700, yaw_deg=60, z=.5)), ("mushroom", dict(kind="lamp", style="mushroom", size=[.15, .26, .15], lumens=60, cct=2700, z=.5)), ("shade", dict(kind="lamp", style="shade", size=[.26, .45, .26], lumens=300, cct=2700, z=.5)), ("arm", dict(kind="lamp", style="arm", size=[.17, .45, .45], lumens=200, cct=3000, z=.5, mat={"kind": "paint", "color": "#31333a"}, yaw_deg=60)),
+        ("panel, stand", dict(kind="panel", size=[.4, .3], y=1.45, z=.7, stand=True, tilt_deg=10, lumens=300, cct=5000)), ("globe", dict(kind="pendant", size=[.3, .7, .3], y=2.75, z=.7, lumens=300, cct=2900)), ("shade", dict(kind="pendant", style="shade", size=[.34, .8, .34], y=2.75, z=.7, lumens=300, cct=2900)), ("tube", dict(kind="tube", y=2.2, z=.035, length=1.2, lumens=500, cct=5500))],
     "wires": [
         ("fairy: wire and heap", dict(kind="fairy", lumens=30, cct=2300, spacing=.09, w=.8, points=[[-.35, 1.5, .012], [-.1, 1.42, .012], [.15, 1.5, .012], [.3, 1.2, .012], [.32, .4, .012], [.25, .01, .2]], heaps=[{"pos": [0, 0, .45], "size": [.45, .06, .3], "bulbs": 50}])), ("string_lights: off", dict(kind="string_lights", w=.6, points=[[-.25, 1.5, .012], [0, 1.4, .012], [.25, 1.5, .012]])), ("cable", dict(kind="cable", w=.5, points=[[-.2, 1.0, .006], [-.18, .4, .006], [-.1, .01, .1], [.15, .005, .3], [.2, .005, .1]], mat={"kind": "plastic", "color": "#e9e7e2"}))]}
 

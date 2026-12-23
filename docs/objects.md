@@ -6,6 +6,7 @@ A wrong or misspelt option is not an error: the build prints `BLEND <id>: <kind>
 
 ## Rules for everything
 
+- Two objects with the same size and place are reported (`BLEND a and b have the same size and place`): their faces would show as black or flickering spots.
 - Metres. `pos` = middle of the footprint at the underside (exceptions below), `size` = `[width, height, depth]`, `yaw_deg` 0 looks to +z.
 - "Left" and "front" are what you see when you stand in front of the object and look at its front.
 - `size` is the outer size without handles, mug handles and wheels sticking out a little.
@@ -62,7 +63,7 @@ A wrong or misspelt option is not an error: the build prints `BLEND <id>: <kind>
 |---|---|
 | `tube` | pos = middle of the lamp on the wall, `length` (1.2) |
 | `ring` | size [diameter, height of the ring's centre, ..], `tilt_deg` (0) > 0 looks down, 90 = lies flat; `phone` (true) empty clamp, "wide" = turned; `legs_r` (.36), `legs_deg`, `white` (false) |
-| `lamp` | `style` "disc" (bent arm, flat head), "mushroom" (metal stem, glowing disc), "shade", "arm"; the head reaches to the front; `mat`, `shade_color` |
+| `lamp` | `style` "disc" (bent arm, flat head; `hole` (0) .. .85 of the head cut out = a flat ring), "mushroom" (metal stem, glowing disc), "shade", "arm"; the head reaches to the front; `mat`, `shade_color` |
 | `pendant` | pos = ceiling point, size [w, drop, d], `style` "globe", "shade", "bulb" |
 | `panel` | pos = middle of the glowing face, size [w, h], `tilt_deg`, `stand` (false) |
 | `window` | daylight through an opening: pos = middle of the glass, size [w, h]. When an opening lies within 60 cm, the view behind that glass brightens and darkens with this lamp |

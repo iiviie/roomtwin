@@ -37,6 +37,8 @@ for p in ([.0, .5, .0], [-.8, 1.2, -.9]):
     q = np.array(K) @ (R @ np.array(p) + np.array(cam["t"])); w = world_to_camera_view(sc, o, S.p_z(p)); assert near([w.x * 768, (1 - w.y) * 1024], q[:2] / q[2], .05), (w, q)
 assert S.find_layer(bpy.context.view_layer.layer_collection, "Photo cameras").hide_viewport; print("SCENE photo camera projects like K, R, t")
 
+assert S.twins([{"id": "a", "kind": "laptop", "pos": [0, .7, 0]}, {"id": "b", "kind": "laptop", "pos": [.01, .7, 0]}, {"id": "c", "kind": "laptop", "pos": [.4, .7, 0]}]) == [("a", "b")]
+
 # session B, and what stands on the table goes along only when room.json says so
 assert near(S.p_y(ids["table"].matrix_world.translation), [1, 0, .5]) and ids["mug"].parent == ids["table"] and ids["lamp"].parent == ids["table"]; print("SCENE session B places the table; mug and lamp follow it when it is moved")
 

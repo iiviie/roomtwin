@@ -99,6 +99,12 @@ def set_light(fix, lumens=None, cct=None, on=None):
             e = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"); e.inputs["Emission Color"].default_value = (*materials.cct(fix["rt_cct"]), 1); e.inputs["Emission Strength"].default_value = units.radiance(nits) if lm else 0
 
 
+def twins(specs):
+    """Pairs that are the same thing described twice: same place, same size. Their faces would flicker into each other."""
+    L = [(o["id"], o["pos"], spec_.size_of(o)) for o in specs if o["kind"] not in ("cable", "string_lights", "note_grid", "mesh")]
+    return [(a, b) for i, (a, p, s) in enumerate(L) for b, q, t in L[i + 1:] if math.dist(p, q) < .03 and all(abs(x - y) < .15 * max(x, y) + .003 for x, y in zip(s, t))]
+
+
 def build_light(spec, C, by_id, views=(), middle=(0, 0)):
     k = spec["kind"]; n = spec.get("name", spec["id"]); s = dict(spec)
     em = lambda **q: {"kind": "emitter", "nits": 1000 + len(by_id) * .001, "kelvin": spec.get("cct", 5000), **q}    # its own material, so it can glow alone
@@ -221,6 +227,7 @@ def build(J, session=None, tidy=False, cams=None, root=None):
     views = shell.build(J["room"], room); by = {q["id"]: q for q in J["objects"] + J["lights"]}; bpy.context.view_layer.update()
 
     def goes(q): return q.get("tidy") == "remove" or spec_.support(q) in by and goes(by[spec_.support(q)])      # things on a removed thing go with it
+    for a, b in twins(J["objects"]): print(f"BLEND {a} and {b} have the same size and place: the same thing twice?")
     # what stands on something is placed after it
     todo = list(J["objects"]) + list(J["lights"]); done = set()
     while todo:

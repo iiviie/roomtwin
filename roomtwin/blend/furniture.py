@@ -254,17 +254,23 @@ def pillow(name, size, mat=None, seed=1.0, stand_deg=0, **_):
 
 
 def blanket(name, size, mat=None, inside=None, seed=2.0, folds=1.0, **_):
-    """A thrown quilt: an irregular heap with deep soft folds and a thick rolled edge; `inside` = the lining where it is folded over."""
-    w, h, d = size; m = Mesh(name); top = M(mat, {"kind": "quilt"}); under = M(inside, {"kind": "fabric_check", "bands": [["#e9d9d0", 2], ["#b5463c", 1], ["#2a2326", .4]], "check_m": .02})
+    """A thrown quilt, folded over once: the outer side below and around the fold, `inside` = the lining showing on top, soft folds and thick edges.
+    (A real heap from a photo is better served by the kind "mesh".)"""
+    w, h, d = size; m = Mesh(name); top = M(mat, {"kind": "quilt"}); under = M(inside, {"kind": "fabric_check", "bands": [["#e9d9d0", 2], ["#b5463c", 1], ["#e9d9d0", 1], ["#2a2326", .4]], "check_m": .03}); th = min(.05, h * .3)
 
-    def heap(s, t, k=1.0, lift=0.0, sx=1.0, ox=0.0, oy=0.0, sd=0.0):
-        x, y = 2 * s - 1, 2 * t - 1; q = max(abs(x), abs(y)); rr = math.hypot(x, y); k2 = q / rr if rr > 1e-6 else 1        # square -> disc
-        x, y = x * k2, y * k2; R = math.hypot(x, y); a = math.atan2(y, x); edge = 1 + .22 * fbm((math.cos(a) * 1.3 + seed + sd, math.sin(a) * 1.3, 2), 3); px, py = x * edge * sx, y * edge * sx
-        n = fbm((px * 1.7 + seed + sd, py * 1.7, 7), 2); rid = math.sin(4.2 * (px * math.cos(sd + .6) + py * math.sin(sd + .6)) * folds + 5 * n + sd); body = max(0, 1 - R ** 3.2) ** .5
-        z = h * body * max(.15, .58 + .55 * n + .20 * rid + .05 * fbm((px * 6, py * 6, sd), 2)) * k + .035 * max(0, 1 - R ** 8) ** .5 + lift * body
-        return ((px * .46 + ox) * w, (py * .46 + oy) * d, z)
-    m.grid(heap, 90, 90, top, size_uv=(w * 1.5, d * 1.5)); m.grid(lambda s, t: heap(s, t, .86, .05, .62, .14, -.10, 5.0), 60, 60, under, size_uv=(w, d))
-    m.grid(lambda s, t: heap(s, t, .95, .075, .42, -.16, .12, 9.0), 50, 50, top, size_uv=(w * .7, d * .7))
+    def outline(x, y):      # square with wandering edges
+        return x * (.44 + .06 * fbm((y * 1.5, seed, 1), 2)), y * (.44 + .06 * fbm((x * 1.5, seed + 4, 2), 2))
+
+    def bed(x, y):          # height of the lower layer: folds run across the quilt, swell and die out
+        n = fbm((x * 1.3 + seed, y * 1.3, 3), 2); rid = .5 + .5 * math.sin((5.5 * x + 1.6 * y) * folds + 5 * n + seed); q = max(abs(x), abs(y)); edge = max(0, 1 - q ** 5) ** .5
+        return edge * (th * .8 + (h - th) * max(0, .12 + .75 * n * .8 + .55 * rid * (.45 + .55 * fbm((x * 2, y * .8, seed), 2) + .3)) * max(0, 1 - q ** 3))
+
+    def low(s, t): x, y = 2 * s - 1, 2 * t - 1; u, v = outline(x, y); return u * w, v * d, bed(x, y)
+
+    def flap(s, t, lift=1.0):      # from the fold at the back to the free edge in the middle
+        x = 2 * s - 1; hem = -.25 + .55 * fbm((x * 1.2, seed + 7, 5), 2); y = 1 + (hem - 1) * t; u, v = outline(x * (.985 - .05 * t), min(1, y)); side = max(0, 1 - abs(x) ** 9) ** .5; p = min(1, (t / .10) ** .5 if t > 0 else 0) * min(1, ((1 - t) / .05) ** .5 if t < 1 else 0)
+        crease = .5 + .5 * math.sin(9 * x + 4 * fbm((x, t * 2, seed + 2), 2) + 3 * t); return u * w, (v + .018 * math.sin(math.pi * min(1, t / .12))) * d, bed(x, min(1, y)) + (th * 1.1 + .16 * h * crease * min(1, 3 * t)) * p * side * lift + .002
+    m.grid(low, 80, 80, top, size_uv=(w * 1.2, d * 1.2)); m.grid(lambda s, t: flap(s, t * .16), 80, 10, top, size_uv=(w * 1.2, d * .15)); m.grid(lambda s, t: flap(s, .16 + t * .76), 80, 50, under, size_uv=(w * 1.2, d * .8)); m.grid(lambda s, t: flap(s, .92 + t * .08), 80, 12, top, size_uv=(w * 1.2, d * .1))
     zmax = max(v.co.z for v in m.bm.verts); lo = [max(abs(v.co[i]) for v in m.bm.verts) for i in (0, 1)]
     for v in m.bm.verts: v.co.z *= h / zmax; v.co.x *= w / 2 / lo[0]; v.co.y *= d / 2 / lo[1]
     return m.finish(weighted=False, sharp_deg=179)

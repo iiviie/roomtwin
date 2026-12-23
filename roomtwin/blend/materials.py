@@ -157,7 +157,7 @@ def laminate(g, color="#3a2a21", dark=None, rough=0.38, grain="v", figure=1.0, s
     li = srgb(color); da = srgb(dark) if dark else tuple(x * (1 - contrast) for x in li)
     x, y, _z = g.xyz(g.uv)
     v = g.vec(y, x, 0.0) if grain == "v" else g.uv
-    col, f, pores = _grain(g, v, seed, li, da, figure)
+    col, f, pores = _grain(g, v, seed, li, da, figure, 1.5)
     n = g.bump(g.math("SUBTRACT", 1.0, pores), 0.00004)
     g.principled(color=col, rough=g.math("ADD", rough, g.math("MULTIPLY", f, .1)), normal=n, spec=0.45)
 

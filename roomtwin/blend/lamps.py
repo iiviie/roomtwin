@@ -44,7 +44,7 @@ def ring(name, s, em):
 
 
 def lamp(name, s, em):
-    """Table lamp. style "disc": thin bent arm, flat head; "mushroom": metal stem with a glowing disc on top; "shade": cloth shade on a foot;
+    """Table lamp. style "disc": thin bent arm, flat head (hole = 0..0.85 of its diameter cut out: a flat ring); "mushroom": metal stem with a glowing disc on top; "shade": cloth shade on a foot;
     "arm": jointed desk lamp. The head reaches forward (to -y); mat = body colour."""
     w, h, d = size = (s.get("size") or [.16, .42, .3])[:3]; m = Mesh(name); st = s.get("style", "disc")
     if st == "mushroom":
@@ -62,9 +62,11 @@ def lamp(name, s, em):
         for q in p[1:3]: m.cyl(.011, .03, q + Vector((-.015, 0, 0)), BLACK, seg=18, rot=ry(90))
         m.lathe([(.012, .06), (.022, .055), (w * .38, .0), (w * .5, -.03), (w * .49, -.03), (.02, .045), (0, .045)], (0, y, z), c, seg=40); m.blob((.022, .022, .028), (0, y, z - .002), em(), seg=20)
         return m.finish(), math.pi * .03 ** 2 * 3, [("head", (0, y, z - .032), DOWN, 1.0, "AREA", dict(shape="DISK", size=w * .8))]
-    m.tube(curve([(0, yb, .015), (0, yb + .008, h * .55), (0, yb - .01, h * .88), (0, yb - .06, h - .012), (0, (yb + y) / 2, h - .008), (0, y, z + .012)], 8), .007, c)
-    m.lathe([(0, .016), (.03, .015), (w * .49, .006), (w * .5, .002), (w * .47, -.002), (0, .001)], (0, y, z), c, seg=48); m.lathe([(0, 0), (w * .45, 0)], (0, y, z - .003), em())
-    return m.finish(), math.pi * (w * .44) ** 2, [("head", (0, y, z - .008), DOWN, 1.0, "AREA", dict(shape="DISK", size=w * .88))]
+    m.tube(curve([(0, yb, .015), (0, yb + .008, h * .55), (0, yb - .01, h * .88), (0, yb - .06, h - .012), (0, (yb + y) / 2, h - .008), (0, y, z + .012)] if not s.get("hole") else [(0, yb, .015), (0, yb + .008, h * .55), (0, yb - .004, h * .86), (0, (yb + y + w * .5) / 2, h - .014), (0, y + w * .49, z + .006)], 8), .007, c)
+    ri = w * .5 * min(.85, s.get("hole", 0))
+    if ri: m.tube([(0, y + w * .5, z + .006), (0, y + ri, z + .006)], .006, c); m.lathe([(ri, .001), (ri + .003, .009), (w * .49, .009), (w * .5, .004), (w * .49, -.002), (ri + .003, -.002), (ri, .001)], (0, y, z), c, seg=64); m.lathe([(ri + .006, 0), (w * .47, 0)], (0, y, z - .0035), em(), seg=64)      # the arm ends at the rim, not in the middle
+    else: m.lathe([(0, .016), (.03, .015), (w * .49, .006), (w * .5, .002), (w * .47, -.002), (0, .001)], (0, y, z), c, seg=48); m.lathe([(0, 0), (w * .45, 0)], (0, y, z - .003), em())
+    return m.finish(), math.pi * ((w * .46) ** 2 - ri ** 2), [("head", (0, y, z - .008), DOWN, 1.0, "AREA", dict(shape="DISK", size=w * .88))]
 
 
 def pendant(name, s, em):
