@@ -43,7 +43,23 @@
     "IMG_7285": [[555, 822], [680, 822], [680, 895], [555, 895]]
    },
    "movable": true,
-   "name": "Plastic armchair"
+   "name": "Plastic armchair",
+   "mats": {
+    "plastic": {
+     "kind": "plastic",
+     "color": "#2b1f1a",
+     "rough": 0.38,
+     "texture": false
+    },
+    "cushion": {
+     "kind": "fabric",
+     "color": "#3f4f57",
+     "thread_mm": 0.7,
+     "bump_mm": 0.12,
+     "rough": 0.9,
+     "sheen": 0.12
+    }
+   }
   },
   {
    "id": "bean_bag",
@@ -112,7 +128,8 @@
     "beige": {
      "mat": {
       "kind": "fabric",
-      "color": "#beb293"
+      "color": "#b8aa8c",
+      "sheen": 0.15
      },
      "views": {
       "IMG_7282": {
@@ -125,7 +142,8 @@
     "rose": {
      "mat": {
       "kind": "fabric",
-      "color": "#b07b6d"
+      "color": "#a56c5e",
+      "sheen": 0.15
      },
      "views": {
       "IMG_7282": {
@@ -138,7 +156,8 @@
     "denim": {
      "mat": {
       "kind": "fabric",
-      "color": "#6f869a"
+      "color": "#58728e",
+      "sheen": 0.15
      },
      "views": {
       "IMG_7282": {
@@ -156,7 +175,8 @@
     "royal": {
      "mat": {
       "kind": "fabric",
-      "color": "#24409a"
+      "color": "#1b3796",
+      "sheen": 0.06
      },
      "views": {
       "IMG_7282": {
@@ -174,7 +194,8 @@
     "yellow": {
      "mat": {
       "kind": "fabric",
-      "color": "#e0d078"
+      "color": "#dcc75e",
+      "sheen": 0.15
      },
      "views": {
       "IMG_7282": {
@@ -192,7 +213,8 @@
     "turquoise": {
      "mat": {
       "kind": "fabric",
-      "color": "#3f97a4"
+      "color": "#26909e",
+      "sheen": 0.15
      },
      "views": {
       "IMG_7282": {
@@ -205,7 +227,8 @@
     "teal": {
      "mat": {
       "kind": "fabric",
-      "color": "#33575f"
+      "color": "#22505a",
+      "sheen": 0.06
      },
      "views": {
       "IMG_7282": {
@@ -223,7 +246,8 @@
     "orange": {
      "mat": {
       "kind": "fabric",
-      "color": "#d99f42"
+      "color": "#d08e30",
+      "sheen": 0.15
      },
      "views": {
       "IMG_7282": {
@@ -241,7 +265,8 @@
     "pillow": {
      "mat": {
       "kind": "fabric",
-      "color": "#8b8479"
+      "color": "#85807a",
+      "sheen": 0.15
      },
      "views": {
       "IMG_7282": {
@@ -254,7 +279,8 @@
     "charcoal": {
      "mat": {
       "kind": "fabric",
-      "color": "#525050"
+      "color": "#3b3a3c",
+      "sheen": 0.06
      },
      "views": {
       "IMG_7282": {
@@ -272,7 +298,8 @@
     "black": {
      "mat": {
       "kind": "fabric",
-      "color": "#1e1d20"
+      "color": "#101012",
+      "sheen": 0.06
      },
      "views": {
       "IMG_7282": [
@@ -348,8 +375,8 @@
    "centre": null,
    "mat": {
     "kind": "leatherette",
-    "color": "#4a4441",
-    "rough": 0.42
+    "color": "#35302d",
+    "rough": 0.6
    },
    "faces": 12000,
    "clear": ["IMG_7283", "IMG_7280"],
@@ -418,8 +445,8 @@
       "kind": "fabric_check",
       "color": "#dccbc3",
       "stripe": "#b5564f",
-      "check_m": 0.0105,
-      "bands": [["#dfd0c6", 4], ["#b9625a", 2.2], ["#dfd0c6", 1.2], ["#b9625a", 0.8], ["#dfd0c6", 2.5], ["#221c1e", 0.4], ["#dfd0c6", 0.6], ["#221c1e", 0.4]]
+      "check_m": 0.0195,
+      "bands": [["#e2d3c8", 3.4], ["#b0564e", 2.0], ["#e2d3c8", 1.0], ["#b0564e", 0.7], ["#e2d3c8", 2.4], ["#140f11", 0.55], ["#dfcabf", 0.55], ["#140f11", 0.55], ["#e2d3c8", 0.5], ["#b0564e", 0.5]]
      }
     },
     "velvet": {
@@ -432,9 +459,10 @@
      },
      "mat": {
       "kind": "quilt",
-      "color": "#6e171a",
+      "color": "#520e11",
       "motif_m": 0,
-      "stitch_m": 0.09
+      "stitch_m": 0.09,
+      "sheen": 0.35
      }
     }
    },
