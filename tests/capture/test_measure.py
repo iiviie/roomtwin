@@ -8,11 +8,12 @@ from PIL import Image
 
 from roomtwin import spec
 from roomtwin.align import transform_cameras
-from roomtwin.capture import photos as ph, scale as sc
-from roomtwin.capture.frame import find_frame, rough_up, to_metric
+from roomtwin.capture import new as N, photos as ph, scale as sc
+from roomtwin.capture.frame import find_frame, rough_up, to_metric, turned_photos
 from roomtwin.capture.known import marked_lengths
 from roomtwin.images import load_photos
 from roomtwin.views import load_views, scene_paths
+from tests.capture.conftest import invented
 
 
 # --------------------------------------------------------------------------------------------------- photos
@@ -164,3 +165,19 @@ def test_room1_keeps_its_old_places():
     for name in ("room1", "rooms/room1"):
         p = scene_paths(name)
         assert p["legacy"] and p["cams"].parts[-4:] == ("outputs", "room1", "best", "cams.json") and p["name"] == "room1"
+
+
+def test_photos_that_see_the_walls_turned_are_named():
+    """An invented room with two pictures of the same print: MASt3R hung the two photos of the door on the wrong one, 18 degrees turned, and nothing said so."""
+    J, V = invented("flat"); names = list(V); turn = lambda a: np.array([[np.cos(a), 0, np.sin(a)], [0, 1, 0], [-np.sin(a), 0, np.cos(a)]])
+    A, B = (np.array(p) for p in J["room"]["polygon_xz"][:2]); x = np.r_[(B - A)[0], 0, (B - A)[1]] / np.linalg.norm(B - A); R = np.array([x, [0, 1, 0], np.cross(x, [0, 1, 0])])
+    rng = np.random.default_rng(0); normals = {}
+    for n, v in V.items():                                   # what a network says about single photos: two walls and the floor, 5 degrees of noise, a chair at an angle
+        W = np.repeat([R[0], R[2], [0, 1, 0], turn(.6) @ R[0]], [300, 200, 300, 80], 0) + rng.normal(0, .09, (880, 3))
+        normals[n] = np.kron((W @ v.R.T).reshape(22, 40, 3), np.ones((6, 6, 1)))
+    rec = dict(names=names, R=np.array([v.R for v in V.values()])); assert turned_photos(rec, R, normals) == []
+    for i in (4, 5):
+        rec["R"][i] = rec["R"][i] @ turn(np.radians(18))
+    bad = turned_photos(rec, R, normals); assert [n for n, _ in bad] == names[4:6] and all(abs(abs(d) - 18) < 3 for _, d in bad)
+    assert names[4] in N.misplaced(bad) and "run the same command again" in N.misplaced(bad)
+    normals[names[4]][:] = 0; assert [n for n, _ in turned_photos(rec, R, normals)] == names[5:6]                 # no surface recognised: no verdict

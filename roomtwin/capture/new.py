@@ -21,7 +21,7 @@ from ..geometry import find_ceiling, subsample
 from ..recon_format import load_recon
 from ..views import ROOT
 from . import photos as ph, scale as sc, size
-from .frame import find_frame, to_metric
+from .frame import find_frame, to_metric, turned_photos
 from .rooms import Room, say
 
 STEPS = ("photos", "cameras", "mono", "frame", "depth", "shell")
@@ -194,13 +194,23 @@ def measure(room, ask=True):
     f = find_frame(rec, 1 / rough)
     if f["tilt_from_phones_deg"] > 15:
         say(f"      Warning: the floor found is {f['tilt_from_phones_deg']:.0f} deg off how the phone was held. Check the overlays.")
+    with np.load(room.mono / "depths.npz") as z:
+        turned = turned_photos(rec, f["R"], {str(n): np.where(z[f"mask_{n}"][..., None], z[f"normal_{n}"], 0) for n in rec["names"]})
     ceiling = _ceiling_units(rec, f, rough)
     if ceiling:
         hints.append(sc.height_hint("ceiling", ceiling, sc.CEILING_M, sc.SIGMA["ceiling"], "most rooms are 2.5 to 3.0 m high"))
     c = sc.combine(hints)
     write_frame(room, rec, f, c["metres_per_unit"])
-    room.note(scale=c, frame={k: v for k, v in f.items() if k not in ("R", "origin", "floor_n", "floor_d")}, ceiling_m=None)
+    room.note(misplaced=turned, scale=c, frame={k: v for k, v in f.items() if k not in ("R", "origin", "floor_n", "floor_d")}, ceiling_m=None)
     say(sc.describe(c, ask))
+    if turned:
+        say("  WARNING: " + misplaced(turned))
+
+
+def misplaced(turned):
+    return (f"{len(turned)} photo{'s' if len(turned) > 1 else ''} probably got a wrong place: {', '.join(f'{n} ({abs(d):.0f} deg turned)' for n, d in turned)}. What they show, "
+            "and the size of the room, may be wrong. They share too little with the others. Take one or two photos that show the same things and something of the rest of the room, "
+            "put them into the folder (or take these out of it) and run the same command again.")
 
 
 def _ceiling_units(rec, f, rough):
@@ -281,6 +291,8 @@ def summary(room):
             out += f"\nWARNING: {c['warning']}"
         for what, m in rep.get("known_later", []):
             out += f"\nNoted, not used yet: {what} = {m:.2f} m (its corners are not read yet)."
+    if rep.get("misplaced"):
+        out += "\nWARNING: " + misplaced(rep["misplaced"])
     if rep.get("walls_by_hand"):
         out += "\nCorrected by hand: " + ", ".join(f"wall {i} {100 * d:+.0f} cm" for i, d in rep["walls_by_hand"]) + "."
     return out
