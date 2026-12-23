@@ -1,6 +1,7 @@
 """Measurements behind docs/compose.md, too slow or too statistical for pytest. Results go to work/compose/validate.json.
 
     python tests/compose/validate.py faults | stability | brute 0 1 2 | speed       (brute: random room numbers, or "demo"; takes minutes, use gpulock)
+    python tests/compose/validate.py photos TABLE.npy                               (the table gaicd_faces.py saves, see docs/research/composition_checks)
 """
 import copy, json, math, pathlib, subprocess, sys, time
 import numpy as np
@@ -103,6 +104,34 @@ def summary(F, b, steady):
     o, _ = search.evaluate(F.A, b.P, np.array([0, 1, 1, 1], bool), *F.big); return dict(best=round(float(o[:, 0].max()), 1), mean=round(float(o[:, 0].mean()), 1), steady=round(float(steady.mean()), 1), n=len(b))
 
 
+def photos(table):
+    """The placement part of the score against people: 86 rated crops of each photo with one face. (a) does it order the crops of one photo as people do?
+    (b) does the crop people like best beat the same crop slid by 10, 20, 30 % or zoomed by a quarter? Only where the face lies in the frame is
+    known for a photo, so every other term counts as perfect."""
+    C = dict(zip("photo test u v hr h l r yaw ar com asp x0 y0 cw ch ex ey s".split(), np.load(table).T)); rng = np.random.default_rng(0)
+
+    def score(u, v, hr, h, asp, yaw, col=None):
+        raw = np.zeros(terms.NT); T = np.ones(terms.NT); tall = asp < 1; hw = .36 * h / asp; raw[[terms.SIZE, terms.EYELINE, terms.PLACE_X, terms.DISTANCE, terms.CROP]] = h / (terms.TALL if tall else 1), v, u, 2., 9.
+        raw[terms.FACING] = -1; raw[terms.LOOKROOM] = -1 if abs(yaw) < .15 else 1 - u if yaw > 0 else u; col = terms.kind_of(raw[terms.SIZE], np.ones(4, bool)) if col is None else col
+        if col < 0: return 0., -1
+        terms.grade(raw, col, tall, T, terms.ARITH); return (0. if terms.arithmetic(raw, col, tall, hr, hr + h, u - hw, u + hw) else terms.total(T, raw, col, True)), col
+    rank = lambda x: np.unique(x, return_inverse=True)[1].astype(float) if len(np.unique(x)) == len(x) else np.array([(x < q).sum() + ((x == q).sum() - 1) / 2 for q in x])
+    G = [np.flatnonzero(C["photo"] == p) for p in np.unique(C["photo"])]; rho, top, fake, ties, wins = [], [], [], [], {}; test = np.array([C["test"][i[0]] == 1 for i in G])
+    at = lambda i, eu, ev: np.array([score((eu - C["x0"][k]) / C["cw"][k], (ev - C["y0"][k]) / C["ch"][k], (ev - C["y0"][k]) / C["ch"][k] - (C["v"][k] - C["hr"][k]), C["h"][k], C["asp"][k], C["yaw"][k])[0] for k in i])
+    for g, i in enumerate(G):
+        s = C["s"][i]; m = at(i, C["ex"][i[0]], C["ey"][i[0]]); o = G[rng.integers(len(G))][0]; f = at(i, C["ex"][o], C["ey"][o])
+        for a, out in ((m, rho), (f, fake)): out.append(np.corrcoef(rank(a), rank(s))[0, 1] if np.ptp(a) > 0 else 0.)
+        best = m >= m.max() - 1e-6; ties.append(best.sum()); top.append((s[best] >= np.sort(s)[-10]).mean()); k = i[np.argmax(s)]; q = [C[n][k] for n in ("u", "v", "hr", "h", "asp", "yaw")]; base, col = score(*q)
+        for d in (.1, .2, .3):
+            for du, dv in ((d, 0), (-d, 0), (0, d), (0, -d)): b = score(q[0] - du, q[1] - dv, q[2] - dv, *q[3:], col)[0] if col >= 0 else 0.; wins.setdefault(f"slid by {100 * d:.0f} %", []).append((g, col, .5 + .5 * np.sign(base - b)))
+        for z in (.75, 1.25):                          # around the eyes: only the size of the head and its distance to the top change
+            b = score(q[0], q[1], q[1] - (q[1] - q[2]) * z, q[3] * z, *q[4:], col)[0] if col >= 0 else 0.; wins.setdefault(f"zoomed by {z}", []).append((g, col, .5 + .5 * np.sign(base - b)))
+    rho, top, fake = map(np.array, (rho, top, fake)); usable = np.mean([score(*[C[n][i[np.argmax(C["s"][i])]] for n in ("u", "v", "hr", "h", "asp", "yaw")])[0] > 0 for i in G])
+    res = dict(photos=len(G), held_out=int(test.sum()), order_like_people=round(float(rho.mean()), 3), order_held_out=round(float(rho[test].mean()), 3), order_with_the_face_of_another_photo=round(float(fake.mean()), 3),
+               best_crop_in_human_top_10=round(float(top.mean()), 3), crops_tied_for_best=float(np.median(ties)), chance=round(float(np.mean([10 / len(i) for i in G])), 3), favourite_accepted=round(float(usable), 3), favourite_beats={n: {"all": round(float(np.mean([w[2] for w in W])), 3), "held_out": round(float(np.mean([w[2] for w in W if test[w[0]]])), 3)} for n, W in wins.items()})
+    print(json.dumps(res, indent=1)); keep("photos", res)
+
+
 def speed():
     """Seconds from a new process, and warm, on 4 and 6 threads."""
     code = "import time; t = time.perf_counter(); from roomtwin import spec; from roomtwin.compose import find_shots; J = spec.load('rooms/demo/room.json'); find_shots(J); a = time.perf_counter() - t; b = []\nfor i in range(3):\n    t = time.perf_counter(); find_shots(J, threads=%d); b.append(time.perf_counter() - t)\nprint(round(a, 2), round(min(b), 2), round(max(b), 2))"
@@ -111,4 +140,4 @@ def speed():
 
 
 if __name__ == "__main__":
-    what = sys.argv[1]; brute(sys.argv[2:]) if what == "brute" else globals()[what]()
+    what = sys.argv[1]; brute(sys.argv[2:]) if what == "brute" else globals()[what](*sys.argv[2:])
