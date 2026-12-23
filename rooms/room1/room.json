@@ -1868,9 +1868,9 @@
    "name": "Curtains",
    "kind": "curtain",
    "pos": [
-    -2.7069,
+    -2.7321,
     0.5,
-    0.7559
+    0.7601
    ],
    "yaw_deg": 88.15,
    "size": [
@@ -1901,11 +1901,11 @@
     }
    ],
    "rod": {
-    "x0": -0.394,
-    "x1": 0.85,
+    "x0": -0.355,
+    "x1": 0.819,
     "r": 0.0115,
     "dark_ends": true,
-    "gap": 0.05
+    "gap": 0.025
    },
    "gather": 1.04,
    "movable": true,
@@ -1924,7 +1924,7 @@
      "7282"
     ],
     "notes": [
-     "read on the straight-on view of the wall, moved 11 cm in front of it"
+     "read on the straight-on view of the wall, moved to 8.5 cm in front of it, where the depth map has the rod"
     ]
    },
    "desc": "a dark red and a black-brown panel pushed together on one steel rod"
