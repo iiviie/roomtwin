@@ -3,6 +3,7 @@
  "units": "m",
  "up": "y",
  "name": "room1",
+ "session": "A",
  "note": "The empty room, measured from the photos. x right along the desk wall, z from the desk wall towards the door wall. Walls are turned 1.85 deg from the axes.",
  "room": {
   "polygon_xz": [
@@ -52,68 +53,170 @@
   },
   "floor_mat": {
    "kind": "wood_planks",
-   "color": "#8d5f3a",
-   "plank_w": 0.19,
-   "plank_l": 1.2,
-   "rough": 0.3
+   "color": "#8d6644",
+   "plank_w": 0.185,
+   "plank_l": 1.205,
+   "rough": 0.3,
+   "contrast": 0.42
   },
   "floor_dir_deg": 1.85,
   "skirting": 0.09,
   "skirting_mat": {
-   "kind": "paint",
-   "color": "#3d2718",
-   "rough": 0.5
+   "kind": "laminate",
+   "color": "#573d28",
+   "grain": "u",
+   "contrast": 0.3,
+   "rough": 0.45
   },
   "openings": [
    {
+    "wall": 5,
+    "kind": "window",
+    "id": "balcony_door",
+    "name": "Glazed balcony door",
+    "tags": [
+     "frame"
+    ],
+    "s0": 0.0,
+    "s1": 1.15,
+    "y0": 0.0457,
+    "y1": 2.4773,
+    "mullions": [
+     0.465
+    ],
+    "transoms": [
+     1.045,
+     2.145
+    ],
+    "leaves": [
+     1
+    ],
+    "hinge": "s1",
+    "frame_w": 0.055,
+    "frame_mat": {
+     "kind": "paint",
+     "color": "#dcd5bf",
+     "rough": 0.4
+    },
+    "handle_mat": {
+     "kind": "plastic",
+     "color": "#2a2a2c",
+     "rough": 0.4
+    },
+    "sill": false,
+    "outside": {
+     "look": "dusk",
+     "nits": 7
+    },
+    "desc": "cream painted metal frame: fixed panes above, a window with a fixed pane below on the left, a glass door on the right",
+    "source": "fit",
+    "sigma": {
+     "width": 0.01,
+     "height": 0.012
+    },
+    "evidence": {
+     "photos": [
+      "7281",
+      "7282"
+     ],
+     "px": 1.4
+    }
+   },
+   {
     "wall": 4,
     "kind": "door",
-    "s0": 0.2033,
-    "s1": 0.9833,
-    "y0": 0.0,
-    "y1": 2.05,
     "id": "room_door",
     "name": "Room door",
     "tags": [
      "frame"
     ],
+    "s0": 0.19,
+    "s1": 0.9833,
+    "y0": 0.0,
+    "y1": 2.1,
     "open": true,
-    "open_deg": 75,
+    "open_deg": 76,
     "hinge": "left",
-    "desc": "cream painted leaf, open into the room towards the mattress wall",
+    "style": "flat",
+    "mat": {
+     "kind": "paint",
+     "color": "#c3a974",
+     "rough": 0.38
+    },
+    "frame_mat": {
+     "kind": "paint",
+     "color": "#c3a974",
+     "rough": 0.38
+    },
+    "handle_mat": {
+     "kind": "brushed_metal",
+     "color": "#8d8a84",
+     "rough": 0.4
+    },
+    "outside": {
+     "look": "hall",
+     "depth": 2.6,
+     "mat": {
+      "kind": "plaster",
+      "color": "#4a4238"
+     },
+     "floor_mat": {
+      "kind": "tiles",
+      "color": "#7f7a6e",
+      "tile_m": 0.6
+     }
+    },
+    "desc": "cream painted flat leaf, 78 cm wide, open into the room towards the mattress wall; the hallway behind is unlit in the photos, so its colours are darkened to look like that",
     "source": "fit",
     "sigma": {
-     "width": 0.078,
-     "height": 0.205
+     "width": 0.02,
+     "height": 0.06
     },
     "evidence": {
      "photos": [
       "7283"
      ],
-     "points": 1,
      "px": 1.5,
-     "px_max": 1.5,
-     "worst": "IMG_7283 bottom_right",
      "guessed": [
-      "width",
       "height"
+     ],
+     "notes": [
+      "leaf 78.5 cm from its two lower corners on the floor; height taken from the other door"
      ]
     }
    },
    {
     "wall": 0,
     "kind": "door",
-    "s0": 0.2396,
-    "s1": 1.0196,
-    "y0": 0.0,
-    "y1": 2.1174,
     "id": "closed_door",
     "name": "Closed door",
     "tags": [
      "frame"
     ],
+    "s0": 0.2396,
+    "s1": 1.0196,
+    "y0": 0.0,
+    "y1": 2.1174,
     "open": false,
+    "open_deg": 0,
     "hinge": "right",
+    "recess": 0.07,
+    "style": "flat",
+    "mat": {
+     "kind": "paint",
+     "color": "#d2c3a2",
+     "rough": 0.4
+    },
+    "frame_mat": {
+     "kind": "paint",
+     "color": "#d9ccb0",
+     "rough": 0.4
+    },
+    "handle_mat": {
+     "kind": "brushed_metal",
+     "color": "#8d8a84",
+     "rough": 0.4
+    },
     "desc": "cream painted, set back 7 cm, half hidden by the wardrobe",
     "source": "fit",
     "sigma": {
@@ -125,43 +228,10 @@
       "7280",
       "7281"
      ],
-     "points": 3,
      "px": 4.3,
-     "px_max": 9.6,
-     "worst": "IMG_7281 top_left",
      "guessed": [
       "width"
      ]
-    }
-   },
-   {
-    "wall": 5,
-    "kind": "window",
-    "s0": 0.0,
-    "s1": 1.1467,
-    "y0": 0.0457,
-    "y1": 2.4773,
-    "id": "balcony_door",
-    "name": "Glazed balcony door",
-    "tags": [
-     "frame"
-    ],
-    "panes": 1,
-    "desc": "white metal frame, one large glazed leaf with a cross bar, a fixed pane above",
-    "source": "fit",
-    "sigma": {
-     "width": 0.0098,
-     "height": 0.0117
-    },
-    "evidence": {
-     "photos": [
-      "7281",
-      "7282"
-     ],
-     "points": 6,
-     "px": 1.4,
-     "px_max": 4.4,
-     "worst": "IMG_7282 top_right"
     }
    }
   ]
@@ -472,70 +542,307 @@
    "top": 0.025
   },
   {
-   "id": "desk_laptop",
-   "name": "Laptop on the desk",
-   "kind": "laptop",
-   "on": "desk",
+   "id": "purifier",
+   "name": "Air purifier",
+   "kind": "purifier",
    "movable": true,
-   "desc": "closed, grey aluminium",
+   "desc": "off-white rounded box, drilled dots on the front, slots at both ends of the top",
    "pos": [
-    0.0044,
-    0.7707,
-    -1.3187
+    -0.013,
+    0.0,
+    0.002
    ],
-   "yaw_deg": -4.29,
+   "yaw_deg": 268.15,
    "size": [
-    0.3156,
-    0.0175,
-    0.2228
+    0.31,
+    0.465,
+    0.155
    ],
    "sessions": {
-    "A": {
-     "absent": true
+    "B": {
+     "pos": [
+      -0.507,
+      0,
+      0.839
+     ],
+     "yaw_deg": 263.2
     }
    },
    "source": "fit",
    "sigma": {
-    "pos": 0.0019,
+    "pos": 0.01,
     "size": [
-     0.0027,
-     0.0013,
-     0.0026
+     0.01,
+     0.01,
+     0.01
     ],
-    "yaw_deg": 0.41
+    "yaw_deg": 2
    },
    "evidence": {
     "photos": [
-     "7287",
-     "7289",
-     "7290",
-     "7291",
-     "7292",
+     "7280",
+     "7281",
+     "7282",
+     "7283",
+     "7284",
+     "7285",
      "7293"
     ],
-    "points": 24,
-    "px": 2.6,
-    "px_max": 6.9,
-    "worst": "IMG_7289 top_back_left",
+    "points": 21,
+    "px": 1.5,
+    "px_max": 3.0,
+    "notes": [
+     "rounded body fitted to straight pieces of its outline"
+    ],
+    "px_without": 10.3,
+    "depth_cm": {
+     "front": 0.2,
+     "back": 0.9,
+     "right": -0.2,
+     "left": 0.3,
+     "top": 1.5
+    }
+   },
+   "radius": 0.035,
+   "grille": "front",
+   "mat": {
+    "kind": "plastic",
+    "color": "#ebe7df",
+    "rough": 0.42
+   }
+  },
+  {
+   "id": "floor_table",
+   "name": "Folding floor table",
+   "kind": "table",
+   "legs": "U",
+   "desc": "grey printed top with fine light and yellow wavy lines, pale pink tube legs",
+   "pos": [
+    0.8253,
+    0.0,
+    -0.6217
+   ],
+   "yaw_deg": -82.72,
+   "size": [
+    0.612,
+    0.2501,
+    0.3874
+   ],
+   "source": "fit",
+   "sigma": {
+    "pos": 0.0103,
+    "size": [
+     0.0123,
+     0.0061,
+     0.0129
+    ],
+    "yaw_deg": 0.97
+   },
+   "evidence": {
+    "photos": [
+     "7280",
+     "7281",
+     "7284"
+    ],
+    "points": 9,
+    "px": 2.8,
+    "px_max": 10.8,
+    "worst": "IMG_7280 top_back_right",
+    "px_without": 7.4,
+    "depth_cm": {
+     "front": 0.3,
+     "right": 0.8,
+     "top": 0.8
+    }
+   },
+   "top": 0.02,
+   "corner_r": 0.045,
+   "leg_r": 0.0085,
+   "splay": 0.091,
+   "mat": {
+    "kind": "stripes",
+    "bands": [
+     [
+      "#2f3034",
+      3.2
+     ],
+     [
+      "#6e7885",
+      0.45
+     ],
+     [
+      "#29292d",
+      1.4
+     ],
+     [
+      "#616a75",
+      0.6
+     ],
+     [
+      "#34353a",
+      2.6
+     ],
+     [
+      "#9c8755",
+      0.32
+     ],
+     [
+      "#2b2c30",
+      1.9
+     ],
+     [
+      "#77808c",
+      0.35
+     ],
+     [
+      "#323337",
+      1.2
+     ],
+     [
+      "#6d7682",
+      0.5
+     ]
+    ],
+    "unit_m": 0.0045,
+    "along": "u",
+    "cloth": false,
+    "jitter": 0.35,
+    "rough": 0.4
+   },
+   "edge_mat": {
+    "kind": "laminate",
+    "color": "#2a1f17",
+    "contrast": 0.2
+   },
+   "leg_mat": {
+    "kind": "paint",
+    "color": "#cdbac6",
+    "rough": 0.35
+   },
+   "movable": true
+  },
+  {
+   "id": "fan",
+   "name": "Ceiling fan",
+   "kind": "fan",
+   "blades": 3,
+   "desc": "dark wood-look blades, dark motor with a pale ring",
+   "pos": [
+    0.3632,
+    2.858,
+    -0.2895
+   ],
+   "yaw_deg": 27.6,
+   "size": [
+    1.22,
+    0.335,
+    1.22
+   ],
+   "source": "user",
+   "sigma": {
+    "pos": 0.058,
+    "size": [
+     0.1206,
+     0.041,
+     1.2954
+    ],
+    "yaw_deg": 2.71
+   },
+   "evidence": {
+    "photos": [
+     "7281"
+    ],
+    "points": 5,
+    "px": 5.5,
+    "px_max": 18.9,
+    "worst": "IMG_7281 blade_1",
+    "guessed": [
+     "depth"
+    ]
+   },
+   "blade_w": 0.125,
+   "pitch_deg": -11,
+   "mat": {
+    "kind": "paint",
+    "color": "#231a1c",
+    "rough": 0.25
+   },
+   "blade_mat": {
+    "kind": "laminate",
+    "color": "#4b3c32",
+    "dark": "#2b211c",
+    "grain": "u",
+    "contrast": 0.35,
+    "rough": 0.4
+   }
+  },
+  {
+   "id": "doormat",
+   "name": "Doormat",
+   "kind": "rug",
+   "desc": "woven, broad stripes in dark brown, brown and cream",
+   "pos": [
+    -2.1939,
+    0.0,
+    0.1147
+   ],
+   "yaw_deg": 87.35,
+   "size": [
+    0.3754,
+    0.0119,
+    0.5585
+   ],
+   "source": "fit",
+   "sigma": {
+    "pos": 0.0136,
+    "size": [
+     0.0087,
+     0.0014,
+     0.023
+    ],
+    "yaw_deg": 0.9
+   },
+   "evidence": {
+    "photos": [
+     "7280",
+     "7281",
+     "7282",
+     "7285"
+    ],
+    "points": 7,
+    "px": 2.3,
+    "px_max": 3.9,
+    "worst": "IMG_7281 back_right",
     "guessed": [
      "height"
     ],
-    "px_without": 3.1,
+    "px_without": 4.9,
     "depth_cm": {
-     "front": -0.1,
-     "back": -0.0,
-     "right": 0.1,
-     "left": -0.1,
-     "top": -0.0
+     "top": -0.9
     }
    },
-   "open_deg": 0,
-   "mat": {
-    "kind": "brushed_metal",
-    "color": "#8d9095",
-    "rough": 0.42
-   },
-   "tidy": "remove"
+   "bands": [
+    [
+     "#3a2920",
+     0.082
+    ],
+    [
+     "#77492a",
+     0.067
+    ],
+    [
+     "#c2a780",
+     0.074
+    ],
+    [
+     "#77492a",
+     0.073
+    ],
+    [
+     "#3a2920",
+     0.082
+    ]
+   ]
   },
   {
    "id": "box_buds",
@@ -545,25 +852,25 @@
    "movable": true,
    "desc": "dark grey carton with a blue band",
    "pos": [
-    -0.7294,
+    -0.717,
     0.7707,
-    -1.4814
+    -1.4415
    ],
-   "yaw_deg": -4.17,
+   "yaw_deg": -25,
    "size": [
     0.1035,
     0.0311,
     0.099
    ],
    "sessions": {
-    "A": {
+    "B": {
      "absent": false,
      "pos": [
-      -0.717,
+      -0.7294,
       0.7707,
-      -1.4415
+      -1.4814
      ],
-     "yaw_deg": -25
+     "yaw_deg": -4.17
     }
    },
    "source": "fit",
@@ -614,24 +921,24 @@
    "movable": true,
    "desc": "spiral notebooks, the top one with blue, yellow and orange shapes",
    "pos": [
-    -0.7216,
+    -0.29,
     0.7707,
-    -1.2745
+    -1.345
    ],
-   "yaw_deg": -1.85,
+   "yaw_deg": -13.7,
    "size": [
     0.1892,
     0.0379,
     0.25
    ],
    "sessions": {
-    "A": {
+    "B": {
      "pos": [
-      -0.29,
+      -0.7216,
       0.7707,
-      -1.345
+      -1.2745
      ],
-     "yaw_deg": -13.7
+     "yaw_deg": -1.85
     }
    },
    "source": "fit",
@@ -691,22 +998,13 @@
     0.7707,
     -1.3567
    ],
-   "yaw_deg": -0.86,
+   "yaw_deg": -1.85,
    "size": [
     0.1794,
     0.028,
     0.246
    ],
    "sessions": {
-    "A": {
-     "absent": false,
-     "pos": [
-      0.0134,
-      0.7707,
-      -1.3567
-     ],
-     "yaw_deg": -1.85
-    },
     "B": {
      "absent": true
     }
@@ -744,8 +1042,7 @@
     "color": "#94968f",
     "rough": 0.6
    },
-   "tidy": "remove",
-   "absent": true
+   "tidy": "remove"
   },
   {
    "id": "carton_white",
@@ -766,9 +1063,6 @@
     0.0789
    ],
    "sessions": {
-    "A": {
-     "absent": false
-    },
     "B": {
      "absent": true
     }
@@ -811,8 +1105,7 @@
     "color": "#c9c6bf",
     "rough": 0.55
    },
-   "tidy": "remove",
-   "absent": true
+   "tidy": "remove"
   },
   {
    "id": "screen",
@@ -875,6 +1168,78 @@
    },
    "stand": "feet",
    "bezel": 0.006
+  },
+  {
+   "id": "macbook",
+   "name": "Laptop",
+   "kind": "laptop",
+   "on": "purifier",
+   "open_deg": 0,
+   "movable": true,
+   "model": "macbook_pro_14_2021",
+   "desc": "grey aluminium, closed",
+   "pos": [
+    0.0009,
+    0.465,
+    -0.0
+   ],
+   "yaw_deg": 0.32,
+   "size": [
+    0.3139,
+    0.0181,
+    0.2211
+   ],
+   "sessions": {
+    "B": {
+     "pos": [
+      0.0047,
+      0.7707,
+      -1.3185
+     ],
+     "yaw_deg": -3.95,
+     "on": "desk"
+    }
+   },
+   "source": "fit",
+   "sigma": {
+    "pos": 0.0016,
+    "size": [
+     0.0015,
+     0.0009,
+     0.0014
+    ],
+    "yaw_deg": 0.32
+   },
+   "evidence": {
+    "photos": [
+     "7280",
+     "7282",
+     "7283",
+     "7284",
+     "7285",
+     "7287",
+     "7289",
+     "7291",
+     "7293"
+    ],
+    "points": 35,
+    "px": 1.8,
+    "px_max": 5.1,
+    "worst": "IMG_7284 base_front_left",
+    "px_without": 2.0,
+    "depth_cm": {
+     "front": 0.5,
+     "back": 0.2,
+     "right": -0.3,
+     "left": -0.0,
+     "top": -0.1
+    }
+   },
+   "mat": {
+    "kind": "paint",
+    "color": "#74767b",
+    "rough": 0.34
+   }
   },
   {
    "id": "tray",
@@ -967,11 +1332,11 @@
    "id": "jar_silver",
    "kind": "clutter",
    "name": "Small jar, metal lid",
-   "on": "desk",
+   "on": "notebooks",
    "pos": [
-    -0.092,
-    0.7707,
-    -1.484
+    -0.23,
+    0.809,
+    -1.215
    ],
    "yaw_deg": 0,
    "size": [
@@ -993,13 +1358,13 @@
    "movable": true,
    "tidy": "remove",
    "sessions": {
-    "A": {
+    "B": {
      "pos": [
-      -0.23,
-      0.809,
-      -1.215
+      -0.092,
+      0.7707,
+      -1.484
      ],
-     "on": "notebooks"
+     "on": "desk"
     }
    },
    "source": "fit",
@@ -1058,9 +1423,9 @@
    "name": "White tube, blue label",
    "on": "desk",
    "pos": [
-    -0.608,
+    -0.576,
     0.7707,
-    -1.482
+    -1.302
    ],
    "yaw_deg": 8,
    "size": [
@@ -1083,11 +1448,11 @@
    "movable": true,
    "tidy": "remove",
    "sessions": {
-    "A": {
+    "B": {
      "pos": [
-      -0.576,
+      -0.608,
       0.7707,
-      -1.302
+      -1.482
      ]
     }
    },
@@ -1107,11 +1472,11 @@
    "name": "Yellow tube, lying",
    "on": "desk",
    "pos": [
-    -0.384,
-    0.7917,
-    -1.342
+    -0.382,
+    0.7917000000000001,
+    -1.392
    ],
-   "yaw_deg": 82,
+   "yaw_deg": 109,
    "size": [
     0.045,
     0.14,
@@ -1143,13 +1508,13 @@
     ]
    ],
    "sessions": {
-    "A": {
+    "B": {
      "pos": [
-      -0.382,
-      0.7917000000000001,
-      -1.392
+      -0.384,
+      0.7917,
+      -1.342
      ],
-     "yaw_deg": 109
+     "yaw_deg": 82
     }
    },
    "source": "fit",
@@ -1168,9 +1533,9 @@
    "name": "Roll of tape",
    "on": "desk",
    "pos": [
-    -0.415,
-    0.7707,
-    -1.418
+    -0.327,
+    0.8,
+    -1.548
    ],
    "yaw_deg": 0,
    "size": [
@@ -1193,11 +1558,11 @@
    "movable": true,
    "tidy": "remove",
    "sessions": {
-    "A": {
+    "B": {
      "pos": [
-      -0.327,
-      0.8,
-      -1.548
+      -0.415,
+      0.7707,
+      -1.418
      ]
     }
    },
@@ -1251,9 +1616,9 @@
    "name": "Charging cables",
    "on": "desk",
    "pos": [
-    -0.29,
+    -0.2,
     0.7707,
-    -1.49
+    -1.58
    ],
    "yaw_deg": 10,
    "size": [
@@ -1271,11 +1636,11 @@
    "movable": true,
    "tidy": "remove",
    "sessions": {
-    "A": {
+    "B": {
      "pos": [
-      -0.2,
+      -0.29,
       0.7707,
-      -1.58
+      -1.49
      ]
     }
    },
@@ -1536,10 +1901,9 @@
    },
    "movable": true,
    "tidy": "remove",
-   "absent": true,
    "sessions": {
-    "A": {
-     "absent": false
+    "B": {
+     "absent": true
     }
    },
    "source": "fit",
@@ -4046,6 +4410,2444 @@
     "pos": 0.03
    },
    "note": "clear wire with tiny bulbs, off; hangs from the string along the beam"
+  },
+  {
+   "id": "suitcase",
+   "name": "Suitcase",
+   "kind": "suitcase",
+   "pos": [
+    0.292,
+    0,
+    1.02
+   ],
+   "yaw_deg": 180.3,
+   "size": [
+    0.745,
+    0.29,
+    0.51
+   ],
+   "open_deg": 4,
+   "wheels": "left",
+   "ribs": "diamond",
+   "lying": true,
+   "movable": true,
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ],
+    "yaw_deg": 2
+   },
+   "evidence": {
+    "photos": [
+     "7280",
+     "7281",
+     "7282",
+     "7283",
+     "7293"
+    ],
+    "px": 1.8,
+    "worst": "outline",
+    "px_max": 12.1,
+    "notes": [
+     "two rounded shells fitted to straight pieces of the outline; the upper one lies 3 cm towards the wheels and 5 cm back, turned by 5 deg, which the builder has no option for"
+    ]
+   },
+   "mat": {
+    "kind": "plastic",
+    "color": "#295a69",
+    "rough": 0.38
+   },
+   "inside": {
+    "kind": "fabric",
+    "color": "#17171a"
+   },
+   "desc": "teal hard shell lying flat, not closed, front with the lock towards the room"
+  },
+  {
+   "id": "suitcase_clothes",
+   "name": "Dark clothes hanging out",
+   "kind": "blob",
+   "pos": [
+    0.27,
+    0.05,
+    0.7
+   ],
+   "yaw_deg": 178,
+   "size": [
+    0.25,
+    0.17,
+    0.13
+   ],
+   "wrinkle": 0.03,
+   "flat": 0.1,
+   "movable": true,
+   "source": "fit",
+   "tidy": "remove",
+   "tags": [
+    "laundry"
+   ],
+   "evidence": {
+    "photos": [
+     "7283",
+     "7293"
+    ]
+   },
+   "mat": {
+    "kind": "fabric",
+    "color": "#0c0c0e",
+    "thread_mm": 1.2,
+    "sheen": 0.05
+   }
+  },
+  {
+   "id": "mattress",
+   "name": "Floor mattress",
+   "kind": "mattress",
+   "pos": [
+    1.695,
+    0,
+    -0.695
+   ],
+   "yaw_deg": -4.5,
+   "size": [
+    0.95,
+    0.055,
+    1.905
+   ],
+   "radius": 0.045,
+   "wrinkle": 0.014,
+   "movable": true,
+   "source": "fit",
+   "tags": [
+    "unmade_bed"
+   ],
+   "sigma": {
+    "pos": 0.02,
+    "size": [
+     0.03,
+     0.015,
+     0.03
+    ],
+    "yaw_deg": 1
+   },
+   "evidence": {
+    "photos": [
+     "7281",
+     "7283",
+     "7284",
+     "7290"
+    ],
+    "px": 3.3,
+    "worst": "outline",
+    "px_max": 19.1,
+    "notes": [
+     "thin: 3.5 cm at the foot, up to 7 cm near the pillows (depth maps); its long side bulges 2 to 3 cm in the middle"
+    ]
+   },
+   "mat": {
+    "kind": "fabric_check",
+    "bands": [
+     [
+      "#17191f",
+      1.5
+     ],
+     [
+      "#2f4a76",
+      1.05
+     ],
+     [
+      "#e0d9cb",
+      0.75
+     ]
+    ],
+    "check_m": 0.013
+   },
+   "desc": "blue, black and white check, 4.3 cm repeat"
+  },
+  {
+   "id": "pillow_white",
+   "name": "Off-white pillow, upright",
+   "kind": "pillow",
+   "on": "mattress",
+   "pos": [
+    1.785,
+    0.14,
+    -1.585
+   ],
+   "yaw_deg": -2,
+   "size": [
+    0.42,
+    0.14,
+    0.38
+   ],
+   "stand_deg": 90,
+   "lean_deg": 9,
+   "sessions": {
+    "B": {
+     "pos": [
+      1.576,
+      0.1,
+      -1.42
+     ],
+     "yaw_deg": -12,
+     "stand_deg": 90,
+     "lean_deg": 30
+    }
+   },
+   "movable": true,
+   "source": "fit",
+   "tidy": "keep",
+   "sigma": {
+    "pos": 0.03
+   },
+   "evidence": {
+    "photos": [
+     "7281",
+     "7284",
+     "7292"
+    ],
+    "notes": [
+     "fitted by eye on the outline; in session B the three lie heaped, good to about 5 cm"
+    ]
+   },
+   "mat": {
+    "kind": "fabric",
+    "color": "#c6bda9",
+    "thread_mm": 1.6
+   }
+  },
+  {
+   "id": "pillow_striped",
+   "name": "Striped pillow, upright",
+   "kind": "pillow",
+   "on": "mattress",
+   "pos": [
+    1.96,
+    0.195,
+    -1.505
+   ],
+   "yaw_deg": 1,
+   "size": [
+    0.41,
+    0.11,
+    0.37
+   ],
+   "stand_deg": 90,
+   "lean_deg": 14,
+   "seed": 3.0,
+   "sessions": {
+    "B": {
+     "pos": [
+      1.8,
+      0.055,
+      -1.35
+     ],
+     "yaw_deg": -10,
+     "stand_deg": 90,
+     "lean_deg": 38
+    }
+   },
+   "movable": true,
+   "source": "fit",
+   "sigma": {
+    "pos": 0.03
+   },
+   "evidence": {
+    "photos": [
+     "7284",
+     "7290",
+     "7292"
+    ],
+    "notes": [
+     "fitted by eye on the outline; in session B the three lie heaped, good to about 5 cm"
+    ]
+   },
+   "mat": {
+    "kind": "stripes",
+    "bands": [
+     [
+      "#4f4c4e",
+      2.6
+     ],
+     [
+      "#c8bdaa",
+      0.4
+     ],
+     [
+      "#4f4c4e",
+      0.4
+     ],
+     [
+      "#c8bdaa",
+      0.4
+     ],
+     [
+      "#90605e",
+      2.4
+     ],
+     [
+      "#c8bdaa",
+      0.4
+     ],
+     [
+      "#90605e",
+      0.4
+     ],
+     [
+      "#c8bdaa",
+      0.4
+     ]
+    ],
+    "unit_m": 0.01,
+    "along": "v"
+   },
+   "desc": "grey, dusty pink and cream stripes"
+  },
+  {
+   "id": "pillow_floral",
+   "name": "Pillow under a flowered cloth",
+   "kind": "pillow",
+   "on": "mattress",
+   "pos": [
+    1.75,
+    0.055,
+    -1.43
+   ],
+   "yaw_deg": -4,
+   "size": [
+    0.5,
+    0.12,
+    0.3
+   ],
+   "stand_deg": 0,
+   "lean_deg": 0,
+   "seed": 5.0,
+   "sessions": {
+    "B": {
+     "pos": [
+      1.8,
+      0.055,
+      -1.6
+     ],
+     "yaw_deg": -5,
+     "stand_deg": 90,
+     "lean_deg": 8
+    }
+   },
+   "movable": true,
+   "source": "fit",
+   "sigma": {
+    "pos": 0.03
+   },
+   "evidence": {
+    "photos": [
+     "7281",
+     "7284",
+     "7290",
+     "7292"
+    ],
+    "notes": [
+     "fitted by eye on the outline; in session B the three lie heaped, good to about 5 cm"
+    ]
+   },
+   "mat": {
+    "kind": "quilt",
+    "color": "#dcb1aa",
+    "motif": "#7f98a8",
+    "motif_m": 0.2,
+    "stitch_m": 0.6,
+    "sheen": 0.15
+   },
+   "desc": "pink cotton with large pale flowers"
+  },
+  {
+   "id": "pillow_low",
+   "name": "Off-white pillow, flat",
+   "kind": "pillow",
+   "on": "mattress",
+   "pos": [
+    2.0,
+    0.055,
+    -1.35
+   ],
+   "yaw_deg": -10,
+   "size": [
+    0.36,
+    0.12,
+    0.28
+   ],
+   "seed": 7.0,
+   "movable": true,
+   "source": "fit",
+   "sigma": {
+    "pos": 0.04,
+    "size": [
+     0.1,
+     0.03,
+     0.1
+    ]
+   },
+   "stand_deg": 0,
+   "lean_deg": 0,
+   "sessions": {
+    "B": {
+     "pos": [
+      2.0,
+      0.055,
+      -1.6
+     ],
+     "yaw_deg": -2,
+     "stand_deg": 90,
+     "lean_deg": 8
+    }
+   },
+   "evidence": {
+    "photos": [
+     "7284",
+     "7292"
+    ],
+    "notes": [
+     "half under the blanket in session A; in B only a corner shows behind the other pillows"
+    ]
+   },
+   "mat": {
+    "kind": "fabric",
+    "color": "#d3ccbd",
+    "thread_mm": 1.6
+   }
+  },
+  {
+   "id": "laptop_2",
+   "name": "Second laptop",
+   "kind": "laptop",
+   "on": "mattress",
+   "pos": [
+    1.467,
+    0.055,
+    -0.695
+   ],
+   "yaw_deg": 76,
+   "size": [
+    0.36,
+    0.022,
+    0.265
+   ],
+   "open_deg": 0,
+   "movable": true,
+   "source": "fit",
+   "tidy": "remove",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.03,
+     0.01,
+     0.01
+    ],
+    "yaw_deg": 3
+   },
+   "evidence": {
+    "photos": [
+     "7281",
+     "7284"
+    ],
+    "px": 0.3
+   },
+   "mat": {
+    "kind": "plastic",
+    "color": "#414143",
+    "rough": 0.45
+   },
+   "desc": "dark grey, closed, half under the blanket"
+  },
+  {
+   "id": "notebook",
+   "name": "Notebook",
+   "kind": "clutter",
+   "on": "floor_table",
+   "proxy": "book",
+   "pos": [
+    0.737,
+    0.25,
+    -0.463
+   ],
+   "yaw_deg": 7.5,
+   "size": [
+    0.174,
+    0.021,
+    0.223
+   ],
+   "movable": true,
+   "source": "fit",
+   "sigma": {
+    "pos": 0.005
+   },
+   "evidence": {
+    "photos": [
+     "7280",
+     "7281",
+     "7284"
+    ],
+    "px": 0.6
+   },
+   "mat": {
+    "kind": "paint",
+    "color": "#8195ae",
+    "rough": 0.5
+   },
+   "mat2": {
+    "kind": "paint",
+    "color": "#8397ad",
+    "rough": 0.5
+   }
+  },
+  {
+   "id": "headphones",
+   "name": "Headphones",
+   "kind": "clutter",
+   "on": "floor_table",
+   "proxy": "headphones",
+   "pos": [
+    0.742,
+    0.25,
+    -0.765
+   ],
+   "yaw_deg": 169,
+   "size": [
+    0.19,
+    0.09,
+    0.22
+   ],
+   "movable": true,
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01
+   },
+   "evidence": {
+    "photos": [
+     "7280",
+     "7281",
+     "7284"
+    ]
+   },
+   "mat": {
+    "kind": "plastic",
+    "color": "#121215",
+    "rough": 0.35
+   },
+   "mat2": {
+    "kind": "leatherette",
+    "color": "#17171a"
+   }
+  },
+  {
+   "id": "mouse_pad",
+   "name": "Mouse pad",
+   "kind": "rug",
+   "on": "floor_table",
+   "pos": [
+    0.9,
+    0.25,
+    -0.815
+   ],
+   "yaw_deg": 8,
+   "size": [
+    0.19,
+    0.003,
+    0.27
+   ],
+   "movable": true,
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01
+   },
+   "evidence": {
+    "photos": [
+     "7280",
+     "7281",
+     "7284"
+    ]
+   },
+   "mat": {
+    "kind": "fabric",
+    "color": "#242428",
+    "thread_mm": 0.6
+   }
+  },
+  {
+   "id": "mouse",
+   "name": "Mouse",
+   "kind": "clutter",
+   "on": "floor_table",
+   "proxy": "mouse",
+   "pos": [
+    0.905,
+    0.253,
+    -0.775
+   ],
+   "yaw_deg": 103,
+   "size": [
+    0.066,
+    0.038,
+    0.122
+   ],
+   "movable": true,
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01
+   },
+   "evidence": {
+    "photos": [
+     "7280",
+     "7281",
+     "7284"
+    ]
+   },
+   "mat": {
+    "kind": "plastic",
+    "color": "#e9e6df",
+    "rough": 0.35
+   }
+  },
+  {
+   "id": "flask",
+   "name": "Steel flask",
+   "kind": "clutter",
+   "proxy": "flask",
+   "pos": [
+    0.356,
+    0,
+    -1.134
+   ],
+   "yaw_deg": -20,
+   "size": [
+    0.081,
+    0.311,
+    0.081
+   ],
+   "movable": true,
+   "source": "fit",
+   "tidy": "remove",
+   "sessions": {
+    "B": {
+     "pos": [
+      0.61,
+      0,
+      -1.192
+     ]
+    }
+   },
+   "sigma": {
+    "pos": 0.006,
+    "size": [
+     0.002,
+     0.004,
+     0.002
+    ]
+   },
+   "evidence": {
+    "photos": [
+     "7280",
+     "7281",
+     "7284",
+     "7285",
+     "7287",
+     "7288",
+     "7290"
+    ],
+    "px": 0.6,
+    "worst": "outline",
+    "px_max": 6.7
+   },
+   "mat": {
+    "kind": "brushed_metal",
+    "color": "#b7afa7",
+    "rough": 0.3,
+    "grain": "v"
+   },
+   "mat2": {
+    "kind": "plastic",
+    "color": "#481f3b",
+    "rough": 0.32
+   }
+  },
+  {
+   "id": "bottle",
+   "name": "Amber bottle",
+   "kind": "clutter",
+   "proxy": "jar",
+   "pos": [
+    0.692,
+    0,
+    -1.069
+   ],
+   "yaw_deg": 10,
+   "size": [
+    0.073,
+    0.303,
+    0.073
+   ],
+   "movable": true,
+   "source": "fit",
+   "tidy": "remove",
+   "sigma": {
+    "pos": 0.006
+   },
+   "evidence": {
+    "photos": [
+     "7280",
+     "7281",
+     "7284",
+     "7290"
+    ],
+    "px": 0.8,
+    "worst": "outline",
+    "px_max": 1.2
+   },
+   "mat": {
+    "kind": "plastic",
+    "color": "#532d17",
+    "rough": 0.16
+   },
+   "mat2": {
+    "kind": "plastic",
+    "color": "#4a2417",
+    "rough": 0.35
+   }
+  },
+  {
+   "id": "mug_floor",
+   "name": "Pale mug",
+   "kind": "mug",
+   "pos": [
+    1.063,
+    0,
+    -0.783
+   ],
+   "yaw_deg": 140,
+   "size": [
+    0.096,
+    0.087,
+    0.096
+   ],
+   "movable": true,
+   "source": "fit",
+   "tidy": "remove",
+   "sessions": {
+    "B": {
+     "pos": [
+      1.147,
+      0,
+      -1.066
+     ]
+    }
+   },
+   "sigma": {
+    "pos": 0.01
+   },
+   "evidence": {
+    "photos": [
+     "7281",
+     "7290"
+    ],
+    "px": 0.6
+   },
+   "mat": {
+    "kind": "paint",
+    "color": "#cdd0c2",
+    "rough": 0.25
+   }
+  },
+  {
+   "id": "bowl_1",
+   "name": "Black bowl",
+   "kind": "clutter",
+   "proxy": "bowl",
+   "pos": [
+    0.506,
+    0,
+    -1.604
+   ],
+   "yaw_deg": 0,
+   "size": [
+    0.168,
+    0.076,
+    0.168
+   ],
+   "movable": true,
+   "source": "fit",
+   "tidy": "remove",
+   "sessions": {
+    "B": {
+     "absent": true
+    }
+   },
+   "sigma": {
+    "pos": 0.01
+   },
+   "evidence": {
+    "photos": [
+     "7280",
+     "7284"
+    ],
+    "px": 1.1
+   },
+   "mat": {
+    "kind": "plastic",
+    "color": "#121214",
+    "rough": 0.35
+   }
+  },
+  {
+   "id": "bowl_2",
+   "name": "Black bowl",
+   "kind": "clutter",
+   "proxy": "bowl",
+   "pos": [
+    0.79,
+    0,
+    -1.588
+   ],
+   "yaw_deg": 0,
+   "size": [
+    0.19,
+    0.066,
+    0.19
+   ],
+   "movable": true,
+   "source": "fit",
+   "tidy": "remove",
+   "sessions": {
+    "B": {
+     "absent": true
+    }
+   },
+   "sigma": {
+    "pos": 0.02
+   },
+   "evidence": {
+    "photos": [
+     "7281",
+     "7284"
+    ],
+    "px": 0.1
+   },
+   "mat": {
+    "kind": "plastic",
+    "color": "#141416",
+    "rough": 0.35
+   }
+  },
+  {
+   "id": "plastic_bag",
+   "name": "Knotted plastic bag",
+   "kind": "blob",
+   "pos": [
+    0.655,
+    0,
+    -1.34
+   ],
+   "yaw_deg": 40,
+   "size": [
+    0.21,
+    0.12,
+    0.17
+   ],
+   "wrinkle": 0.05,
+   "flat": 0.3,
+   "movable": true,
+   "source": "fit",
+   "tidy": "remove",
+   "sessions": {
+    "B": {
+     "absent": true
+    }
+   },
+   "sigma": {
+    "pos": 0.02
+   },
+   "evidence": {
+    "photos": [
+     "7280",
+     "7281",
+     "7284"
+    ],
+    "px": 0.8
+   },
+   "mat": {
+    "kind": "plastic",
+    "color": "#cfc8bb",
+    "rough": 0.3
+   }
+  },
+  {
+   "id": "wipes",
+   "name": "Pack of wipes",
+   "kind": "rounded_box",
+   "pos": [
+    0.815,
+    0,
+    -1.235
+   ],
+   "yaw_deg": -50,
+   "size": [
+    0.18,
+    0.045,
+    0.1
+   ],
+   "radius": 0.02,
+   "edge": 0.018,
+   "movable": true,
+   "source": "fit",
+   "tidy": "remove",
+   "sigma": {
+    "pos": 0.02
+   },
+   "evidence": {
+    "photos": [
+     "7284",
+     "7290"
+    ]
+   },
+   "mat": {
+    "kind": "plastic",
+    "color": "#dde5ea",
+    "rough": 0.35
+   }
+  },
+  {
+   "id": "backpack",
+   "name": "Backpack, lying",
+   "kind": "blob",
+   "pos": [
+    1.095,
+    0,
+    -1.265
+   ],
+   "yaw_deg": -6,
+   "size": [
+    0.35,
+    0.075,
+    0.41
+   ],
+   "wrinkle": 0.012,
+   "flat": 0.6,
+   "movable": true,
+   "source": "fit",
+   "tidy": "remove",
+   "sessions": {
+    "B": {
+     "pos": [
+      1.1,
+      0,
+      -1.42
+     ]
+    }
+   },
+   "sigma": {
+    "pos": 0.03,
+    "size": [
+     0.02,
+     0.015,
+     0.03
+    ]
+   },
+   "evidence": {
+    "photos": [
+     "7281",
+     "7284",
+     "7287",
+     "7290"
+    ],
+    "notes": [
+     "nearly empty, 5 to 7 cm thick (depth maps); in session B only its strap and the bare floor in front of it are seen, so that pose is good to about 6 cm"
+    ]
+   },
+   "mat": {
+    "kind": "fabric",
+    "color": "#252d3a",
+    "thread_mm": 1.6
+   }
+  },
+  {
+   "id": "tissue_pack",
+   "name": "Small white packet",
+   "kind": "rounded_box",
+   "pos": [
+    1.073,
+    0,
+    -1.016
+   ],
+   "yaw_deg": 28,
+   "size": [
+    0.135,
+    0.02,
+    0.06
+   ],
+   "radius": 0.012,
+   "edge": 0.008,
+   "movable": true,
+   "source": "fit",
+   "tidy": "remove",
+   "sessions": {
+    "B": {
+     "absent": true
+    }
+   },
+   "sigma": {
+    "pos": 0.01
+   },
+   "evidence": {
+    "photos": [
+     "7281"
+    ]
+   },
+   "mat": {
+    "kind": "plastic",
+    "color": "#e4dfd3",
+    "rough": 0.45
+   }
+  },
+  {
+   "id": "notebook_black",
+   "name": "Black notebook",
+   "kind": "clutter",
+   "proxy": "book",
+   "pos": [
+    1.1549,
+    0.0,
+    -0.9388
+   ],
+   "yaw_deg": 38,
+   "size": [
+    0.1,
+    0.014,
+    0.15
+   ],
+   "movable": true,
+   "source": "fit",
+   "tidy": "remove",
+   "sessions": {
+    "B": {
+     "pos": [
+      1.15,
+      0,
+      -0.922
+     ]
+    }
+   },
+   "sigma": {
+    "pos": 0.02
+   },
+   "evidence": {
+    "photos": [
+     "7281"
+    ],
+    "notes": [
+     "not visible in session B: moved 2 cm there so that it clears the mug"
+    ],
+    "moved_cm": 0.8
+   },
+   "mat": {
+    "kind": "paint",
+    "color": "#1b1b1e",
+    "rough": 0.5
+   }
+  },
+  {
+   "id": "curtain",
+   "name": "Curtains",
+   "kind": "curtain",
+   "pos": [
+    -2.7321,
+    0.5,
+    0.7601
+   ],
+   "yaw_deg": 88.15,
+   "size": [
+    0.45,
+    2.112,
+    0.12
+   ],
+   "panels": [
+    {
+     "w": 0.38,
+     "folds": 3,
+     "mat": {
+      "kind": "fabric",
+      "color": "#52101a",
+      "thread_mm": 0.9,
+      "sheen": 0.35
+     }
+    },
+    {
+     "w": 0.62,
+     "folds": 4,
+     "mat": {
+      "kind": "fabric",
+      "color": "#211815",
+      "thread_mm": 0.9,
+      "sheen": 0.35
+     }
+    }
+   ],
+   "rod": {
+    "x0": -0.355,
+    "x1": 0.819,
+    "r": 0.0115,
+    "dark_ends": true,
+    "gap": 0.025
+   },
+   "gather": 1.04,
+   "movable": true,
+   "source": "fit",
+   "sigma": {
+    "pos": 0.02,
+    "size": [
+     0.02,
+     0.03,
+     0.03
+    ]
+   },
+   "evidence": {
+    "photos": [
+     "7281",
+     "7282"
+    ],
+    "notes": [
+     "read on the straight-on view of the wall, moved to 8.5 cm in front of it, where the depth map has the rod"
+    ]
+   },
+   "desc": "a dark red and a black-brown panel pushed together on one steel rod"
+  },
+  {
+   "id": "beam_door_wall",
+   "name": "Ceiling beam over the door wall",
+   "kind": "beam",
+   "pos": [
+    -0.3414,
+    2.475,
+    1.2801
+   ],
+   "yaw_deg": 178.15,
+   "size": [
+    4.97,
+    0.383,
+    0.085
+   ],
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01
+   },
+   "evidence": {
+    "photos": [
+     "7282"
+    ],
+    "notes": [
+     "underside and front from the depth map near the balcony; that it runs along the whole wall is assumed"
+    ]
+   },
+   "mat": {
+    "kind": "plaster",
+    "color": "#e7dcc9",
+    "rough": 0.8
+   }
+  },
+  {
+   "id": "bin_low",
+   "name": "Dark storage box",
+   "kind": "box",
+   "pos": [
+    -2.52,
+    0,
+    1.0
+   ],
+   "yaw_deg": 99,
+   "size": [
+    0.38,
+    0.375,
+    0.33
+   ],
+   "movable": true,
+   "source": "fit",
+   "sigma": {
+    "pos": 0.03,
+    "size": [
+     0.03,
+     0.02,
+     0.08
+    ]
+   },
+   "evidence": {
+    "photos": [
+     "7281",
+     "7282"
+    ]
+   },
+   "mat": {
+    "kind": "fabric",
+    "color": "#1f2022"
+   }
+  },
+  {
+   "id": "bin_top",
+   "name": "Grey storage box, open",
+   "kind": "box",
+   "on": "bin_low",
+   "pos": [
+    -2.52,
+    0.375,
+    1.0
+   ],
+   "yaw_deg": 99,
+   "size": [
+    0.385,
+    0.19,
+    0.335
+   ],
+   "open": true,
+   "wall": 0.012,
+   "movable": true,
+   "source": "fit",
+   "sigma": {
+    "pos": 0.03,
+    "size": [
+     0.03,
+     0.02,
+     0.08
+    ]
+   },
+   "evidence": {
+    "photos": [
+     "7281",
+     "7282"
+    ]
+   },
+   "mat": {
+    "kind": "fabric",
+    "color": "#71766f",
+    "thread_mm": 1.2
+   }
+  },
+  {
+   "id": "socket_door_wall",
+   "name": "Wall socket",
+   "kind": "wall_plate",
+   "pos": [
+    0.0362,
+    0.5,
+    1.3288
+   ],
+   "yaw_deg": 178.15,
+   "size": [
+    0.22,
+    0.09,
+    0.012
+   ],
+   "type": "socket",
+   "n": 3,
+   "source": "fit",
+   "sigma": {
+    "pos": 0.06
+   },
+   "evidence": {
+    "photos": [
+     "7281",
+     "7282",
+     "7283",
+     "7293"
+    ],
+    "notes": [
+     "the plate itself is hidden in every photo: placed where the two white cables come together"
+    ]
+   },
+   "mat": {
+    "kind": "plastic",
+    "color": "#f0ece2",
+    "rough": 0.3
+   }
+  },
+  {
+   "id": "cable_white",
+   "name": "White cable",
+   "kind": "cable",
+   "pos": [
+    -0.2,
+    0,
+    0.6
+   ],
+   "points": [
+    [
+     0.063,
+     0.012,
+     0.075
+    ],
+    [
+     0.045,
+     0.006,
+     0.14
+    ],
+    [
+     0.01,
+     0.005,
+     0.2
+    ],
+    [
+     -0.063,
+     0.005,
+     0.281
+    ],
+    [
+     -0.169,
+     0.005,
+     0.385
+    ],
+    [
+     -0.273,
+     0.005,
+     0.48
+    ],
+    [
+     -0.378,
+     0.006,
+     0.57
+    ],
+    [
+     -0.46,
+     0.05,
+     0.73
+    ],
+    [
+     -0.46,
+     0.16,
+     0.9
+    ],
+    [
+     -0.36,
+     0.25,
+     1.0
+    ],
+    [
+     -0.26,
+     0.32,
+     1.05
+    ],
+    [
+     -0.14,
+     0.4,
+     1.1
+    ],
+    [
+     -0.05,
+     0.46,
+     1.15
+    ],
+    [
+     0.04,
+     0.53,
+     1.285
+    ]
+   ],
+   "r": 0.0032,
+   "movable": true,
+   "source": "fit",
+   "tidy": "remove",
+   "sessions": {
+    "B": {
+     "points": [
+      [
+       -0.345,
+       0.012,
+       0.88
+      ],
+      [
+       -0.29,
+       0.008,
+       1.0
+      ],
+      [
+       -0.24,
+       0.01,
+       1.15
+      ],
+      [
+       -0.12,
+       0.15,
+       1.25
+      ],
+      [
+       -0.02,
+       0.38,
+       1.27
+      ],
+      [
+       0.04,
+       0.53,
+       1.285
+      ]
+     ]
+    }
+   },
+   "sigma": {
+    "pos": 0.04
+   },
+   "evidence": {
+    "photos": [
+     "7280",
+     "7281",
+     "7282",
+     "7293"
+    ],
+    "notes": [
+     "7283 and 7284 show it 15 to 30 cm away: it was moved between the photos"
+    ]
+   },
+   "mat": {
+    "kind": "plastic",
+    "color": "#ece8de",
+    "rough": 0.4
+   }
+  },
+  {
+   "id": "cable_white_2",
+   "name": "Second white cable",
+   "kind": "cable",
+   "pos": [
+    0,
+    0,
+    1.27
+   ],
+   "points": [
+    [
+     0.057,
+     0.52,
+     1.315
+    ],
+    [
+     0.022,
+     0.455,
+     1.314
+    ],
+    [
+     0.012,
+     0.388,
+     1.314
+    ],
+    [
+     -0.003,
+     0.343,
+     1.313
+    ],
+    [
+     -0.063,
+     0.312,
+     1.312
+    ],
+    [
+     -0.065,
+     0.264,
+     1.311
+    ],
+    [
+     -0.023,
+     0.16,
+     1.313
+    ],
+    [
+     0.047,
+     0.03,
+     1.315
+    ]
+   ],
+   "r": 0.0028,
+   "movable": true,
+   "source": "fit",
+   "tidy": "remove",
+   "sigma": {
+    "pos": 0.03
+   },
+   "evidence": {
+    "photos": [
+     "7281",
+     "7283",
+     "7293"
+    ]
+   },
+   "mat": {
+    "kind": "plastic",
+    "color": "#ece8de",
+    "rough": 0.4
+   }
+  },
+  {
+   "id": "cable_black",
+   "name": "Black cable",
+   "kind": "cable",
+   "pos": [
+    0.8,
+    0,
+    -0.4
+   ],
+   "points": [
+    [
+     1.003,
+     0.004,
+     -0.389
+    ],
+    [
+     0.997,
+     0.004,
+     -0.296
+    ],
+    [
+     0.933,
+     0.004,
+     -0.233
+    ],
+    [
+     0.804,
+     0.004,
+     -0.221
+    ],
+    [
+     0.719,
+     0.004,
+     -0.268
+    ],
+    [
+     0.674,
+     0.004,
+     -0.395
+    ],
+    [
+     0.708,
+     0.004,
+     -0.624
+    ],
+    [
+     0.64,
+     0.004,
+     -0.62
+    ],
+    [
+     0.61,
+     0.004,
+     -0.535
+    ],
+    [
+     0.69,
+     0.004,
+     -0.5
+    ],
+    [
+     0.745,
+     0.004,
+     -0.471
+    ],
+    [
+     0.824,
+     0.004,
+     -0.629
+    ],
+    [
+     0.8,
+     0.12,
+     -0.62
+    ],
+    [
+     0.79,
+     0.225,
+     -0.6
+    ]
+   ],
+   "r": 0.0028,
+   "movable": true,
+   "source": "fit",
+   "tidy": "remove",
+   "sigma": {
+    "pos": 0.02
+   },
+   "evidence": {
+    "photos": [
+     "7280",
+     "7281",
+     "7284"
+    ]
+   },
+   "mat": {
+    "kind": "plastic",
+    "color": "#161618",
+    "rough": 0.4
+   }
+  },
+  {
+   "id": "cable_charger",
+   "name": "Charging cable",
+   "kind": "cable",
+   "pos": [
+    1.3,
+    0,
+    -1.7
+   ],
+   "points": [
+    [
+     1.362,
+     0.455,
+     -1.7
+    ],
+    [
+     1.352,
+     0.482,
+     -1.68
+    ],
+    [
+     1.326,
+     0.36,
+     -1.661
+    ],
+    [
+     1.327,
+     0.18,
+     -1.691
+    ],
+    [
+     1.327,
+     0.05,
+     -1.706
+    ],
+    [
+     1.32,
+     0.005,
+     -1.66
+    ],
+    [
+     1.287,
+     0.005,
+     -1.558
+    ],
+    [
+     1.275,
+     0.005,
+     -1.452
+    ]
+   ],
+   "r": 0.0018,
+   "movable": true,
+   "source": "fit",
+   "tidy": "remove",
+   "sigma": {
+    "pos": 0.02
+   },
+   "evidence": {
+    "photos": [
+     "7281",
+     "7284"
+    ]
+   },
+   "mat": {
+    "kind": "plastic",
+    "color": "#ece8de",
+    "rough": 0.4
+   }
+  },
+  {
+   "id": "cable_socket_black",
+   "name": "Black cable at the bed socket",
+   "kind": "cable",
+   "pos": [
+    1.3,
+    0,
+    -1.7
+   ],
+   "points": [
+    [
+     1.364,
+     0.335,
+     -1.705
+    ],
+    [
+     1.383,
+     0.27,
+     -1.727
+    ],
+    [
+     1.383,
+     0.138,
+     -1.727
+    ],
+    [
+     1.383,
+     0.035,
+     -1.724
+    ],
+    [
+     1.325,
+     0.005,
+     -1.66
+    ],
+    [
+     1.303,
+     0.005,
+     -1.6
+    ],
+    [
+     1.283,
+     0.005,
+     -1.457
+    ]
+   ],
+   "r": 0.0032,
+   "movable": true,
+   "source": "fit",
+   "tidy": "remove",
+   "sigma": {
+    "pos": 0.02
+   },
+   "evidence": {
+    "photos": [
+     "7281",
+     "7284"
+    ]
+   },
+   "mat": {
+    "kind": "plastic",
+    "color": "#161618",
+    "rough": 0.4
+   }
+  },
+  {
+   "id": "chair",
+   "kind": "mesh",
+   "pos": [
+    -0.528,
+    0.0,
+    -0.9526
+   ],
+   "yaw_deg": 166.63,
+   "size": [
+    0.5232,
+    0.8858,
+    0.5865
+   ],
+   "mesh": "../../work/room1/meshes/chair.npz",
+   "parts": [
+    {
+     "group": 0,
+     "name": "plastic",
+     "mat": {
+      "kind": "plastic",
+      "color": "#2b1f1a",
+      "rough": 0.38,
+      "texture": false
+     }
+    }
+   ],
+   "mat": {
+    "kind": "plastic",
+    "color": "#2b1f1a",
+    "rough": 0.38,
+    "texture": false
+   },
+   "boxes": [
+    [
+     0.0,
+     0.375,
+     0.138,
+     0.422,
+     0.166,
+     0.458
+    ],
+    [
+     0.0,
+     0.425,
+     -0.189,
+     0.41,
+     0.461,
+     0.12
+    ],
+    [
+     -0.23,
+     0.58,
+     0.082,
+     0.06,
+     0.07,
+     0.333
+    ],
+    [
+     0.23,
+     0.58,
+     0.082,
+     0.06,
+     0.07,
+     0.333
+    ],
+    [
+     -0.202,
+     0.0,
+     0.248,
+     0.07,
+     0.58,
+     0.07
+    ],
+    [
+     -0.202,
+     0.0,
+     -0.115,
+     0.07,
+     0.425,
+     0.07
+    ],
+    [
+     0.202,
+     0.0,
+     0.248,
+     0.07,
+     0.58,
+     0.07
+    ],
+    [
+     0.202,
+     0.0,
+     -0.115,
+     0.07,
+     0.425,
+     0.07
+    ]
+   ],
+   "source": "fit",
+   "name": "Plastic armchair",
+   "movable": true,
+   "seat_h": 0.511,
+   "evidence": {
+    "IMG_7280": {
+     "outline_overlap": 0.909,
+     "depth_diff_m": 0.048,
+     "depth_bias_m": 0.01
+    },
+    "IMG_7285": {
+     "outline_overlap": 0.929,
+     "depth_diff_m": 0.048,
+     "depth_bias_m": -0.008
+    }
+   },
+   "sessions": {
+    "B": {
+     "pos": [
+      -0.6814,
+      0.0,
+      -1.0377
+     ],
+     "yaw_deg": 165.36
+    }
+   }
+  },
+  {
+   "id": "bean_bag",
+   "kind": "mesh",
+   "pos": [
+    -1.1708,
+    0.0,
+    0.8303
+   ],
+   "yaw_deg": 0.0,
+   "size": [
+    1.0551,
+    0.4902,
+    0.8813
+   ],
+   "mesh": "../../work/room1/meshes/bean_bag.npz",
+   "parts": [
+    {
+     "group": 0,
+     "name": "cover",
+     "mat": {
+      "kind": "leatherette",
+      "color": "#1a191a",
+      "rough": 0.33
+     }
+    }
+   ],
+   "mat": {
+    "kind": "leatherette",
+    "color": "#1a191a",
+    "rough": 0.33
+   },
+   "boxes": [
+    [
+     0.004,
+     0.0,
+     0.001,
+     1.024,
+     0.163,
+     0.855
+    ],
+    [
+     -0.018,
+     0.163,
+     -0.003,
+     0.971,
+     0.163,
+     0.821
+    ],
+    [
+     -0.079,
+     0.327,
+     -0.049,
+     0.767,
+     0.163,
+     0.666
+    ]
+   ],
+   "source": "fit",
+   "name": "Bean bag",
+   "movable": true,
+   "evidence": {
+    "IMG_7282": {
+     "outline_overlap": 0.96,
+     "depth_diff_m": 0.014,
+     "depth_bias_m": -0.007
+    },
+    "IMG_7281": {
+     "outline_overlap": 0.785,
+     "depth_diff_m": 0.056,
+     "depth_bias_m": -0.045
+    },
+    "IMG_7293": {
+     "outline_overlap": 0.722,
+     "depth_diff_m": 0.008,
+     "depth_bias_m": 0.006
+    }
+   }
+  },
+  {
+   "id": "clothes",
+   "kind": "mesh",
+   "pos": [
+    -1.1695,
+    -0.0009,
+    0.8794
+   ],
+   "yaw_deg": 0.0,
+   "size": [
+    1.1887,
+    0.5884,
+    0.8635
+   ],
+   "mesh": "../../work/room1/meshes/clothes.npz",
+   "parts": [
+    {
+     "group": 0,
+     "name": "beige",
+     "mat": {
+      "kind": "fabric",
+      "color": "#b8aa8c",
+      "sheen": 0.15
+     }
+    },
+    {
+     "group": 1,
+     "name": "rose",
+     "mat": {
+      "kind": "fabric",
+      "color": "#a56c5e",
+      "sheen": 0.15
+     }
+    },
+    {
+     "group": 2,
+     "name": "denim",
+     "mat": {
+      "kind": "fabric",
+      "color": "#5f7489",
+      "sheen": 0.15
+     }
+    },
+    {
+     "group": 3,
+     "name": "royal",
+     "mat": {
+      "kind": "fabric",
+      "color": "#1b3796",
+      "sheen": 0.06
+     }
+    },
+    {
+     "group": 4,
+     "name": "yellow",
+     "mat": {
+      "kind": "fabric",
+      "color": "#dcc75e",
+      "sheen": 0.15
+     }
+    },
+    {
+     "group": 5,
+     "name": "turquoise",
+     "mat": {
+      "kind": "fabric",
+      "color": "#26909e",
+      "sheen": 0.15
+     }
+    },
+    {
+     "group": 6,
+     "name": "teal",
+     "mat": {
+      "kind": "fabric",
+      "color": "#2b4b57",
+      "sheen": 0.06
+     }
+    },
+    {
+     "group": 7,
+     "name": "orange",
+     "mat": {
+      "kind": "fabric",
+      "color": "#d08e30",
+      "sheen": 0.15
+     }
+    },
+    {
+     "group": 8,
+     "name": "pillow",
+     "mat": {
+      "kind": "fabric",
+      "color": "#85807a",
+      "sheen": 0.15
+     }
+    },
+    {
+     "group": 9,
+     "name": "charcoal",
+     "mat": {
+      "kind": "fabric",
+      "color": "#3b3a3c",
+      "sheen": 0.06
+     }
+    },
+    {
+     "group": 10,
+     "name": "black",
+     "mat": {
+      "kind": "fabric",
+      "color": "#101012",
+      "sheen": 0.06
+     }
+    }
+   ],
+   "mat": {
+    "kind": "fabric",
+    "color": "#b8aa8c",
+    "sheen": 0.15
+   },
+   "boxes": [
+    [
+     0.462,
+     0.0,
+     0.037,
+     0.241,
+     0.196,
+     0.745
+    ],
+    [
+     0.001,
+     0.196,
+     -0.0,
+     1.034,
+     0.196,
+     0.833
+    ],
+    [
+     -0.096,
+     0.392,
+     -0.018,
+     0.907,
+     0.196,
+     0.798
+    ]
+   ],
+   "source": "fit",
+   "name": "Clothes on the bean bag",
+   "on": "bean_bag",
+   "tidy": "remove",
+   "tags": [
+    "laundry"
+   ],
+   "movable": true,
+   "evidence": {
+    "IMG_7282": {
+     "outline_overlap": 0.968,
+     "depth_diff_m": 0.007,
+     "depth_bias_m": -0.001
+    },
+    "IMG_7281": {
+     "outline_overlap": 0.905,
+     "depth_diff_m": 0.045,
+     "depth_bias_m": -0.014
+    }
+   }
+  },
+  {
+   "id": "sack",
+   "kind": "mesh",
+   "pos": [
+    -0.1917,
+    0.0036,
+    0.8454
+   ],
+   "yaw_deg": 0.0,
+   "size": [
+    0.2992,
+    0.3358,
+    0.3228
+   ],
+   "mesh": "../../work/room1/meshes/sack.npz",
+   "parts": [
+    {
+     "group": 0,
+     "name": "cover",
+     "mat": {
+      "kind": "leatherette",
+      "color": "#35302d",
+      "rough": 0.6
+     }
+    }
+   ],
+   "mat": {
+    "kind": "leatherette",
+    "color": "#35302d",
+    "rough": 0.6
+   },
+   "boxes": [
+    [
+     0.001,
+     0.0,
+     -0.005,
+     0.257,
+     0.112,
+     0.288
+    ],
+    [
+     0.0,
+     0.112,
+     -0.0,
+     0.291,
+     0.112,
+     0.316
+    ],
+    [
+     0.0,
+     0.224,
+     -0.001,
+     0.288,
+     0.112,
+     0.295
+    ]
+   ],
+   "source": "fit",
+   "name": "Grey sack",
+   "movable": true,
+   "evidence": {
+    "IMG_7283": {
+     "outline_overlap": 0.933,
+     "depth_diff_m": 0.006,
+     "depth_bias_m": -0.001
+    },
+    "IMG_7282": {
+     "outline_overlap": 0.877,
+     "depth_diff_m": 0.005,
+     "depth_bias_m": -0.001
+    },
+    "IMG_7281": {
+     "outline_overlap": 0.831,
+     "depth_diff_m": 0.022,
+     "depth_bias_m": -0.014
+    },
+    "IMG_7280": {
+     "outline_overlap": 0.908,
+     "depth_diff_m": 0.007,
+     "depth_bias_m": -0.003
+    }
+   },
+   "sessions": {
+    "B": {
+     "pos": [
+      -0.3092,
+      0.0036,
+      1.0323
+     ],
+     "yaw_deg": 0.0
+    }
+   }
+  },
+  {
+   "id": "blanket",
+   "kind": "mesh",
+   "pos": [
+    1.8011,
+    0.0404,
+    -0.7564
+   ],
+   "yaw_deg": 0.0,
+   "size": [
+    0.8762,
+    0.3985,
+    1.592
+   ],
+   "mesh": "../../work/room1/meshes/blanket.npz",
+   "parts": [
+    {
+     "group": 0,
+     "name": "lining",
+     "mat": {
+      "kind": "fabric_check",
+      "color": "#dccbc3",
+      "stripe": "#b5564f",
+      "check_m": 0.0195,
+      "bands": [
+       [
+        "#e2d3c8",
+        3.4
+       ],
+       [
+        "#b0564e",
+        2.0
+       ],
+       [
+        "#e2d3c8",
+        1.0
+       ],
+       [
+        "#b0564e",
+        0.7
+       ],
+       [
+        "#e2d3c8",
+        2.4
+       ],
+       [
+        "#140f11",
+        0.55
+       ],
+       [
+        "#dfcabf",
+        0.55
+       ],
+       [
+        "#140f11",
+        0.55
+       ],
+       [
+        "#e2d3c8",
+        0.5
+       ],
+       [
+        "#b0564e",
+        0.5
+       ]
+      ]
+     }
+    },
+    {
+     "group": 1,
+     "name": "velvet",
+     "mat": {
+      "kind": "quilt",
+      "color": "#5c1013",
+      "motif_m": 0,
+      "stitch_m": 0.09,
+      "sheen": 0.35
+     }
+    },
+    {
+     "group": 2,
+     "name": "stars",
+     "mat": {
+      "kind": "fabric",
+      "color": "#dccfc0",
+      "sheen": 0.3
+     }
+    }
+   ],
+   "mat": {
+    "kind": "fabric_check",
+    "color": "#dccbc3",
+    "stripe": "#b5564f",
+    "check_m": 0.0195,
+    "bands": [
+     [
+      "#e2d3c8",
+      3.4
+     ],
+     [
+      "#b0564e",
+      2.0
+     ],
+     [
+      "#e2d3c8",
+      1.0
+     ],
+     [
+      "#b0564e",
+      0.7
+     ],
+     [
+      "#e2d3c8",
+      2.4
+     ],
+     [
+      "#140f11",
+      0.55
+     ],
+     [
+      "#dfcabf",
+      0.55
+     ],
+     [
+      "#140f11",
+      0.55
+     ],
+     [
+      "#e2d3c8",
+      0.5
+     ],
+     [
+      "#b0564e",
+      0.5
+     ]
+    ]
+   },
+   "boxes": [
+    [
+     0.011,
+     0.0,
+     0.034,
+     0.823,
+     0.133,
+     1.482
+    ],
+    [
+     0.01,
+     0.133,
+     0.044,
+     0.764,
+     0.133,
+     1.26
+    ],
+    [
+     0.265,
+     0.266,
+     -0.019,
+     0.224,
+     0.133,
+     1.013
+    ]
+   ],
+   "source": "fit",
+   "name": "Red blanket",
+   "tidy": "remove",
+   "tags": [
+    "unmade_bed"
+   ],
+   "movable": true,
+   "evidence": {
+    "IMG_7284": {
+     "outline_overlap": 0.945,
+     "depth_diff_m": 0.01,
+     "depth_bias_m": -0.004
+    },
+    "IMG_7281": {
+     "outline_overlap": 0.943,
+     "depth_diff_m": 0.025,
+     "depth_bias_m": 0.001
+    },
+    "IMG_7283": {
+     "outline_overlap": 0.914,
+     "depth_diff_m": 0.016,
+     "depth_bias_m": 0.003
+    }
+   }
+  },
+  {
+   "id": "seat_pads",
+   "kind": "mesh",
+   "pos": [
+    -0.4961,
+    0.3906,
+    -1.0869
+   ],
+   "yaw_deg": 166.63,
+   "size": [
+    0.5715,
+    0.1502,
+    0.4581
+   ],
+   "mesh": "../../work/room1/meshes/seat_pads.npz",
+   "parts": [
+    {
+     "group": 0,
+     "name": "cushion",
+     "mat": {
+      "kind": "fabric",
+      "color": "#4a565b",
+      "thread_mm": 0.7,
+      "bump_mm": 0.12,
+      "rough": 0.9,
+      "sheen": 0.12
+     }
+    }
+   ],
+   "mat": {
+    "kind": "fabric",
+    "color": "#4a565b",
+    "thread_mm": 0.7,
+    "bump_mm": 0.12,
+    "rough": 0.9,
+    "sheen": 0.12
+   },
+   "boxes": [
+    [
+     0.0,
+     0.0,
+     -0.006,
+     0.56,
+     0.05,
+     0.431
+    ],
+    [
+     -0.0,
+     0.05,
+     -0.002,
+     0.554,
+     0.05,
+     0.439
+    ],
+    [
+     0.0,
+     0.1,
+     -0.0,
+     0.402,
+     0.05,
+     0.44
+    ]
+   ],
+   "source": "fit",
+   "name": "Seat pads",
+   "on": "chair",
+   "movable": true,
+   "sessions": {
+    "B": {
+     "pos": [
+      -0.6465,
+      0.3906,
+      -1.1712
+     ],
+     "yaw_deg": 165.36
+    }
+   }
   }
  ],
  "lights": [
@@ -4116,11 +6918,7 @@
     "notes": [
      "stands in the same place in all sessions"
     ],
-    "px_without": 3.5,
-    "depth_cm": {
-     "front": -8.7,
-     "top": -1.8
-    }
+    "px_without": 3.5
    },
    "style": "disc",
    "mat": {
@@ -4631,7 +7429,9 @@
   "video_crop": 1.1
  },
  "layout_notes": [
-  "cable_heap and tape_roll overlap by 2.6 cm in height",
+  "cable_heap and jar_white overlap by 3.0 cm in height",
+  "cable_heap and screen overlap by 1.3 cm in height",
+  "cable_heap and screen overlap by 1.7 cm in height",
   "top_keyboard and top_box overlap by 1.9 cm in height",
   "top_keyboard and top_papers overlap by 1.8 cm in height",
   "top_vase and top_papers overlap by 2.0 cm in height",
@@ -4649,6 +7449,8 @@
  "merge_notes": [
   "desk-side.json: lamp keeps the place or size written there, not the fitted one",
   "desk-side.json: ring keeps the place or size written there, not the fitted one",
-  "desk-side.json: fairy keeps the place or size written there, not the fitted one"
+  "desk-side.json: fairy keeps the place or size written there, not the fitted one",
+  "floor-side.json: purifier keeps the place or size written there, not the fitted one",
+  "floor-side.json: fan keeps the place or size written there, not the fitted one"
  ]
 }

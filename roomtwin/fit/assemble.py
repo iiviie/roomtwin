@@ -6,7 +6,8 @@
 
 One person, one file: files never repeat each other's ids, except that a part may ADD fields to an object that was fitted or that the base has:
 {"id": "wardrobe", "mat": {...}} gives the fitted wardrobe a material. A pose or size given in a part wins over the fitted one.
-Order: base, then the fits, then the parts by file name, then the layout clean-up (layout.py), then validation.
+Order: base, then the fits, then the parts by file name, then the photo session named in base.json ("session": "A") becomes the default pose, then
+the layout clean-up (layout.py), then validation.
 """
 from __future__ import annotations
 import copy
@@ -89,6 +90,18 @@ def merge(J, part, name=""):
     return notes
 
 
+def use_session(J, g):
+    """Make session g the way the room looks when nobody asks for a session. What stood elsewhere before becomes the pose of the other session."""
+    names = {s for o in J["objects"] + J["lights"] for s in o.get("sessions", {})} | {g}
+    for o in J["objects"] + J["lights"]:
+        now = o.get("sessions", {}).get(g)
+        if not now: continue
+        for s in names - {g}:
+            o["sessions"][s] = {**{k: copy.deepcopy(o.get(k, False)) for k in now if k in o or k == "absent"}, **o["sessions"].get(s, {})}
+        o.update(copy.deepcopy(now)); o["sessions"].pop(g)
+        if not o.get("absent"): o.pop("absent", None)
+
+
 def add_opening(R, op):
     """An opening replaces one of the same kind that it overlaps in the same wall."""
     ops = R.setdefault("openings", [])
@@ -154,6 +167,8 @@ def assemble(root, only=(), use_depth=False, log=print):
     problems = fit_all(J, answers, views, use_depth, [o for p in parts.values() for o in p.get("objects", [])])
     for name, p in parts.items():
         notes += merge(J, p, name)
+    if J.get("session"):
+        use_session(J, J["session"])
     settle(J, problems, views); by = {o["id"]: o for o in J["objects"] + J["lights"]}
     for i, P in problems.items():
         if P is not None and i in by:

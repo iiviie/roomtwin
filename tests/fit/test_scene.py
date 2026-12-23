@@ -62,6 +62,16 @@ def test_parts_add_fields_and_replace_openings(J):
     A.add_fitted(K, {"kind": "lamp"}, {"id": "lamp", "kind": "lamp", "pos": [1, 0, 0], "on": True}); assert K["lights"][1]["lumens"] and spec.validate(K) == []
 
 
+def test_the_default_session_is_what_you_get_without_asking(J):
+    """Two people may write their default pose for different sessions; afterwards both mean the same one."""
+    from roomtwin.fit.assemble import use_session
+    J["objects"] = [{"id": "a", "kind": "box", "pos": [0, 0, 0], "sessions": {"A": {"pos": [1, 0, 0]}}}, {"id": "b", "kind": "box", "pos": [0, 0, 0], "sessions": {"B": {"pos": [2, 0, 0]}}},
+                    {"id": "c", "kind": "box", "pos": [0, 0, 0], "absent": True, "sessions": {"A": {"absent": False}}}, {"id": "d", "kind": "box", "pos": [0, 0, 0], "sessions": {"A": {"absent": True}}}]; J["lights"] = []
+    before = {g: {o["id"]: o["pos"] for o in spec.for_session(J, g)["objects"]} for g in "AB"}; use_session(J, "A")
+    after = {g: {o["id"]: o["pos"] for o in spec.for_session(J, g)["objects"]} for g in ("A", "B", None)}
+    assert after["A"] == after[None] == before["A"] == {"a": [1, 0, 0], "b": [0, 0, 0], "c": [0, 0, 0]} and after["B"] == before["B"] == {"a": [0, 0, 0], "b": [2, 0, 0], "d": [0, 0, 0]}
+
+
 def test_one_id_in_two_files_is_refused(tmp_path):
     (tmp_path / "answers").mkdir()
     for n in "ab": (tmp_path / f"answers/{n}.json").write_text(json.dumps({"objects": [{"id": "desk", "kind": "desk"}]}))

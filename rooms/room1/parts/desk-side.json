@@ -1,5 +1,5 @@
 {
- "note": "Desk side of the room, read from the photos by a Claude session. A = the first photo session, B = the second; the base pose is B, things that were there only in A are absent.",
+ "note": "Desk side of the room, read from the photos by a Claude session. A = the first photo session, B = the second; the pose written at the top of an object is B; the fit turns it round (base.json \"session\"). The laptop on the desk in B is \"macbook\" of floor-side.json.",
  "objects": [
   {
    "id": "wardrobe",
@@ -115,22 +115,6 @@
    "id": "screen",
    "stand": "feet",
    "bezel": 0.006
-  },
-  {
-   "id": "desk_laptop",
-   "kind": "laptop",
-   "open_deg": 0,
-   "mat": {
-    "kind": "brushed_metal",
-    "color": "#8d9095",
-    "rough": 0.42
-   },
-   "sessions": {
-    "A": {
-     "absent": true
-    }
-   },
-   "tidy": "remove"
   },
   {
    "id": "box_buds",

@@ -3,6 +3,7 @@
  "units": "m",
  "up": "y",
  "name": "room1",
+ "session": "A",
  "note": "The empty room, measured from the photos. x right along the desk wall, z from the desk wall towards the door wall. Walls are turned 1.85 deg from the axes.",
  "room": {
   "polygon_xz": [
