@@ -39,7 +39,7 @@ The photos were taken in two sittings. Between them the chair, bean bag, sack, c
 About 130 objects, each one separate, named and movable: things that stand on the desk move with the desk, "tidy" hides the clutter with one click.
 
 - **Free views** open with the file: from the door, desk corner, from the balcony, from the chair (three directions), from the mattress, from the desk.
-- **Photo cameras** (collection "Photo cameras"): stand where a photo was taken, with the photo behind the scene.
+- **Photo cameras** (collection "Photo cameras"): stand where a photo was taken; the panel button "Photo over the view" lays the photo half transparent on top.
 - **Light set-ups**: "As photographed" (tube, desk lamp, fairy lights), "Ring light on", "Lamp and fairy lights only", "Daylight". Each sets white balance and exposure.
 
 ## How sure is it

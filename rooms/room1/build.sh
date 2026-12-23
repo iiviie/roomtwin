@@ -10,7 +10,13 @@ PY=.venv/bin/python; BLENDER=${BLENDER:-/Applications/Blender.app/Contents/MacOS
 B=$OUT/room.blend; [ $S = A ] || B=$OUT/room_$S.blend
 [ -f $OUT/meshes/chair.npz ] || $PY -m roomtwin.softmesh rooms/room1/soft_tasks.json rooms/room1/parts/soft.json
 $PY -m roomtwin.fit rooms/room1 --no-overlays | tail -1
-$PY roomtwin/gpulock.py -- $BLENDER -b --factory-startup --python-exit-code 3 --python roomtwin/blend/make.py -- $J $B --session $S --cams $CAMS 2>&1 | grep -E "^(BUILD|SAVED|METER|BLEND)|Error" | grep -v "Not freed"
+# upright, smaller copies of the photos, to lay over the views of their cameras
+$PY - $OUT/photos <<'P'
+import glob, os, sys; from PIL import Image, ImageOps
+os.makedirs(sys.argv[1], exist_ok=True)
+for f in glob.glob("data/room1/images/*.[Jj][Pp]*"): i = ImageOps.exif_transpose(Image.open(f)).convert("RGB"); i.thumbnail((1600, 1600)); i.save(os.path.join(sys.argv[1], os.path.splitext(os.path.basename(f))[0] + ".jpg"), quality=85)
+P
+$PY roomtwin/gpulock.py -- $BLENDER -b --factory-startup --python-exit-code 3 --python roomtwin/blend/make.py -- $J $B --session $S --cams $CAMS --photos $OUT/photos 2>&1 | grep -E "^(BUILD|SAVED|METER|BLEND)|Error" | grep -v "Not freed"
 [ "$1" = --looks ] || exit 0
 C="$PY -m roomtwin.blend.compare $J $CAMS --photos data/room1/images --session $S --samples 48 --out $OUT/compare_$S"
 if [ $S = B ]; then $C --long 1100 --views 7287,7289,7291,7292,7293

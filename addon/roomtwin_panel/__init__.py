@@ -235,6 +235,7 @@ class ROOM_PT_shots(P_, Panel):
         l.operator("room.save_shot", icon="ADD"); r = l.row(align=True); r.operator("room.update_shot", text="Update"); r.operator("room.delete_shot", text="Delete", icon="TRASH")
         l.prop(sc, "rt_tidy_ui", toggle=True, icon="BRUSH_DATA")
         if bpy.data.collections.get("Photo cameras"): l.operator("room.photo", text=f"From photo {sc.camera.name}" if sc.camera and sc.camera.get("rt_role") == "photo" else None, icon="IMAGE_DATA")
+        if sc.camera and sc.camera.data.background_images: l.prop(sc.camera.data, "show_background_images", text="Photo over the view", toggle=True)
         why = sc.camera.get("rt_why", "") if sc.camera else ""
         for t in why.splitlines()[:6]: l.label(text=t, icon="DOT")
 
