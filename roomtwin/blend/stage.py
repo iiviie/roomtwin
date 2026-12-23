@@ -21,8 +21,18 @@ def show(sc, cam, long_side=None):
         S.take_away(o) if c["do"] == "take_away" else S.move(o, c.get("pos"), c.get("yaw_deg"))
         if o.get("rt_kind") in ("desk", "table") and S.person() and not S.person().hide_render: settle(sc, cam=cam)      # the hands follow the table
     if "rt_exposure" in cam: sc.view_settings.exposure = cam["rt_exposure"]
+    mirrors(sc, cam)
     sc["rt_shown"] = cam.name; L = bpy.data.collections.get("Shots"); i = list(L.objects).index(cam) if L and cam.name in L.objects else None
     if i is not None: sc["rt_shot_index"] = i      # the line that is lit in the panel's list
+
+
+def mirrors(sc, cam):
+    """A mirror makes the live view draw the room once more, also when nobody sees it, and that takes as long as the room itself. So it only works where the shot looks into it."""
+    C = S.world(cam).inverted(); f = cam.data.view_frame(scene=sc)[0]; tx, ty = 1.1 * abs(f.x / f.z), 1.1 * abs(f.y / f.z)
+    for o in sc.objects:
+        if o.type != "LIGHT_PROBE" or o.data.type != "PLANE": continue
+        M = S.world(o); front = (M.inverted() @ S.world(cam).translation).z > 0; P = [C @ (M @ Vector((x / 4, y / 4, 0))) for x in range(-4, 5) for y in range(-4, 5)]
+        o.hide_viewport = o.hide_render = not (front and any(p.z < 0 and abs(p.x) < -p.z * tx and abs(p.y) < -p.z * ty for p in P))
 
 
 def pose(sc, q, cam=None):

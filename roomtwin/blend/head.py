@@ -9,9 +9,9 @@ from .sdf import ball, both, box, curve, cut, noise, smax, smin, tube
 
 EYE = np.array((.0315, -.0690, .1125), np.float32); R_EYE = .0120
 PIVOT = (0, .012, .035)      # the head turns about the top of the spine
-LIP_UP = [(0, -.0950, .0526), (.0045, -.0954, .0535), (.0130, -.0928, .0526), (.0215, -.0864, .0522), (.0285, -.0788, .0526)]
-LIP_LOW = [(0, -.0942, .0440), (.0090, -.0930, .0442), (.0185, -.0874, .0470), (.0275, -.0796, .0514)]
-MOUTH = [(0, -.0978, .0488), (.006, -.0970, .0490), (.0150, -.0922, .0490), (.0230, -.0852, .0502), (.0290, -.0780, .0521)]
+LIP_UP = [(0, -.0948, .0522), (.0045, -.0951, .0528), (.0135, -.0922, .0521), (.0230, -.0850, .0516), (.0305, -.0768, .0517)]
+LIP_LOW = [(0, -.0938, .0450), (.0095, -.0925, .0453), (.0195, -.0864, .0475), (.0295, -.0774, .0509)]
+MOUTH = [(0, -.0974, .0490), (.006, -.0966, .0491), (.0155, -.0915, .0491), (.0245, -.0836, .0500), (.0315, -.0752, .0514)]
 
 
 def rot(ax=0, ay=0, az=0):
@@ -47,8 +47,8 @@ def face(X):
     d = smin(d, ball(X, (0, -.0900, .0840), (.0125, .0160, .0140)), .010); d = smin(d, ball(X, (.0115, -.0935, .0798), (.0060, .0100, .0072), rot(18, 0, 14)), .0050); d = smin(d, ball(X, (0, -.0990, .0748), (.0036, .0080, .0045)), .005)
     d = cut(d, ball(X, (.0064, -.0980, .0722), (.0030, .0066, .0042), rot(-20, 0, 18)), .0025)
     # mouth: lips rolled out of a soft barrel, a dip over the lip and one under it
-    d = smin(d, ball(X, (0, -.0575, .0500), (.0370, .0345, .0260)), .024); d = smin(d, tube(X, curve(LIP_UP, 4), np.interp(np.linspace(0, 1, 17), [0, .3, .7, 1], [.0025, .0027, .0025, .0018])), .0045); d = smin(d, tube(X, curve(LIP_LOW, 4), np.interp(np.linspace(0, 1, 13), [0, .5, 1], [.0034, .0034, .0022])), .0050)
-    d = cut(d, tube(X, curve(MOUTH, 4), np.interp(np.linspace(0, 1, 17), [0, .7, 1], [.0009, .0008, .0002])), .0026); d = cut(d, tube(X, [(0, -.1040, .0690), (0, -.1030, .0580)], [.0022, .0030]), .0055); d = cut(d, ball(X, (0, -.1030, .0315), (.0190, .0092, .0044)), .012)
+    d = smin(d, ball(X, (0, -.0575, .0500), (.0370, .0345, .0260)), .024); d = smin(d, tube(X, curve(LIP_UP, 4), np.interp(np.linspace(0, 1, 17), [0, .3, .7, 1], [.0019, .0021, .0018, .0008])), .0060); d = smin(d, tube(X, curve(LIP_LOW, 4), np.interp(np.linspace(0, 1, 13), [0, .5, 1], [.0027, .0026, .0010])), .0070)
+    d = cut(d, tube(X, curve(MOUTH, 4), np.interp(np.linspace(0, 1, 17), [0, .7, 1], [.0008, .0007, .0001])), .0022); d = cut(d, tube(X, [(0, -.1040, .0690), (0, -.1030, .0580)], [.0022, .0030]), .0055); d = cut(d, ball(X, (0, -.1030, .0315), (.0190, .0092, .0044)), .012)
     # eyes: the lids are a skin over the eyeball with an almond opening
     e = X - EYE; r = np.sqrt((e * e).sum(-1)); d = smin(d, r - .0141, .0045); u = e[:, 0] / .0148; w = np.clip(1 - np.abs(u) ** 2.1, 0, None)
     up = .0008 * u + .0037 * w ** .75; low = .0008 * u - .0044 * w ** .9; gap = np.maximum(e[:, 2] - up, low - e[:, 2]); gap = np.where(np.abs(u) < 1, gap, np.maximum(gap, (np.abs(u) - 1) * .0146)); d = smax(d, -np.maximum(gap, e[:, 1] + .001), .0010)
@@ -91,9 +91,9 @@ def brows(f, n=190, seed=4):
 def tint(X):
     """Colour of the skin against its base, as factors for red, green, blue: lips, warm nose, cheeks and ears, darker lids."""
     H = both(X); g = lambda at, s: np.exp(-.5 * (((H - np.asarray(at, np.float32)) / np.asarray(s, np.float32)) ** 2).sum(-1))
-    lip = np.minimum(tube(H, curve(LIP_UP, 4), np.interp(np.linspace(0, 1, 17), [0, .7, 1], [.0050, .0046, .0028])), tube(H, curve(LIP_LOW, 4), np.interp(np.linspace(0, 1, 13), [0, .5, 1], [.0064, .0058, .0032]))); lip = 1 / (1 + np.exp(np.clip(lip / .0005, -30, 30)))
+    lip = np.minimum(tube(H, curve(LIP_UP, 4), np.interp(np.linspace(0, 1, 17), [0, .7, 1], [.0042, .0038, .0018])), tube(H, curve(LIP_LOW, 4), np.interp(np.linspace(0, 1, 13), [0, .5, 1], [.0054, .0048, .0020]))); lip = 1 / (1 + np.exp(np.clip(lip / .0009, -30, 30)))
     warm = .55 * g((0, -.106, .083), (.012, .012, .010)) + .45 * g((.042, -.070, .080), (.016, .02, .014)) + .6 * g((.078, .012, .108), (.012, .02, .03)) + .3 * g((0, -.09, .016), (.014, .014, .01)); dark = .75 * g((.0315, -.080, .1195), (.015, .012, .0045)) + .5 * g((.030, -.080, .1025), (.012, .01, .004)) + .28 * g((0, -.08, .02), (.05, .05, .022))
-    c = np.ones((len(X), 3), np.float32) * (1 + .05 * noise(X, .012, 11) + .03 * noise(X, .004, 12))[:, None]; c *= 1 - warm[:, None] * np.array((-.03, .10, .13)); c *= 1 - dark[:, None] * np.array((.16, .20, .20)); return c * (1 - lip[:, None] * np.array((.10, .36, .32)))
+    c = np.ones((len(X), 3), np.float32) * (1 + .05 * noise(X, .012, 11) + .03 * noise(X, .004, 12))[:, None]; c *= 1 - warm[:, None] * np.array((-.03, .10, .13)); c *= 1 - dark[:, None] * np.array((.16, .20, .20)); return c * (1 - lip[:, None] * np.array((.10, .27, .22)))
 def lashes(n=26, seed=8):
     """Upper eyelashes: from a little in front they are one dark line, which is what makes an eye read as an eye. -> points (2 n, 4, 3)"""
     g = np.random.default_rng(seed); u = np.linspace(-.93, .95, n); w = np.clip(1 - np.abs(u) ** 2.1, 0, None); r = .0142; x = u * .0148; z = .0008 * u + .0037 * w ** .75 + .0002; P = np.stack([x, -np.sqrt(np.maximum(r * r - x * x - z * z, 1e-7)), z], -1); D = np.stack([u * .55 + .12, -1 + .25 * np.abs(u), .35 + 0 * u], -1) + g.normal(0, .10, (n, 3))

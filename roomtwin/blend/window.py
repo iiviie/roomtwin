@@ -27,19 +27,19 @@ def fit(sc, screens=None, force=False):
 
 
 def layout(sc):
-    """What is stored in the file. Its first tab cannot be: Blender only knows the tabs once it has drawn them, so the add-on opens "Room" (room_tab)."""
+    """What is stored in the file. Two things cannot be. The tab of the sidebar: Blender only knows the tabs once it has drawn them. And "Rendered": Blender opens every file in "Solid" instead,
+    so the file says "Material Preview" with the lamps and the world of the room, which is the same picture. The add-on opens the tab (room_tab)."""
     for scr in bpy.data.screens:
         for a in scr.areas:
             if a.type != "VIEW_3D": continue
-            s = a.spaces[0]; s.region_3d.view_perspective = "CAMERA"; s.shading.type = "RENDERED"; s.shading.use_scene_lights_render = s.shading.use_scene_world_render = True; s.lens = 30; s.clip_start = .02; s.lock_camera = False
+            s = a.spaces[0]; s.region_3d.view_perspective = "CAMERA"; h = s.shading; h.type = "MATERIAL"; h.use_scene_lights = h.use_scene_world = h.use_scene_lights_render = h.use_scene_world_render = True; s.lens = 30; s.clip_start = .02; s.lock_camera = False
             s.show_region_ui = True; s.show_region_toolbar = False; o = s.overlay; o.show_overlays = False; o.show_floor = o.show_axis_x = o.show_axis_y = o.show_relationship_lines = o.show_cursor = o.show_object_origins = False; o.show_extras = True; s.show_gizmo = False
-    w = next(iter(bpy.context.window_manager.windows), None)
-    if not w or w.screen.show_fullscreen: return fit(sc, bpy.data.screens, True)
+    fit(sc, bpy.data.screens, True); w = next(iter(bpy.context.window_manager.windows), None)
+    if not w or w.screen.show_fullscreen: return
     a = max((a for a in w.screen.areas if a.type == "VIEW_3D"), key=lambda a: a.width * a.height, default=None)
     if a:
         with bpy.context.temp_override(window=w, screen=w.screen, area=a): bpy.ops.screen.screen_full_area(use_hide_panels=False)
         w.screen.areas[0].spaces[0].show_region_toolbar = False
-    fit(sc, bpy.data.screens, True)
 
 
 def room_tab(tries=20):

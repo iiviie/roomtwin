@@ -24,10 +24,10 @@ def torso(X, J, k, sit):
     c = J["chest"]
     d = ball(X, c + A(0, .012, -.030) * k, np.array((.148, .104, .175)) * k); d = smin(d, ball(X, J["waist"] + A(0, .008, -.02) * k, np.array((.136, .092, .150)) * k), .06 * k)
     d = smin(d, ball(X, J["hips"] + A(0, .014, .045 if sit else .010) * k, np.array((.164 if sit else .172, .118 if sit else .114, .125 if sit else .300)) * k), .06 * k); d = smin(d, ball(X, J["neck"] + A(0, .004, -.088) * k, np.array((.085, .058, .042)) * k), .035 * k); nb = J["neck"] + A(0, .018, -.070) * k
+    d = smin(d, ball(X, c + A(0, -.046, .036) * k, np.array((.128, .050, .088)) * k), .07 * k)      # one flat chest: two muscles showed through the shirt as bulges
     for s, n in ((-1, "l"), (1, "r")):
         sh = J["shoulder_" + n]; d = smin(d, tube(X, [nb, sh + A(-s * .040, .004, -.006) * k, sh + A(-s * .004, 0, -.022) * k], np.array((.050, .043, .044)) * k), .05 * k)      # shoulder girdle
         d = smin(d, tube(X, [J["neck"] + A(s * .016, .018, .000) * k, nb + A(s * .055, .006, .022) * k, sh + A(-s * .03, .006, .004) * k], np.array((.034, .031, .024)) * k), .045 * k)      # trapezius: the slope from neck to shoulder
-        d = smin(d, ball(X, c + A(s * .070, -.068, .040) * k, np.array((.078, .026, .058)) * k), .085 * k)      # chest muscle
     return d
 
 

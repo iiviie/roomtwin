@@ -24,7 +24,7 @@ EYE = ({"kind": "paint", "color": "#c4bcb3", "rough": .10}, {"kind": "paint", "c
 def person_skin(g, color="#a87d64", **_):
     """Skin: the "tint" of the mesh (lips, nose, lids) on a base colour, light that goes in a little, pores."""
     v = g.node("VertexColor", layer_name="tint").outputs[0]; r = g.noise(g.uv, 260, 3, .6)
-    g.principled(color=g.mix(1.0, materials.srgb(color), v, "MULTIPLY"), rough=g.range(r, .3, .7, .46, .60), spec=.42, sss=.14, sss_scale=.006, normal=g.bump(r, .00007))
+    g.principled(color=g.mix(1.0, materials.srgb(color), v, "MULTIPLY"), rough=g.range(r, .3, .7, .54, .68), spec=.36, sss=.14, sss_scale=.006, normal=g.bump(r, .00007))
 
 
 materials.KINDS["person_skin"] = person_skin
