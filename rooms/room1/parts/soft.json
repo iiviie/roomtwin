@@ -397,7 +397,7 @@
      "name": "cushion",
      "mat": {
       "kind": "fabric",
-      "color": "#3e494d",
+      "color": "#353f43",
       "thread_mm": 0.7,
       "bump_mm": 0.12,
       "rough": 0.9,
@@ -407,7 +407,7 @@
    ],
    "mat": {
     "kind": "fabric",
-    "color": "#3e494d",
+    "color": "#353f43",
     "thread_mm": 0.7,
     "bump_mm": 0.12,
     "rough": 0.9,

@@ -38,7 +38,7 @@
      "name": "sheet",
      "mat": {
       "kind": "fabric_check",
-      "bands": [["#15181c", 1.3], ["#2c5296", 1.25], ["#e9e3d8", 1.25]],
+      "bands": [["#13161a", 1.35], ["#274a86", 1.25], ["#d8d3c9", 1.15]],
       "check_m": 0.0098,
       "wrinkle_mm": 2,
       "crease_mm": 0.6
@@ -64,11 +64,12 @@
      "name": "case",
      "mat": {
       "kind": "fabric",
-      "color": "#dcaaa8",
+      "color": "#d9a3a3",
       "thread_mm": 1.2,
-      "print": ["#f0e4dc", "#7a94a8", "#b8545c"],
-      "print_m": 0.11,
-      "print_size": 0.24
+      "print": ["#eadad3", "#b56079", "#7892a6", "#8a9a76"],
+      "print_m": 0.115,
+      "print_size": 0.33,
+      "flowers": 1
      }
     }
    ],
@@ -183,9 +184,9 @@
   {
    "id": "clothes",
    "kind": "mesh",
-   "pos": [-0.9002, -0.0004, 0.6779],
+   "pos": [-0.9002, -0.0004, 0.6782],
    "yaw_deg": 0.0,
-   "size": [1.742, 0.6538, 1.3118],
+   "size": [1.742, 0.6538, 1.3125],
    "mesh": "../../work/room1/meshes/clothes_cloth.npz",
    "parts": [
     {
@@ -194,7 +195,8 @@
      "mat": {
       "kind": "fabric",
       "color": "#b8aa8c",
-      "sheen": 0.15
+      "sheen": 0.05,
+      "wrinkle_mm": 3
      }
     },
     {
@@ -202,10 +204,11 @@
      "name": "jeans",
      "mat": {
       "kind": "fabric",
-      "color": "#6d8093",
+      "color": "#5a6875",
       "sheen": 0.05,
       "thread_mm": 2.2,
-      "mottling": 0.22
+      "mottling": 0.22,
+      "wrinkle_mm": 3.5
      }
     },
     {
@@ -213,10 +216,11 @@
      "name": "jeans hem",
      "mat": {
       "kind": "fabric",
-      "color": "#6d8093",
+      "color": "#5a6875",
       "sheen": 0.05,
       "thread_mm": 2.2,
-      "mottling": 0.22
+      "mottling": 0.22,
+      "wrinkle_mm": 3.5
      }
     },
     {
@@ -224,10 +228,11 @@
      "name": "jacket",
      "mat": {
       "kind": "fabric",
-      "color": "#54697f",
+      "color": "#46566a",
       "sheen": 0.05,
       "thread_mm": 2.2,
-      "mottling": 0.25
+      "mottling": 0.25,
+      "wrinkle_mm": 3.5
      }
     },
     {
@@ -235,10 +240,11 @@
      "name": "jacket hem",
      "mat": {
       "kind": "fabric",
-      "color": "#54697f",
+      "color": "#46566a",
       "sheen": 0.05,
       "thread_mm": 2.2,
-      "mottling": 0.25
+      "mottling": 0.25,
+      "wrinkle_mm": 3.5
      }
     },
     {
@@ -247,10 +253,11 @@
      "mat": {
       "kind": "fabric",
       "color": "#a8685a",
-      "sheen": 0.1,
+      "sheen": 0.03,
       "print": ["#ecdcd0"],
       "print_m": 0.022,
-      "print_size": 0.26
+      "print_size": 0.26,
+      "wrinkle_mm": 3
      }
     },
     {
@@ -259,7 +266,8 @@
      "mat": {
       "kind": "fabric",
       "color": "#1f8f9b",
-      "sheen": 0.1
+      "sheen": 0.03,
+      "wrinkle_mm": 3
      }
     },
     {
@@ -267,10 +275,11 @@
      "name": "sleeve one",
      "mat": {
       "kind": "fabric",
-      "color": "#54697f",
+      "color": "#46566a",
       "sheen": 0.05,
       "thread_mm": 2.2,
-      "mottling": 0.25
+      "mottling": 0.25,
+      "wrinkle_mm": 3.5
      }
     },
     {
@@ -278,10 +287,11 @@
      "name": "sleeve one hem",
      "mat": {
       "kind": "fabric",
-      "color": "#54697f",
+      "color": "#46566a",
       "sheen": 0.05,
       "thread_mm": 2.2,
-      "mottling": 0.25
+      "mottling": 0.25,
+      "wrinkle_mm": 3.5
      }
     },
     {
@@ -289,10 +299,11 @@
      "name": "sleeve two",
      "mat": {
       "kind": "fabric",
-      "color": "#54697f",
+      "color": "#46566a",
       "sheen": 0.05,
       "thread_mm": 2.2,
-      "mottling": 0.25
+      "mottling": 0.25,
+      "wrinkle_mm": 3.5
      }
     },
     {
@@ -300,10 +311,11 @@
      "name": "sleeve two hem",
      "mat": {
       "kind": "fabric",
-      "color": "#54697f",
+      "color": "#46566a",
       "sheen": 0.05,
       "thread_mm": 2.2,
-      "mottling": 0.25
+      "mottling": 0.25,
+      "wrinkle_mm": 3.5
      }
     },
     {
@@ -311,8 +323,9 @@
      "name": "royal",
      "mat": {
       "kind": "fabric",
-      "color": "#1b3796",
-      "sheen": 0.06
+      "color": "#172f86",
+      "sheen": 0.03,
+      "wrinkle_mm": 3
      }
     },
     {
@@ -320,8 +333,9 @@
      "name": "royal hem",
      "mat": {
       "kind": "fabric",
-      "color": "#1b3796",
-      "sheen": 0.06
+      "color": "#172f86",
+      "sheen": 0.03,
+      "wrinkle_mm": 3
      }
     },
     {
@@ -329,8 +343,9 @@
      "name": "yellow",
      "mat": {
       "kind": "fabric",
-      "color": "#dcc75e",
-      "sheen": 0.15
+      "color": "#c9b256",
+      "sheen": 0.05,
+      "wrinkle_mm": 3
      }
     },
     {
@@ -338,10 +353,11 @@
      "name": "charcoal",
      "mat": {
       "kind": "fabric",
-      "color": "#3b3a3c",
-      "sheen": 0.05,
-      "thread_mm": 1.8,
-      "mottling": 0.2
+      "color": "#353436",
+      "sheen": 0.02,
+      "thread_mm": 1.2,
+      "mottling": 0.3,
+      "wrinkle_mm": 2.5
      }
     },
     {
@@ -349,10 +365,11 @@
      "name": "charcoal hem",
      "mat": {
       "kind": "fabric",
-      "color": "#3b3a3c",
-      "sheen": 0.05,
-      "thread_mm": 1.8,
-      "mottling": 0.2
+      "color": "#353436",
+      "sheen": 0.02,
+      "thread_mm": 1.2,
+      "mottling": 0.3,
+      "wrinkle_mm": 2.5
      }
     },
     {
@@ -360,8 +377,10 @@
      "name": "black",
      "mat": {
       "kind": "fabric",
-      "color": "#101012",
-      "sheen": 0.12
+      "color": "#0b0b0c",
+      "sheen": 0.03,
+      "wrinkle_mm": 3.5,
+      "thread_mm": 0.8
      }
     },
     {
@@ -369,8 +388,10 @@
      "name": "black hem",
      "mat": {
       "kind": "fabric",
-      "color": "#101012",
-      "sheen": 0.12
+      "color": "#0b0b0c",
+      "sheen": 0.03,
+      "wrinkle_mm": 3.5,
+      "thread_mm": 0.8
      }
     },
     {
@@ -378,8 +399,10 @@
      "name": "teal",
      "mat": {
       "kind": "fabric",
-      "color": "#2b4b57",
-      "sheen": 0.1
+      "color": "#28454f",
+      "sheen": 0.04,
+      "wrinkle_mm": 2.5,
+      "thread_mm": 0.8
      }
     },
     {
@@ -396,11 +419,13 @@
      "name": "orange",
      "mat": {
       "kind": "fabric",
-      "color": "#d08e30",
-      "sheen": 0.1,
+      "color": "#c08229",
+      "sheen": 0.03,
       "print": ["#e8c070"],
       "print_m": 0.03,
-      "print_size": 0.2
+      "print_size": 0.2,
+      "wrinkle_mm": 3,
+      "thread_mm": 1.0
      }
     },
     {
@@ -468,7 +493,7 @@
      }
     }
    ],
-   "boxes": [[0.2, 0.0, 0.247, 0.337, 0.218, 0.763], [-0.283, 0.218, 0.205, 1.076, 0.218, 0.903], [-0.353, 0.436, 0.196, 1.035, 0.218, 0.797]],
+   "boxes": [[0.195, 0.0, 0.239, 0.328, 0.218, 0.771], [-0.286, 0.218, 0.205, 1.069, 0.218, 0.903], [-0.359, 0.436, 0.196, 1.025, 0.218, 0.797]],
    "source": "generated",
    "name": "Clothes on the bean bag",
    "on": "bean_bag",

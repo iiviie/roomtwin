@@ -220,7 +220,7 @@ def wood_planks(g, color="#b58f63", dark=None, plank_w=0.19, plank_l=1.28, rough
                                    "Saturation": g.range(rnd, 0, 1, 1.03, .96)}).outputs[0]
     if swirl:      # short pale flecks where fibres catch the light, and short dark pores beside them, both in patches
         some = g.range(g.noise(g.scale(v, (2.5, 11, 1)), 1.0, 2), .40, .60, .15, 1); fl = g.math("MULTIPLY", g.range(g.noise(g.scale(v, (11, 135, 1)), 1.0, 4, .68), .50, .63, 0, 1), some); col = g.mix(g.math("MULTIPLY", fl, .85 * swirl), col, tuple(min(1, a * b) for a, b in zip(li, (1.9, 1.75, 1.45))))
-        po = g.math("MULTIPLY", g.range(g.noise(g.shift(g.scale(v, (13, 260, 1)), (3.7, 9.1, 0)), 1.0, 4, .7), .54, .64, 0, 1), g.math("SUBTRACT", 1.1, some)); col = g.mix(g.math("MULTIPLY", po, .72 * swirl), col, tuple(x * k for x, k in zip(li, (.30, .25, .22))))
+        po = g.math("MULTIPLY", g.range(g.noise(g.shift(g.scale(v, (13, 260, 1)), (3.7, 9.1, 0)), 1.0, 4, .7), .54, .64, 0, 1), g.math("SUBTRACT", 1.1, some)); col = g.mix(g.math("MULTIPLY", po, .55 * swirl), col, tuple(x * k for x, k in zip(li, (.30, .25, .22))))
     end = g.math("PINGPONG", x, plank_l / 2) if joints else None; end = g.range(end, end_gap_mm / 2000, end_gap_mm / 2000 + .0008, 1, 0) if joints else gap      # board ends open up more than their sides
     col = g.mix(g.math("MAXIMUM", g.math("MULTIPLY", gap, .3 if joints else .75), g.math("MULTIPLY", end, .9)), g.dust(col, .05), tuple(x * .18 for x in da)); gap = g.math("MAXIMUM", gap, end)
     n = g.bump(g.math("SUBTRACT", 1.0, gap), 0.0008)
