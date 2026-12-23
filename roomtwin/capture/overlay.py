@@ -98,7 +98,7 @@ def plan(room, J):
 
 def shell_overlays(room):
     J = json.loads(room.room_json.read_text())
-    out = room.root / "private/checks"
+    out = room.root / "private/checks"; out.mkdir(parents=True, exist_ok=True)
     if (room.recon / "points.npz").exists():
         plan(room, J)
     for f in out.glob("walls_*.jpg"):                        # also those of photos that are no longer there, and the old overview
