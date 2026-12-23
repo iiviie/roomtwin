@@ -58,7 +58,8 @@
      "kind": "plastic",
      "color": "#2b1f1a",
      "rough": 0.38,
-     "texture": false
+     "texture": false,
+     "worn": 0.8
     },
     "cushion": {
      "kind": "fabric",
@@ -113,7 +114,8 @@
       "foot_front_right": [475.0, 1376.5]
      }
     }
-   }
+   },
+   "tags": ["seat"]
   },
   {
    "id": "bean_bag",
@@ -148,7 +150,8 @@
    "mat": {
     "kind": "leatherette",
     "color": "#1a191a",
-    "rough": 0.33
+    "rough": 0.3,
+    "crease_mm": 4
    },
    "faces": 28000,
    "clear": ["IMG_7282"],
@@ -593,12 +596,13 @@
       "at": [-1.6, 1.09],
       "toward": [-1.3, 1.09],
       "squeeze": [0.7, 0.75]
-     }
+     },
+     "frames": 45
     },
     {
      "name": "jeans",
      "pattern": "trousers",
-     "size": [0.44, 0.8],
+     "size": [0.44, 0.72],
      "layers": 2,
      "fabric": "denim",
      "hem": 0.02,
@@ -612,14 +616,22 @@
      "lay": {
       "at": [-1.36, 0.8],
       "toward": [-1.7, 0.82],
-      "squeeze": [0.85, 0.62]
+      "squeeze": [0.88, 0.7]
      },
+     "hem_mat": {
+      "kind": "fabric",
+      "color": "#8b9aa8",
+      "sheen": 0.05,
+      "thread_mm": 2.2,
+      "mottling": 0.22
+     },
+     "frames": 62,
      "waves": 0.2
     },
     {
      "name": "jacket",
      "pattern": "shirt",
-     "size": [0.8, 0.52],
+     "size": [0.76, 0.5],
      "cut": {
       "sleeve": 0.24,
       "cuff": 0.12
@@ -636,8 +648,16 @@
      "lay": {
       "at": [-1.69, 0.72],
       "toward": [-1.3, 0.74],
-      "squeeze": [0.8, 0.72]
+      "squeeze": [0.86, 0.8]
      },
+     "hem_mat": {
+      "kind": "fabric",
+      "color": "#74879a",
+      "sheen": 0.05,
+      "thread_mm": 2.2,
+      "mottling": 0.25
+     },
+     "frames": 62,
      "waves": 0.17
     },
     {
@@ -657,7 +677,8 @@
       "at": [-1.44, 1.1],
       "toward": [-1.1, 1.1],
       "squeeze": [0.65, 0.7]
-     }
+     },
+     "frames": 45
     },
     {
      "name": "turquoise",
@@ -673,7 +694,8 @@
       "at": [-1.24, 1.16],
       "toward": [-1.0, 1.17],
       "squeeze": [0.6, 0.7]
-     }
+     },
+     "frames": 45
     },
     {
      "name": "royal",
@@ -695,6 +717,7 @@
       "toward": [-1.13, 0.97],
       "squeeze": [0.62, 0.9]
      },
+     "frames": 62,
      "waves": 0.15
     },
     {
@@ -712,15 +735,16 @@
       "toward": [-1.17, 0.75],
       "squeeze": [0.55, 0.75]
      },
+     "frames": 45,
      "waves": 0.1
     },
     {
      "name": "charcoal",
      "pattern": "trousers",
-     "size": [0.56, 0.74],
+     "size": [0.62, 0.68],
      "cut": {
-      "leg": 0.42,
-      "rise": 0.34
+      "leg": 0.45,
+      "rise": 0.38
      },
      "layers": 1,
      "fabric": "denim",
@@ -733,15 +757,23 @@
       "mottling": 0.2
      },
      "thick": 0.003,
-     "bend": 1.5,
+     "bend": 1.6,
      "quality": 10,
      "lay": {
       "at": [-0.97, 0.93],
-      "toward": [-0.6, 0.8],
-      "squeeze": [0.97, 0.97]
+      "toward": [-0.6, 0.81],
+      "squeeze": [0.96, 0.97]
      },
-     "hold": 0.28,
-     "waves": 0.24
+     "hold": 0.34,
+     "frames": 40,
+     "waves": 0.2,
+     "hem_mat": {
+      "kind": "fabric",
+      "color": "#474648",
+      "sheen": 0.05,
+      "thread_mm": 1.8,
+      "mottling": 0.2
+     }
     },
     {
      "name": "black",
@@ -760,6 +792,7 @@
       "squeeze": [0.86, 0.76]
      },
      "hold": 0.05,
+     "frames": 50,
      "waves": 0.19
     },
     {
@@ -781,16 +814,17 @@
       "sheen": 0.1
      },
      "lay": {
-      "at": [-1.2, 0.93],
-      "toward": [-0.88, 0.9],
-      "squeeze": [0.84, 0.86]
+      "at": [-1.15, 0.93],
+      "toward": [-0.86, 0.9],
+      "squeeze": [0.8, 0.8]
      },
-     "waves": 0.2
+     "frames": 50,
+     "waves": 0.17
     },
     {
      "name": "orange",
      "pattern": "rect",
-     "size": [0.3, 0.28],
+     "size": [0.32, 0.3],
      "fabric": "thin",
      "mat": {
       "kind": "fabric",
@@ -801,10 +835,11 @@
       "print_size": 0.2
      },
      "lay": {
-      "at": [-1.0, 0.71],
-      "toward": [-0.85, 0.61],
-      "squeeze": [0.58, 0.66]
+      "at": [-0.93, 0.74],
+      "toward": [-0.79, 0.63],
+      "squeeze": [0.55, 0.6]
      },
+     "frames": 45,
      "waves": 0.1
     }
    ],
@@ -812,7 +847,8 @@
     "id": "clothes",
     "shrink": 0.02,
     "keep": true,
-    "drop": ["orange", "yellow", "teal", "charcoal"]
+    "drop": ["orange", "yellow", "teal", "charcoal"],
+    "free": ["charcoal", "orange", "yellow"]
    },
    "extra": [
     {
@@ -828,7 +864,8 @@
       "rough": 0.35
      }
     }
-   ]
+   ],
+   "step": 0.0115
   },
   {
    "id": "mattress",

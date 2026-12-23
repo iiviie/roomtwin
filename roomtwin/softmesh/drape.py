@@ -84,10 +84,10 @@ def simulate(job):
 
 # ------------------------------------------------------------------------------------------------ in .venv
 
-def placed(o, base, shrink=0.0):
-    """A mesh object of a room fragment -> vertices in room coordinates, triangles. shrink = metres taken off all round."""
+def placed(o, base, shrink=0.0, without=()):
+    """A mesh object of a room fragment -> vertices in room coordinates, triangles. shrink = metres taken off all round, without = names of groups to leave out."""
     from . import cloth, kit
-    v, f, *_ = kit.load(os.path.normpath(base / o["mesh"])); v = v - cloth.normals(v, f) * shrink; a = math.radians(o.get("yaw_deg", 0)); x, y, z = v.T; return np.c_[math.cos(a) * x + math.sin(a) * z, y, -math.sin(a) * x + math.cos(a) * z] + o["pos"], f
+    v, f, g, _, groups = kit.load(os.path.normpath(base / o["mesh"])); f = f[~np.isin(g, [i for i, q in enumerate(groups) if q["name"] in without])] if without else f; v = v - cloth.normals(v, f) * shrink; a = math.radians(o.get("yaw_deg", 0)); x, y, z = v.T; return np.c_[math.cos(a) * x + math.sin(a) * z, y, -math.sin(a) * x + math.cos(a) * z] + o["pos"], f
 
 
 def block(w, h, d, r=.05, at=(0, 0, 0), yaw=0, n=5):
@@ -111,7 +111,7 @@ def sheet(q, step):
 def make(t, base, fragments, tmp):
     """One task -> (id, vertices relative to pos, triangles, group, uv, groups, pos)."""
     from . import cloth, kit
-    A, J = {}, {"pieces": [], "friction": t.get("friction", 15), "top": t.get("top", 1.2)}; C = [placed(fragments[i], base) for i in t.get("colliders", [])] + ([placed(fragments[t["core"]["id"]], base, t["core"].get("shrink", .01))] if "core" in t else []) + [block(*b["size"], b.get("r", .05), b["at"], b.get("yaw_deg", 0)) for b in t.get("blocks", [])]; C.append((np.array([[-9, 0, -9], [9, 0, -9], [9, 0, 9], [-9, 0, 9.]]), np.array([[0, 2, 1], [0, 3, 2]])))
+    A, J = {}, {"pieces": [], "friction": t.get("friction", 15), "top": t.get("top", 1.2)}; C = [placed(fragments[i], base) for i in t.get("colliders", [])] + ([placed(fragments[t["core"]["id"]], base, t["core"].get("shrink", .01), t["core"].get("free", ()))] if "core" in t else []) + [block(*b["size"], b.get("r", .05), b["at"], b.get("yaw_deg", 0)) for b in t.get("blocks", [])]; C.append((np.array([[-9, 0, -9], [9, 0, -9], [9, 0, 9], [-9, 0, 9.]]), np.array([[0, 2, 1], [0, 3, 2]])))
     for (x0, z0), (x1, z1) in t.get("walls", []): C.append((np.array([[x0, -.1, z0], [x1, -.1, z1], [x1, 3, z1], [x0, 3, z0]], float), np.array([[0, 1, 2], [0, 2, 3]])))
     for i, (v, f) in enumerate(C): A[f"cv{i}"], A[f"cf{i}"] = v, f
     J["colliders"] = len(C); step = t.get("step", .011)

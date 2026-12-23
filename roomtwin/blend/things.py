@@ -346,12 +346,14 @@ def note_grid(name, size=(.5, .5, .003), notes=None, colors=None, note=.076, den
                     k -= share
                     if k <= 0: c = q; break
                 notes.append([min(w - note / 2, max(note / 2, x + R.gauss(0, note * .13))), min(h - note / 2, max(note / 2, y + R.gauss(0, note * .16))), c])
-    for k, q in enumerate(notes):
-        x, y, c = q[:3]; a = math.radians(q[3] if len(q) > 3 else R.gauss(0, 3.2)); s = q[4] if len(q) > 4 else note; up, tw = R.uniform(.3, 1) * curl, R.uniform(-.4, .4); base = .0004 + .00035 * (k % 5)
+    laid = []
+    for q in notes:
+        x, y, c = q[:3]; a = math.radians(q[3] if len(q) > 3 else R.gauss(0, 3.2)); s = q[4] if len(q) > 4 else note; up = R.uniform(.35, 1.1) * curl * (1.9 if R.random() < .22 else 1); tw, corner, side = R.uniform(-.5, .5), max(0, R.gauss(-.1, .55)) * curl, R.choice((-1, 1))
+        base = max([b + .0008 for X, Y, S, b in laid if abs(X - x) < (S + s) / 2 and abs(Y - y) < (S + s) / 2], default=.0005); laid.append((x, y, s, base))      # a note stuck over others lies on them
 
-        def fn(i, t, s=s, up=up, tw=tw, base=base):      # the glued strip at the top touches the wall, the bottom edge lifts off
-            b = 1 - t; lift = up * max(0, b - .25) ** 1.8 * (1 + tw * (2 * i - 1)); return ((i - .5) * s, -base - lift, (t - .5) * s)
-        g = Mesh("_"); g.grid(fn, 3, 7, {"kind": "paper", "color": c, **({"ink": ink} if c in written else {})}, size_uv=(s, s)); m.join(g, Matrix.Translation((x - w / 2, d / 2, y)) @ Matrix.Rotation(a, 4, "Y"))
+        def fn(i, t, s=s, up=up, tw=tw, base=base, corner=corner, side=side):      # the glued strip at the top touches the wall, the bottom edge lifts off, one corner of some more than the other
+            b = 1 - t; lift = up * max(0, b - .25) ** 1.8 * (1 + tw * (2 * i - 1)) + corner * max(0, b + side * (i - .5) - .72) ** 1.5 * 2; return ((i - .5) * s, -base - lift, (t - .5) * s + lift * .25 * b)
+        g = Mesh("_"); g.grid(fn, 5, 8, {"kind": "paper", "color": c, **({"ink": ink} if c in written else {})}, size_uv=(s, s)); m.join(g, Matrix.Translation((x - w / 2, d / 2, y)) @ Matrix.Rotation(a, 4, "Y"))
     return m.finish(weighted=False)
 
 

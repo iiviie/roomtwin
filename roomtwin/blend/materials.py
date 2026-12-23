@@ -260,10 +260,17 @@ def brushed_metal(g, color="#c8c9cc", rough=0.28, grain="u", **_):
                  aniso_rot=0.0 if grain == "u" else .25, normal=g.bump(streak, 0.00002))      # without the UV tangent every flat sheet shows a cone of light like a CD
 
 
-def plastic(g, color="#1b1c1e", rough=0.42, texture=True, coat=0.0, spec=0.5, **_):
-    kw = {}
+def plastic(g, color="#1b1c1e", rough=0.42, texture=True, coat=0.0, spec=0.5, worn=0, **_):
+    """worn 0..1 = years of use: pale scratches and rubbed patches, most on edges and on top, dust in what faces up."""
+    kw = {}; col = srgb(color)
     if texture: kw["normal"] = g.bump(g.noise(g.uv, 900, 2, 0.5), 0.00003)
-    g.principled(color=srgb(color), rough=rough, spec=spec, coat=coat, coat_rough=0.08, **kw)
+    if worn:
+        v = g.node("TexCoord").outputs["Object"]; geo = g.node("NewGeometry"); up = g.range(g.xyz(geo.outputs["Normal"])[2], -.1, .9, .25, 1); edge = g.range(geo.outputs["Pointiness"], .505, .56, 0, 1); big = g.noise(v, 9, 5, .62); fine = g.noise(v, 70, 4, .7)
+        cut = 0
+        for i, a in enumerate(((1, 14, 3), (11, 2, 5), (4, 5, 16))): q = g.range(g.noise(g.scale(g.shift(v, (i * 3.1, 0, 0)), tuple(14 * k for k in a)), 1.0, 2, .5), .69, .73, 0, 1); cut = g.math("MAXIMUM", cut, q)
+        rub = g.math("MAXIMUM", g.math("MULTIPLY", cut, g.range(big, .42, .6, 0, .8)), g.math("MULTIPLY", edge, g.range(fine, .35, .62, 0, .9))); film = g.math("MULTIPLY", up, g.range(big, .38, .66, .05, .5)); pale = tuple(min(1, x * 2.6 + .07) for x in col)
+        col = g.mix(g.math("MULTIPLY", g.math("MULTIPLY", rub, up), .75 * worn), g.mix(g.math("MULTIPLY", film, .22 * worn), col, (.34, .29, .24)), pale); rough = g.math("ADD", rough, g.math("MULTIPLY", g.math("SUBTRACT", film, .15), .35 * worn))
+    g.principled(color=col, rough=rough, spec=spec, coat=coat, coat_rough=0.08, **kw)
 
 
 def metal(g, color="#8a8a8d", rough=0.34, **_):
@@ -353,10 +360,10 @@ def quilt(g, color="#8e1c1a", motif="#e9dcd2", motif_m=.0, stitch_m=.07, sheen=.
     g.principled(color=col, rough=.95, sheen=sheen, sheen_rough=.35, sheen_tint=tuple(min(1, x * 2 + .1) for x in c), normal=n, spec=.15)
 
 
-def leatherette(g, color="#141416", rough=.42, wrinkle_mm=3.0, dusty=0, **_):
-    """Artificial leather: fine pebble grain, soft creases, a dull shine. dusty 0..1 = grey dust that settled on what faces up."""
+def leatherette(g, color="#141416", rough=.42, wrinkle_mm=3.0, dusty=0, crease_mm=0, **_):
+    """Artificial leather: fine pebble grain, soft creases, a dull shine. crease_mm = sharper folds, as in a slack cover. dusty 0..1 = grey dust that settled on what faces up."""
     p = g.node("TexVoronoi", {"Vector": g.uv, "Scale": 620, "Randomness": 1.0}).outputs["Distance"]
-    n = g.bump(g.noise(g.uv, 7, 4, .55, .8), wrinkle_mm / 1000); n = g.bump(p, .00018, normal=n)
+    n = g.bump(g.noise(g.uv, 7, 4, .55, .8), wrinkle_mm / 1000); n = _creases(g, n, crease_mm) if crease_mm else n; n = g.bump(p, .00018, normal=n)
     col = g.dust(srgb(color), .035); ro = g.range(g.noise(g.uv, 5, 3, .5), .3, .7, rough - .08, rough + .08)
     if dusty: up = g.math("MULTIPLY", g.range(g.xyz(g.node("NewGeometry").outputs["Normal"])[2], .05, .95, 0, dusty), g.range(g.noise(g.uv, 9, 4, .65), .32, .6, .35, 1)); col = g.mix(up, col, (.24, .215, .185)); ro = g.math("ADD", ro, g.math("MULTIPLY", up, .35))
     g.principled(color=col, rough=ro, spec=.5, normal=n)
