@@ -99,6 +99,7 @@ light.joint(J, shots, "night", k=6)        # best (shot, light) pairs by sqrt(fr
 has to leave the picture; for a screen `nits`; for a window `covered`; plus `wb` (white balance that makes the face neutral), `exposure` (Blender's View exposure for a phone that exposes for the
 face), `score`, `why`. A lamp the room does not have (the sheet, the purchase, daylight for a window without a lamp) is in the preset's own `add` list: it exists only while that preset is on.
 `spec.with_preset(J, name)` returns the room as the preset leaves it. That function is the meaning of a preset; the score uses it, and whatever shows a preset should use it too.
+To check a Blender build against it: `Blender -b --factory-startup --python-exit-code 3 --python tests/light/check_presets.py -- room.json [folder that holds roomtwin/]`.
 `apply` never touches the lamps, presets and shots that were there. Advice for the same shot and time of day replaces the older one. A step that turns the person is also added as a shot.
 
 **Fields it reads** besides the usual ones, all optional:
@@ -131,26 +132,32 @@ Put both numbers into the light in room.json. The advice then stops saying "nobo
 
 | check | result |
 |---|---|
-| against Blender Cycles, demo room, tube, desk lamp, ring, window, monitor and soft light at two seats | 113 head regions above 3 lux: median error 0.04 stop, 9 of 10 within 0.10, worst 0.76 (the eye on the dark side under the ring light, 23 lux here, 14 in Cycles), mean +0.03 |
+| against Blender Cycles, demo room, tube, desk lamp, ring, window, monitor and soft light at two seats | 114 head regions above 3 lux: median error 0.04 stop, 9 of 10 within 0.10, worst 0.76 (the eye on the dark side under the ring light, 23 lux here, 14 in Cycles), mean +0.03 |
+| the same six lamps on what three pictures without a face show (desk from above, bookshelf, desk over the shoulder) | the light on the thing agrees within 11% for every lamp (window worst: 225 lux here, 202 in Cycles). 1862 single points above 3 lux: median 0.04 to 0.05 stop, 9 of 10 within 0.27 / 0.20 / 0.37. The worst points lie in the shadow edge of a monitor, a shelf or the laptop |
 | the same for the room of the research | 41 regions: median 0.04, 9 of 10 within 0.18, worst 0.42 (desk lamp) |
 | lamps add up | seven lamps rendered one by one and summed equal the picture with all of them on (largest difference 0.0003) |
 | the port changed nothing | wall readings, tube fit and face values equal the research code to the printed digit; the whole room turned by 1.85 or 37 degrees gives the same advice |
 | known-bad light loses | only light behind: under 30. Window behind: under 25, facing it: over 80. Only a ceiling light: at least 25 points below the good set-up. Two lamps of different colours: loses to the same lamps in one colour |
 | more light never counts as less | a brighter, closer or larger soft light never lowers the "enough light" term |
-| the presets keep their promise | 160 random seats, views and hours: scoring each preset again gives the promised score within 1.5 |
-| what the advice buys there | median score before 34 to 68, after the advice (same shot) 98 to 99, per batch of 40 views. Lowest result 84, except three views where the head or the phone was inside furniture (the verdict says so first) |
-| speed | prepare a room 0.4 s; score 2 to 5 ms; `luminance` 1 to 1.5 ms per view on one seat, about 3 ms on changing seats; `advise` 0.6 to 0.9 s typically, 4.8 s worst; `joint` for 50 shots about 1 s |
+| the presets keep their promise | 120 random seats, views and hours: scoring each preset again gives the promised score within 1.5, every time |
+| the presets show what was scored | `tests/light/check_presets.py` clicks through all presets in Blender and compares every lamp and screen with `spec.with_preset`. It needs the blend part to follow that function |
+| what the advice buys there | 114 of these views show a face and have the phone in free space: median score before 52, after the advice for the same shot 97 (9 of 10 at 92 or more, lowest 80), with turning the whole set-up 99 (9 of 10 at 95 or more) |
+| speed | prepare a room 0.4 s (1.2 s with 109 objects); score 2 to 5 ms; `luminance` 2 to 3 ms per view of a face, 18 ms for a thing; `advise` 0.6 s typically, 2.8 s worst in the demo room, up to 4.3 s in the room with 109 objects; `joint` for 50 shots 0.3 s, 1.3 s with `move=True` |
 
-These compare the model with another computation and with itself. **No picture of a real person has been judged with it.** Fifteen set-ups of the
-demo room (four as it is now, eleven advised) were rendered in Blender and looked at, five of them again after a lamp turned out to stand in the picture: the ranking agrees with the eye (flat and dim, then split light, then even light). Two weak spots: 78 and 99
-points for "Desk talk" by day look closer than the numbers say, and in wide shots a lamp can hardly stay out of the picture, so without turning they stop at 55 to 57.
+These compare the model with another computation and with itself. **No picture of a real person has been judged with it.** The advice for the demo room was
+rendered in Blender (25 pictures) and looked at. The order agrees with the eye within one evening or one day: light from behind, then one hard side, then even light. Three weak spots:
 
+- "Evening, as it is now: 11" looks better in the render than the number says. The render exposes for the face, shows no grain, and its film curve softens burnt-out screens. A phone does neither.
+- By day 60, 89 and 100 look closer than the numbers say.
+- In wide shots a lamp can hardly stay out of the picture, so without turning they stop at 54 or 55.
 
 **Assumed, not measured**
 
 - The score's curves and weights are a judgement from the literature, not tuned on anyone's ratings.
 - Reflectances come from the material colours. A mirror counts as a bright matt surface when light bounces, and only its reflections in the picture are exact.
+- What a stand can do (0.8 to 1.6 m), when room.json does not say.
 - The person does not shade the room. Seats are left out of the light (they are dark and move with the person).
 - Daylight is an even glow from the window. No sun patches, no weather. A sheet or curtain passes a fixed share (sheet 40%, curtain 5%).
 - A white sheet sends back 70% and is lit by the mean of 16 points; hung in front of a lamp it passes about 30% of the lamp's light.
 - The face is a generic matt head without glasses, beard or make-up.
+- What makes light on a thing good (part 3): the weights are a judgement, and no tutorial or b-roll picture was rated against them.
