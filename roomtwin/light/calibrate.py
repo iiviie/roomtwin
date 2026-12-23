@@ -30,7 +30,7 @@ def lumens_from_sheet(J, light, sheet, nits, nits_off=0., rho=.8):
     nits: brightness of the sheet with the lamp on, nits_off: with it off (daylight, other lamps). -> {"lumens", "sigma_lumens", "lux"}; put the first two into the light."""
     from . import prepare
     lab = prepare(J); L = lab.lamps([lab.by_id[light]])[0]; n = direction(sheet.get("yaw_deg", 0.), sheet.get("tilt_deg", 0.)); w, h = sheet.get("size", (.3, .3)); P = rect(np.array(sheet["pos"], float) + .005 * n, n, w, h, 4)
-    lux = math.pi * (nits - nits_off) / rho; per_lm = lux_on(L, P, n, lab.room, True).mean() / L.lm
-    if per_lm * L.lm < .5 or lux <= 0:
+    lux = math.pi * (nits - nits_off) / rho; all_ = lux_on(L, P, n, lab.room, True).mean(); per_lm = all_ / L.lm
+    if lux_on(L, P, n, lab.room).mean() < .3 * all_ or lux <= 0:           # light that only comes back from the walls says more about the walls
         raise ValueError("this lamp does not light the sheet: move the sheet in front of the lamp, white side towards it")
     lm = lux / per_lm; return {"lumens": round(float(lm), 1), "sigma_lumens": round(float(.25 * lm), 1), "lux": round(float(lux), 1)}

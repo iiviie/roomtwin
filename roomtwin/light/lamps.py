@@ -93,9 +93,9 @@ def facing(yaw_deg):
 class Lab:
     """One room, ready for questions. Building it takes about a second, every question after that milliseconds."""
 
-    def __init__(self, J):
-        self.J, self.room = J, Room.from_spec(J); self.entries = [dict(o) for o in J.get("lights", [])] + screens(J)
-        self.by_id = {o["id"]: o for o in self.entries}; self._lamps, self._near = {}, {}
+    def __init__(self, J, room=None):
+        self.J, self.room = J, room or Room.from_spec(J); self.entries = [dict(o) for o in J.get("lights", [])] + screens(J)
+        self.by_id = {o["id"]: o for o in self.entries}; self._lamps, self._heads = {}, {}
 
     def lamps(self, entries, coarse=1):
         """Lights for entries, each evaluated on the walls once and then kept."""
@@ -105,19 +105,21 @@ class Lab:
             if L is None:
                 if len(self._lamps) > 3000:
                     self._lamps.clear()
-                L = self._lamps[key] = make(o, self.room)
+                L = self._lamps[key] = make(o, self.room); L.key = key
             out.append(L)
         if out:
             self.room.respond(out, coarse)
         return [L.tinted(o.get("cct", 5000)) for L, o in zip(out, entries)]
 
     def head(self, subject):
-        p, yaw = head_of(subject); k = tuple(np.round(p, 3))
-        if k not in self._near:
-            if len(self._near) > 500:
-                self._near.clear()
-            self._near[k] = Head.surroundings(p, self.room)
-        return Head(p, facing(yaw), self.room, self._near[k])
+        """The person as a light receiver. The last hundred are kept: many shots share a seat."""
+        p, yaw = head_of(subject); k = (*np.round(p, 3), round(yaw, 1)); h = self._heads.pop(k, None)
+        if h is None:
+            near = next((q.near for i, q in self._heads.items() if i[:3] == k[:3]), None); h = Head(p, facing(yaw), self.room, near)
+        self._heads[k] = h
+        if len(self._heads) > 100:
+            self._heads.pop(next(iter(self._heads)))
+        return h
 
     # ---- presets
 

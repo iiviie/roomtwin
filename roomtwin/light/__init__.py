@@ -15,17 +15,23 @@ from .. import spec
 from . import advise as _advise
 from .advise import Search, Setup, full_view, pick, recipe, report
 from .calibrate import lumens_from_sheet, nits_from_photo, nits_from_pixels
+from .engine import Room
 from .lamps import Lab
 from .score import Camera, measure, score, stack
 
-_labs = {}
+_rooms, _labs = {}, {}
+
+
+def _kept(store, key, make, n=4):
+    key = json.dumps(key, sort_keys=True); v = store.pop(key, None); store[key] = v = make() if v is None else v
+    while len(store) > n:
+        store.pop(next(iter(store)))
+    return v
 
 
 def prepare(J):
-    """The room solved for light (about a second), kept until walls, furniture or lamps change."""
-    k = json.dumps([J["room"], J.get("objects"), J.get("lights")], sort_keys=True); L = _labs.pop(k, None) or Lab(copy.deepcopy(J)); _labs[k] = L
-    while len(_labs) > 4:
-        _labs.pop(next(iter(_labs)))
+    """The room solved for light (about a second), kept until walls or furniture change. Moving a lamp costs milliseconds."""
+    R = [J["room"], J.get("objects")]; L = _kept(_labs, [R, J.get("lights")], lambda: Lab(copy.deepcopy(J), _kept(_rooms, R, lambda: Room.from_spec(J))))
     L.J["light_presets"], L.J["subject"], L.J["start_preset"], L.J["phone"] = J.get("light_presets", {}), J.get("subject"), J.get("start_preset"), J.get("phone", {}); return L
 
 

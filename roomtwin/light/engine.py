@@ -193,7 +193,7 @@ class Light:
         self.axis = None if axis is None else np.array(axis, float) / np.linalg.norm(axis)
         self.area = area or np.pi / 4 * size ** 2; self.body = body              # body: the furniture this light is built into (a screen)
         self.surface = surface                                                    # a window or screen is part of the background, a lamp is a spot in it
-        self.entry = entry; self.B = self.room = None
+        self.entry = entry; self.B = self.room = self.key = None                  # key: set when the lamp is kept for reuse (lamps.Lab)
 
     def tinted(self, cct):
         L = copy.copy(self); L.cct = float(cct); return L
@@ -260,10 +260,22 @@ def planck_rgb(T):
 
 # ------------------------------------------------------------------------------------------------ the head as a light receiver
 
+def _cell(l):
+    """Number of the 2 x 2 degree cell of the globe a direction falls into."""
+    a = (np.arccos(np.clip(l[..., 1], -1, 1)) * (90 / np.pi)).astype(int); b = ((np.arctan2(l[..., 0], l[..., 2]) / (2 * np.pi) + .5) * 180).astype(int); return np.minimum(a, 89) * 180 + b % 180
+
+
+def _tables():
+    D = HEAD["dirs"]; a, b = np.meshgrid((np.arange(90) + .5) * np.pi / 90, ((np.arange(180) + .5) / 180 - .5) * 2 * np.pi, indexing="ij")
+    return np.argpartition(-(D @ D.T), 7, 1)[:, :7][np.argmax(np.stack([np.sin(a) * np.sin(b), np.cos(a), np.sin(a) * np.cos(b)], -1).reshape(-1, 3).astype(np.float32) @ D.T, 1)]
+
+
+NEAR = _tables()                                                    # per cell: the closest table direction and its 6 neighbours (0.1 s, once)
+
+
 def nearest_dir(l):
-    """Index of the head table direction closest to each unit vector."""
-    l = np.asarray(l, np.float32); f = l.reshape(-1, 3); D = HEAD["dirs"].T
-    return np.concatenate([np.argmax(f[k:k + 4096] @ D, 1) for k in range(0, len(f), 4096)] or [np.zeros(0, int)]).reshape(l.shape[:-1])
+    """Index of the head table direction closest to each unit vector: look up the cell, then compare 7 candidates instead of 2562."""
+    l = np.asarray(l, np.float32); c = NEAR[_cell(l)]; return np.take_along_axis(c, np.argmax(np.einsum("...kj,...j->...k", HEAD["dirs"][c], l), -1)[..., None], -1)[..., 0]
 
 
 class Head:
@@ -277,6 +289,7 @@ class Head:
         self.near = near or self.surroundings(self.pos, room); l, om = self.near
         self.gather = HEAD["T"][:, nearest_dir(l @ self.M.T)] * om / np.pi    # (regions, patches): region lux per unit patch radiosity
         self.gvec = (om / np.pi)[:, None] * l; self.gsc = om / np.pi / 4      # irradiance vector, scalar illuminance, per unit radiosity
+        self.known = {}                                                       # features of lamps already seen from here
 
     @staticmethod
     def surroundings(pos, room):
@@ -298,8 +311,12 @@ class Head:
 
 def features(lights, head, room, coarse=1):
     """One row per lamp at full power (luminance only; colour = multiply by planck_rgb)."""
-    B = room.respond(lights, coarse); reg, vec, sc = head.direct(lights)
-    return dict(direct=reg, face=reg + B @ head.gather.T, vec=vec + B @ head.gvec, sca=sc + B @ head.gsc, patch=B / np.pi)
+    keep = coarse == 1 and all(L.key for L in lights); new = [L for L in lights if not keep or L.key not in head.known]; rows = []        # tried positions (coarse) are not worth keeping
+    if new:
+        B = room.respond(new, coarse); reg, vec, sc = head.direct(new); rows = list(zip(reg, reg + B @ head.gather.T, vec + B @ head.gvec, sc + B @ head.gsc, B))
+    if keep:
+        head.known.update(zip([L.key for L in new], rows)); rows = [head.known[L.key] for L in lights]
+    direct, face, vec, sca, B = map(np.array, zip(*rows)); return dict(direct=direct, face=face, vec=vec, sca=sca, patch=B / np.pi)
 
 
 def lux_on(L, P, n, room, bounced=False):

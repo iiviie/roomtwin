@@ -114,7 +114,7 @@ class Search:
         ok[ok] = ~self.room.blocked(h.pos, q[ok])[0]; out = []
         for p in q[ok]:
             d = h.pos - p; yaw, tilt = round(math.degrees(math.atan2(d[0], d[2]))), round(-math.degrees(math.asin(d[1] / np.linalg.norm(d))))
-            pole = np.c_[np.full(9, p[0]), np.linspace(.05, p[1] - .1, 9), np.full(9, p[2])]; L = o["size"][0] if "size" in o else .32
+            pole = np.c_[np.full(25, p[0]), np.linspace(.05, p[1] + .16, 25), np.full(25, p[2])]; L = o["size"][0] if "size" in o else .32
             if not self.shown(cam, np.vstack([pole, rect(p, d, L, L, 3)])):
                 e = {**o, "yaw_deg": yaw, "tilt_deg": tilt, "placed": "stand", "in_ring": bool(np.allclose(p, cam.pos))}
                 out.append({**e, "pos": r2([p[0], 0, p[2]]), "size": [s[0], round(float(p[1]), 2), s[2]]} if o["kind"] == "ring" else {**e, "pos": r2(p)})

@@ -2,7 +2,7 @@
 import copy, json, math, pathlib, subprocess, sys
 import numpy as np, pytest
 from roomtwin import spec
-from roomtwin.light.engine import REG, Head, Light, Room, features, line, lux_on, rect, rect_irradiance, reflectance, ring
+from roomtwin.light.engine import HEAD, REG, Head, Light, Room, features, line, lux_on, nearest_dir, rect, rect_irradiance, reflectance, ring
 from roomtwin.light.lamps import Lab, direction, head_of, make, screens
 
 ROOT = pathlib.Path(__file__).parents[2]; DEMO = json.load(open(ROOT / "rooms/demo/room.json"))
@@ -87,6 +87,11 @@ def test_lamps_point_where_room_json_says():
     lamp = make(DEMO["lights"][1]); assert np.allclose(lamp.axis, [0, -1, 0], atol=1e-9)
     assert np.allclose(direction(90, 0), [1, 0, 0], atol=1e-9)
     p, yaw = head_of({"pos": [1, 0, 1], "yaw_deg": 90, "pose": "standing", "height": 1.75}); assert abs(p[1] - 1.64) < .01 and p[0] > 1
+
+
+def test_fast_direction_lookup_is_exact():
+    d = np.random.default_rng(0).normal(size=(20000, 3)); d /= np.linalg.norm(d, axis=1, keepdims=True); D = HEAD["dirs"]; k = nearest_dir(d); best = (d @ D.T).max(1)
+    assert np.mean(np.einsum("ij,ij->i", d, D[k]) < best - 1e-6) < .001
 
 
 def test_reflectance():
