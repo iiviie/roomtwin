@@ -38,8 +38,9 @@ The photos were taken in two sittings. Between them the chair, bean bag, sack, c
 
 About 130 objects, each one separate, named and movable: things that stand on the desk move with the desk, "tidy" hides the clutter with one click.
 
-- **Free views** open with the file: from the door, desk corner, from the balcony, from the chair (three directions), from the mattress, from the desk.
+- **Free views** open with the file: from the door, desk corner, from the balcony, from the chair (three directions), from the mattress, from the desk, to the window.
 - **Photo cameras** (collection "Photo cameras"): stand where a photo was taken; the panel button "Photo over the view" lays the photo half transparent on top.
+  For that, smaller copies of the photos are packed into the `.blend`: whoever gets the file gets the photos.
 - **Light set-ups**: "As photographed" (tube, desk lamp, fairy lights), "Ring light on", "Lamp and fairy lights only", "Daylight". Each sets white balance and exposure.
 
 ## How sure is it
@@ -70,7 +71,7 @@ Worst first, from laying renders over the photos (mean brightness difference per
 2. **The camera's own processing is not copied.** A phone brightens far walls and tames the glow of a lamp. In the photos the wall next to the tube is about
    30 % darker, and the walls by the bed and the door about 20 % brighter, than in the model at the same overall exposure.
 3. **Everything is clean.** Stains, cracks in the plaster, scratched door edges, a chipped floor board and dust are left out on purpose or only hinted at.
-4. **Bedding**: the sheet lies flat where the real one is rumpled, and the pillows are plain cushions with a guessed print.
+4. **Bedding**: the sheet has painted creases but lies flat where the real one is rumpled, and the pillows are plain cushions with a guessed print.
 5. **Small things are stand-ins**: right size, colour and place, plain labels, simplified shapes (tulips, cans, toy).
 6. **Room door**: in the wide-angle photo from the doorway the door frame at the left edge covers a little more of the picture than it should: that wall or its frame is about 2 cm off.
 7. **Session B** moves what was measured in both sittings; things that only appear there (a second tripod, crumpled paper) are missing.
