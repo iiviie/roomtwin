@@ -39,7 +39,9 @@ Room photos are not committed (see `.gitignore`); put your own in `data/<scene>/
 
 ## The first room (room1), step by step
 
-This is the older, manual way with a known object as the ruler and a browser viewer.
+The same room as a Blender file with separate objects, measured furniture and its real lamps: [docs/room1.md](docs/room1.md) (`rooms/room1/build.sh`).
+
+What follows is the older, manual way with a known object as the ruler and a browser viewer.
 
 ```bash
 # 1. a reconstruction back-end (each has its own env under envs/, see methods/<name>/run.py)
