@@ -1,15 +1,16 @@
 # Lighting math: judging and choosing light for a person in a known room
 
 Answers "what sort of lighting would fit best, the existing lighting, or something else?" with numbers that are
-computed in milliseconds. Working code: `methods/research_lighting/` (numpy only, needs `.venv`).
+computed in milliseconds. The working code grew into the package `roomtwin/light/`, which reads any `room.json`; how to use it and what
+it says is in [`docs/light.md`](../light.md). This page is the reasoning and the evidence behind it. The checks stay in `methods/research_lighting/`:
 
 | file | what |
 |---|---|
-| `headproxy.py` | head model reduced to an 11-region × 2562-direction table (`head_table.npz`, 49 kB) |
-| `lightlab.py` | lights, room, one-light-at-a-time features |
-| `score.py` | light score, plain-words notes, glare / mirror / catchlight tests |
-| `room1.py`, `example.py` | this room as boxes; the worked example below |
-| `check.py`, `cycles_check.py`, `compare_cycles.py` | checks, including the comparison with Blender Cycles |
+| `roomtwin/light/head.py` | head model reduced to an 11-region × 2562-direction table (`head_table.npz`, 49 kB) |
+| `roomtwin/light/engine.py` | lights, room, one-light-at-a-time features |
+| `roomtwin/light/score.py` | light score, glare / mirror / catchlight tests |
+| `methods/research_lighting/room1.py`, `example.py` | this room as boxes; the worked example below |
+| `methods/research_lighting/check.py`, `cycles_check.py`, `compare_cycles.py` | checks, including the comparison with Blender Cycles |
 
 ## 1. Decision
 
@@ -129,7 +130,7 @@ product is used so one bad fault cannot be averaged away.
 | eyes | .15 | mean eye/forehead .15→.05, .35→.5, .6→1; times darker eye .05→.4, .3→1 |
 | ratio | .13 | stops: −.2→.6, .7–2→1, 3→.5, 4.5→.1 ("dramatic" and "flat" styles shift the peak) |
 | background | .13 | stops vs face: −3→.8, −2..0→1, +1→.7, +2→.35, +3.5→.05 |
-| clipping | .08 | exp(−share/2 %) |
+| clipping | .08 | exp(−share/2 %); a patch counts from the white limit (0) to half a stop above it (fully) |
 | softness | .07 | δ 1°→.2, 5°→.5, 15°→.9, 25°→1, applied to the direct share only |
 | colour | .06 | mired 20→1, 60→.6, 120→.2 |
 | separation | .04 | stops 0→.3, .5→.7, 1.5→1 |
@@ -137,9 +138,9 @@ product is used so one bad fault cannot be averaged away.
 The curve shapes and weights are **my judgement** from the evidence above. They have not been tuned on anyone's ratings. The owner picking
 between about 20 pairs of previews would be enough to refit the 9 weights.
 
-**Plain words.** Every term under .75 prints one sentence, worst first. Real output for "back to the desk":
-> The main light is behind you, so your face is in shadow. Your face gets about 34 lux; the phone will use about ISO 944 and look grainy. A bare light
-> or a blown-out patch covers 3.4% of the picture. The wall behind you is 3.7x brighter than your face, so eyes go to the wall.
+**Plain words.** Every term under .75 prints one sentence, worst first (`roomtwin/light/words.py`). Real output for "back to the desk":
+> Most of the light comes from behind you, so your face is in shadow. Your face gets only 34 lux. The phone goes to ISO 940 and the picture gets grainy.
+> What is behind you is 3.7 times brighter than your face, so eyes go there first. A lit patch of wall is in the picture and pure white: 1.5% of it is burnt out.
 
 **Yes/no checks next to the score** (geometry only)
 
@@ -207,12 +208,12 @@ but adds only a few points, because its stand cannot go in front of the desk; cl
 
 | step | score | face lux | ISO | light from | cheeks | eyes / darker eye | wall vs face | blown out |
 |---|---|---|---|---|---|---|---|---|
-| today | **12** | 34 | 944 | **behind** (144°) | 1.6 | .65 / .50 | **+1.9** | 3.4 % |
+| today | **13** | 34 | 944 | **behind** (144°) | 1.6 | .65 / .50 | **+1.9** | 1.5 % |
 | today, white page on the monitor | 12 | 37 | 856 | behind | 1.6 | .66 / .52 | +1.9 | 4.2 % |
 | **1. lamp off, chair 30 cm toward the wardrobe and turned 60° toward the mattress, so the tube lights you from the side** | **64** | 66 | 483 | +62°, 40° | 2.9 | .64 / .32 | +0.3 | 0 |
-| 2a. ring light where it stands | 17 | 42 | 759 | behind | 1.9 | .64 / .50 | +1.6 | 1.0 % |
+| 2a. ring light where it stands | 18 | 53 | 606 | behind | 2.0 | .64 / .51 | +1.7 | 1.5 % |
 | **2. ring light moved to the camera side, 1.2 m, 20° to your right, 25° up; tube off** | **88** | 144 | 223 | −26°, 31° | 2.5 | .69 / .52 | 0.0 | 0 |
-| 3a. lamp turned to the wall (no ring) | 3–8 | 4–39 | – | behind | – | – | +2.7 to +5.1 | 24–37 % |
+| 3a. lamp turned to the wall (no ring) | 3–8 | 4–39 | – | behind | – | – | +2.7 to +5.1 | 20–34 % |
 | 3b. step 2 plus white sheet | 90 | 155 | 206 | −20°, 30° | 2.0 | .70 / .57 | 0.0 | 0 |
 | 4. 60 cm soft light, full power, 1.2 m | **100** | 608 | 53 | +23°, 40° | 1.7 | .69 / .60 | 0.0 | 0 |
 

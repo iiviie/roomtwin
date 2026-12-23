@@ -163,8 +163,9 @@ class Search:
     def seats(self):
         """Step 1: turn or move the chair. -> (best with the phone left where it is, best with the phone taken along: another background)"""
         n, v = self.now, self.view; s, yaw = v["subject"], v["subject"].get("yaw_deg", 0.); P, C, T = np.array(s["pos"], float), np.array(v["pos"], float), np.array(v["look_at"], float); f, l = n.head.f, n.head.M[0]
-        off = wrap(math.degrees(math.atan2(*(C - n.head.pos)[[0, 2]])) - yaw); W = self.levels(n); fl = self.flips(W, n.w); best = []; lamps = self.lab.lamps(n.entries); a0 = max(30, abs(off))
-        cands = [(0, 0, t, False) for t in (-45, -30, -15, 15, 30, 45) if abs(off - t) <= a0]           # turn the chair, leave the phone
+        off = wrap(math.degrees(math.atan2(*(C - n.head.pos)[[0, 2]])) - yaw); W = self.levels(n); fl = self.flips(W, n.w); best = []; lamps = self.lab.lamps(n.entries)
+        most = max(12, abs(off), 45 if v.get("shot") == "WS" else 0)                                    # who talks to the phone faces it; in a wide shot they may be busy
+        cands = [(0, 0, t, False) for t in {-45, -30, -15, 15, 30, 45, 5 * round(off / 5)} - {0} if abs(off - t) <= most]   # turn the chair, leave the phone
         cands += [(x, y, t, True) for x, y in ((0, 0), (.3, 0), (-.3, 0), (0, .3), (0, -.3), (.6, 0), (-.6, 0), (0, .6), (0, -.6)) for t in range(-180, 180, 20) if x or y or t]
         for fwd, left, turn, along in cands:
             shift = fwd * f + left * l; y2 = yaw + turn; p = P + shift; spin = lambda q: np.array([*spec.yaw_xz(turn, q[0], q[2])]) if along else q[[0, 2]]
@@ -280,7 +281,7 @@ def recipe(now, b):
     if b.seat:
         q = b.seat; move = [f"{round(abs(v) * 100)} cm {w}" for v, w in ((q["fwd"], "forward" if q["fwd"] > 0 else "back"), (q["left"], "to your left" if q["left"] > 0 else "to your right")) if v]
         do = " and ".join(["move your chair " + " and ".join(move)] * bool(move) + [("turn it " if move else "turn your chair ") + f"{abs(q['turn'])} degrees to your {words.side(q['turn'])}"] * bool(q["turn"])); c = np.array(b.view["pos"]); az, d, w = at(c)
-        out.append(words.cap(do) + (f". Take the phone along: {math.hypot(*(c - h.pos)[[0, 2]]):.1f} m from you, {w}, {c[1]:.2f} m high. This changes what is behind you." if q["along"] else ". Leave the phone where it is" + (f"; you then look past it by {round(abs(az))} degrees, as in an interview." if abs(az) > 12 else ".")))
+        out.append(words.cap(do) + (f". Take the phone along: {math.hypot(*(c - h.pos)[[0, 2]]):.1f} m from you, {w}, {c[1]:.2f} m high. This changes what is behind you." if q["along"] else ". Leave the phone where it is" + (f"; you then look {round(abs(az))} degrees past it, as in an interview." if abs(az) > 12 else ", you then face it.")))
     out += b.notes; n = len(now.entries); off, on = [], []
     moved = {e["id"] for e, w in zip(b.entries[n:], b.w[n:]) if w > 0} | {e["lamp"]["id"] for e in b.entries[n:] if e.get("placed") == "diffuser"}
     for e, w0, w in zip(now.entries, now.w, b.w):
