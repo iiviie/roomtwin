@@ -35,7 +35,10 @@ def in_blender(a):
         if a.only and a.only.lower() not in o.name.lower() or a.sheet_only or not a.again and os.path.exists(p) and os.path.getmtime(p) > os.path.getmtime(a.blend): continue
         if time.time() - t0 > TURN: todo += 1; continue
         t = time.time(); RR.picture(p, o, "CYCLES", a.samples, a.long); print(f"FINAL {f} {sc.render.resolution_x} x {sc.render.resolution_y}, {time.time() - t:.1f} s", flush=True)
-    json.dump(note, open(os.path.join(a.out, "shots.json"), "w"), indent=1); print(f"FINALS LEFT {todo}")
+    f = os.path.join(a.out, "shots.json"); old = {n["file"] for n in json.load(open(f))} if os.path.exists(f) else set()
+    for n in old - {n["file"] for n in note}:      # its own pictures of shots that are no longer in the file
+        if os.path.exists(os.path.join(a.out, n)): os.remove(os.path.join(a.out, n))
+    json.dump(note, open(f, "w"), indent=1); print(f"FINALS LEFT {todo}")
 
 
 def font(size):
