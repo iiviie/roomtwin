@@ -9,8 +9,10 @@ from . import phone, scene as S, subject, timeline
 
 
 def show(sc, cam, long_side=None):
-    """Make `cam` (a shot, or any camera) what the scene shows. Whatever the shot before moved goes back first."""
-    timeline.sleep(sc); sc.camera = cam; phone.apply_aspect(sc, cam.data.get("rt_aspect", "16:9"), long_side or max(sc.render.resolution_x, sc.render.resolution_y)); S.put_back(sc)
+    """Make `cam` (a shot, or any camera) what the scene shows. Whatever the shot before moved goes back first, and so does the camera of this one: a shot always comes back as it was planned or kept."""
+    timeline.sleep(sc); sc.camera = cam
+    if "rt_shot" in cam: S.place_shot(cam, json.loads(cam["rt_shot"]))
+    phone.apply_aspect(sc, cam.data.get("rt_aspect", "16:9"), long_side or max(sc.render.resolution_x, sc.render.resolution_y)); S.put_back(sc)
     name = cam.get("rt_preset") or sc.get("rt_preset")
     if name in json.loads(sc.get("rt_presets", "{}")): S.apply_preset(sc, name)
     if "rt_subject" in cam: pose(sc, json.loads(cam["rt_subject"]), cam)
@@ -22,7 +24,7 @@ def show(sc, cam, long_side=None):
         if o.get("rt_kind") in ("desk", "table") and S.person() and not S.person().hide_render: settle(sc, cam=cam)      # the hands follow the table
     if "rt_exposure" in cam: sc.view_settings.exposure = cam["rt_exposure"]
     mirrors(sc, cam)
-    sc["rt_shown"] = cam.name; L = bpy.data.collections.get("Shots"); i = list(L.objects).index(cam) if L and cam.name in L.objects else None
+    sc["rt_shown"] = cam.name; sc["rt_shows"] = sc.get("rt_shows", 0) + 1; L = bpy.data.collections.get("Shots"); i = list(L.objects).index(cam) if L and cam.name in L.objects else None
     if i is not None: sc["rt_shot_index"] = i      # the line that is lit in the panel's list
 
 
@@ -45,11 +47,11 @@ def pose(sc, q, cam=None):
     S.bring_chair(sc, q.get("seat"))      # a shot that says where the chair goes overrules this right after
 
 
-def settle(sc, pose=None, seat_h=None, cam=None, away=False):
+def settle(sc, pose=None, seat_h=None, cam=None, away=False, height=None):
     """Make the figure fit where it is now: hands on the table when it sits at one, face and eyes to the camera (away: past it). Call it after moving the person or the camera."""
     p = S.person(); cam = cam or sc.camera
     if not p: return
-    subject.set_pose(p, pose, seat_h, table_ahead(sc, p) if (pose or p.data["rt_pose"]) != "standing" else None); M = S.world(p)
+    subject.set_pose(p, pose, seat_h, table_ahead(sc, p) if (pose or p.data["rt_pose"]) != "standing" else None, height); M = S.world(p)
     subject.gaze(p, None if away or not cam else S.world(cam).translation, M)
 
 

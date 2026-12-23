@@ -108,9 +108,9 @@ def build_head():
 
 # ------------------------------------------------------------------------------------------------ what others call
 
-def set_pose(o, pose=None, seat_h=None, rest=None):
-    """Change how the figure stands or sits. A new seat height or table is modelled on the spot (a few seconds) and kept in the file. The head keeps its direction."""
-    now = o.data; pose = pose or now["rt_pose"]; h = now["rt_seat_h"] if seat_h is None else round(float(seat_h), 2); H = now["rt_height"]; rest = [round(float(rest[0]), 2), round(float(rest[1]) / .03) * .03] if rest and pose != "standing" else None
+def set_pose(o, pose=None, seat_h=None, rest=None, height=None):
+    """Change how the figure stands or sits. A new height, seat height or table is modelled on the spot (a few seconds) and kept in the file. The head keeps its direction."""
+    now = o.data; pose = pose or now["rt_pose"]; h = now["rt_seat_h"] if seat_h is None else round(float(seat_h), 2); H = height or now["rt_height"]; rest = [round(float(rest[0]), 2), round(float(rest[1]) / .03) * .03] if rest and pose != "standing" else None
     old = next((m for m in bpy.data.meshes if m.get("rt_pose") == pose and abs(m["rt_height"] - H) < 1e-4 and (pose == "standing" or abs(m["rt_seat_h"] - h) < .011) and json.loads(m["rt_rest"]) == rest), None)
     o.data = old or build_mesh(pose, H, h, rest); q = json.loads(o.get("rt_gaze", "[0, 0, 0, 0]")); _turn(o, *q); return o
 

@@ -9,6 +9,7 @@ from . import scene as S, stage, window
 
 STAND_INS = "Without the Room add-on"      # Blender cannot keyframe a mesh: copies of what changes its shape (the person's pose, a lamp's stand) that show in their own frames
 _at = {}      # scene -> the frame that was handled last
+as_it_is = False      # True while a copy of the file is written that has to show what the window shows now: its keyframes stay asleep
 
 
 def shot_at(sc, frame): return next((m.camera for m in sc.timeline_markers if m.frame == frame and m.camera), None)
@@ -36,7 +37,7 @@ def on_load(_=None):
 
 
 @bpy.app.handlers.persistent
-def before_save(_=None): [wake(sc) for sc in bpy.data.scenes]
+def before_save(_=None): [wake(sc) for sc in bpy.data.scenes if not as_it_is]
 
 
 @bpy.app.handlers.persistent

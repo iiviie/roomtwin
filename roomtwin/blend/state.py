@@ -32,6 +32,7 @@ def room(sc):
     """room.json without shots and light set-ups."""
     J = json.loads(sc["rt_json"]); have = {o["rt_id"]: o for o in things(sc)}; J["objects"] = [o for o in J["objects"] if o["id"] in have]; J["lights"] = [o for o in J["lights"] if o["id"] in have]
     if sc.get("rt_tidy"): J = spec.for_session(J, None, tidy=True)
+    if S.person(): J["subject"] = {**(J.get("subject") or {"pos": [0, 0, 0]}), "height": round(S.person().data["rt_height"], 3)}
     known = {o["id"] for o in J["objects"] + J["lights"]}
     for o in sorted(have.values(), key=depth):
         s = o.get("rt_set"); (p, r) = base(o, True)
@@ -86,8 +87,13 @@ def view(sc):
     return {**q, "dress": dress, "moves": moves}
 
 
-def key(sc):
-    c, p = sc.camera, S.person(); out = [sc.get("rt_preset"), sc.get("rt_tidy")]
+def room_key(sc):
+    """The same for the room at rest alone."""
+    return hash(tuple([sc.get("rt_tidy")] + [v for o in sc.objects if "rt_set" in o for h in [o.get("rt_home")] for v in ((o.name, *h[:3], h[5]) if h else (o.name, *o.location, o.rotation_euler.z))]))
+
+
+def key(sc):      # -> (places, lamps)
+    c, p = sc.camera, S.person(); out = [sc.get("rt_tidy")]; L = [o for o in sc.objects if "rt_id" in o]
     if c: out += [c.name, *c.location, *c.rotation_euler, c.data.lens, c.data.get("rt_aspect")]
     if p: out += [*p.location, p.rotation_euler.z, p.data.name, p.hide_render]
-    return hash(tuple(out + [v for o in sc.objects if "rt_id" in o for v in (*o.location, o.rotation_euler.z, o.hide_render, o.get("rt_on"), o.get("rt_lumens"), o.get("rt_cct"))]))
+    where = lambda role: [v for o in L if o.get("rt_role") == role for v in (*o.location, o.rotation_euler.z, o.hide_render, o.get("rt_on"), o.get("rt_lumens"), o.get("rt_cct"))]; return hash(tuple(out + where("object"))), hash(tuple([sc.get("rt_preset")] + where("fixture")))

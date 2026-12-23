@@ -97,7 +97,7 @@ def meter_shots(sc, only=None):
     t = time.time(); P = json.loads(sc.get("rt_presets", "{}")); cam = sc.camera; first = sc.get("rt_preset"); out, by, true, V = {}, {}, {}, bounce.volumes(sc); views = [o for o in sc.objects if o.get("rt_role") in ("shot", "photo") and (only is None or o.name in only)]
     for o in views:
         n = o.get("rt_preset") or first; stage.show(sc, o); bpy.context.view_layer.update(); px = linear_pixels(sc, engine="CYCLES"); o["rt_exposure"] = out[o.name] = round(expose(sc, px), 2); by.setdefault(n, []).append(out[o.name]); true.setdefault(n, []).append((o, px))
-    for n in [n for n in P if n not in by] if cam else (): stage.show(sc, cam); S.apply_preset(sc, n); bpy.context.view_layer.update(); px = linear_pixels(sc, engine="CYCLES"); by[n] = [round(expose(sc, px), 2)]; true[n] = [(cam, px)]
+    for n in [n for n in P if n not in by] if cam and only is None else (): stage.show(sc, cam); S.apply_preset(sc, n); bpy.context.view_layer.update(); px = linear_pixels(sc, engine="CYCLES"); by[n] = [round(expose(sc, px), 2)]; true[n] = [(cam, px)]
     for n, v in by.items():
         if n in P: P[n]["exposure"] = sorted(v)[len(v) // 2]
         if n not in V: continue
@@ -109,6 +109,11 @@ def meter_shots(sc, only=None):
     sc["rt_presets"] = json.dumps(P)
     if cam: goto(sc, cam)
     print(f"METER {len(out)} views and {len(P)} light set-ups in {time.time() - t:.1f} s: " + ", ".join(f"{k} {v:+.2f}" for k, v in out.items())); print("METER bounce strength " + ", ".join(f"{n}: {v['rt_strength']:.2f}" for n, v in V.items())); return out
+
+
+def ready(sc, names):
+    """Shots that were added to an open file: measure their bounced light and their exposure like make.py does (2 to 3 s each)."""
+    L = [o for o in sc.objects if o.name in names]; bounce.bake(sc, [n for n in {o.get("rt_preset") for o in L} if n and n not in bounce.volumes(sc)]); return meter_shots(sc, names)
 
 
 def default_view(sc):

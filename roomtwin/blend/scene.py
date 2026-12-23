@@ -266,6 +266,12 @@ def bring_chair(scene, seat=None):
     if p and not p.hide_render and chairs and p.data.get("rt_pose") != "standing" and p.data.get("rt_seat_h", .45) > .36: move(chairs[0], p_y(world(p).translation), math.degrees(p.rotation_euler.z))
 
 
+def leave_chair(scene):
+    """Somebody stands up: the chair goes back to its place."""
+    for o in scene.objects:
+        if o.get("rt_seat") and "rt_home" in o: h = o["rt_home"]; o.location = h[:3]; o.rotation_euler = h[3:]; del o["rt_home"], o["rt_by"]
+
+
 def aim(o, target, roll=0.0):
     q = (Vector(target) - o.location).to_track_quat("-Z", "Y"); o.rotation_mode = "XYZ"; o.rotation_euler = q.to_euler()
     if roll: o.rotation_euler.rotate_axis("Z", math.radians(roll))
@@ -279,15 +285,16 @@ def changes(q):
     return [{"id": i, "do": "take_away"} if m.get("absent") else {"id": i, "do": "move", **m} for i, m in (q.get("moves") or {}).items()] + list(q.get("dress") or [])
 
 
+def place_shot(o, spec):
+    """The camera where the shot wants it, whoever has moved it since."""
+    lens = spec.get("lens", "1x"); phone.apply(o.data, lens if isinstance(lens, str) else "1x", spec.get("mode", "video"), spec.get("aspect", "16:9")); o.location = p_z(spec["pos"]); aim(o, p_z(spec["look_at"]), spec.get("roll_deg", 0)); o.data.dof.focus_distance = (p_z(spec["look_at"]) - o.location).length
+    if not isinstance(lens, str): o.data.lens = lens
+
+
 def build_shot(spec, C, i):
     """A camera that knows its shot. rt_shot is the entry of room.json as it came (idea, steps, dress, scores ...); the other notes are what stage.show needs."""
-    c = bpy.data.cameras.new(spec["name"]); o = bpy.data.objects.new(spec["name"], c); C.objects.link(o)
-    phone.apply(c, spec.get("lens", "1x"), spec.get("mode", "video"), spec.get("aspect", "16:9"))
-    o.location = p_z(spec["pos"]); aim(o, p_z(spec["look_at"]), spec.get("roll_deg", 0))
-    c.show_passepartout = True; c.passepartout_alpha = .85; c.show_composition_thirds = True; c.composition_guide_color = (1, 1, 1, .55); c.show_name = True; c.display_size = .18
-    c.dof.use_dof = spec.get("dof", True)
-    c.dof.focus_distance = (p_z(spec["look_at"]) - o.location).length
-    o["rt_role"] = "shot"; o["rt_preset"] = spec.get("preset") or ""; o["rt_note"] = spec.get("note", ""); o["rt_score"] = float(spec.get("score", -1)); o["rt_subject"] = json.dumps(spec.get("subject"))
+    c = bpy.data.cameras.new(spec["name"]); o = bpy.data.objects.new(spec["name"], c); C.objects.link(o); place_shot(o, spec); c.show_passepartout = True; c.passepartout_alpha = .85; c.show_composition_thirds = True; c.composition_guide_color = (1, 1, 1, .55); c.show_name = True; c.display_size = .18
+    c.dof.use_dof = spec.get("dof", True); o["rt_role"] = "shot"; o["rt_preset"] = spec.get("preset") or ""; o["rt_note"] = spec.get("note", ""); o["rt_score"] = float(spec.get("score", -1)); o["rt_subject"] = json.dumps(spec.get("subject"))
     if spec.get("exposure") is not None: o["rt_exposure"] = float(spec["exposure"])
     if changes(spec): o["rt_changes"] = json.dumps(changes(spec))
     o["rt_shot"] = json.dumps(spec); o["rt_why"] = "\n".join(spec.get("why", []) + [f"Better: {t}" for t in spec.get("fix", [])] + [t for t in [spec.get("but")] if t])

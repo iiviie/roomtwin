@@ -1,6 +1,6 @@
 """Every shot of a finished room.blend as a final picture (Cycles, long side 1920, noise removed), and one sheet with all of them: name, points, and the lines of the idea behind the frame.
 
-    .venv/bin/python -m roomtwin.blend.finals work/x/room.blend work/x/finals [--samples 64] [--long 1920] [--only words] [--again] [--sheet-only] [--private]
+    .venv/bin/python -m roomtwin.blend.finals work/x/room.blend work/x/finals [--this picture.jpg] [--samples 64] [--long 1920] [--only words] [--again] [--sheet-only] [--private]
 
 Pictures that are there already and newer than the .blend are kept, so it can be stopped and started. Blender works in turns of a few minutes through the gpulock queue, so others get their turn too.
 Pictures of a real room show a private home: keep the folder git-ignored."""
@@ -10,7 +10,7 @@ REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 
 
 def arguments(argv):
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); ap.add_argument("blend"); ap.add_argument("out"); ap.add_argument("--samples", type=int, default=64, help="64: 2 of 255 away from 128 samples in half the time"); ap.add_argument("--long", type=int, default=1920); ap.add_argument("--only", help="only shots with this in their name"); ap.add_argument("--again", action="store_true", help="render pictures that exist already once more"); ap.add_argument("--sheet-only", action="store_true"); ap.add_argument("--columns", type=int, default=3)
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); ap.add_argument("blend"); ap.add_argument("out"); ap.add_argument("--samples", type=int, default=64, help="64: 2 of 255 away from 128 samples in half the time"); ap.add_argument("--long", type=int, default=1920); ap.add_argument("--only", help="only shots with this in their name"); ap.add_argument("--this", help="one picture of what the file shows when it opens, instead of its shots"); ap.add_argument("--again", action="store_true", help="render pictures that exist already once more"); ap.add_argument("--sheet-only", action="store_true"); ap.add_argument("--columns", type=int, default=3)
     a = ap.parse_args(argv); a.blend, a.out = os.path.abspath(a.blend), os.path.abspath(a.out); return a
 
 
@@ -21,7 +21,10 @@ def in_blender(a):
     import bpy
     sys.path.insert(0, REPO)
     from roomtwin.blend import rendering as RR
-    t0 = time.time(); sc = bpy.context.scene; L = [(i, o) for i, o in enumerate(o for o in sc.objects if o.get("rt_role") == "shot")]; L = sorted(L, key=lambda q: next((m.frame for m in sc.timeline_markers if m.camera == q[1]), 999)); L = [(i, o) for i, (_, o) in enumerate(L)]; note = []; todo = 0
+    t0 = time.time(); sc = bpy.context.scene
+    if a.this:
+        k = a.long / max(sc.render.resolution_x, sc.render.resolution_y); sc.render.resolution_x, sc.render.resolution_y = (2 * round(v * k / 2) for v in (sc.render.resolution_x, sc.render.resolution_y)); RR.settings(sc, "CYCLES", a.samples); RR.still(sc, os.path.abspath(a.this)); print(f"FINAL {a.this}\nFINALS LEFT 0", flush=True); return
+    L = [(i, o) for i, o in enumerate(o for o in sc.objects if o.get("rt_role") == "shot")]; L = sorted(L, key=lambda q: next((m.frame for m in sc.timeline_markers if m.camera == q[1]), 999)); L = [(i, o) for i, (_, o) in enumerate(L)]; note = []; todo = 0
     for i, o in L:
         q = json.loads(o.get("rt_shot", "{}")); f = file_of(i, o.name); note.append({"file": f, "name": o.name, "aspect": o.data.get("rt_aspect", "16:9"), "score": o.get("rt_score", -1), "exposure": o.get("rt_exposure"), **{k: q.get(k) for k in ("scores", "idea", "group", "preset", "steps")}}); p = os.path.join(a.out, f)
         if a.only and a.only.lower() not in o.name.lower() or a.sheet_only or not a.again and os.path.exists(p) and os.path.getmtime(p) > os.path.getmtime(a.blend): continue
@@ -62,7 +65,8 @@ def guides(im, G):
 
 
 def sheet(a):
-    from PIL import Image, ImageDraw
+    try: from PIL import Image, ImageDraw
+    except ImportError: return print("FINALS no sheet: this Python has no Pillow")
     N = [n for n in json.load(open(os.path.join(a.out, "shots.json"))) if os.path.exists(os.path.join(a.out, n["file"]))]; W, H, pad, text = 620, 349, 18, 82; C = min(a.columns, max(1, len(N)))
     if not N: return print("FINALS nothing rendered yet")
     s = Image.new("RGB", (C * (W + pad) + pad, math.ceil(len(N) / C) * (H + text + pad) + pad), "#17181a"); d = ImageDraw.Draw(s); big, small = font(17), font(13)
@@ -78,9 +82,13 @@ def main(argv=None):
     a = arguments(argv); os.makedirs(a.out, exist_ok=True); here = [x for x in (argv if argv is not None else sys.argv[1:]) if x != "--again"]; here[:2] = [a.blend, a.out]
     if a.again: [os.remove(os.path.join(a.out, f)) for f in os.listdir(a.out) if re.match(r"\d\d_.*\.jpg$", f)]
     while True:
-        cmd = [BLENDER, "-b", "--factory-startup", a.blend, "--python-exit-code", "3", "--python", os.path.abspath(__file__), "--", *here]; p = subprocess.run(cmd if a.sheet_only else [sys.executable, os.path.join(REPO, "roomtwin", "gpulock.py"), "--", *cmd], capture_output=True, text=True, cwd=REPO); L = [t for t in p.stdout.splitlines() if t.startswith("FINAL")]; print("\n".join(L), flush=True)
-        if p.returncode or not L: sys.exit((p.stdout + p.stderr)[-3000:])
-        if L[-1] == "FINALS LEFT 0": return sheet(a)
+        cmd = [BLENDER, "-b", "--factory-startup", a.blend, "--python-exit-code", "3", "--python", os.path.abspath(__file__), "--", *here]; p = subprocess.Popen(cmd if a.sheet_only else [sys.executable, os.path.join(REPO, "roomtwin", "gpulock.py"), "--", *cmd], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace", cwd=REPO); L, tail = [], []
+        for t in p.stdout:                         # said at once: the panel shows how far it is
+            t = t.rstrip(); tail = tail[-60:] + [t]; q = re.search(r"(\d+) ?/ ?(\d+) samples|Sample (\d+)/(\d+)", t)
+            if t.startswith(("FINAL", "[gpulock] waiting", "[gpulock] only")): print(t, flush=True); L += [t] if t.startswith("FINAL") else []
+            elif q and a.this: print("SAMPLE " + "/".join(v for v in q.groups() if v), flush=True)
+        if p.wait() or not L: sys.exit("\n".join(tail)[-3000:])
+        if L[-1] == "FINALS LEFT 0": return None if a.this else sheet(a)
 
 
 if __name__ == "__main__":

@@ -32,7 +32,7 @@ def layout(sc):
     for scr in bpy.data.screens:
         for a in scr.areas:
             if a.type != "VIEW_3D": continue
-            s = a.spaces[0]; s.region_3d.view_perspective = "CAMERA"; h = s.shading; h.type = "MATERIAL"; h.use_scene_lights = h.use_scene_world = h.use_scene_lights_render = h.use_scene_world_render = True; s.lens = 30; s.clip_start = .02; s.lock_camera = False
+            s = a.spaces[0]; s.region_3d.view_perspective = "CAMERA"; h = s.shading; h.type = "MATERIAL"; h.use_scene_lights = h.use_scene_world = h.use_scene_lights_render = h.use_scene_world_render = True; s.lens = 30; s.clip_start = .02; s.lock_camera = True      # turning the view with the mouse moves the phone, not the eye of Blender beside it
             s.show_region_ui = True; s.show_region_toolbar = False; o = s.overlay; o.show_overlays = False; o.show_floor = o.show_axis_x = o.show_axis_y = o.show_relationship_lines = o.show_cursor = o.show_object_origins = False; o.show_extras = True; s.show_gizmo = False
     fit(sc, bpy.data.screens, True); w = next(iter(bpy.context.window_manager.windows), None)
     if not w or w.screen.show_fullscreen: return

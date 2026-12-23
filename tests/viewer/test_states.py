@@ -7,7 +7,7 @@ from roomtwin import spec
 
 
 @pytest.fixture
-def J(): return spec.load(REPO / "rooms/demo/room.json")
+def J(): return spec.by_hand(spec.load(REPO / "rooms/demo/room.json"))
 
 
 def test_every_lamp_is_baked_once(J):
