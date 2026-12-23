@@ -2,7 +2,6 @@
 import math
 import numpy as np
 from .. import spec
-from ..compose import spots
 
 MOST = 3                                           # chores for one picture: more and nobody does it
 GAIN = 1.5                                         # points a chore must bring per unit of work, or it is not asked for
@@ -50,14 +49,6 @@ def it(n): return "them" if n.endswith("s") and not n.endswith("ss") else "it"
 def boxes_of(S, c):
     """Which boxes of the arrays belong to a chore."""
     gone = {k for i in c["ids"] for k in spec.riders(S.J0, i)}; return np.array([o in gone for o in S.owner], bool)
-
-
-def in_the_way(F, C, q):
-    """Chores without which nobody can sit, stand or put the phone where candidate q wants it. None when even all of them do not help."""
-    S = F.S; L = F.L._replace(turn=1.6, busy=1); ok = lambda A: bool(spots.feasible_many(A, F.G, L, F.stands, q[None].copy())[0]); every = [i for c in C for i in c["ids"]]
-    if ok(S.without(())): return []
-    if not ok(S.without(every)): return None
-    return [k for k, c in enumerate(C) if not ok(S.without([i for j, d in enumerate(C) if j != k for i in d["ids"]]))]
 
 
 def free_spot(J, o, away, seen):

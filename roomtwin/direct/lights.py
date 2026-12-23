@@ -9,7 +9,7 @@ from ..light.score import join, mirrored, score, stack
 DIMS = (.25, .5, 1.)
 WORK = 1.                                          # points of the total that one unit of effort (light/advise.py: a switch .3, moving a lamp about .8) has to bring
 
-MIRRORED = 15.                                     # points off for a ring that shows in a black screen or a mirror of the picture
+MIRRORED = 15.                                     # points off the light for a ring that shows in a black screen or a mirror of the picture
 
 
 class Lights:
@@ -24,6 +24,14 @@ class Lights:
     def preset(self, combo):
         """A combo as a light preset for the frame score (the movable lights are not in it: they stay out of the picture)."""
         return {"lights": {**{i: {"on": v > 0} for i, v in combo.items()}, **{i: {"on": bool(v)} for i, v in self.windows.items()}}}
+
+    def panes(self):
+        """Mirror, dark screens and dark windows, a little larger than they are: nobody puts a stand down to the centimetre."""
+        return [(c, m, w + .04, h + .04) for _, (c, m, w, h) in panes(self.lab, {i for i, v in self.windows.items() if v})]
+
+    def mirrored(self, b):
+        """Points off because the ring light of this set-up shows as a white circle in a mirror or a black screen of the picture."""
+        return MIRRORED * any(w > 0 and e["kind"] == "ring" and any(mirrored(b.cam, p, self.lab.lamps([e])[0], self.lab.room, 1.12) for p in self.panes()) for e, w in zip(b.entries, b.w))
 
     def ask(self, view):
         return Search(self.lab, {**view, "preset": None}, self.when)
@@ -41,7 +49,7 @@ class Lights:
         for k in move:
             o = n.entries[k]; there = q.perches(n, o) if tabletop(self.lab.by_id.get(o["id"], o)) else [e for e in q.stands(n, o, 1 if thorough else 5) if not e["in_ring"]]      # the phone has its own tripod; in the ring it would have the light flat in the face
             if not there: continue
-            X = stack(self.lab.lamps(there, 4), n.head, n.cam, 4, n.S["skin"] if "skin" in n.S else .25); work = q.reach(n); glass = [(c, m, w + .04, h + .04) for _, (c, m, w, h) in panes(self.lab, {i for i, v in self.windows.items() if v})] if thorough else []; full = self.lab.lamps(there) if glass else []
+            X = stack(self.lab.lamps(there, 4), n.head, n.cam, 4, n.S["skin"] if "skin" in n.S else .25); work = q.reach(n); glass = self.panes() if thorough else []; full = self.lab.lamps(there) if glass else []
             for c, e in enumerate(there):
                 S = join(n.S, X, slice(c, c + 1)); shows = MIRRORED if glass and any(mirrored(n.cam, p, full[c], q.room, 1.12) for p in glass) else 0.
                 for d in DIMS: rows.append((score(np.c_[V, np.full(len(V), d)], S)[0], flips + work(e) + shows / WORK, e, d))

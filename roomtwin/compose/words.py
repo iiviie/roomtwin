@@ -94,7 +94,7 @@ def facts(F, S, V, R, s, behind, lab):
     for k, lim in (("lamps", .4), ("frame_in", .6), ("third", .5), ("lines", .7), ("layers", .7)):
         if T.get(k, 0) > lim: good.append((k, "", terms.GOOD[k](r)))
     if s["steady"] >= 94 and "moves" not in s: good.append(("ease", "", "quick to set up: nothing has to move, and a few centimetres more or less do not matter"))
-    if s["steady"] < s["score"] - 6: bad.append((.6, "it only works when you set it up exactly: a few centimetres off and it is clearly worse"))
+    if s["steady"] < s["score"] - 6: bad.append((min(.6, (s["score"] - s["steady"]) / 25), f"set it up with care: a few centimetres off cost about {s['score'] - s['steady']:.0f} points"))
     if T["light"] < .97: bad.append((1.2 * (1 - T["light"]) + .3, f"it is dim there: about {max(1, round(raw[terms.LIGHT]))} lux on your face"))
     if T["tidy"] < .9: bad.append((1.2 * (1 - T["tidy"]) + .1, terms.BAD["tidy"](r).split(":")[0]))
     if T["merger"] < .97: bad.append((1.5 * (1 - T["merger"]) + .1, terms.BAD["merger"](r).split(":")[0]))

@@ -7,11 +7,11 @@
   5 choose     rank by the average score under small placement errors, on 320 x 180 pictures; keep pictures that differ
   6 explain    view.score_view gives the final number and the words: the same terms as in 3 to 5
 """
-import math, time
+import json, math, pathlib, subprocess, sys, time
 import numpy as np
 import numba as nb
 from .. import spec
-from . import framing, spots, terms, view, words
+from . import _jit, framing, spots, terms, view, words
 from ._jit import compiled, jit
 from .fast import OUT_EXT, OUT_T, evaluate
 from .scene import Scene
@@ -179,12 +179,21 @@ class Search:
         W, H = view.frame_size(*self.tans[0], SMALL); self.small, self.big = (W, H), view.frame_size(*self.tans[0], view.HEIGHT)
 
     def warm(self):
-        """Compile (first run after installing, about 40 s) or load the compiled code before the clock starts: how much is searched must not depend on that."""
+        """Compile (first run after installing, about half a minute) or load the compiled code before the clock starts: how much is searched must not depend on that."""
+        other = None
+        if _jit.FRESH:
+            _jit.FRESH = False; print("First run on this computer: preparing the shot search takes about half a minute. From the next time on it starts at once.", file=sys.stderr, flush=True)
+            other = subprocess.Popen([sys.executable, "-c", "import json, sys; from roomtwin.compose import search; search.Search(json.load(sys.stdin)).draw_one()"], stdin=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, cwd=pathlib.Path(__file__).parents[2]); other.stdin.write(json.dumps({**self.J, "shots": []})); other.stdin.close()        # half of the work in a second process
         self.allowed = np.ones(4, bool); q = np.zeros((1, NQ)); q[0, [QCX, QCZ, QU, QV]] = .5, 1.5, .5, .35; q[0, QCY] = 1.5
         if len(self.places.S_): q[0, :3] = self.places.S_[0]; solve_all(self.A, self.G, self.L._replace(turn=-1.), self.stands, self.tans, self.places.S_[:1], self.places.C, 1, self.allowed, np.array([.3]), np.array([.5]), np.zeros(1), np.zeros((len(self.tans), 1)), .34)
         else: q[0, QT] = -1
-        if len(self.places.S_) or len(self.A.member): spots.feasible_many(self.A, self.G, self.L, self.stands, q); p = self.score(q); distance(p.sig, p.x, p.sig[0], p.x[0])
+        if len(self.places.S_) or len(self.A.member):
+            spots.feasible_many(self.A, self.G, self.L, self.stands, q); spots.to_views(self.A, self.G, self.tans, q)
+            if other: other.wait()
+            p = self.score(q); distance(p.sig, p.x, p.sig[0], p.x[0])
         self.renders = 0
+
+    def draw_one(self): evaluate(self.A, np.zeros((1, NV)), np.ones(4, bool), *self.small)
 
     def _limits(self, wish):
         u = {"left": (.24, .46), "right": (.54, .76), "middle": (.44, .56), "centre": (.44, .56)}.get(wish.get("side"), (.2, .8)); w = wish.get("window"); lo = hi = x = z = 0.

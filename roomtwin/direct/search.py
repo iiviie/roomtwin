@@ -18,7 +18,7 @@ GROUPS = {"talk": ("MCU", "MS"), "desk": ("MS",), "wide": ("WS",), "detail": ("B
 SHARE = {"talk": 3, "desk": 1, "wide": 1, "detail": 1}                 # of six shots, when no group is asked for
 KEY = 220., 50.                                    # lux on the face and in the room of the good light the first step takes for granted
 LOOK = {"talk": 100, "desk": 50, "wide": 70, "detail": 24}            # frames per group that go to step 2
-LAST = 2                                           # finalists per shot that is wanted
+LAST = {"talk": 7, "desk": 3, "wide": 5, "detail": 3}                 # finalists; wide pictures more, because in many of them no place is left for the ring light, and only the exact search sees that
 MOOD = 15.                                         # points a glowing small lamp may cost when mixes of lamps are compared: nobody knows the lamps better than to a few points, and side by side the darker room with the lamp glowing looked better every time (docs/direct.md)
 IDEAS = 10.                                        # points between a picture that an idea carries and one with none, when faultless frames compete for a place in the plan; the score itself may not say it so loudly (compose/terms.py: STAKE)
 POOR = 60                                          # nobody is sent to set up a shot below this
@@ -113,7 +113,7 @@ class Director:
         """Both scores from the finished room.json. b: one candidate, q: the light search for it, setup: its light (preset: how it is called when room.json has it) -> dict(shot, setup, R = score_view with parts, frame, light, total, ...)"""
         shot, lab, dist = self.shot(b, 0); shot.update(preset=preset or "this", dress=self.dress(shot, b.P[0], do, setup)); J = {**self.J, "light_presets": {**self.J["light_presets"], **({} if preset else {"this": setup.preset()})}}; R = view.score_view(J, shot, parts=True)
         if R["rejected"]: return None
-        T = np.array([R["terms"].get(n, 0.) for n in terms.NAMES]); return dict(shot=shot, setup=setup, q=q, R=R, J=J, frame=R["total"], light=setup.total, total=float(worth(R["total"], setup.total)), steady=steady, b=b, lab=lab, dist=dist, do=do, A=self.F.A, interest=terms.interest(T, int(b.col[0])))
+        T = np.array([R["terms"].get(n, 0.) for n in terms.NAMES]); lit = max(setup.total - self.lights.mirrored(setup), 0.); return dict(shot=shot, setup=setup, q=q, R=R, J=J, frame=R["total"], light=lit, total=float(worth(R["total"], lit)), steady=steady, b=b, lab=lab, dist=dist, do=do, A=self.F.A, interest=terms.interest(T, int(b.col[0])))
 
     def dress(self, shot, V, do, setup):
         """The chores as entries of the shot: only what the picture shows or what is in the way."""
@@ -146,7 +146,7 @@ class Director:
         for g in share:
             R = [r for r in rows if r[3] == g]
             if not R: continue
-            b = a[np.array([r[1] for r in R])]; b.score = np.array([r[0] for r in R]); order = cs.pick(b, LAST * share[g] + 1, .7, None, None if g == "detail" else 2 + share[g])
+            b = a[np.array([r[1] for r in R])]; b.score = np.array([r[0] for r in R]); order = cs.pick(b, LAST[g] if not self.group else 2 * k + 1, .7, None, None if g == "detail" else 2 + share[g])
             for n in order:
                 _, j, do, _ = R[n]; f = self.finish(a, j, K[j], do)
                 if f and f["total"] > POOR: f["group"] = g; done.append(f)
@@ -160,6 +160,6 @@ class Director:
         for f in D:
             if len(out) >= n: break
             b = f["b"]; same = [h for h in have + out if cs.distance(b.sig, b.x, h["b"].sig[0], h["b"].x[0])[0] < 1.]; idea = [h for h in have + out if h["group"] == f["group"] and h["b"].wall[0] == b.wall[0] and words.idea(h)[0] == words.idea(f)[0]]
-            if same or len(idea) > 1: continue
+            if same or len(idea) > 1 or any(h["shot"]["shot"] == f["shot"]["shot"] and h["lab"]["pose"] == f["lab"]["pose"] for h in idea if h["lab"] and f["lab"]): continue
             out.append(f)
         return out

@@ -32,7 +32,7 @@ def entry(D, f, names):
     while name in names: n += 1; name = f"{base} ({n})"
     names.add(name); title, because, guides = words.idea(f); why, but = words.reasons(D, f); p = b.preset(why=why[-1:]); p.update(name=name, by=BY); exposure = p.pop("exposure", None)
     keep = {k: v for k, v in shot.items() if k not in ("dress", "preset", "name")}
-    return {"name": name, **keep, "preset": name, **({"exposure": exposure} if exposure is not None else {}), "score": round(f["total"]), "scores": {"frame": round(R["total"]), "light": round(b.total)}, "steady": round(f["steady"], 1), "dress": shot["dress"],
+    return {"name": name, **keep, "preset": name, **({"exposure": exposure} if exposure is not None else {}), "score": round(f["total"]), "scores": {"frame": round(R["total"]), "light": round(f["light"])}, "steady": round(f["steady"], 1), "dress": shot["dress"],
             "idea": {"name": title, "why": because, "guides": guides}, "steps": words.steps(D, f), "why": why, "but": but, "group": f["group"], "when": D.when, "by": BY}, p
 
 
