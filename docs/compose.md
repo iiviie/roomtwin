@@ -121,7 +121,7 @@ strong reference, not a proof of the best possible. Average score of the chosen 
 | random 2 | 92.1 (87.9) | 92.0 (89.6) | 90.6 (88.7) | 88.5 (81.3) | 1.6 M / 66 k |
 | random 3 | 97.9 (95.2) | 96.9 (95.1) | 97.7 (95.2) | 96.4 (94.2) | 1.3 M / 59 k |
 
-`find_shots` is at most 1.5 points below the reference (at most 0.0 in the average under errors); with `budget_s=2` at most 3.6 (6.6).
+`find_shots` is at most 1.5 points below the reference (random 2, a cramped room), and never below it in the average under errors; with `budget_s=2` at most 3.6 (6.6).
 Small differences either way come from which different pictures were kept.
 
 ## What it does not know
