@@ -114,7 +114,11 @@ def purifier(name, size, mat=None, radius=.035, grille="front", vents=True, hole
     if label:
         m.box((.052, .0006, .046), (-w / 2 + r + .034, d / 2 + .0001, .035), {"kind": "paint", "color": "#a39a8c", "rough": .5}, bevel=0); g = {"kind": "plastic", "color": "#8d8a82", "rough": .6}
         for s in (-1, 1): m.box((.0008, .0022, h - .05), (s * (w / 2), -d * .14, .022), g, bevel=0)
-    if vents:                                                      # slots along both short edges of the top, panel in the middle
+    if vents == "full":                                            # one dark opening over nearly the whole top, bridged by thin ribs, with a smooth panel at the back
+        g = {"kind": "plastic", "color": "#c9c7c0", "rough": .4}; W, D = w - .022, d - .022; m.slab(W, D, .0016, (0, 0, h - .0006), BLACK, r=max(.004, r - .011), edge=.0006); long = w >= d; A, B = (W, D) if long else (D, W); n = max(4, round(A * .78 / .0105))
+        for k in range(n): t = -A / 2 + .008 + (A * .80 - .010) * k / (n - 1); b = B - 2 * max(0, (r - .011) - (t + A / 2)) * .8; m.box((.0036, b, .0042) if long else (b, .0036, .0042), (t, 0, h - .0012) if long else (0, t, h - .0012), g, bevel=.0012)
+        q = A * .17; m.slab(*((q, B) if long else (B, q)), .0036, (A / 2 - q / 2, 0, h - .0006) if long else (0, A / 2 - q / 2, h - .0006), g, r=.010, edge=.001)
+    elif vents:                                                    # slots along both short edges of the top, panel in the middle
         n = 13; long = w >= d; A = (w if long else d) / 2 - .045; B = (d if long else w)
         for s in (-1, 1):
             for k in range(n): t = (k / (n - 1) - .5) * (B - 2 * r - .02); m.box((.055, .0052, .003) if long else (.0052, .055, .003), (s * A, t, h - .0022) if long else (t, s * A, h - .0022), BLACK, bevel=.001)
@@ -233,7 +237,7 @@ def _headphones(m, w, h, d, c, c2, R):
     """Lying on a table: two big ear cups on their rims, facing each other, and the padded band on its edge in an arch behind them."""
     r = min(h / 2, d * .3); y = -d / 2 + r + .002; x0 = w / 2 - .034
     for s in (-1, 1):
-        q = Mesh("_"); q.lathe([(0, .0), (r * .9, .0), (r * .96, .006), (r * .93, .016), (r * .70, .026), (0, .028)], mat=c); q.tube([(r * .66 * math.cos(a), r * .70 * math.sin(a), -.010) for a in (2 * math.pi * k / 40 for k in range(40))], r * .29, c2, seg=16, closed=True); q.lathe([(0, -.004), (r * .7, -.004)], mat=c2)
+        q = Mesh("_"); q.lathe([(0, .0), (r * .9, .0), (r * .96, .006), (r * .93, .016), (r * .70, .026), (0, .028)], mat=c); q.tube([(r * .66 * math.cos(a), r * .70 * math.sin(a), -.010) for a in (2 * math.pi * k / 40 for k in range(40))], r * .29, c2, seg=16, closed=True); q.lathe([(0, -.0085), (r * .5, -.0085), (r * .7, -.004)], mat={"kind": "fabric", "color": "#0c0c0e", "thread_mm": 1.2})
         m.join(q, Matrix.Translation((s * x0, y, r)) @ Matrix.Rotation(math.radians(8 * s), 4, "Z") @ Matrix.Rotation(math.radians(90 * s), 4, "Y"))
         m.tube(curve([(s * (x0 + .026), y, r), (s * (x0 + .030), y + r * .6, r * .9), (s * (x0 + .024), y + r * 1.25, r * .55)], 6), .006, c, seg=10)      # fork that carries the cup
     P = curve([(-x0 - .022, y + r * .9, r * .62), (-x0 - .012, y + (d - r) * .55, .020), (-x0 * .6, d / 2 - .022, .017), (0, d / 2 - .008, .017), (x0 * .6, d / 2 - .022, .017), (x0 + .012, y + (d - r) * .55, .020), (x0 + .022, y + r * .9, r * .62)], 10); n = len(P) - 1

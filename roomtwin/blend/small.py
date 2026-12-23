@@ -249,7 +249,7 @@ def _shoesheet(m, w, h, d, c, c2, R):
 
 
 SMALL = {k[1:]: v for k, v in list(globals().items()) if k.startswith("_") and callable(v)}; SMALL["sheet"] = SMALL.pop("shoesheet"); SMALL["screwjar"] = SMALL.pop("blackjar"); SMALL["pencup"] = SMALL.pop("mesh_pens")
-FIT = {"tablet", "notebook", "tulips", "card", "bundle", "lanyard", "spring", "strap", "cutter", "grip"}      # loosely laid things: scaled to the asked size at the end
+FIT = {"spray", "tablet", "notebook", "tulips", "card", "bundle", "lanyard", "spring", "strap", "cutter", "grip"}      # loosely laid things: scaled to the asked size at the end
 LOOK = {                                                            # default colours: (main, second)
     "pen": (P("#ecebe6", .3), P("#c9cacc", .3)),     "soda": (CLEAR, P("#141416")), "can": ({"kind": "metal", "color": "#c9a24a", "rough": .3}, CHROME), "dropper": (P("#dfe3e4", .15), P("#17181a")), "spray": (P("#f2f1ed", .3), P("#f6f5f2", .3)), "flatbottle": (CLEAR, P("#4fb35a")), "budsjar": (CLEAR, P("#2453b5", .3)), "pot": ({"kind": "paint", "color": "#e9e6dd", "rough": .5}, P("#222222")),
     "notebook": (P("#2f4d9a", .3), P("#26282c", .4)), "planner": ({"kind": "leatherette", "color": "#7d807e", "wrinkle_mm": .3, "rough": .55}, P("#2a2b2d")), "tulips": ({"kind": "leaf", "color": "#efe9d2"}, {"kind": "leaf", "color": "#5f8a3a"}), "card": ({"kind": "paint", "color": "#2c2a78", "rough": .35}, {"kind": "paint", "color": "#c98fb2", "rough": .3}),

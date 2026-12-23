@@ -796,7 +796,7 @@
        1.5
       ],
       "#8d7850",
-      0.4
+      0.22
      ],
      [
       0.17,
@@ -806,7 +806,7 @@
        0.15
       ],
       "#8d7448",
-      0.42
+      0.23
      ],
      [
       1.05,
@@ -816,7 +816,7 @@
        0.1
       ],
       "#a58c62",
-      0.3
+      0.17
      ],
      [
       1.0,
@@ -826,7 +826,7 @@
        0.06
       ],
       "#a9987a",
-      0.25
+      0.14
      ]
     ]
    },
@@ -941,11 +941,11 @@
   "floor_mat": {
    "kind": "wood_planks",
    "grain": "wavy",
-   "color": "#865a36",
+   "color": "#86572f",
    "plank_w": 0.1827,
    "plank_l": 1.2035,
    "rough": 0.3,
-   "contrast": 1.35,
+   "contrast": 1.05,
    "variation": 0.07,
    "gap_mm": 1.2,
    "joints": {
@@ -971,9 +971,10 @@
      0.1
     ]
    },
-   "end_gap_mm": 2.2,
+   "end_gap_mm": 3.0,
    "wear": 0.8,
-   "chips": []
+   "chips": [],
+   "swirl": 1
   },
   "floor_dir_deg": -1.85,
   "skirting": 0.09,
@@ -1562,7 +1563,8 @@
     "color": "#f3efe6",
     "rough": 0.42
    },
-   "label": true
+   "label": true,
+   "vents": "full"
   },
   {
    "id": "floor_table",
@@ -2130,7 +2132,7 @@
    },
    "stand": "feet",
    "bezel": 0.006,
-   "dust": 0.8,
+   "dust": 0.38,
    "wiped": [
     [
      0.023,
@@ -4249,7 +4251,9 @@
    ],
    "note": 0.0765,
    "curl": 0.01,
-   "tags": [],
+   "tags": [
+    "text"
+   ],
    "desc": "50 paper notes; the bright yellow ones are 10 cm wide and drawn as two squares",
    "source": "fit",
    "written": [
@@ -4458,7 +4462,9 @@
    ],
    "note": 0.0765,
    "curl": 0.01,
-   "tags": [],
+   "tags": [
+    "text"
+   ],
    "desc": "23 paper notes; the bright yellow ones are 10 cm wide and drawn as two squares",
    "source": "fit",
    "written": [
@@ -6091,8 +6097,7 @@
    ],
    "count": 7,
    "movable": true,
-   "source": "user",
-   "tidy": "remove"
+   "source": "user"
   },
   {
    "id": "gel_bottle_2",
@@ -6716,7 +6721,8 @@
      0.035,
      -5
     ]
-   ]
+   ],
+   "tidy": "remove"
   },
   {
    "id": "suitcase_clothes",
@@ -6733,8 +6739,6 @@
     0.187,
     0.2868
    ],
-   "wrinkle": 0.055,
-   "flat": 0.1,
    "movable": true,
    "source": "generated",
    "tidy": "remove",
@@ -6834,8 +6838,6 @@
     0.0779,
     1.9769
    ],
-   "radius": 0.045,
-   "wrinkle": 0.014,
    "movable": true,
    "source": "generated",
    "tags": [
@@ -6868,16 +6870,16 @@
     "kind": "fabric_check",
     "bands": [
      [
-      "#15181c",
-      1.3
+      "#13161a",
+      1.35
      ],
      [
-      "#2c5296",
+      "#274a86",
       1.25
      ],
      [
-      "#e9e3d8",
-      1.25
+      "#d8d3c9",
+      1.15
      ]
     ],
     "check_m": 0.0098,
@@ -6955,8 +6957,6 @@
     0.4251,
     0.1815
    ],
-   "stand_deg": 90,
-   "lean_deg": 9,
    "sessions": {
     "B": {
      "pos": [
@@ -6964,9 +6964,7 @@
       0.1,
       -1.42
      ],
-     "yaw_deg": -12,
-     "stand_deg": 90,
-     "lean_deg": 30
+     "yaw_deg": -12
     }
    },
    "movable": true,
@@ -7065,9 +7063,6 @@
     0.3924,
     0.1939
    ],
-   "stand_deg": 90,
-   "lean_deg": 14,
-   "seed": 3.0,
    "sessions": {
     "B": {
      "pos": [
@@ -7075,9 +7070,7 @@
       0.055,
       -1.35
      ],
-     "yaw_deg": -10,
-     "stand_deg": 90,
-     "lean_deg": 38
+     "yaw_deg": -10
     }
    },
    "movable": true,
@@ -7224,9 +7217,6 @@
     0.1464,
     0.4045
    ],
-   "stand_deg": 0,
-   "lean_deg": 0,
-   "seed": 5.0,
    "sessions": {
     "B": {
      "pos": [
@@ -7234,9 +7224,7 @@
       0.055,
       -1.6
      ],
-     "yaw_deg": -5,
-     "stand_deg": 90,
-     "lean_deg": 8
+     "yaw_deg": -5
     }
    },
    "movable": true,
@@ -7257,15 +7245,17 @@
    },
    "mat": {
     "kind": "fabric",
-    "color": "#dcaaa8",
+    "color": "#d9a3a3",
     "thread_mm": 1.2,
     "print": [
-     "#f0e4dc",
-     "#7a94a8",
-     "#b8545c"
+     "#f0e2dc",
+     "#c2466e",
+     "#5f86a8",
+     "#6d8a58"
     ],
-    "print_m": 0.11,
-    "print_size": 0.24
+    "print_m": 0.15,
+    "print_size": 0.34,
+    "flowers": 1
    },
    "desc": "pink cotton with large pale flowers",
    "mesh": "../../work/room1/meshes/pillow_floral_cloth.npz",
@@ -7330,7 +7320,6 @@
     0.1132,
     0.3925
    ],
-   "seed": 7.0,
    "movable": true,
    "source": "generated",
    "sigma": {
@@ -7341,8 +7330,6 @@
      0.1
     ]
    },
-   "stand_deg": 0,
-   "lean_deg": 0,
    "sessions": {
     "B": {
      "pos": [
@@ -7350,9 +7337,7 @@
       0.055,
       -1.6
      ],
-     "yaw_deg": -2,
-     "stand_deg": 90,
-     "lean_deg": 8
+     "yaw_deg": -2
     }
    },
    "evidence": {
@@ -7415,7 +7400,7 @@
    "on": "mattress",
    "pos": [
     1.467,
-    0.055,
+    0.074,
     -0.695
    ],
    "yaw_deg": 76,
@@ -7499,7 +7484,8 @@
     "kind": "paint",
     "color": "#8397ad",
     "rough": 0.5
-   }
+   },
+   "tidy": "remove"
   },
   {
    "id": "headphones",
@@ -7538,7 +7524,8 @@
    "mat2": {
     "kind": "leatherette",
     "color": "#17171a"
-   }
+   },
+   "tidy": "remove"
   },
   {
    "id": "mouse_pad",
@@ -8740,7 +8727,8 @@
       "kind": "plastic",
       "color": "#2b1f1a",
       "rough": 0.38,
-      "texture": false
+      "texture": false,
+      "worn": 0.8
      }
     }
    ],
@@ -8748,7 +8736,8 @@
     "kind": "plastic",
     "color": "#2b1f1a",
     "rough": 0.38,
-    "texture": false
+    "texture": false,
+    "worn": 0.8
    },
    "boxes": [
     [
@@ -8841,7 +8830,10 @@
      ],
      "yaw_deg": 165.36
     }
-   }
+   },
+   "tags": [
+    "seat"
+   ]
   },
   {
    "id": "bean_bag",
@@ -8865,14 +8857,16 @@
      "mat": {
       "kind": "leatherette",
       "color": "#1a191a",
-      "rough": 0.33
+      "rough": 0.3,
+      "crease_mm": 4
      }
     }
    ],
    "mat": {
     "kind": "leatherette",
     "color": "#1a191a",
-    "rough": 0.33
+    "rough": 0.3,
+    "crease_mm": 4
    },
    "boxes": [
     [
@@ -9236,38 +9230,43 @@
       "check_m": 0.0195,
       "bands": [
        [
-        "#dfcbbf",
+        "#e4d2c6",
         2.6
        ],
        [
-        "#a34a43",
+        "#b0433b",
         2.0
        ],
        [
-        "#dfcbbf",
+        "#e4d2c6",
         0.8
        ],
        [
-        "#171214",
+        "#0d0a0b",
+        1.0
+       ],
+       [
+        "#e4d2c6",
         0.7
        ],
        [
-        "#dfcbbf",
-        1.6
+        "#0d0a0b",
+        1.0
        ],
        [
-        "#171214",
-        0.5
-       ],
-       [
-        "#c98d80",
+        "#e4d2c6",
         1.2
        ],
        [
-        "#a34a43",
+        "#c98374",
+        1.2
+       ],
+       [
+        "#b0433b",
         0.8
        ]
-      ]
+      ],
+      "quilt_m": 0.085
      }
     },
     {
@@ -9298,46 +9297,43 @@
     "check_m": 0.0195,
     "bands": [
      [
-      "#e2d3c8",
-      3.4
+      "#e4d2c6",
+      2.6
      ],
      [
-      "#b0564e",
+      "#b0433b",
       2.0
      ],
      [
-      "#e2d3c8",
+      "#e4d2c6",
+      0.8
+     ],
+     [
+      "#0d0a0b",
       1.0
      ],
      [
-      "#b0564e",
+      "#e4d2c6",
       0.7
      ],
      [
-      "#e2d3c8",
-      2.4
+      "#0d0a0b",
+      1.0
      ],
      [
-      "#140f11",
-      0.55
+      "#e4d2c6",
+      1.2
      ],
      [
-      "#dfcabf",
-      0.55
+      "#c98374",
+      1.2
      ],
      [
-      "#140f11",
-      0.55
-     ],
-     [
-      "#e2d3c8",
-      0.5
-     ],
-     [
-      "#b0564e",
-      0.5
+      "#b0433b",
+      0.8
      ]
-    ]
+    ],
+    "quilt_m": 0.085
    },
    "boxes": [
     [

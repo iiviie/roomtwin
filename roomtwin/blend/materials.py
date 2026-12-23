@@ -118,7 +118,7 @@ def _wander(g, v, by, scale, seed=0.0, detail=4):
 def _marks(g, col, marks, seed=0.0):
     """Soft-edged dirty patches at given places: [u, v, radius, "#colour", strength] or [u, v, [radius u, radius v], ..] in metres on the surface's own UV (for a wall: along it, height)."""
     if not marks: return col
-    P = _wander(g, g.uv, .035, 11, seed + 3.1, 4); x, y, _z = g.xyz(P); fine = g.range(g.noise(g.uv, 46, 3, .65), .3, .62, .35, 1)
+    P = _wander(g, g.uv, .035, 11, seed + 3.1, 4); x, y, _z = g.xyz(P); fine = g.range(g.noise(g.uv, 30, 4, .6), .3, .66, .6, 1)
     for u, v, r, c, k in marks:
         rx, ry = r if isinstance(r, (list, tuple)) else (r, r); dx, dy = g.math("DIVIDE", g.math("SUBTRACT", x, u), rx), g.math("DIVIDE", g.math("SUBTRACT", y, v), ry)
         d = g.math("ADD", g.math("MULTIPLY", dx, dx), g.math("MULTIPLY", dy, dy)); col = g.mix(g.math("MULTIPLY", g.math("MULTIPLY", g.range(d, .05, 1, 1, 0), k), fine), col, srgb(c))
@@ -194,12 +194,12 @@ def _wavy(g, v, seed, light, contrast=1.0):
     return r.outputs[0], g.math("SUBTRACT", 1.0, t)
 
 
-def wood_planks(g, color="#b58f63", dark=None, plank_w=0.19, plank_l=1.28, rough=0.34, gap_mm=1.0, variation=0.09, contrast=0.56, figure=1.0, grain="straight", joints=None, end_gap_mm=1.6, wear=0, chips=(), **_):
+def wood_planks(g, color="#b58f63", dark=None, plank_w=0.19, plank_l=1.28, rough=0.34, gap_mm=1.0, variation=0.09, contrast=0.56, figure=1.0, grain="straight", joints=None, end_gap_mm=1.6, wear=0, chips=(), swirl=0, **_):
     """Laminate / parquet floor. u runs along the planks. Every plank gets its own tone and its own piece of grain.
     contrast = how much darker the grain lines are, variation = difference between planks, figure = strength of the arches.
     grain "wavy" = acacia, walnut or mango with wandering dark streaks (contrast 1 = as strong as in the floor it was tuned on).
     joints {"y0": edge of the first row, "x": [where a plank ends, one per row]} in metres on the floor's own axes = the real boards instead of random ones.
-    wear 0..1 = years of use: dull paths and shinier islands, fine scratches, dirt along the joints. chips [[u, v, length, width], ..] = places where the printed layer broke off at a board's edge."""
+    wear 0..1 = years of use: dull paths and shinier islands, fine scratches, dirt along the joints. chips [[u, v, length, width], ..] = places where the printed layer broke off at a board's edge. swirl 0..1 = the grain wanders and carries short pale flecks (acacia)."""
     li = srgb(color); da = srgb(dark) if dark else tuple(x * (1 - k * contrast) for x, k in zip(li, (1.0, 1.2, 1.4)))
     x, y, _z = g.xyz(g.uv)       # every row starts at a random place, so the end joints never line up
     if joints:
@@ -214,9 +214,11 @@ def wood_planks(g, color="#b58f63", dark=None, plank_w=0.19, plank_l=1.28, rough
                             "Row Height": plank_w}, offset=0.0, offset_frequency=1, squash=1.0)
     rnd = g.node("RGBToBW", {0: b.outputs["Color"]}).outputs[0]; gap = b.outputs[1]
     v = g.vec(g.math("ADD", x, g.math("MULTIPLY", rnd, 37.0)), g.math("ADD", y, g.math("MULTIPLY", rnd, 5.3)), 0.0)
+    if swirl: v = _wander(g, _wander(g, v, .011 * swirl, 5.5, 2.0, 2), .0022 * swirl, 34, 5.0, 2)
     col, f = _wavy(g, v, g.math("MULTIPLY", rnd, 11.0), li, contrast) if grain == "wavy" else _grain(g, v, g.math("MULTIPLY", rnd, 11.0), li, da, figure, 2.0)[:2]
     col = g.node("HueSaturation", {"Color": col, "Value": g.range(rnd, 0, 1, 1 - variation, 1 + variation),
                                    "Saturation": g.range(rnd, 0, 1, 1.03, .96)}).outputs[0]
+    if swirl: fl = g.math("MULTIPLY", g.range(g.noise(g.scale(v, (17, 210, 1)), 1.0, 3, .6), .54, .70, 0, 1), g.range(g.noise(g.scale(v, (2.5, 11, 1)), 1.0, 2), .42, .62, 0, 1)); col = g.mix(g.math("MULTIPLY", fl, .55 * swirl), col, tuple(min(1, a * b) for a, b in zip(li, (1.75, 1.8, 1.7))))
     end = g.math("PINGPONG", x, plank_l / 2) if joints else None; end = g.range(end, end_gap_mm / 2000, end_gap_mm / 2000 + .0008, 1, 0) if joints else gap      # board ends open up more than their sides
     col = g.mix(g.math("MAXIMUM", g.math("MULTIPLY", gap, .3 if joints else .75), g.math("MULTIPLY", end, .9)), g.dust(col, .05), tuple(x * .18 for x in da)); gap = g.math("MAXIMUM", gap, end)
     n = g.bump(g.math("SUBTRACT", 1.0, gap), 0.0008)
@@ -305,8 +307,8 @@ def _creases(g, n, mm):
     return n
 
 
-def fabric(g, color="#6b7684", rough=0.95, thread_mm=1.6, sheen=0.25, mottling=0.06, bump_mm=0.35, wrinkle_mm=0, print=None, print_m=.025, print_size=.3, **_):
-    """print = colour or colours of small irregular patches scattered over the cloth (dots, flowers), one per print_m metres, print_size = their size as a share of that.
+def fabric(g, color="#6b7684", rough=0.95, thread_mm=1.6, sheen=0.25, mottling=0.06, bump_mm=0.35, wrinkle_mm=0, print=None, print_m=.025, print_size=.3, flowers=0, **_):
+    """flowers 1 = the patches of `print` become five-petalled blossoms with a heart, on thin stems of the last colour. print = colour or colours of small irregular patches scattered over the cloth (dots, flowers), one per print_m metres, print_size = their size as a share of that.
     wrinkle_mm = height of sharp creases (worn clothes), on top of the folds of the mesh."""
     c = srgb(color); w = _weave(g, thread_mm)
     n = g.bump(w, bump_mm / 1000); n = g.bump(g.noise(g.uv, 7, 3, .5), 0.003, normal=n)
@@ -314,6 +316,10 @@ def fabric(g, color="#6b7684", rough=0.95, thread_mm=1.6, sheen=0.25, mottling=0
     v = g.range(g.noise(g.uv, 14, 4, .6), .3, .7, 1 - mottling, 1 + mottling)
     for k, q in enumerate([print] if isinstance(print, str) else print or []):
         P = g.node("VectorMath", {0: g.uv, 1: (k * .37, k * .61, 0)}, operation="ADD").outputs[0]; vo = g.node("TexVoronoi", {"Vector": g.scale(P, (1 / print_m, 1 / print_m, 1)), "Scale": 1.0, "Randomness": .75})
+        if flowers:
+            r = g.node("VectorMath", {0: g.scale(P, (1 / print_m, 1 / print_m, 1)), 1: vo.outputs["Position"]}, operation="SUBTRACT").outputs[0]; dx, dy, _z = g.xyz(_wander(g, r, .05, 3.0, k, 2)); a = g.math("ADD", g.math("ARCTAN2", dy, dx), g.math("MULTIPLY", g.xyz(vo.outputs["Color"])[0], 6.0)); d = vo.outputs["Distance"]
+            if k == len(print) - 1: stem = g.node("TexWave", {"Vector": _wander(g, P, .05, 6, k, 2), "Scale": .11 / print_m, "Distortion": 0}, wave_type="BANDS", bands_direction="DIAGONAL").outputs[1]; c = g.mix(g.range(stem, .982, .992, 0, .85), c, _times(srgb(q), (.8, 1.0, .8)))
+            edge = g.math("MULTIPLY", print_size, g.math("ADD", .72, g.math("MULTIPLY", g.math("ABSOLUTE", g.math("SINE", g.math("MULTIPLY", a, 2.5))), .42))); on = g.range(g.math("SUBTRACT", d, edge), -.012, .012, 1, 0); shade = g.mix(g.range(d, 0, print_size, .55, 0), srgb(q), _times(srgb(q), (.62, .42, .5))); c = g.mix(on, c, g.mix(g.range(d, print_size * .16, print_size * .20, 1, 0), shade, (.62, .42, .10))); continue
         c = g.mix(g.range(g.math("ADD", vo.outputs["Distance"], g.range(g.noise(P, 1.2 / print_m, 2), .3, .7, -.12, .12)), print_size - .02, print_size + .02, 1, 0), c, srgb(q))
     col = g.node("HueSaturation", {"Color": c, "Value": g.math("MULTIPLY", v, g.range(w, 0, 1, .82, 1.08))}).outputs[0]
     g.principled(color=col, rough=rough, sheen=sheen, sheen_rough=0.5, normal=n, spec=0.2)
@@ -327,14 +333,15 @@ def _bands(g, t, bands, unit):
     return r.outputs[0]
 
 
-def fabric_check(g, color="#e9e4da", stripe="#33485f", check_m=0.055, bands=None, rough=0.95, thread_mm=1.4, wrinkle_mm=4.0, crease_mm=0, **_):
-    """Woven check: warp and weft carry the same row of stripes and mix where they cross, so two colours give three tones.
+def fabric_check(g, color="#e9e4da", stripe="#33485f", check_m=0.055, bands=None, rough=0.95, thread_mm=1.4, wrinkle_mm=4.0, crease_mm=0, quilt_m=0, **_):
+    """quilt_m = distance of quilting stitches that pull dimples into it (0 = not quilted). Woven check: warp and weft carry the same row of stripes and mix where they cross, so two colours give three tones.
     bands [["#hex", width], ...] with check_m = metres per width 1; without bands: `color` and `stripe` in equal squares."""
     bands = bands or [[color, 1], [stripe, 1]]; x, y, _z = g.xyz(g.uv); w = _weave(g, thread_mm)
     root = lambda c, p: g.node("Gamma", {"Color": c, "Gamma": p}).outputs[0]      # crossing threads: the dark one wins, black on white looks dark grey, not half way
     col = root(g.mix(0.5, root(_bands(g, x, bands, check_m), .25), root(_bands(g, y, bands, check_m), .25)), 4.0)
     col = g.node("HueSaturation", {"Color": g.dust(col, .05), "Value": g.range(w, 0, 1, .84, 1.06)}).outputs[0]
     n = g.bump(w, 0.0003); n = g.bump(g.noise(g.uv, 6, 3, .5), wrinkle_mm / 1000, normal=n); n = _creases(g, n, crease_mm) if crease_mm else n
+    if quilt_m: q = g.node("TexVoronoi", {"Vector": g.uv, "Scale": 1 / quilt_m, "Randomness": .25}).outputs["Distance"]; n = g.bump(g.range(q, 0, .5, 0, 1), .16 * quilt_m, normal=n)
     g.principled(color=col, rough=rough, sheen=0.2, sheen_rough=0.5, normal=n, spec=0.2)
 
 
@@ -474,7 +481,7 @@ def patchwork(g, color="#1d1819", rough=.36, tile_m=.38, contrast=.42, gloss=.22
     {"tile": [w, h], "pieces": [[x, y, w, h, finish], ..]} in millimetres with the finishes pale, plain, deep, sand, sand-, hatch, bricks."""
     if pieces:
         t, L = MOSAIC if pieces == "mosaic" else (pieces["tile"], pieces["pieces"]); r = g.image(f"mosaic {seed} {lean} {t} {len(L)}", _piece_tile(t, L, seed, lean), (t[0] / 1000, t[1] / 1000)); c = srgb(color); shine = g.range(r[0], 0, 1, 0, 1); groove = g.range(r[0], 1.2, 2, 0, 1)
-        col = g.node("HueSaturation", {"Color": c, "Value": g.range(shine, 0, 1, 1 - contrast, 1 + contrast)}).outputs[0]; col = g.mix(g.math("MULTIPLY", groove, .6), col, tuple(min(1, x * 2.4 + .015) for x in c))
+        col = g.node("HueSaturation", {"Color": c, "Value": g.range(shine, 0, 1, 1 - contrast, 1 + contrast)}).outputs[0]; col = g.mix(g.math("MULTIPLY", groove, .45), col, tuple(min(1, x * 1.9 + .008) for x in c))
         return g.principled(color=col, rough=g.range(r[1], 0, 1, max(.08, rough - gloss), rough + gloss), normal=g.bump(r[2], bump_mm / 1000), spec=g.math("MULTIPLY", spec * 2, g.math("ADD", g.range(shine, 0, 1, .12, 1.0), g.math("MULTIPLY", groove, .3))))
     r = g.image(f"patchwork {seed} {lean} {tile_m} {bump_mm}", _patch_tile(768, seed, lean * tile_m / 768 / (bump_mm / 1000)), tile_m); c = srgb(color)
     col = g.node("HueSaturation", {"Color": c, "Value": g.range(r[0], 0, 1, 1 - contrast, 1 + contrast)}).outputs[0]

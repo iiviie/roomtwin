@@ -523,7 +523,8 @@
      "mat": {
       "kind": "fabric_check",
       "check_m": 0.0195,
-      "bands": [["#dfcbbf", 2.6], ["#a34a43", 2.0], ["#dfcbbf", 0.8], ["#171214", 0.7], ["#dfcbbf", 1.6], ["#171214", 0.5], ["#c98d80", 1.2], ["#a34a43", 0.8]]
+      "bands": [["#e4d2c6", 2.6], ["#b0433b", 2.0], ["#e4d2c6", 0.8], ["#0d0a0b", 1.0], ["#e4d2c6", 0.7], ["#0d0a0b", 1.0], ["#e4d2c6", 1.2], ["#c98374", 1.2], ["#b0433b", 0.8]],
+      "quilt_m": 0.085
      }
     },
     "velvet": {
@@ -618,13 +619,6 @@
       "toward": [-1.7, 0.82],
       "squeeze": [0.88, 0.7]
      },
-     "hem_mat": {
-      "kind": "fabric",
-      "color": "#8b9aa8",
-      "sheen": 0.05,
-      "thread_mm": 2.2,
-      "mottling": 0.22
-     },
      "frames": 62,
      "waves": 0.2
     },
@@ -649,13 +643,6 @@
       "at": [-1.69, 0.72],
       "toward": [-1.3, 0.74],
       "squeeze": [0.86, 0.8]
-     },
-     "hem_mat": {
-      "kind": "fabric",
-      "color": "#74879a",
-      "sheen": 0.05,
-      "thread_mm": 2.2,
-      "mottling": 0.25
      },
      "frames": 62,
      "waves": 0.17
@@ -741,7 +728,7 @@
     {
      "name": "charcoal",
      "pattern": "trousers",
-     "size": [0.62, 0.68],
+     "size": [0.62, 0.7],
      "cut": {
       "leg": 0.45,
       "rise": 0.38
@@ -757,23 +744,16 @@
       "mottling": 0.2
      },
      "thick": 0.003,
-     "bend": 1.6,
+     "bend": 2.8,
      "quality": 10,
      "lay": {
       "at": [-0.97, 0.93],
       "toward": [-0.6, 0.81],
-      "squeeze": [0.96, 0.97]
+      "squeeze": [0.97, 0.97]
      },
-     "hold": 0.34,
-     "frames": 40,
-     "waves": 0.2,
-     "hem_mat": {
-      "kind": "fabric",
-      "color": "#474648",
-      "sheen": 0.05,
-      "thread_mm": 1.8,
-      "mottling": 0.2
-     }
+     "hold": 0.33,
+     "frames": 36,
+     "waves": 0.22
     },
     {
      "name": "black",
@@ -814,12 +794,12 @@
       "sheen": 0.1
      },
      "lay": {
-      "at": [-1.15, 0.93],
-      "toward": [-0.86, 0.9],
-      "squeeze": [0.8, 0.8]
+      "at": [-1.13, 0.95],
+      "toward": [-0.84, 0.91],
+      "squeeze": [0.86, 0.86]
      },
-     "frames": 50,
-     "waves": 0.17
+     "frames": 46,
+     "waves": 0.2
     },
     {
      "name": "orange",
@@ -835,8 +815,8 @@
       "print_size": 0.2
      },
      "lay": {
-      "at": [-0.93, 0.74],
-      "toward": [-0.79, 0.63],
+      "at": [-0.95, 0.8],
+      "toward": [-0.82, 0.7],
       "squeeze": [0.55, 0.6]
      },
      "frames": 45,

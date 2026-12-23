@@ -38,7 +38,9 @@ def simulate(job):
             for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)): K = np.maximum(K, np.roll(H, (a, b), (0, 1)) - .02 * slope)
             if np.abs(K - H).max() < 1e-5: break
             H = K
+        raw = H.copy()
         for _ in range(smooth): H = (H + np.roll(H, 1, 0) + np.roll(H, -1, 0) + np.roll(H, 1, 1) + np.roll(H, -1, 1)) / 5
+        H = np.maximum(H, raw)      # never start inside something: it would be thrown out
 
         def at(x, y):
             i, j = np.clip((np.c_[x, y] - lo) / .02, 0, [nx - 1.001, ny - 1.001]).T; a, b = i.astype(int), j.astype(int); u, v = i - a, j - b; return H[a, b] * (1 - u) * (1 - v) + H[a + 1, b] * u * (1 - v) + H[a, b + 1] * (1 - u) * v + H[a + 1, b + 1] * u * v
@@ -50,6 +52,10 @@ def simulate(job):
         for i in range(int(math.ceil(L.max() / ds))): g = (at(*(p + .01 * d).T) - at(*p.T)) / .01; p = p + d * (np.clip(L - i * ds, 0, ds) / np.sqrt(1 + g * g))[:, None]
         return p
     for k, q in enumerate(J["pieces"]):
+        if k < J.get("done", 0):
+            co = B(Z[f"d{k}"]); out[f"v{k}"] = Z[f"d{k}"]
+            if q.get("solid", True): solid(q["name"] + " done", co, Z[f"f{k}"], .004, sheet=not q.get("pressure")); parts.append((co, Z[f"f{k}"]))
+            continue
         import time; t0 = time.time(); P, F, layer, rest = Z[f"p{k}"], Z[f"f{k}"], Z[f"l{k}"], Z[f"r{k}"]; w, h = P.max(0); u, v = P[:, 0] / w, P[:, 1] / h; sd = q.get("seed", k) * 7.31; nz = lambda a, b, s: np.array([noise.noise((x * s + sd, y * s, 0)) for x, y in zip(a, b)])
         if "quad" in q:      # laid over the heap: its four pattern corners go to four places on the floor plan; what is too long for that becomes waves
             Q = B(np.array([[x, 0, z] for x, z in q["quad"]]))[:, :2]; X = (Q[0] * ((1 - u) * (1 - v))[:, None] + Q[1] * (u * (1 - v))[:, None] + Q[2] * (u * v)[:, None] + Q[3] * ((1 - u) * v)[:, None]); base = surface(X.min(0), X.max(0))(*X.T); lam = q.get("waves", .16); up = np.zeros(len(P)); D = lambda a, b: np.linalg.norm(b - a)
@@ -60,14 +66,14 @@ def simulate(job):
             y = q["lay"]; o, e = B(np.array([[y["at"][0], 0, y["at"][1]], [y["toward"][0], 0, y["toward"][1]]]))[:, :2]; e = (e - o) / np.linalg.norm(e - o); c = np.array([-e[1], e[0]]); at = surface(o - max(w, h), o + max(w, h), y.get("slope", 5), y.get("smooth", 4)); sq = y.get("squeeze", [1, 1]); X = np.tile(o, (len(P), 1)); s = (P[:, 0] - w / 2) * sq[0]
             X = walk(at, X, c * np.sign(s)[:, None], s); X = walk(at, X, np.tile(e, (len(P), 1)), P[:, 1] * sq[1]); lam = q.get("waves", .12); up = .004 * (1 + nz(P[:, 0], P[:, 1], 7))
             for t, r, k1, ph in ((P[:, 0], P[:, 1], sq[0], .7), (P[:, 1], P[:, 0], sq[1], 2.1)): up += min(.035, lam * k1 / math.pi * math.sqrt(max(0, 1 / k1 - 1))) * (1 + np.sin(2 * math.pi * (t / lam + 1.3 * nz(P[:, 0], P[:, 1], 3.2) + .8 * r) + ph))
-            X = np.c_[X, at(*X.T) + .012 + up + layer * .012]
+            X = np.c_[X, at(*X.T) + .016 + up + layer * .012]
         elif "at" in q:      # a pillow or a flat thing at a pose: at = middle, yaw, tilt (90 = stands on its long edge)
             a, b = math.radians(q.get("yaw_deg", 0)), math.radians(q.get("tilt_deg", 0)); x, y = P[:, 0] - w / 2, h / 2 - P[:, 1]; z = np.where(layer > 0, .5, -.5) * .02 * np.minimum(1, 8 * np.minimum.reduce([u, 1 - u, v, 1 - v])); L = np.c_[x, y * math.cos(b) - z * math.sin(b), y * math.sin(b) + z * math.cos(b)]; at = B(np.array([q["at"]]))[0]
             X = np.c_[L[:, 0] * math.cos(a) - L[:, 1] * math.sin(a), L[:, 0] * math.sin(a) + L[:, 1] * math.cos(a), L[:, 2]] + at
         if f"x{k}" in Z:     # a sheet pulled over something: what is too long starts as wandering folds across its length, otherwise the cloth would just get shorter
             X = B(Z[f"x{k}"]); free = ~Z[f"pin{k}"] & (X[:, 2] > X[:, 2].max() - .02); z = P[:, 1] / P[:, 1].max(); lo = np.interp(z, *zip(*q.get("loose", [[0, .05], [1, .05]]))); lam = q.get("waves", .075); ph = P[:, 1] / lam + 1.7 * nz(P[:, 0], P[:, 1], 2.6) + .5 * nz(P[:, 0], P[:, 1], 8); X[:, 2] += free * (2.2 * lam / math.pi * np.sqrt(lo) * (.5 + .5 * np.sin(2 * math.pi * ph)) ** 2 * np.clip(.7 + 1.3 * nz(P[:, 1], P[:, 0], 5), .05, 1.4) + .002 * (1 + nz(P[:, 0], P[:, 1], 18)))
         me = bpy.data.meshes.new(q["name"]); me.from_pydata(X.tolist(), [], F.tolist()); me.update(); o = bpy.data.objects.new(q["name"], me); sc.collection.objects.link(o); o.shape_key_add(name="Basis"); s = o.shape_key_add(name="pattern"); s.data.foreach_set("co", np.c_[rest, np.zeros(len(rest))].ravel() if rest.shape[1] == 2 else B(rest).ravel()); s.value = 0
-        m = o.modifiers.new("Cloth", "CLOTH"); c = m.settings; mass, stretch, bend = FABRIC[q.get("fabric", "cotton")]; area = w * h / max(1, len(P)) * (2 if layer.any() else 1); c.quality = q.get("quality", 7); c.mass = .015 * mass * (area / 1e-4); c.tension_stiffness = c.compression_stiffness = stretch; c.shear_stiffness = stretch * .4; c.bending_stiffness = q.get("bend", bend); c.tension_damping = c.compression_damping = 5; c.shear_damping = 5; c.bending_damping = .5; c.air_damping = q.get("air", 1); c.rest_shape_key = s
+        m = o.modifiers.new("Cloth", "CLOTH"); c = m.settings; mass, stretch, bend = FABRIC[q.get("fabric", "cotton")]; area = w * h / max(1, len(P)) * (2 if layer.any() else 1); c.quality = q.get("quality", 7); c.mass = .015 * mass * (area / 1e-4); c.tension_stiffness = c.compression_stiffness = stretch; c.shear_stiffness = stretch * .4; c.bending_stiffness = q.get("bend", bend); c.tension_damping = c.compression_damping = 5; c.shear_damping = 5; c.bending_damping = .5; c.air_damping = q.get("air", 2); c.rest_shape_key = s
         if q.get("pressure"): c.use_pressure = True; c.uniform_pressure_force = q["pressure"]
         if q.get("hold"):    # the first share of its length stays where it was laid (it lies under something, or a hook holds it), the next tenth gives way more and more
             g = o.vertex_groups.new(name="pin"); [g.add([i], float(a), "REPLACE") for i, a in enumerate(np.clip((q["hold"] + .1 - v) / .1, 0, 1)) if a > 0]; c.vertex_group_mass = "pin"; c.pin_stiffness = 1
@@ -76,7 +82,7 @@ def simulate(job):
         m.settings.effector_weights.gravity = q.get("gravity", 1)
         for fr in range(1, n + 1): sc.frame_set(fr)
         ev = o.evaluated_get(bpy.context.evaluated_depsgraph_get()); r = ev.to_mesh(); co = np.empty(3 * len(r.vertices)); r.vertices.foreach_get("co", co); co = co.reshape(-1, 3).copy(); ev.to_mesh_clear(); bpy.data.objects.remove(o); sc.frame_set(1)
-        e = np.linalg.norm(co[F[:, 0]] - co[F[:, 1]], axis=1) / np.maximum(np.linalg.norm(rest[F[:, 0]] - rest[F[:, 1]], axis=1), 1e-9); print(f"DRAPE {q['name']}: {len(P)} points, {time.time() - t0:.0f} s, stretch median {np.median(e):.2f} 98 % {np.percentile(e, 98):.2f}, height {co[:, 2].min():.3f} to {co[:, 2].max():.3f}", flush=True)
+        e = np.linalg.norm(co[F[:, 0]] - co[F[:, 1]], axis=1) / np.maximum(np.linalg.norm(rest[F[:, 0]] - rest[F[:, 1]], axis=1), 1e-9); print(f"DRAPE {q['name']}: {len(P)} points, {time.time() - t0:.0f} s, stretch median {np.median(e):.2f} 98 % {np.percentile(e, 98):.2f}, height {co[:, 2].min():.3f} to {co[:, 2].max():.3f}" + (f"  THROWN UP {co[:, 2].max() - X[:, 2].max():.2f} m: start it higher or drop it later" if co[:, 2].max() > X[:, 2].max() + .06 and not q.get("pressure") else ""), flush=True)
         out[f"v{k}"] = co[:, [0, 2, 1]] * [1, 1, -1]
         if q.get("solid", True): solid(q["name"] + " done", co, F, .004, sheet=not q.get("pressure")); parts.append((co, F))
     np.savez(job + "_out.npz", **out)
@@ -122,7 +128,15 @@ def make(t, base, fragments, tmp):
             if q.get("layers", 1) == 2 or q.get("pattern") == "pillow": P, F, layer, _ = cloth.two_layers(P, F, side, op)
             rest = P
         A |= {f"p{k}": P, f"f{k}": F, f"l{k}": layer, f"r{k}": rest}; J["pieces"].append(q)
-    job = str(tmp / t["id"]); np.savez(job + ".npz", **A); json.dump(J, open(job + ".json", "w")); r = subprocess.Popen([BLENDER, "-b", "-t", "3", "--factory-startup", "--python-exit-code", "3", "--python", os.path.abspath(__file__), "--", job], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True); log = []
+    job = str(tmp / t["id"]); J["done"] = 0
+    if os.path.exists(job + "_out.npz"):      # pieces before the first change fall as they did last time: take those over
+        old, was, got = json.load(open(job + ".json")), np.load(job + ".npz"), np.load(job + "_out.npz"); same = lambda k: k in was and was[k].shape == np.shape(A[k]) and np.array_equal(was[k], A[k])
+        if {k: v for k, v in old.items() if k not in ("pieces", "done")} == {k: v for k, v in J.items() if k not in ("pieces", "done")} and all(same(f"c{x}{i}") for i in range(len(C)) for x in "vf"):
+            for k, q in enumerate(J["pieces"]):
+                if k >= len(old["pieces"]) or old["pieces"][k] != json.loads(json.dumps(q)) or f"v{k}" not in got or not same(f"p{k}"): break
+                A[f"d{k}"] = got[f"v{k}"]; J["done"] = k + 1
+        os.remove(job + "_out.npz")
+    np.savez(job + ".npz", **A); json.dump(J, open(job + ".json", "w")); r = subprocess.Popen([BLENDER, "-b", "-t", "3", "--factory-startup", "--python-exit-code", "3", "--python", os.path.abspath(__file__), "--", job], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True); log = []
     for l in r.stdout: log.append(l); l.startswith("DRAPE") and print(l.rstrip(), flush=True)
     if r.wait(): raise SystemExit("".join(log[-30:]))
     Z = np.load(job + "_out.npz"); M = kit.Mesh()
