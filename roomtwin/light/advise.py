@@ -9,7 +9,7 @@ import numpy as np
 from .. import spec
 from . import words
 from .engine import rect, lux_on, UP
-from .lamps import MOVABLE, direction, lamp_head, spread, tilt_of, turns
+from .lamps import MOVABLE, body, direction, lamp_head, spread, tilt_of, turns
 from .score import Camera, catchlight, glasses_glare, join, mirrored, score, stack
 
 GAIN = 3.
@@ -30,6 +30,11 @@ class Setup:
         self.head, self.cam = lab.head(view["subject"]), Camera.from_view(view, lab.J.get("phone"))
         self.S = stack(lab.lamps(entries), self.head, self.cam, skin=view["subject"].get("skin", .25)); tot, self.s, self.m = score(self.w, self.S, style); self.total = float(tot[0])
 
+    @property
+    def aside(self):
+        """Lamps that are off and have to leave the new picture: {id: floor point, or None = no free place}"""
+        return (self.seat or {}).get("aside", {})
+
     def terms(self):
         return {k: float(v[0]) for k, v in self.s.items()}, {k: float(v[0]) for k, v in self.m.items()}
 
@@ -48,6 +53,8 @@ class Setup:
             if w <= 0 and (e["id"] in L or e["kind"] in ("screen", "window")) and not (e["kind"] == "screen" and e["now"] > 0):
                 continue
             q = {"on": bool(w > 0)}
+            if w <= 0 and e["id"] in self.aside:
+                q.update({"pos": self.aside[e["id"]]} if self.aside[e["id"]] else {"hide": True})
             if w > 0:
                 q.update(lumens=float("%.3g" % (w * e["lumens"])), cct=round(e.get("cct", 5000)))
                 if e["kind"] == "screen":
@@ -79,6 +86,11 @@ def pick(tot, eff):
     tot, eff = np.asarray(tot), np.asarray(eff); ok = np.nonzero(tot >= tot.max() - GAIN)[0]; return int(ok[np.lexsort((-tot[ok], np.round(eff[ok], 2)))[0]])
 
 
+def shown(room, cam, P, margin=1.03):
+    """Is any of the points P in the picture (made a bit larger) and not hidden behind furniture?"""
+    P = P[cam.sees(P, margin)]; return len(P) > 0 and not room.blocked(cam.pos, P).all()
+
+
 class Search:
     def __init__(self, lab, view, when=None, style="natural"):
         self.lab, self.room, self.style = lab, lab.room, style; self.view = full_view(lab.J, view); P, self.when = lab.current(view, when)
@@ -102,13 +114,15 @@ class Search:
         hit = (np.abs(b[:, 6] * x - b[:, 7] * z) < b[:, 3] + pad) & (np.abs(y) < b[:, 4] + pad) & (np.abs(b[:, 7] * x + b[:, 6] * z) < b[:, 5] + pad)
         return spec.inside(self.lab.J, q[:, 0], q[:, 2], pad) & (q[:, 1] > pad) & (q[:, 1] < self.room.H - pad) & ~hit.any(1)
 
-    def shown(self, cam, P):
-        """Is any of the points P in the picture and not hidden behind furniture?"""
-        P = P[cam.sees(P, 1.03)]; return len(P) > 0 and not self.room.blocked(cam.pos, P).all()
+    def put_aside(self, o, cam, head):
+        """Nearest floor point where a lamp on a stand is out of the picture and out of the way, or None."""
+        P = np.array(self.lab.J["room"]["polygon_xz"]); x, z = (np.arange(P[:, i].min() + .2, P[:, i].max(), .2) for i in (0, 1)); q = np.stack(np.meshgrid(x, z), -1).reshape(-1, 2); at = np.array(o["pos"])[[0, 2]]
+        q = q[self.standing_room(q, .2) & (np.linalg.norm(q - head[[0, 2]], axis=1) > .7) & (np.linalg.norm(q - cam.pos[[0, 2]], axis=1) > .45)]
+        return next((r2([a, o["pos"][1], b]) for a, b in q[np.argsort(np.linalg.norm(q - at, axis=1))] if not shown(self.room, cam, body({**o, "pos": [a, o["pos"][1], b]}), 1.2)), None)
 
     def stands(self, at, o):
         """Places for a lamp on a floor stand around the face: free floor under it, nothing in the way, neither lamp nor pole in the picture."""
-        h, cam, s = at.head, at.cam, o.get("size", [.32, 1.45, .32]); D, A, E = np.meshgrid((.7, .9, 1.2, 1.5, 2.), range(-90, 91, 10), (0, 12, 25, 38, 50), indexing="ij"); a, e = np.radians(A.ravel()), np.radians(E.ravel())
+        h, cam, s = at.head, at.cam, o.get("size", [.32, 1.45, .32]); D, A, E = np.meshgrid((.7, .9, 1.2, 1.5, 2., 2.6), range(-90, 91, 10), (0, 12, 25, 38, 50), indexing="ij"); a, e = np.radians(A.ravel()), np.radians(E.ravel())
         q = h.pos + D.ravel()[:, None] * (np.stack([np.cos(e) * np.sin(a), np.sin(e), np.cos(e) * np.cos(a)], 1) @ h.M); gap = cam.pos - h.pos
         inside_ring = o["kind"] == "ring" and .6 < np.linalg.norm(gap) < 2.
         if inside_ring:
@@ -118,10 +132,10 @@ class Search:
         ok[ok] = ~self.room.blocked(h.pos, q[ok])[0]; out = []
         for p in q[ok]:
             d = h.pos - p; yaw, tilt = round(math.degrees(math.atan2(d[0], d[2]))), round(-math.degrees(math.asin(d[1] / np.linalg.norm(d))))
-            pole = np.c_[np.full(25, p[0]), np.linspace(.05, p[1] + .16, 25), np.full(25, p[2])]; L = o["size"][0] if "size" in o else .32
-            if not self.shown(cam, np.vstack([pole, rect(p, d, L, L, 3)])):
-                e = {**o, "yaw_deg": yaw, "tilt_deg": tilt, "placed": "stand", "in_ring": bool(np.allclose(p, cam.pos))}
-                out.append({**e, "pos": r2([p[0], 0, p[2]]), "size": [s[0], round(float(p[1]), 2), s[2]]} if o["kind"] == "ring" else {**e, "pos": r2(p)})
+            e = {**o, "yaw_deg": yaw, "tilt_deg": tilt, "placed": "stand", "in_ring": bool(np.allclose(p, cam.pos))}
+            e.update({"pos": r2([p[0], 0, p[2]]), "size": [s[0], round(float(p[1]), 2), s[2]]} if o["kind"] == "ring" else {"pos": r2(p)})
+            if not shown(self.room, cam, body(e)):
+                out.append(e)
         return out
 
     def perches(self, at, o):
@@ -138,7 +152,7 @@ class Search:
                 e = {**o, "pos": r2(p), "yaw_deg": round(math.degrees(math.atan2(g[0], g[2]))), "placed": "perch"}; c = lamp_head(e); g = h.pos - c
                 if turns(o):
                     e["tilt_deg"] = round(-math.degrees(math.asin(g[1] / np.linalg.norm(g))))
-                if not self.shown(at.cam, np.array([c, p + [0, .05, 0], p + [0, H * .6, 0], p + [0, H - .03, 0]])) and not self.room.blocked(h.pos, c).any():
+                if not shown(self.room, at.cam, np.array([c, p + [0, .05, 0], p + [0, H * .6, 0], p + [0, H - .03, 0]])) and not self.room.blocked(h.pos, c).any():
                     out.append(e)
         return out
 
@@ -173,6 +187,7 @@ class Search:
         most = max(12, abs(off), 45 if v.get("shot") == "WS" else 0)                                    # who talks to the phone faces it; in a wide shot they may be busy
         cands = [(0, 0, t, False) for t in {-45, -30, -15, 15, 30, 45, 5 * round(off / 5)} - {0} if abs(off - t) <= most]   # turn the chair, leave the phone
         cands += [(x, y, t, True) for x, y in ((0, 0), (.3, 0), (-.3, 0), (0, .3), (0, -.3), (.6, 0), (-.6, 0), (0, .6), (0, -.6)) for t in range(-180, 180, 20) if x or y or t]
+        stand = [(i, e, shown(self.room, n.cam, body(e))) for i, e in enumerate(n.entries) if e["kind"] in ("ring", "panel")]
         for fwd, left, turn, along in cands:
             shift = fwd * f + left * l; y2 = yaw + turn; p = P + shift; spin = lambda q: np.array([*spec.yaw_xz(turn, q[0], q[2])]) if along else q[[0, 2]]
             c, t = (np.array([p[0] + spin(q - P)[0], q[1], p[2] + spin(q - P)[1]]) if along else q for q in (C, T)); knees = p + .35 * direction(y2, 0)
@@ -181,13 +196,15 @@ class Search:
             sub = {**s, "pos": r2(p), "yaw_deg": round(y2 % 360, 1)}; view = {**v, "subject": sub, "pos": r2(c), "look_at": r2(t)}; h = self.lab.head(sub); cam = Camera.from_view(view, self.lab.J.get("phone"))
             if self.room.blocked(c, h.pos)[0, 0] or self.room.in_box(h.pos[None], .12)[0]:
                 continue
-            tot = score(W, stack(lamps, h, cam, skin=sub.get("skin", .25)), self.style)[0]; eff = fl + .8 * abs(fwd) + .8 * abs(left) + abs(turn) / 90 + (.5 if along else .2); j = pick(tot, eff)
-            best.append((tot[j], eff[j], W[j], view, dict(fwd=fwd, left=left, turn=turn, along=along)))
+            seen = [(i, e) for i, e, before in stand if (along or not before) and shown(self.room, cam, body(e))]         # no lit lamp in a new picture; one that is off can be put aside
+            tot = np.where((W[:, [i for i, _ in seen]] > 0).any(1), 0, score(W, stack(lamps, h, cam, skin=sub.get("skin", .25)), self.style)[0]); eff = fl + .3 * len(seen) + .8 * abs(fwd) + .8 * abs(left) + abs(turn) / 90 + (.5 if along else .2); j = pick(tot, eff)
+            best.append((tot[j], eff[j], W[j], view, dict(fwd=fwd, left=left, turn=turn, along=along, seen=[e for _, e in seen if e in self.movable()])))
         out = []
         for along in (False, True):
             b = [q for q in best if q[4]["along"] == along]
             if b:
-                _, eff, w, view, seat = b[pick([q[0] for q in b], [q[1] for q in b])]; seat["effort"] = eff - self.flips(w[None], n.w)[0]; out.append(Setup(self.lab, view, n.entries, w, eff, seat, style=self.style))
+                _, eff, w, view, seat = b[pick([q[0] for q in b], [q[1] for q in b])]; seat["effort"] = eff - self.flips(w[None], n.w)[0]; cam = Camera.from_view(view, self.lab.J.get("phone"))
+                seat["aside"] = {e["id"]: self.put_aside(e, cam, self.lab.head(view["subject"]).pos) for e in seat.pop("seen")}; out.append(Setup(self.lab, view, n.entries, w, eff, seat, style=self.style))
             else:
                 out.append(None)
         return out
@@ -245,7 +262,7 @@ class Search:
         dark = -float(at.m["bright_side"][0]) or 1.; c, L = [], self.lab.lamps(at.entries); on = [(l, w) for l, w in zip(L, at.w) if w > 0]; mir = np.array([1e6 / l.cct for l, _ in on])
         for az, d in itertools.product((40, 60, 80, 100), (.6, .8, 1., 1.3, 1.6)):
             a = math.radians(dark * az); p = at.head.pos + d * (np.array([math.sin(a), -.1, math.cos(a)]) @ at.head.M); n = at.head.pos - p; n[1] = 0; n /= np.linalg.norm(n); P = rect(p, n, 1.2, 1.2, 4)
-            if self.shown(at.cam, P) or not self.free(P, .02).all():
+            if shown(self.room, at.cam, P) or not self.free(P, .02).all():
                 continue
             E = np.array([w * lux_on(l, P, n, self.room, True).mean() for l, w in on])
             if E.sum() > 5:
@@ -259,7 +276,7 @@ class Search:
         if not k:
             return None
         k = k[0]; e = at.entries[k]; ax = direction(e.get("yaw_deg", 0), tilt_of(e)); p = (lamp_head(e) if e["kind"] == "lamp" else np.array(e["pos"]) + [0, e["size"][1] if e["kind"] == "ring" else 0, 0]) + .4 * ax; P = rect(p, ax, .9, .9, 4)
-        if self.shown(at.cam, P) or not self.free(P, .02).all() or np.linalg.norm(p - at.head.pos) < .4:
+        if shown(self.room, at.cam, P) or not self.free(P, .02).all() or np.linalg.norm(p - at.head.pos) < .4:
             return None
         c = {"id": "white_sheet", "name": "White sheet", "kind": "panel", "pos": r2(p), "yaw_deg": e.get("yaw_deg", 0), "tilt_deg": tilt_of(e), "size": [.9, .9], "lumens": round(.3 * e["lumens"], 1), "cct": e.get("cct", 5000), "movable": True, "placed": "diffuser", "fed_by": e["id"], "lamp": e}
         w = at.w.copy(); w[k] = 0; b = Setup(self.lab, at.view, at.entries, w, at.effort, at.seat, at.notes, self.style); s = self.add(b, [c], (1.,), lambda e: .6, fixed=True); return s
@@ -291,6 +308,10 @@ def recipe(now, b):
         out.append(words.cap(do) + (f". Take the phone along: {math.hypot(*(c - h.pos)[[0, 2]]):.1f} m from you, {w}, {c[1]:.2f} m high. This changes what is behind you." if q["along"] else ". Leave the phone where it is" + (f"; you then look {round(abs(az))} degrees past it, as in an interview." if abs(az) > 12 else ", you then face it.")))
     out += b.notes; n = len(now.entries); off, on = [], []
     moved = {e["id"] for e, w in zip(b.entries[n:], b.w[n:]) if w > 0} | {e["lamp"]["id"] for e in b.entries[n:] if e.get("placed") == "diffuser"}
+    for i, p in b.aside.items():
+        if i not in moved:
+            e = next(e for e in now.entries if e["id"] == i); az, d, w = at(np.array(p if p else e["pos"]) * [1, 0, 1] + [0, h.pos[1], 0])
+            out.append(f"Put {words.the(e)} aside, or it stands in the picture: for example {d:.1f} m from you, {w}." if p else f"Take {words.the(e)} out of the room, or it stands in the picture.")
     for e, w0, w in zip(now.entries, now.w, b.w):
         if abs(w - w0) < .02 or e["id"] in moved or e["kind"] == "window":
             continue
@@ -353,7 +374,8 @@ def panes(lab, lit):
 def watch_out(b):
     """What to look for in the picture: lamps that stand in it, and lamps that show in a mirror, a black screen or the dark window."""
     L = b.lab.lamps(b.entries); on = [(l, e) for l, e, w in zip(L, b.entries, b.w) if w > 0 and e["kind"] != "screen" and e.get("placed") not in ("sheet",)]
-    seen = [words.the(e) for e, w, a in zip(b.entries, b.w, b.S["inframe"]) if w > 0 and a > 0 and e["kind"] in ("ring", "panel")]
+    use = {e["id"]: e for e, w in zip(b.entries, b.w) if w > 0 or not e.get("placed")}                       # where each lamp stands in the end
+    seen = [words.the(e) for e in use.values() if e["kind"] in ("ring", "panel") and e["id"] not in b.aside and shown(b.lab.room, b.cam, body(e))]
     out = [f"{words.cap(words.both(seen))} {'are' if len(seen) > 1 else 'is'} in the picture. Move {'them' if len(seen) > 1 else 'it'} out of the frame if you do not want to see {'them' if len(seen) > 1 else 'it'}."] if seen else []
     for name, p in panes(b.lab, {e["id"] for e, w in zip(b.entries, b.w) if w > 0}):
         lamps = [words.the(e) for l, e in on if mirrored(b.cam, p, l, b.lab.room)]
@@ -435,7 +457,8 @@ def advise(lab, view, when=None, style="natural", buy=True):
         if around and (not good or good["score"] < around.total - GAIN):
             verdict += f" If another background is fine too, turn the whole set-up: {round(around.total)}, for free."
         if buy:
-            verdict += f" A soft light would bring {round(bought.total)}." if bought else " You do not need to buy a light."
+            verdict += f" A soft light would bring {round(bought.total)}." if bought else " You do not need to buy a light." if best.total >= 85 else " Buying a soft light would not do more in this picture."
+    verdict = " ".join([x for x in watch_out(now) if "would be inside" in x] + [verdict])
     return {"when": q.when, "verdict": " ".join(verdict.split()), "now": {**report(now), "fix": fixes(q), "watch_out": watch_out(now)}, "ladder": ladder, "skipped": skipped}
 
 

@@ -2,7 +2,7 @@
 
 Answers two questions about a shot in a known room: **how good is the light on the person now**, and **what is the smallest change that makes it
 good**. It starts with the lamps that are already there and only then talks about buying one. Everything is computed from `room.json`, in about
-two seconds, with numpy alone, so it also runs inside Blender. Why these quantities and targets: [`research/lighting-math.md`](research/lighting-math.md).
+one second, with numpy alone, so it also runs inside Blender. Why these quantities and targets: [`research/lighting-math.md`](research/lighting-math.md).
 
 ## 1. What it says (invented demo room, evening, "Desk talk")
 
@@ -28,7 +28,7 @@ Every number in a sentence comes out of the computation.
 | step | what is tried |
 |---|---|
 | 1 what is there | every switch, screen black / as now / empty white page; turning or moving the chair with the phone left in place (whoever talks to the phone keeps facing it), or with the phone taken along |
-| 2 lamps you own | every movable lamp: ring and panel on their stands (475 places around the face, 3 brightnesses), the desk lamp on desks, tables and shelves |
+| 2 lamps you own | every movable lamp: ring and panel on their stands (570 places around the face, 3 brightnesses), the desk lamp on desks, tables and shelves |
 | 3 free tricks | a lamp turned to the wall or ceiling; a white sheet on the dark side of the face; the same sheet in front of the lamp; by day the curtain |
 | 4 one purchase | one 60 cm soft light, described by its properties, not by a brand |
 
@@ -38,6 +38,8 @@ Rules:
   metres moved, degrees turned). What was tried and left out is listed under `skipped` with the reason.
 - **"Turn the whole set-up" changes the picture**, not only the light. It needs 9 points, is marked `changes_shot`, and the later steps are not measured
   against it: they improve the shot you asked for.
+- When the whole set-up turns, no lit lamp may stand in the new picture, and a stand that is switched off is put aside at the nearest free spot (or taken out of
+  the room when there is none: `"hide": true` in the preset).
 - A floor stand needs free floor (15 cm around the pole), may not stand in furniture, and neither lamp nor pole may be in the picture. Lamps that already
   stand in the picture are pointed out under `watch_out`, like reflections in a mirror, a black screen or the dark window, and glare in glasses.
 - A step whose gain hangs on a lamp nobody measured, and fails in more than 4 of 10 cases, is not recommended.
@@ -51,7 +53,7 @@ J = spec.load("rooms/demo/room.json"); view = J["shots"][0]        # {pos, look_
 light.score_light(J, view, "Daylight")     # {"total": 60, "terms": {...0..1}, "why": [...], "fix": [...], "lux", "iso", "facts"}    5 ms after the first call
 A = light.advise(J, view, "night")         # "day", "night" or None = what the preset in use implies; "day" needs a window
 J2 = light.apply(J, A)                     # room.json with one light preset per step, ready for Blender and the viewer
-light.luminance(J, views)                  # face_nits, back_nits, lux, iso, bg_ev, clip, light for many views: 3 ms each on one seat, 6 ms on changing seats
+light.luminance(J, views)                  # face_nits, back_nits, lux, iso, bg_ev, clip, light for many views: about 1 ms each on one seat, 3 ms on changing seats
 light.surfaces(J, "Daylight")              # {"desk": 41.0, "wall 0": 37.2, ...} cd/m2, to paint a fast preview
 light.joint(J, shots, "night", k=6)        # best (shot, light) pairs by sqrt(frame score x light score); move=True also moves a lamp
 ```
@@ -59,8 +61,8 @@ light.joint(J, shots, "night", k=6)        # best (shot, light) pairs by sqrt(fr
 `advise` returns `{"when", "verdict", "now", "ladder", "skipped"}`. A ladder entry: `step`, `title`, `score`, `gain`, `compared_with`, `lux`, `iso`, `terms`, `facts`,
 `why[]`, `what_to_do[]`, `watch_out[]`, `sure`, `preset`, `new_lights[]`, and when somebody moves `view` (the new subject and camera) and `changes_shot`.
 
-**Presets.** Each step is a complete `light_presets` entry: lamps with `on`, `lumens`, `cct`; for a moved lamp also `pos`, `yaw_deg`, `tilt_deg`, `size`; for a
-screen `nits`; plus `wb` (white balance that makes the face neutral), `exposure` (Blender's View exposure for a phone that exposes for the face), `score`, `why`.
+**Presets.** Each step is a complete `light_presets` entry: lamps with `on`, `lumens`, `cct`; for a moved lamp also `pos`, `yaw_deg`, `tilt_deg`, `size`; `pos` or `hide` for one that is off and
+has to leave the picture; for a screen `nits`; plus `wb` (white balance that makes the face neutral), `exposure` (Blender's View exposure for a phone that exposes for the face), `score`, `why`.
 `new_lights` are lamps room.json does not have yet (the sheet, the purchase); `apply` adds them to `lights`, switched off and `"owned": false`.
 
 **Fields it reads** besides the usual ones, all optional:
@@ -87,7 +89,22 @@ Put both numbers into the light in room.json. The advice then stops saying "nobo
 
 ## 5. How far to trust it
 
-@@VALIDATION@@
+**Measured** (Apple M1 Pro; tests in `tests/light/`, comparison in `methods/research_lighting/compare_cycles.py`)
+
+| check | result |
+|---|---|
+| against Blender Cycles, demo room, tube, desk lamp, ring, window, monitor and soft light at two seats | 113 head regions above 3 lux: median error 0.04 stop, 9 of 10 within 0.10, worst 0.76 (the eye on the dark side under the ring light, 23 lux here, 14 in Cycles), mean +0.03 |
+| the same for the room of the research | 41 regions: median 0.04, 9 of 10 within 0.18, worst 0.42 (desk lamp) |
+| lamps add up | seven lamps rendered one by one and summed equal the picture with all of them on (largest difference 0.0003) |
+| the port changed nothing | wall readings, tube fit and face values equal the research code to the printed digit; the whole room turned by 1.85 or 37 degrees gives the same advice |
+| known-bad light loses | only light behind: under 30. Window behind: under 25, facing it: over 80. Only a ceiling light: at least 25 points below the good set-up. Two lamps of different colours: loses to the same lamps in one colour |
+| more light never counts as less | a brighter, closer or larger soft light never lowers the "enough light" term |
+| the presets keep their promise | 160 random seats, views and hours: scoring each preset again gives the promised score within 1.5 |
+| what the advice buys there | median score before 34 to 68, after the advice (same shot) 98 to 99, per batch of 40 views. Lowest result 86, except three views where the head or the phone was inside furniture (the verdict says so first) |
+| speed | prepare a room 0.4 s; score 2 to 5 ms; `luminance` 1 to 1.5 ms per view on one seat, about 3 ms on changing seats; `advise` 0.6 to 0.9 s typically, 3.6 s worst; `joint` for 50 shots about 1 s |
+
+These compare the model with another computation and with itself. **No picture of a real person has been judged with it.**
+
 
 **Assumed, not measured**
 

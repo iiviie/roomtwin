@@ -33,6 +33,13 @@ def lamp_head(o):
     x, z = spec.yaw_xz(o.get("yaw_deg", 0.), 0, fwd); return np.array([o["pos"][0] + x, o["pos"][1] + up, o["pos"][2] + z])
 
 
+def body(o):
+    """Points on a ring light or panel with its whole stand, lit or not: glowing face, pole, feet. To ask whether it is in the picture."""
+    p, L = np.array(o["pos"], float), _size(o)[0]; c = p + [0, _size(o)[1], 0] if o["kind"] == "ring" else p; foot = p[1] if o["kind"] == "ring" else 0.
+    pole = np.c_[np.full(25, p[0]), np.linspace(foot + .05, c[1] + .16, 25), np.full(25, p[2])]
+    return np.vstack([pole, rect(c, direction(o.get("yaw_deg", 0.), tilt_of(o)), 1.25 * L, 1.25 * L, 5), ring(np.array([p[0], foot + .05, p[2]]), UP, .33, 8)])
+
+
 def turns(o):
     """Can its light be aimed? A cloth shade or a mushroom lamp cannot."""
     return o["kind"] in ("ring", "panel") or o["kind"] == "lamp" and o.get("style", "disc") in ("disc", "arm")

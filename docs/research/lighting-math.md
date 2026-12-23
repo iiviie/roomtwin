@@ -247,6 +247,8 @@ Checked on Blender 5.2.2 LTS, headless.
 | ring 700 lm | 126/129 | 18/19 | 153/154 | 19/20 | 157/167 | 110/113 | 77/79 | 21/21 |
 
 Median difference 0.04 stop, 90 % within 0.18, bias −0.01. Weakest: light bounced off the desk right under the lamp (25 cm patches). Bakes took about 6 s per light, the 320 × 180 light-group render 2.5 s.
+Repeated with the package on the invented demo room, six lights at two seats: 113 head regions, median 0.04 stop, 90 % within 0.10, bias +0.03, worst
+0.76 (the shaded eye under the ring light, 23 lx here, 14 in Cycles); the middle of the far wall within 3 lx for every light (window 144 against 141 lx).
 This proves the maths on the **same boxes**. It does not prove that the boxes and lamp outputs match the real room.
 
 ## 9. Limits

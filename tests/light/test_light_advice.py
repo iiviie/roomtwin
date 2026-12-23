@@ -3,8 +3,10 @@ import copy, functools, json, math, pathlib, re, time
 import numpy as np, pytest
 from roomtwin import light, spec
 from roomtwin.light import words
-from roomtwin.light.advise import Search
+from roomtwin.light.advise import Search, shown
 from roomtwin.light.engine import rect_irradiance
+from roomtwin.light.lamps import body
+from roomtwin.light.score import Camera
 
 ROOT = pathlib.Path(__file__).parents[2]; DEMO = spec.load(ROOT / "rooms/demo/room.json"); DESK, REEL, WIDE = DEMO["shots"]
 SEAT = {"pos": [.3, 0, .1], "yaw_deg": 0, "pose": "seated", "height": 1.75, "seat_h": .47}
@@ -115,3 +117,17 @@ def test_fast_enough_for_the_shot_search():
     t = time.time(); L = light.luminance(DEMO, V, "Evening, existing lights"); dt = time.time() - t; assert len(L) == 100 and all(q["face_nits"] > 0 and q["back_nits"] > 0 for q in L) and dt < 6, dt
     t = time.time(); P = light.joint(DEMO, [{**v, "score": 50.} for v in V[:20]], "night", 4); assert len(P) == 4 and P[0]["score"] >= P[-1]["score"] and time.time() - t < 8
     s = light.surfaces(DEMO, "Daylight"); assert s["window"] > s["wall 1"] > 0 and {"desk", "floor", "ceiling", "wall 0"} <= set(s)
+
+
+@pytest.mark.parametrize("when", ["day", "night"])
+@pytest.mark.parametrize("i", range(3))
+def test_no_lamp_stands_in_a_new_picture(i, when):
+    """Seen in renders: after turning the whole set-up the ring light, switched off, stood right in front of the phone."""
+    for q in light.advise(DEMO, DEMO["shots"][i], when)["ladder"]:
+        cam = Camera.from_view(q.get("view", DEMO["shots"][i])); new = {e["id"]: e for e in q["new_lights"]}; room = light.prepare(DEMO).room
+        for e in [*DEMO["lights"], *new.values()]:
+            p = q["preset"]["lights"].get(e["id"], {})
+            if e["kind"] in ("ring", "panel") and (q.get("changes_shot") or "pos" in p) and not p.get("hide"):
+                assert not shown(room, cam, body({**e, **{k: p[k] for k in ("pos", "yaw_deg", "tilt_deg", "size") if k in p}})), (q["title"], e["id"])
+            if q.get("changes_shot") and not p.get("on") and ("pos" in p or "hide" in p):
+                assert any("or it stands in the picture" in x for x in q["what_to_do"])
