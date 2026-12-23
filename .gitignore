@@ -37,3 +37,7 @@ work/
 *.blend
 *.blend1
 .claude/worktrees/
+
+# per-room heavy or private files (photos, crops, meshes, textures, renders)
+rooms/*/work/
+rooms/*/private/
