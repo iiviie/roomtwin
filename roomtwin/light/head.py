@@ -1,4 +1,4 @@
-"""Head proxy: a displaced ellipsoid with nose / brow / eye sockets, reduced to a small table.
+"""Head proxy (python -m roomtwin.light.head rebuilds the table in 8 s): a displaced ellipsoid with nose / brow / eye sockets, reduced to a small table.
 
 The table T[r, d] is the mean over face region r of max(0, n.d) * selfvisible(d) for 2562 directions d.
 A light sample of intensity I (cd) at distance D (m) in direction d from the region then gives E_r = I / D^2 * T[r, d] lux.
@@ -116,8 +116,6 @@ def build(path=CACHE):
 
 
 def load():
-    if not os.path.exists(CACHE):
-        build()
     z = np.load(CACHE)
     return {k: z[k] for k in z.files}
 
