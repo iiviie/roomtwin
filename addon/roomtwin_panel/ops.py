@@ -281,7 +281,7 @@ class ROOM_OT_setup(Room, Operator):
 
 
 class ROOM_OT_advise(Idle, Operator):
-    bl_idname = "room.advise"; bl_label = "What light would help here?"; bl_description = "Tries every switch, every place for the lamps you own, a white sheet as a reflector and one soft light you could buy, for exactly this picture. Takes a few seconds"
+    bl_idname = "room.advise"; bl_label = "What light would help here?"; bl_description = "Tries every switch, every place for the lamps you own, a white sheet as a reflector and one soft light you could buy, for exactly this picture. The points are for the whole picture, frame and light. Takes a few seconds"
     def execute(self, ctx):
         sc = ctx.scene; v = state.view(sc); h = live.slow() or live.quick()
         if not h: self.report({"ERROR"}, "No Python was found to work this out"); return {"CANCELLED"}
@@ -291,7 +291,7 @@ class ROOM_OT_advise(Idle, Operator):
             o = bpy.data.objects.get(name)
             if "error" in r: live.note("light", f"That did not work: {r['error']}"); return
             a = r["answer"]
-            if o: o["rt_advice"] = json.dumps({k: a[k] for k in ("verdict", "ladder", "now")}, default=str)
+            if o: o["rt_advice"] = json.dumps({k: a[k] for k in ("ladder", "now")}, default=str)
         live.note("light", ""); live.start("advise", "Trying the lamps", then); h.ask(live.progress, sc, do="advise", view={**v, "name": name}, light=today(sc), when=moment(sc)); return {"FINISHED"}
 
 

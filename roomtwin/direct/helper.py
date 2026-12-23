@@ -11,7 +11,7 @@ STAGES = (("frames", .30, "Weighing the lamps for the best frames"), ("light", .
 
 
 def answer(q, J, say=lambda part, text: None):
-    from roomtwin import direct, light
+    from roomtwin import direct
     do = q["do"]
     if do == "plan":
         say(.03, "Looking for good places in the whole room")
@@ -22,7 +22,7 @@ def answer(q, J, say=lambda part, text: None):
     K = {**J, "light_presets": {**J.get("light_presets", {}), **({NOW: q["light"]} if q.get("light") else {})}}; v = q["view"]
     if do == "rate": return direct.rate(K, v, 90 if q.get("fast") else 180)
     if do == "improve": say(.1, "Trying what helps"); return direct.improve(K, v, q.get("when", "night"))
-    if do == "advise": A = light.advise(K, v, q.get("when")); return {**A, "ladder": [{k: r[k] for k in ("step", "title", "score", "gain", "what_to_do", "why", "preset", "view", "watch_out") if k in r} for r in A["ladder"]]}
+    if do == "advise": A = direct.advise(K, v, q.get("when")); return {**A, "ladder": [{k: r[k] for k in ("step", "title", "points", "score", "gain", "what_to_do", "why", "preset", "view", "watch_out") if k in r} for r in A["ladder"]]}
     raise ValueError(f"I cannot {do!r}")
 
 

@@ -70,6 +70,7 @@ PROPS = [
     (bpy.types.Scene, "rt_spiral", BoolProperty(name="Golden spiral", default=False, description="Pretty to look at. In studies people did not prefer pictures that follow it")), (bpy.types.Scene, "rt_spiral_flip", IntProperty(name="Turn it", min=0, max=3, default=0, description="Which corner the spiral winds into")),
     (bpy.types.Scene, "rt_app_zones", BoolProperty(name="What the app covers", default=False, description="Upright only: the parts of the picture that an app covers with its buttons and texts")),
     (bpy.types.Scene, "rt_points", BoolProperty(name="Points on the picture", default=True, description="The points of what you see, in the corner of the picture")),
+    (bpy.types.Scene, "rt_bright", FloatProperty(name="Brightness of the picture", min=-8, max=8, step=10, precision=1, description="Like sliding the little sun on the phone up or down. One step doubles or halves the light", get=lambda s: s.view_settings.exposure, set=lambda s, v: setattr(s.view_settings, "exposure", v))),
     (bpy.types.Scene, "rt_tools", BoolProperty(name="Blender's own buttons", description="Shows or hides Blender's two bars of buttons above the picture. You do not need them for this panel", get=lambda s: core.window.tools(), set=lambda s, v: core.window.tools(v) and None)),
     (bpy.types.Scene, "rt_follow", BoolProperty(name="Mouse moves the phone", description="On: turning and zooming the view moves the phone. Off: you fly beside it and the phone stays where it is", get=lambda s: bool(getattr(_through(s), "lock_camera", False)), set=_follow)),
     (bpy.types.Camera, "rt_lens_ui", _enum("rt_lens", LENS, "1x", lambda c, v: _set_cam(c, lens=v), name="Lens")), (bpy.types.Camera, "rt_aspect_ui", _enum("rt_aspect", MORE_SHAPES, "16:9", lambda c, v: _set_cam(c, aspect=v), name="Shape")),
@@ -234,20 +235,21 @@ class ROOM_PT_light(P_, Panel):
     def draw(self, ctx):
         l, sc = self.layout, ctx.scene; o = sc.camera; A = json.loads(o.get("rt_advice", "{}")); cur = sc.get("rt_preset", ""); mine = cur.startswith(f"{o.name}: "); i = sc.get("rt_setup", -1) if mine else -1
         def line(k, t, s=None): r = l.row(align=True); r.operator("room.setup", text=t, depress=i == k).i = k; q = r.row(); q.scale_x = .3; q.label(text=f"{s:.0f}" if s is not None else "")
-        if "rt_shot" in o: line(-1, "As planned", (full(o).get("scores") or {}).get("light")); line(-2, "As it is today", A["now"]["score"] if A else None)
-        for k, r in enumerate(A.get("ladder", [])): line(k, r["title"] if r["step"] != 4 else "With one purchase", r["score"])
+        if "rt_shot" in o: line(-1, "As planned" if full(o).get("by") == "direct" else "As you kept it" if full(o).get("by") == "me" else "As set for this view", full(o).get("score")); line(-2, "As it is today", A["now"]["points"] if A else None)
+        for k, r in enumerate(A.get("ladder", [])): line(k, r["title"] if r["step"] != 4 else "With one purchase", r["points"])
         if i >= 0 and i < len(A.get("ladder", [])):
             b = l.box()
             for t in A["ladder"][i]["what_to_do"]: say(ctx, b, t, "DOT", 1.)
             for t in A["ladder"][i].get("watch_out", [])[:1]: say(ctx, b, t, "ERROR", 1.)
-        if not working(ctx, l, "advise"): l.operator("room.advise", icon="LIGHT")
+        if not working(ctx, l, "advise"): l.operator("room.advise", text="Try the lamps again" if A else "What light would help here?", icon="LIGHT")
+        if A and not A["ladder"]: say(ctx, l, "Nothing else you own makes this picture better than the lamps as they are today.", "INFO")
         note(ctx, l, "light"); l.label(text="Lamps")
         for f in core.lamps(sc):
             if f.hide_render and not any(q["id"] == f["rt_id"] for q in json.loads(sc["rt_lights"])): continue      # belongs to another set-up
             r = l.split(factor=.55, align=True); r.prop(f, "rt_on_ui", text=f.name, icon="OUTLINER_OB_LIGHT" if f.rt_on_ui else "LIGHT", toggle=True); q = r.row(align=True); q.enabled = f.rt_on_ui; q.prop(f, "rt_dim_ui", text="", slider=True)
             if f.rt_on_ui and f["rt_kind"] in ("ring", "panel"): l.prop(f, "rt_cct_ui", text="Its colour (Kelvin)")
         if live.changed_light() or mine: l.operator("room.keep_light", icon="PINNED")
-        r = l.row(align=True); r.operator("room.meter", text="Auto brightness", icon="LIGHT_SUN"); r.prop(sc.view_settings, "exposure", text="")
+        r = l.row(align=True); r.operator("room.meter", text="Auto brightness", icon="LIGHT_SUN"); r.prop(sc, "rt_bright", text="")
 
 
 class ROOM_PT_show(P_, Panel):
@@ -312,7 +314,8 @@ def draw_over():
     if not sc.rt_points or sc.camera.get("rt_role") == "photo" or ctx.screen.is_animation_playing: return
     if not live.changed() and q.get("scores"): r = {"score": q["score"], "scores": q["scores"]}
     if not r: return
-    x, y = R[0] + 12 * k, R[3] - 58 * k; overlay.draw([("rect", (0, 0, 1, 1), (0, 0, 0, .86))], lambda u, v: (x + u * 128 * k, y + v * 46 * k)); w = text(x + 9 * k, y + 13 * k, f"{r['score']:.0f}", 30 * k, colour(r["score"]))
+    x, y = R[0] + 12 * k, R[3] + 8 * k if ctx.region.height - R[3] > 62 * k else R[1] + 12 * k      # above the picture; where there is no room, in its lower corner
+    overlay.draw([("rect", (0, 0, 1, 1), (0, 0, 0, .86))], lambda u, v: (x + u * 128 * k, y + v * 46 * k)); w = text(x + 9 * k, y + 13 * k, f"{r['score']:.0f}", 30 * k, colour(r["score"]))
     for j, n in enumerate(("frame", "light")): text(x + 18 * k + w, y + (26 - 15 * j) * k, f"{n} {r['scores'][n]:.0f}", 11 * k, colour(r["scores"][n]))
 
 

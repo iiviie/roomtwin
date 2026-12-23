@@ -22,3 +22,20 @@ def rate(J, view, height=180):
     todo = [say(f["fix"]), say(switch + dark)]; first, then = todo if frame <= lit or f["rejected"] else todo[::-1]; todo = first + then
     return {"score": round(float((frame * lit) ** .5), 1), "scores": {"frame": round(float(frame), 1), "light": round(float(lit), 1)}, "good": [] if f["rejected"] else say(f["why"][:2] + (q.now.strengths()[:1] if lit > 60 else [])), "bad": todo[1:4], "fix": (todo or [""])[0],
             "rejected": f["rejected"], "lux": round(float(q.now.terms()[1]["lux"])), "shot": f["shot"]}
+
+
+def advise(J, view, when=None):
+    """light.advise, with every set-up judged as a whole picture: "points" next to its light "score". Light alone would also praise a place where a lamp stands in front of the lens.
+    What spoils the picture or is no better than the lamps as they are now is left out. view: its preset is the light as it is now. "now" gets "points" too."""
+    from .. import light, spec
+    A = light.advise(J, view, when); seats = {o["id"] for o in J.get("objects", []) if spec.is_seat(o)}
+
+    def points(r):
+        v = {**view, **r.get("view", {}), "preset": "_"}
+        if "view" in r: v["moves"] = {i: m for i, m in (v.get("moves") or {}).items() if i not in seats}      # the chair comes along by itself
+        return rate({**J, "light_presets": {**J.get("light_presets", {}), "_": r["preset"]}}, v)
+    now = rate(J, view); A["now"]["points"] = now["score"]; L = []
+    for r in A["ladder"]:
+        q = points(r)
+        if not q["rejected"] and q["score"] > now["score"] + 1: L.append({**r, "points": q["score"]})
+    return {**A, "ladder": L}

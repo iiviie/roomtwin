@@ -29,7 +29,7 @@ def inside():
     def ctx(): return bpy.context.temp_override(window=win(), screen=win().screen, area=area(), region=region())
     def shot(name):
         n[0] += 1; f = f"{out}/{n[0]:02d}_{name}.png"
-        with ctx(): bpy.ops.screen.screenshot(filepath=f)
+        with ctx(): bpy.ops.wm.redraw_timer(type="DRAW_WIN_SWAP", iterations=1); bpy.ops.screen.screenshot(filepath=f)
         print(f"SEE {f}  ({time.time() - born:.0f} s)", flush=True)
     def op(name, **k):
         with ctx(): r = getattr(bpy.ops.room, name)(**k); print("SEE", name, k, r, flush=True)

@@ -175,7 +175,7 @@ def faults(s, m, S, w, entries, below=.75):
     say = {"level": f"{words.cap(t)} gets {'only ' if g['lux'] < 100 else ''}{words.num(g['lux'])} lux. The phone goes to {words.iso(g['iso'])} and the picture gets {words.grain(g['iso'])}.",
            "even": f"The light on {t} is uneven: the bright parts get {words.times(g['even_ev'])} times more than the dark parts.",
            "glare": f"{words.cap(words.the(who))} mirrors in {on}: a white shine lies over {words.num(100 * g['glare'])}% of {t}.",
-           "clipping": f"{words.cap(words.both(burnt)) if burnt else 'A bright patch'} {'are' if len(burnt) > 1 else 'is'} in the picture and pure white: {words.num(100 * g['clip'])}% of it is burnt out.",
+           "clipping": f"{words.cap(words.both(burnt)) if burnt else 'A bright patch'} {'are' if len(burnt) > 1 or words.both(burnt).endswith('s') else 'is'} in the picture and pure white: {words.num(100 * g['clip'])}% of it is burnt out.",
            "background": f"What is around {t} gets {words.times(g['bg_ev'])} times more light than {t}, so eyes go there first." if g["bg_ev"] > 0 else f"What is around {t} gets {words.times(g['bg_ev'])} times less light and turns black.",
            "colour": f"Two colours of light mix on {t}: {words.the(entries[warm])} is {words.hue(1e6 / S['mired'][warm])}, {words.the(entries[cool])} is {words.hue(1e6 / S['mired'][cool])}." if warm != cool else f"The colour of the light changes across {t}.",
            "softness": f"{words.cap(words.the(entries[lit[0]]))} looks small from {t}, so {'hands and things throw' if T.hands else 'it gets'} hard-edged shadows.",

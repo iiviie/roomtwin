@@ -192,7 +192,7 @@ def cmd_shots(a):
 
 def cmd_light(a):
     r, J = load_room(a.room)
-    L = part("light", "The light advice"); S = listed(J)
+    D = part("direct", "The light advice"); S = listed(J)
     if not S:
         raise SystemExit(f"The light is judged through a camera. First run:  roomtwin shots {r.root}")
     if not J.get("lights"):
@@ -209,19 +209,19 @@ def cmd_light(a):
     for w in v.get("steps", []):
         say(f"   - {w}")
     today = {k: q for k, q in v.items() if k != "preset"} if v.get("by") == "direct" else v
-    out = ask(L.advise, J, today, when=a.when or v.get("when"))
-    say(f"\nWith the lamps as they are in the room today: {out['now']['score']:.0f} of 100. {out.get('verdict', '')}")
+    out = ask(D.advise, J, today, when=a.when or v.get("when"))
+    say(f"\nWith the lamps as they are in the room today: light {out['now']['score']:.0f} of 100, the whole picture {out['now']['points']:.0f}.")
     for w in out["now"].get("why", []):
         say(f"   {w}")
     say("\nWhat would help, from no work to some:")
     for i, s in enumerate(out["ladder"], 1):
-        say(f"\n{i}. {s.get('title', s['step'])}: {s['score']:.0f} of 100, {s.get('lux', 0):.0f} lux on the face")
+        say(f"\n{i}. {s.get('title', s['step'])}: light {s['score']:.0f} of 100, {s.get('lux', 0):.0f} lux on {'the thing' if v.get('hero') else 'the face'}; the whole picture {s['points']:.0f}")
         for w in s.get("what_to_do", []):
             say(f"   - {w}")
         for w in s.get("why", [])[:3]:
             say(f"   + {w}")
     if not out["ladder"]:
-        say("   nothing; the lamps are right as they are.")
+        say("   nothing that is better as a picture.")
 
 
 def built(r):

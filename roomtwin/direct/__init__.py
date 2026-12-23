@@ -5,6 +5,7 @@
     save(path, plan)                                                  the same for a file, and for the parts it is built from
     keep(path, shots, presets)                                        frames that somebody kept by hand in Blender, into the file
     improve(J, view, when)                                            a camera somebody placed: its score, what is good, the changes that help most, the improved shot
+    advise(J, view, when)                                             light.advise, each set-up judged as a whole picture
     rate(J, view)                                                     only its score, with reasons, in a few hundredths of a second: for live numbers while somebody moves the camera
 """
 import copy, json, pathlib
@@ -14,7 +15,7 @@ BY, MINE = "direct", "me"
 GROUPS = {"talk": ("MCU", "MS"), "desk": ("MS",), "wide": ("WS",), "detail": ("BROLL",)}
 
 from . import words                                # noqa: E402
-from .rate import rate                             # noqa: E402
+from .rate import advise, rate                     # noqa: E402
 
 
 def improve(J, view, when="night", threads=3, leave=()):

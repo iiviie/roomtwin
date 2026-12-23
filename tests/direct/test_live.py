@@ -45,3 +45,11 @@ def test_the_helper_answers_line_by_line(J):
         light = copy.deepcopy(J["light_presets"][s["preset"]]); [l.update(on=False) for l in light["lights"].values()]; b = ask(n=2, do="rate", view={**s, "preset": "now"}, light=light, fast=True); assert b["answer"]["scores"]["light"] < a["answer"]["scores"]["light"] - 20      # the room is remembered, the lamps are the ones sent along
         assert "cannot" in ask(n=3, do="dance", view=s)["error"]; assert "answer" in ask(n=4, do="rate", view=s)      # a bad question does not end it
     finally: p.kill()
+
+
+def test_light_advice_is_judged_as_a_whole_picture(J):
+    """Turning the whole set-up once put the phone behind the ring light: 85 points for the light, and a lamp in front of the lens."""
+    for s in [s for s in J["shots"] if s.get("by") == "direct" and s["group"] == "talk" and s["when"] == "night"][:2]:
+        v = {k: x for k, x in s.items() if k != "preset"}; a = direct.advise(J, v, "night"); assert a["ladder"] and a["now"]["points"] == rate(J, v)["score"]
+        for r in a["ladder"]:
+            q = rate({**J, "light_presets": {**J["light_presets"], "_": r["preset"]}}, {**v, **r.get("view", {}), "preset": "_", **({"moves": {}} if "view" in r else {})}); assert not q["rejected"] and abs(q["score"] - r["points"]) < .11 and r["points"] > a["now"]["points"]
