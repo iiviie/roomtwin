@@ -12,6 +12,7 @@ import numpy as np
 import numba as nb
 from .. import spec
 from . import framing, spots, terms, view, words
+from ._jit import compiled, jit
 from .fast import NOUT, OUT_EXT, OUT_T, evaluate
 from .scene import Scene
 from .spots import NQ, QCX, QCY, QCZ, QLENS, QT, QTURN, QU, QV, QX, QZ, Limits
@@ -26,7 +27,7 @@ MAX_TURN = {"CU": .2, "MCU": .2, "MS": .2, "WS": .8, "BROLL": 1.}
 ABOVE = {"wide": (-3., 2.), "normal": (2.,)}       # degrees the camera looks down on the eyes; a wide lens a little lower keeps walls upright
 
 
-@nb.njit(cache=True, parallel=True)
+@compiled(parallel=True)
 def solve_all(A, G, L, stands, tans, S, C, col, allowed, sizes, U, turns, above, head_v):
     """Upper limit of the score for every place x direction x turn x lens x size x height x sideways place, camera by formula, and for every phone
     place on furniture. -> (bound, Q) of the best variant per (place, direction or furniture spot, turn, lens)"""
@@ -102,7 +103,7 @@ class Pool:
         p = Pool(*(np.concatenate([getattr(a, k) for a in L]) for k in ("Q", "P", "out", "sig", "wall"))); p.score = np.concatenate([a.score for a in L]); return p
 
 
-@nb.njit(cache=True)
+@jit
 def distance(S, X, s, x):
     """How different every picture is from one picture; 1 = clearly. Background: 1 - shared content / all content, 60 % different is enough by itself."""
     n, m = S.shape; out = np.empty(n, np.float32)
@@ -149,6 +150,14 @@ class Search:
         self.must = self._groups(wish["background"]) if wish.get("background") is not None else None
         W, H = view.frame_size(*self.tans[0], SMALL); self.small, self.big = (W, H), view.frame_size(*self.tans[0], view.HEIGHT)
 
+    def warm(self):
+        """Compile (first run after installing, about 40 s) or load the compiled code before the clock starts: how much is searched must not depend on that."""
+        self.allowed = np.ones(4, bool); q = np.zeros((1, NQ)); q[0, [QCX, QCZ, QU, QV]] = .5, 1.5, .5, .35; q[0, QCY] = 1.5
+        if len(self.places.S_): q[0, :3] = self.places.S_[0]; solve_all(self.A, self.G, self.L._replace(turn=-1.), self.stands, self.tans, self.places.S_[:1], self.places.C, 1, self.allowed, np.array([.3]), np.array([.5]), np.zeros(1), np.zeros((len(self.tans), 1)), .34)
+        else: q[0, QT] = -1
+        if len(self.places.S_) or len(self.A.member): spots.feasible_many(self.A, self.G, self.L, self.stands, q); p = self.score(q); distance(p.sig, p.x, p.sig[0], p.x[0])
+        self.renders = 0
+
     def _limits(self, wish):
         u = {"left": (.24, .46), "right": (.54, .76), "middle": (.44, .56), "centre": (.44, .56)}.get(wish.get("side"), (.2, .8)); w = wish.get("window"); lo = hi = x = z = 0.
         if w:
@@ -162,6 +171,10 @@ class Search:
         g = [i for i, (kind, k) in enumerate(S.groups) if (name == f"wall {k}" and kind == "wall") or (kind != "wall" and (name in kind or (isinstance(k, str) and (name == k.lower() or name in S.name(i)))))]
         if not g: raise ValueError(f"no {name!r} in this room; it has: " + ", ".join(sorted({S.name(i) for i in range(2 + S.n_walls, len(S.groups))})))
         return g
+
+    def at_desk(self, Q):
+        """Sitting at a desk?"""
+        return np.array([q[QT] >= 0 and self.places.labels[int(q[QT])]["what"] in ("chair", "desk", "fixed") and self.places.near_desk(q[QX], q[QZ]) for q in Q], bool)
 
     def score(self, Q, size=None, allowed=None):
         Q = np.ascontiguousarray(Q, np.float64); P, ok = spots.to_views(self.A, self.G, self.tans, Q); W, H = size or self.small
@@ -230,18 +243,22 @@ def candidates(F, shots, plan, seed=0, clock=None):
 
 def choose(F, a, k, shots, plan, per_wall=2):
     """Step 5: best average under placement errors, all requested kinds of shot where the room allows it, different pictures."""
-    F.allowed = np.array([s in shots for s in SHOTS[:4]]); desk = np.array([F.places.near_desk(q[QX], q[QZ]) for q in a.Q]); per = [np.flatnonzero(a.col == SHOTS.index(s)) for s in shots]; keep = []
+    F.allowed = np.array([s in shots for s in SHOTS[:4]]); desk = F.at_desk(a.Q); per = [np.flatnonzero(a.col == SHOTS.index(s)) for s in shots]; keep = []
     for i in per:
         for j in (i, i[desk[i]]) if len(i) else ():
             if len(j): keep += list(j[pick(a[j], plan[2] // len(shots) // (1 if j is i else 3), .3, 20000)])
     keep = sorted(set(keep))
-    a = a[np.array(keep, int)]; a.score = .3 * a.score + .7 * F.steady(a, 24); a = a[np.concatenate([(i := np.flatnonzero(a.col == SHOTS.index(s)))[np.argsort(-a.score[i])[:max(8, plan[3] // len(shots))]] for s in shots])]
+    a = a[np.array(keep, int)]; a.score = .3 * a.score + .7 * F.steady(a, 24); desk = F.at_desk(a.Q); keep = []
+    for s in shots:
+        i = np.flatnonzero(a.col == SHOTS.index(s)); n = max(12, plan[3] // len(shots))
+        for j, m in ((i, n), (i[desk[i]], n // 2)): keep += list(j[pick(a[j], m, .5)]) if len(j) else []
+    a = a[np.array(sorted(set(keep)), int)]
     b = F.score(a.Q, F.big); s = F.steady(b, 12, F.big, 1); b.score = np.where(b.score > 0, .3 * b.score + .7 * s, 0); b.steady = s
     chosen, start = [], []
     for s in shots:                                # one of each kind first, unless it is clearly worse than what the room can do
         i = np.flatnonzero(b.col == SHOTS.index(s))
         if s == "MS" and not F.wish.get("seat"):   # a waist-up shot is for desk tutorials: show the desk when that works at all
-            d = i[[F.places.near_desk(q[QX], q[QZ]) for q in b.Q[i]]] if len(i) else i; i = d if len(d) and b.score[d].max() > b.score[i].max() - 15 else i
+            d = i[F.at_desk(b.Q[i])]; i = d if len(d) and b.score[d].max() > b.score[i].max() - 15 else i
         p = pick(b[i], 1, 1., None, per_wall, start)
         if p and len(chosen) < k and b.score[i[p[0]]] > b.score.max() - 25: j = i[p[0]]; chosen.append(j); start.append((b.sig[j], b.x[j], b.wall[j]))
     cap = math.ceil(k / max(len(shots), 1)) + 1
@@ -262,7 +279,7 @@ def find_shots(J, k=6, shots=("MCU", "MS", "WS"), aspect="16:9", subject=None, w
            "lens": "1x", "look": "away", "preset": name of a light preset}.
     info: a dict that receives timings and counts."""
     t0 = time.perf_counter(); shots = tuple(shots); plan = PLANS["quick" if budget_s < 3 else "normal" if budget_s < 15 else "slow"]
-    F = Search(J, aspect, subject, wish, preset, threads); t1 = time.perf_counter(); a = candidates(F, shots, plan, seed, budget_s); t2 = time.perf_counter()
+    F = Search(J, aspect, subject, wish, preset, threads); F.warm(); t1 = time.perf_counter(); a = candidates(F, shots, plan, seed, budget_s); t2 = time.perf_counter()
     if a is None or not len(a): return []
     b, steady = choose(F, a, k, shots, plan); t3 = time.perf_counter(); out = [words.shot(F, b.Q[i], b.P[i], SHOTS[b.col[i]], float(steady[i])) for i in range(len(b))]
     names = {}

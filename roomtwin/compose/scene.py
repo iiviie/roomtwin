@@ -200,6 +200,8 @@ class Scene:
         self.preset, on = preset_lights(J, preset)
         for o in J["lights"]:
             o.update({k: v for k, v in on.get(o["id"], {}).items() if k in ("pos", "yaw_deg")})
+        # a light on a stand that this preset does not use would be put away for the shot
+        self.stowed = [o for o in J["lights"] if o["kind"] in ("ring", "panel") and o["id"] not in on and o.get("movable", True)]; J["lights"] = [o for o in J["lights"] if o not in self.stowed]
         self.by_id = {o["id"]: o for o in J["objects"] + J["lights"]}
         self.walls = spec.walls(J); self.poly = np.array(J["room"]["polygon_xz"], float); H = float(J["room"]["height"]); R = J["room"]
         self.seat = seat or next((o["id"] for k in ("office_chair", "chair", "stool") for o in J["objects"] if o["kind"] == k), None)
@@ -215,7 +217,7 @@ class Scene:
             frame[i], notice[i], nice[i] = 1, .5 if self.groups[i][0] != "door" else .25, NICE_KIND.get(self.groups[i][0], 0)
         for k, i in gid.items():
             o = self.by_id[k]; tags = [t for t in o.get("tags", []) if not (t == "screen_on" and not o.get("nits", 120))]; kind = o["kind"]
-            rival[i] = max([RIVAL_TAG.get(t, 0) for t in tags] + [.5 if kind == "ring" else 0])
+            rival[i] = max([RIVAL_TAG.get(t, 0) for t in tags] + [2.5 if kind == "ring" else 0])
             rival_ms[i] = .25 if rival[i] == .8 else rival[i]                   # in a desk tutorial the screen belongs to the topic
             notice[i] = o.get("interest", max([spec.KINDS.get(kind, (0, .4))[1]] + [.7 for t in tags if t in ("books", "plant")]))
             detail[i] = o.get("detail", max([DETAIL_TAG.get(t, 0) for t in tags] + [DETAIL_KIND.get(kind, 0)])); frame[i] = int("frame" in tags and "mirror" not in tags)

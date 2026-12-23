@@ -5,6 +5,7 @@ import math
 import numpy as np
 import numba as nb
 from . import terms
+from ._jit import compiled
 from .person import CHEST, HEAD
 from .scene import NPART, expose, lit_side, person_light, to_lab
 from .terms import (ARITH, BALANCE, BROLL, CLEAR, CLUTTER, CLUTTER_RING, FRAME_IN, GAP, LAYERS, LINES, MERGER, NT, RIVALS, SEPARATION, SETTING, WEIGHTS)
@@ -12,8 +13,8 @@ from .view import (CHAIR, CX, CY, CZ, EDGE, HERO, HH, HX, HY, NV, NX, PITCH, POS
 
 F = np.float32
 FM = {"contract", "arcp", "nsz", "reassoc"}        # fast maths, but infinities and NaN keep their meaning
-fast = nb.njit(cache=True, fastmath=FM, error_model="numpy")
-inline = nb.njit(cache=True, fastmath=FM, error_model="numpy", inline="always")
+fast = compiled(fastmath=FM, error_model="numpy")
+inline = compiled(fastmath=FM, error_model="numpy", inline="always")
 
 
 @inline
@@ -354,7 +355,7 @@ def score_one(A, P, allowed, H, ids, iz, own, near, cls, V, B, cnt, lab, order, 
     for i in range(NT): out[OUT_T + i] = T[i]
 
 
-@nb.njit(cache=True, parallel=True)
+@compiled(parallel=True)
 def evaluate(A, P, allowed, W, H):
     """Score candidates P (n, NV) on H x W pictures. -> out (n, NOUT), sig (n, groups)"""
     n = len(P); out = np.zeros((n, NOUT), np.float32); sig = np.zeros((n, len(A.notice)), np.float32); chunk = 16; ns = len(A.lum)

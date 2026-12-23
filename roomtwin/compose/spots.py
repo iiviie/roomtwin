@@ -11,12 +11,13 @@ import numpy as np
 import numba as nb
 from .. import spec
 from . import framing
+from ._jit import compiled, jit
 from .scene import hit
 from .view import CHAIR, CX, CY, CZ, HERO, NV, PITCH, POSE, PX, PYAW, PZ, TU, TV, YAW
 
 QX, QZ, QT, QCX, QCY, QCZ, QU, QV, QTURN, QLENS = range(10)
 NQ = 10
-jit = nb.njit(cache=True)
+
 # one row per kind of place: body pose, chair carried along?, where the body may face (centre, half width, radians), the edge it must sit on
 # (ax az bx bz, NaN = anywhere), rule: 0 standing, 1 chair, 2 edge of a bed or sofa, 3 fixed by the user; busy: 1 = working at the desk, need not face the phone
 Places = namedtuple("Places", "pose chair face turn edge rule busy")
@@ -119,7 +120,7 @@ def to_view(A, G, tans, q, V):
     return ok and abs(V[PITCH]) < .75
 
 
-@nb.njit(cache=True, parallel=True)
+@compiled(parallel=True)
 def to_views(A, G, tans, Q):
     P = np.empty((len(Q), NV)); ok = np.empty(len(Q), np.bool_)
     for i in nb.prange(len(Q)): ok[i] = to_view(A, G, tans, Q[i], P[i])
@@ -138,7 +139,7 @@ def feasible(A, G, L, stands, q):
     return phone_fits(A, stands, A.chair0 if G.chair[t] else len(A.boxes), q[QCX], q[QCY], q[QCZ]) > 0
 
 
-@nb.njit(cache=True, parallel=True)
+@compiled(parallel=True)
 def feasible_many(A, G, L, stands, Q):
     ok = np.empty(len(Q), np.bool_)
     for i in nb.prange(len(Q)): ok[i] = feasible(A, G, L, stands, Q[i])

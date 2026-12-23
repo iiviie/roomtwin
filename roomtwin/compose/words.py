@@ -102,7 +102,9 @@ def person_place(F, lab, V):
     """("at the desk", full sentence)"""
     S, x, z = F.S, V[PX], V[PZ]; what = lab["what"]
     if what == "fixed": return "where you are", "Stay where you are"
-    if what == "standing": return "standing", f"Stand {where(S, x, z)}"
+    if what == "standing":
+        near = sorted((side_of(o, x, z)[0], o["id"]) for o in S.J["objects"] if o["kind"] in LANDMARKS and o["pos"][1] < .3 and max(spec.size_of(o)) > .35)
+        return f"standing by the {S.name(S.groups.index((S.by_id[near[0][1]]['kind'], near[0][1])))}" if near and near[0][0] < .75 else "standing in the middle", f"Stand {where(S, x, z)}"
     if what in ("bed", "mattress", "sofa"): n = S.name(S.groups.index((S.by_id[lab["id"]]["kind"], lab["id"]))); return f"on the edge of the {n}", f"Sit on the edge of the {n}, {where(S, x, z, 1, (lab['id'],))}"
     chair = f"the {S.name(S.groups.index((S.by_id[S.seat]['kind'], S.seat)))}" if S.seat else "a chair"; d = desk_near(S, x, z); home = math.hypot(x - S.A.chair_home[0], z - S.A.chair_home[1]) < .12
     if d: n = S.name(S.groups.index((d["kind"], d["id"]))); return f"at the {n}", f"Sit on {chair} at the {n}" + ("" if home else f", {where(S, x, z)}")
@@ -122,6 +124,9 @@ def directions(F, V, s, who, dist, hero):
     out.append(f"Use the {s['lens']} lens, phone {hold}" + (", level." if abs(tilt) < 1.5 else f", tilted {abs(tilt):.0f} degrees {'down' if tilt < 0 else 'up'}."))
     if who: u = R_u(V, S); out.append("Turn it until your eyes are a third from the top and " + ("in the middle." if abs(u - .5) < .035 else f"{'left' if u < .5 else 'right'} of the middle, at {round(100 * u)} % of the width."))
     if s["preset"]: out.append(f"Lights: {s['preset']}.")
+    for o in S.stowed:
+        u, v, d = framing.project(x, y, z, V[YAW], V[PITCH], V[TU], V[view.TV], o["pos"][0], 1.2, o["pos"][2])
+        if (d > .1 and -.1 < u < 1.1) or math.hypot(o["pos"][0] - x, o["pos"][2] - z) < .3: out.append(f"Put the {o.get('name', o['kind']).lower()} away: it would be in the picture or in the way.")
     return out
 
 

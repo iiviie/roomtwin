@@ -9,24 +9,24 @@ import math
 import numpy as np
 from ._jit import jit
 
-NAMES = ("size", "eyeline", "place_x", "lookroom", "distance", "elevation", "stretch", "verticals",
+NAMES = ("size", "eyeline", "place_x", "lookroom", "distance", "elevation", "stretch", "verticals", "crop",
          "clear", "separation", "gap", "merger", "clutter_ring", "clutter", "rivals", "layers", "lines", "frame_in", "balance", "setting")
-SIZE, EYELINE, PLACE_X, LOOKROOM, DISTANCE, ELEVATION, STRETCH, VERTICALS, CLEAR, SEPARATION, GAP, MERGER, CLUTTER_RING, CLUTTER, RIVALS, LAYERS, LINES, \
-    FRAME_IN, BALANCE, SETTING = range(20)
-NT, ARITH = 20, 8
+SIZE, EYELINE, PLACE_X, LOOKROOM, DISTANCE, ELEVATION, STRETCH, VERTICALS, CROP, CLEAR, SEPARATION, GAP, MERGER, CLUTTER_RING, CLUTTER, RIVALS, LAYERS, LINES, \
+    FRAME_IN, BALANCE, SETTING = range(21)
+NT, ARITH = 21, 9
 SHOTS = ("CU", "MCU", "MS", "WS", "BROLL")        # BROLL: no person; the "head" is then the whole hero object
 BROLL = 4
 #                        head (or hero) height / frame height: low edge, plateau, high edge
 SHOT = np.array([(.36, .42, .58, .72), (.21, .26, .36, .44), (.13, .165, .235, .29), (.05, .075, .125, .17), (.18, .34, .66, .90)])
 #                        eye height (hero centre) below the top edge
 EYES = np.array([(.22, .34, .42, .62), (.13, .28, .39, .62), (.10, .27, .39, .62), (.08, .24, .38, .62), (.22, .42, .62, .80)])
-WEIGHTS = np.array([     # size eye  plcx look dist elev strc vert clr  sep  gap  merg ring clut rivl layr line fram bal  sett
-    (.08, .12, .10, .05, .12, .09, .03, .01, .05, .12, .03, .10, .08, .02, .03, .00, .00, .00, .02, .03),
-    (.08, .12, .10, .05, .10, .08, .03, .03, .06, .11, .06, .09, .07, .04, .04, .01, .01, .01, .02, .06),
-    (.08, .10, .08, .04, .04, .05, .03, .05, .06, .10, .07, .07, .05, .07, .06, .04, .03, .03, .03, .06),
-    (.08, .05, .06, .03, .00, .02, .02, .08, .05, .10, .05, .05, .03, .09, .06, .10, .08, .06, .05, .06),
-    (.12, .08, .12, .00, .00, .08, .04, .10, .16, .10, .00, .00, .00, .08, .10, .08, .04, .00, .04, .00)])
-CRITICAL = np.array([1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 0, 1, 0, 0, 0, 0, 0], bool)       # one of these being bad sinks the shot
+WEIGHTS = np.array([     # size eye  plcx look dist elev strc vert crop clr  sep  gap  merg ring clut rivl layr line fram bal  sett
+    (.08, .12, .10, .05, .12, .09, .03, .01, .00, .05, .12, .03, .10, .08, .02, .03, .00, .00, .00, .02, .04),
+    (.08, .12, .10, .05, .10, .08, .03, .03, .00, .06, .11, .06, .09, .07, .04, .04, .01, .01, .01, .02, .10),
+    (.08, .10, .08, .04, .04, .05, .03, .05, .05, .06, .10, .07, .07, .05, .07, .06, .04, .03, .03, .03, .10),
+    (.08, .05, .06, .03, .00, .02, .02, .08, .07, .05, .10, .05, .05, .03, .09, .06, .10, .08, .06, .05, .10),
+    (.12, .08, .12, .00, .00, .08, .04, .10, .00, .16, .10, .00, .00, .00, .08, .10, .08, .04, .00, .04, .00)])
+CRITICAL = np.array([1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1, 0, 1, 0, 0, 0, 0, 0], bool)       # one of these being bad sinks the shot
 BONUS = ("lines", "layers", "frame_in", "setting")           # their absence is never reported as a fault
 
 (HIDDEN, EDGE_SIDE, EDGE_TOP, EDGE_BOTTOM, WRONG_SIZE, TOO_CLOSE, ROLLED, STEEP, FOREGROUND) = (1 << i for i in range(9))
@@ -75,6 +75,8 @@ def grade(raw, col, tall, T, n):
     T[ELEVATION] = bell(raw[ELEVATION], -4., 10., 9.) if col < BROLL else bell(raw[ELEVATION], -3., 28., 12.)
     T[STRETCH] = trap(raw[STRETCH], -2., -1., .05, .17)
     T[VERTICALS] = trap(raw[VERTICALS], -2., -1., 2., 9.) if col < BROLL else trap(raw[VERTICALS], -2., -1., 4., 24.)
+    # where the lower edge cuts the body, in metres above the floor of a 1.75 m person: feet or knees just cut off look like a mistake
+    c = raw[CROP]; T[CROP] = 1 - .75 * max(trap(c, -.06, .03, .26, .36), trap(c, .38, .44, .54, .62) if c < 9 else 0.)
     if n <= ARITH:
         return
     T[CLEAR] = trap(raw[CLEAR], -2., -1., .10, .55)
@@ -89,7 +91,7 @@ def grade(raw, col, tall, T, n):
     T[LINES] = .45 + .55 * trap(raw[LINES], .10, .35, 98., 99.)
     T[FRAME_IN] = .5 + .5 * raw[FRAME_IN]
     T[BALANCE] = bell(raw[BALANCE], 0., 0., .12)
-    T[SETTING] = .4 + .6 * raw[SETTING]
+    T[SETTING] = .3 + .7 * raw[SETTING]
 
 
 @jit
@@ -137,7 +139,7 @@ GOOD = {
     "size": lambda r: "you are the right size in the frame for this kind of shot", "eyeline": lambda r: f"your eyes sit {_pct(r['eyeline'])} of the way down, about a third, where people like them",
     "place_x": lambda r: "you sit in the middle" if abs(r["place_x"] - .5) < .06 else "you sit a little off centre, safely inside the third line",
     "lookroom": lambda r: "there is open space in the direction you face", "distance": lambda r: f"the phone is {r['distance']:.1f} m away, so your face keeps its real proportions",
-    "elevation": lambda r: "the phone is at your eye level", "stretch": lambda r: "the lens does not stretch your face", "verticals": lambda r: "walls and doors stand upright",
+    "elevation": lambda r: "the phone is at your eye level", "stretch": lambda r: "the lens does not stretch your face", "verticals": lambda r: "walls and doors stand upright", "crop": lambda r: "the frame does not cut you at a joint",
     "clear": lambda r: "nothing stands in front of you", "separation": lambda r: "you stand out clearly from what is behind you",
     "gap": lambda r: f"about {r['gap']:.1f} m of air behind you gives depth", "merger": lambda r: "nothing seems to grow out of your head", "clutter_ring": lambda r: "it is calm around your face",
     "clutter": lambda r: "the background has some life without being busy", "rivals": lambda r: "nothing bright or readable competes with your face",
@@ -152,6 +154,7 @@ BAD = {
     "elevation": lambda r: f"the phone looks {'down on' if r['elevation'] > 0 else 'up at'} you by {abs(r['elevation']):.0f} degrees: {'lower' if r['elevation'] > 0 else 'raise'} it by about {cm(r['rise'])}",
     "stretch": lambda r: "your head is near the edge of a wide lens and gets stretched: turn the phone towards you or use a longer lens",
     "verticals": lambda r: f"walls lean by about {r['verticals']:.0f} degrees: keep the phone upright and change its height instead of tilting it",
+    "crop": lambda r: f"the frame cuts your legs at the {'feet' if r['crop'] < .36 else 'knees'}: {'step back until your shoes are in, or go closer and cut at the thigh' if r['crop'] < .36 else 'go a little closer and cut at the thigh'}",
     "clear": lambda r: f"{r.get('front', 'something')} covers {_pct(r['clear'])} of your chest: move the phone or that thing aside",
     "separation": lambda r: "you blend into what is behind you: put more light on yourself, darken the background or wear another colour",
     "gap": lambda r: f"only {max(0, r['gap']):.1f} m between you and what is behind you: move away from it",

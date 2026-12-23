@@ -10,7 +10,7 @@ from .. import spec
 from . import framing, person, terms
 from ._jit import jit
 from .scene import NPART, Scene, expose, lit_side, person_light, to_lab, hit, blocked
-from .terms import (ARITH, BALANCE, BROLL, CLEAR, CLUTTER, CLUTTER_RING, DISTANCE, ELEVATION, EYELINE, FRAME_IN, GAP, LAYERS, LINES, LOOKROOM, MERGER, NT, PLACE_X,
+from .terms import (ARITH, BALANCE, BROLL, CLEAR, CLUTTER, CLUTTER_RING, CROP, DISTANCE, ELEVATION, EYELINE, FRAME_IN, GAP, LAYERS, LINES, LOOKROOM, MERGER, NT, PLACE_X,
                     RIVALS, SEPARATION, SETTING, SIZE, STRETCH, VERTICALS)
 
 HEIGHT = 180                                       # rows of the picture that decides. The search looks at smaller ones first
@@ -28,7 +28,7 @@ def arithmetic(A, V, allowed, raw, ext):
     """The terms that need no picture, from projected points of the person or the hero. -> (shot column or -1, reject bits)"""
     asp = V[TU] / V[TV]; tall = asp < 1
     raw[VERTICALS] = math.degrees(math.atan(V[TU] * math.tan(abs(V[PITCH]))))
-    raw[LOOKROOM] = -1.
+    raw[LOOKROOM] = -1.; raw[CROP] = 9.
     if V[HERO] >= 0:                               # a thing: its outline is the "head"
         h = int(V[HERO]); u0 = v0 = 9.; u1 = v1 = -9.; mx = my = mz = n = 0.
         for i in range(len(A.boxes)):
@@ -61,6 +61,9 @@ def arithmetic(A, V, allowed, raw, ext):
     raw[SIZE], raw[EYELINE], raw[PLACE_X], raw[DISTANCE], raw[ELEVATION] = hh, uv[1, 1], u, d, math.degrees(math.atan2(dy, max(flat, 1e-6)))
     if abs(turn) > 12: raw[LOOKROOM] = 1 - u if turn > 0 else u
     raw[STRETCH] = d / uv[1, 2] - 1
+    low = V[PITCH] - math.atan(V[TV])              # the ray along the lower edge of the frame, where it passes the body
+    raw[CROP] = V[CY] + math.tan(low) * math.sqrt((V[CX] - V[PX]) ** 2 + (V[CZ] - V[PZ]) ** 2) * (1. if low > -1.5 else 9.); k = A.pose_h[int(V[POSE])] / .22; raw[CROP] /= k
+    if P[3, 1] < 1.25 * k and raw[CROP] > .36: raw[CROP] = 9.      # sitting: knees are in front of the body, only feet can be cut badly
     ext[HH], ext[HX], ext[HY], ext[VE], ext[VCROWN], ext[VCHIN], ext[VNECK], ext[ZE], ext[LOOKS], ext[RISE] = \
         hh, uv[4, 0] * asp, (uv[0, 1] + uv[2, 1]) / 2, uv[1, 1], uv[0, 1], uv[2, 1], uv[3, 1], uv[1, 2], turn, dy
     ext[HU0], ext[HU1] = uv[4, 0] - hw / 2 / asp, uv[4, 0] + hw / 2 / asp

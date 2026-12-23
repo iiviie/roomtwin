@@ -25,6 +25,11 @@ def picture(J, shot, long_side=480, guides=True):
     detail = sc.A.detail[sc.A.group[ids]]; y, x = np.mgrid[:ids.shape[0], :ids.shape[1]]
     if (detail > 5).any():                         # hint at small detail that the boxes hide (books, leaves): stripes as fine as the score assumes
         px = 2 * b["V"][view.TV] / ids.shape[0] / np.maximum(iz, 1e-6); d = b["V"][view.CX] * 0 + (x * px); k = ((d * detail * .9).astype(int) * 7919 % 13) / 13 - .5; rgb = np.where((detail > 5)[..., None], np.clip(rgb * (1 + .35 * k[..., None]), 0, 1), rgb)
+    if shot.get("subject"):                        # two dots for the eyes, to see where the person looks
+        from .framing import project; from .person import place; V, A = b["V"], sc.A; e = A.marks[int(V[view.POSE]), 1]; D = ImageDraw.Draw(mask := Image.new("L", ids.shape[::-1]))
+        for sx in (-.0315, .0315):
+            u, v, z = project(*V[view.CX:view.CZ + 1], *V[view.YAW:view.TV + 1], *place(e + [sx, -.01, -.012], V[view.PX], V[view.PZ], V[view.PYAW])); r = .008 / z / 2 / V[view.TV] * ids.shape[0]; D.ellipse([u * ids.shape[1] - r, v * ids.shape[0] - r, u * ids.shape[1] + r, v * ids.shape[0] + r], fill=255)
+        rgb[(np.array(mask) > 0) & (ids == len(A.lum) - 5)] *= .15
     im = Image.fromarray((rgb * 255).astype(np.uint8)); im = im.resize((im.width // S, im.height // S), Image.LANCZOS)
     if guides:
         d = ImageDraw.Draw(im, "RGBA"); W, H = im.size
