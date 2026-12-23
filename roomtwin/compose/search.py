@@ -7,16 +7,16 @@
   5 choose     rank by the average score under small placement errors, on 320 x 180 pictures; keep pictures that differ
   6 explain    view.score_view gives the final number and the words: the same terms as in 3 to 5
 """
-import math, time
+import json, math, pathlib, subprocess, sys, time
 import numpy as np
 import numba as nb
 from .. import spec
-from . import framing, spots, terms, view, words
+from . import _jit, framing, spots, terms, view, words
 from ._jit import compiled, jit
 from .fast import OUT_EXT, OUT_T, evaluate
 from .scene import Scene
 from .spots import NQ, QCX, QCY, QCZ, QLENS, QT, QTURN, QU, QV, QX, QZ, Limits
-from .terms import ARITH, BROLL, NT, SETTING, SHOTS
+from .terms import ARITH, BROLL, IDEA0, NT, SHOTS
 from .view import HERO, NV, NX, POSE
 
 SMALL = 54                                         # rows of the pictures the search looks at; view.HEIGHT decides
@@ -164,12 +164,13 @@ def checked(J, shots, aspect, wish, subject):
 class Search:
     """One room, one format. Everything runs in the room frame turned so that walls follow the grid."""
 
-    def __init__(self, J, aspect="16:9", subject=None, wish=None, preset=None, threads=4):
+    def __init__(self, J, aspect="16:9", subject=None, wish=None, preset=None, threads=4, dress=None, key=None, gone=()):
         nb.set_num_threads(min(threads, nb.config.NUMBA_NUM_THREADS)); self.wish = wish = dict(wish or {}); self.J, self.aspect = J, aspect; self.renders = 0
         K, self.back = spec.aligned({**J, "subject": {**(J.get("subject") or {"pos": [0, 0, 0]}), **(subject or {})}}); own = K.pop("subject"); self.turned = spec.main_yaw(J)
         fixed = {**own, **{k: v for k, v in (subject or {}).items() if k not in ("pos", "yaw_deg")}} if subject and "pos" in subject else {}
         if subject and "yaw_deg" not in subject: fixed.pop("yaw_deg", None)
-        self.S = S = Scene({**K, "subject": {k: v for k, v in own.items() if k in ("height", "colors")}}, preset or wish.get("preset"), height=own.get("height"))
+        self.S = S = Scene({**K, "subject": {k: v for k, v in own.items() if k in ("height", "colors")}}, preset or wish.get("preset"), height=own.get("height"), dress=dress, key=key)
+        if gone: S.hide(gone)                                                                        # things that would be cleared away; the arrays keep them (Scene.without)
         lens, self.crop = framing.lenses(J); want = wish.get("lens"); self.lens = [k for k in lens if want is None or k in np.atleast_1d(want)] or list(lens)
         self.tans = np.array([framing.half_tans(lens[k], aspect, self.crop) for k in self.lens]); self.mm = np.array([lens[k] for k in self.lens])
         self.places = spots.Spots(S, fixed, wish.get("seat"), away=wish.get("look") == "away"); self.looks_at = bool(fixed) and "yaw_deg" in fixed
@@ -178,12 +179,21 @@ class Search:
         W, H = view.frame_size(*self.tans[0], SMALL); self.small, self.big = (W, H), view.frame_size(*self.tans[0], view.HEIGHT)
 
     def warm(self):
-        """Compile (first run after installing, about 40 s) or load the compiled code before the clock starts: how much is searched must not depend on that."""
+        """Compile (first run after installing, about half a minute) or load the compiled code before the clock starts: how much is searched must not depend on that."""
+        other = None
+        if _jit.FRESH:
+            _jit.FRESH = False; print("First run on this computer: preparing the shot search takes about half a minute. From the next time on it starts at once.", file=sys.stderr, flush=True)
+            other = subprocess.Popen([sys.executable, "-c", "import json, sys; from roomtwin.compose import search; search.Search(json.load(sys.stdin)).draw_one()"], stdin=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, cwd=pathlib.Path(__file__).parents[2]); other.stdin.write(json.dumps({**self.J, "shots": []})); other.stdin.close()        # half of the work in a second process
         self.allowed = np.ones(4, bool); q = np.zeros((1, NQ)); q[0, [QCX, QCZ, QU, QV]] = .5, 1.5, .5, .35; q[0, QCY] = 1.5
         if len(self.places.S_): q[0, :3] = self.places.S_[0]; solve_all(self.A, self.G, self.L._replace(turn=-1.), self.stands, self.tans, self.places.S_[:1], self.places.C, 1, self.allowed, np.array([.3]), np.array([.5]), np.zeros(1), np.zeros((len(self.tans), 1)), .34)
         else: q[0, QT] = -1
-        if len(self.places.S_) or len(self.A.member): spots.feasible_many(self.A, self.G, self.L, self.stands, q); p = self.score(q); distance(p.sig, p.x, p.sig[0], p.x[0])
+        if len(self.places.S_) or len(self.A.member):
+            spots.feasible_many(self.A, self.G, self.L, self.stands, q); spots.to_views(self.A, self.G, self.tans, q)
+            if other: other.wait()
+            p = self.score(q); distance(p.sig, p.x, p.sig[0], p.x[0])
         self.renders = 0
+
+    def draw_one(self): evaluate(self.A, np.zeros((1, NV)), np.ones(4, bool), *self.small)
 
     def _limits(self, wish):
         u = {"left": (.24, .46), "right": (.54, .76), "middle": (.44, .56), "centre": (.44, .56)}.get(wish.get("side"), (.2, .8)); w = wish.get("window"); lo = hi = x = z = 0.
@@ -207,7 +217,7 @@ class Search:
         """Sitting at a desk?"""
         sits = np.array([l["what"] in ("chair", "desk", "fixed") for l in self.places.labels] + [False]); t = Q[:, QT].astype(int); near = np.zeros(len(Q), bool)
         for o in self.S.J["objects"]:
-            if o["kind"] in ("desk", "table"): near |= spots.at_front(o, Q[:, QX], Q[:, QZ])
+            if spots.worktop(o): near |= spots.at_front(o, Q[:, QX], Q[:, QZ])
         return near & (t >= 0) & sits[np.maximum(t, -1)]
 
     def score(self, Q, size=None, wished=True):
@@ -269,7 +279,7 @@ PLANS = {"quick": (4000, ((64, .4, 4, 16), (24, .5, 5, 24)), 100, 30), "normal":
 def candidates(F, shots, plan, seed=0, clock=None):
     """Steps 2 to 4. -> Pool of everything good that was seen, ranked by small pictures."""
     rng = np.random.default_rng(seed); pools = []; cols = [SHOTS.index(s) for s in shots]; T0 = time.perf_counter()
-    todo = [(c, 0, False) for c in cols if c < BROLL] + [(BROLL, h, False) for h in range(len(F.S.heroes)) if BROLL in cols]
+    todo = [(c, 0, False) for c in cols if c < BROLL] + [(BROLL, h, False) for h in range(len(F.S.heroes)) if BROLL in cols and F.A.hero_box[h].any()]
     if 2 in cols and not F.wish.get("seat") and any(l["what"] == "desk" for l in F.places.labels): todo.append((2, 0, True))      # three seats at the desk among a hundred places to stand would hardly be looked at
     for col, hero, desk in todo:
         F.desk_only = desk or F.wish.get("seat") == "desk"; a = F.first_look(col, plan[0] if col < BROLL else plan[0] // 6, rng, hero)
@@ -295,7 +305,7 @@ def choose(F, a, k, shots, plan, per_wall=2):
         return a[np.array(sorted(keep), int)]
     a = shortlist(a, plan[2], .3); a.score = .3 * a.score + .7 * F.steady(a, 24); a = shortlist(a, plan[3], .5)
     b = F.score(a.Q, F.big); s = F.steady(b, 16, F.big, 1); b.score = np.where(b.score > 0, .3 * b.score + .7 * s, 0); b.steady = s
-    chosen, start = [], []; plain = (b.out[:, OUT_T + SETTING] < .6) & (b.col < BROLL)
+    chosen, start = [], []; plain = (b.out[:, OUT_T + IDEA0:OUT_T + NT - 1].max(1) < .4) & (b.col < BROLL)      # no idea but a calm wall
     if shots == ("BROLL",): return broll(F, b, k)
     for s in shots:                                # one of each kind first, unless it is clearly worse than what the room can do
         i = np.flatnonzero(b.col == SHOTS.index(s))
@@ -313,9 +323,19 @@ def choose(F, a, k, shots, plan, per_wall=2):
 
 
 def settle(F, b, n=24):
-    """Move each chosen shot by a few centimetres where that is better: the search looked at small pictures, in which a line that just touches the head is easily missed."""
+    """Move each chosen shot by a few centimetres where that is better: the search looked at small pictures, in which a line that just touches the head is easily missed.
+    A shot that is still poor gets a few rounds of bigger steps first: in a tight corner the good spot is small and the search only found its neighbourhood."""
+    poor = np.flatnonzero(b.score < 80) if len(b) else ()
+    if len(poor):
+        q = b[poor]
+        for far in (4., 2.5, 1.2): q = nudge(F, q, 4 * n, far)[0]
+        Q = b.Q.copy(); Q[poor] = q.Q; score = F.score(Q, F.big); b = score
+    return nudge(F, b, n)
+
+
+def nudge(F, b, n, far=.5):
     if not len(b): return b, np.zeros(0)
-    K = len(b); d = .5 * SLOPPY * np.random.default_rng(2).standard_normal((K, n, NQ)); d[:, 0] = 0; d[:, :, QTURN] = 0; Q = (b.Q[:, None] + d).reshape(-1, NQ); Q[:, [QT, QLENS]] = np.repeat(b.Q[:, [QT, QLENS]], n, 0)
+    K = len(b); d = far * SLOPPY * np.random.default_rng(2).standard_normal((K, n, NQ)); d[:, 0] = 0; d[:, :, QTURN] = 0; Q = (b.Q[:, None] + d).reshape(-1, NQ); Q[:, [QT, QLENS]] = np.repeat(b.Q[:, [QT, QLENS]], n, 0)
     ok = spots.feasible_many(F.A, F.G, F.L._replace(turn=1.3, busy=1), F.stands, Q); ok[::n] = True; c = F.score(Q, F.big); c.score[~ok | (c.col != np.repeat(b.col, n)) | (c.wall != np.repeat(b.wall, n))] = 0
     i = np.concatenate([k * n + np.unique(np.append(np.argsort(-c.score[k * n:(k + 1) * n], kind="stable")[:4], 0)) for k in range(K)]); s = F.steady(c[i], 16, F.big, 3); v = np.where(c.score[i] > 0, .3 * c.score[i] + .7 * s, 0)
     best = [np.flatnonzero(i // n == k)[np.argmax(v[i // n == k])] for k in range(K)]; return c[i[best]], s[best]

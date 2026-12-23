@@ -6,9 +6,9 @@ from . import framing, terms, view
 from .scene import person_light
 from .view import CHAIR, CX, CY, CZ, HERO, PITCH, POSE, PX, PYAW, PZ, TU, YAW
 
-SIZE_WORD = {"CU": "Close-up", "MCU": "Chest-up", "MS": "Waist-up", "WS": "Wide", "BROLL": "B-roll"}
+SIZE_WORD = {"CU": "Close-up", "MCU": "Chest-up", "MS": "Waist-up", "WS": "Wide", "BROLL": "Detail"}
 LANDMARKS = ("desk", "table", "bed", "mattress", "sofa", "wardrobe", "cabinet", "shelf", "plant", "suitcase", "box", "rounded_box", "purifier", "mesh")
-QUIET = ("wall", "floor", "ceiling", "rug", "cable", "wall_plate", "beam", "column", "curtain", "blob", "clutter", "chair", "office_chair", "stool", "pillow", "blanket")
+QUIET = ("wall", "floor", "ceiling", "rug", "cable", "wall_plate", "beam", "column", "curtain", "blob", "clutter", "chair", "office_chair", "stool", "pillow", "blanket", "string_lights")
 
 
 def metres(x):
@@ -25,7 +25,7 @@ def side_of(o, x, z):
 
 def where(S, x, z, n=2, skip=()):
     """"60 cm in front of the desk, 90 cm left of the bed": the nearest big things, or the nearest wall."""
-    near = sorted((side_of(o, x, z) + (o["id"],) for o in S.J["objects"] if o["kind"] in LANDMARKS and o["id"] not in skip and o["pos"][1] < .3 and max(spec.size_of(o)) > .35), key=lambda t: t[0])
+    near = sorted((side_of(o, x, z) + (o["id"],) for o in S.J["objects"] if o["kind"] in LANDMARKS and not spec.is_seat(o) and o.get("tidy") != "remove" and o["id"] not in skip and o["pos"][1] < .3 and max(spec.size_of(o)) > .35), key=lambda t: t[0])
     say = [f"{metres(d)} {s} the {S.name(S.groups.index((S.by_id[i]['kind'], i)))}" for d, s, i in near[:n] if .04 < d < 2.5]
     if len(say) < n: d, w = min((float(abs((np.array([x, z]) - w["A"]) @ w["n"])), w["i"]) for w in S.walls); say.append(f"{metres(d)} from {wall_name(S, w)}")
     return ", ".join(say)
@@ -59,7 +59,7 @@ def seen_behind(S, buf, V):
     if V[HERO] >= 0: own[[g[1] for g in S.groups].index(S.heroes[int(V[HERO])].replace("on:", ""))] = True
     for i in np.argsort(-w):
         if w[i] < .004: break
-        if S.groups[i][0] not in QUIET and not own[i]: best = int(i); break
+        if S.groups[i][0] not in QUIET and not own[i] and S.gid.get(S.seat) != i: best = int(i); break
     return best
 
 
@@ -84,18 +84,19 @@ def facts(F, S, V, R, s, behind, lab):
     if m.any():
         x = np.nonzero(m)[1].mean() / W - raw[terms.PLACE_X]; at = "right behind you" if abs(x) < .10 else f"behind you, on the {'left' if x < 0 else 'right'} of the picture"; n = S.name(behind)
         good.append(("behind", n, f"the {n} {'are' if terms.many(n) else 'is'} {at}" + (f": {'they say' if terms.many(n) else 'it says'} something about you" if S.A.nice[behind] >= .5 else "")))
-    if T.get("setting", 1) < .6 and (behind is None or S.A.nice[behind] < .35): bad.append((.42, "the wall behind you is plain: calm, but nothing in it says anything about you" if behind is None else f"nothing behind you says anything about you, it is just the {S.name(behind)}"))
+    if T.get("setting", 1) < .45 and (behind is None or S.A.nice[behind] < .35): bad.append((.42, "the wall behind you is plain: calm, but nothing in it says anything about you" if behind is None else f"nothing behind you says anything about you, it is just the {S.name(behind)}"))
     gap = raw[terms.GAP]
     if T.get("gap", 1) > .93: good.append(("depth", round(gap / .7), f"{gap:.1f} m of air behind you, " + ("so the room falls away and you stand free" if gap > 1.7 else "enough to stand free of the background")))
     elif T["gap"] < .85: bad.append((1.3 * (1 - T["gap"]), f"only {max(gap, 0):.1f} m of air behind you, so the picture has little depth"))
     side, t = light_words(F, V); (good if side in ("front", "side") else bad).append(("light", t.split(" reaches")[0] + side, t) if side in ("front", "side") else ({"behind": .8, "edge": .4, None: .25}[side], t))
     desk = max([(g == i).mean() for i, q in enumerate(S.groups) if q[0] in ("desk", "table")], default=0.)
     good.append(("use", s["shot"] + str(desk > .04), "hands and desk are in the picture: made for tutorials" if s["shot"] == "MS" and desk > .04 else "shows you with the room around you" if s["shot"] == "WS" and raw[terms.CROP] > 0 else USE[s["shot"]]))
-    for k, lim in (("frame_in", .8), ("lines", .85), ("layers", .9)):
+    for k, lim in (("lamps", .4), ("frame_in", .6), ("third", .5), ("lines", .7), ("layers", .7)):
         if T.get(k, 0) > lim: good.append((k, "", terms.GOOD[k](r)))
     if s["steady"] >= 94 and "moves" not in s: good.append(("ease", "", "quick to set up: nothing has to move, and a few centimetres more or less do not matter"))
-    if s["steady"] < s["score"] - 6: bad.append((.6, "it only works when you set it up exactly: a few centimetres off and it is clearly worse"))
+    if s["steady"] < s["score"] - 6: bad.append((min(.6, (s["score"] - s["steady"]) / 25), f"set it up with care: a few centimetres off cost about {s['score'] - s['steady']:.0f} points"))
     if T["light"] < .97: bad.append((1.2 * (1 - T["light"]) + .3, f"it is dim there: about {max(1, round(raw[terms.LIGHT]))} lux on your face"))
+    if T["tidy"] < .9: bad.append((1.2 * (1 - T["tidy"]) + .1, terms.BAD["tidy"](r).split(":")[0]))
     if T["merger"] < .97: bad.append((1.5 * (1 - T["merger"]) + .1, terms.BAD["merger"](r).split(":")[0]))
     if T["clear"] < .97: bad.append((1 - T["clear"] + .15, f"{r.get('in_front', 'something')} covers a part of you"))
     if T["front"] < .97: bad.append((1 - T["front"] + .15, f"{r.get('near_lens', 'something')} is close to the lens and will be blurred"))
@@ -122,13 +123,13 @@ def shots(F, rows):
     return [s for s, *_ in L]
 
 
-def shot(F, q, V, kind, steady):
-    """One search result -> (the dict of docs/design.md in the frame of the original room.json, what speaks for it, what against). Score and words come from score_view on exactly these
-    rounded numbers."""
-    S, J = F.S, F.J; t = int(q[2]); r3 = lambda p: [round(float(v), 3) for v in p]; turn = lambda x, y, z: (lambda a: (a[0], y, a[1]))(F.back(x, z)); pos = V[[CX, CY, CZ]]
-    if t < 0: hero = S.heroes[-1 - t]; from .spots import hero_centre; mid = hero_centre(S.A, -1 - t)[0]; subj = None
+def bare(F, q, V, kind):
+    """One search result -> (the camera, person and chair of docs/design.md in the frame of the original room.json, no words yet; its place: a row of Spots.labels, None for a thing; metres
+    between lens and face or thing)."""
+    S = F.S; t = int(q[2]); r3 = lambda p: [round(float(v), 3) for v in p]; turn = lambda x, y, z: (lambda a: (a[0], y, a[1]))(F.back(x, z)); pos = V[[CX, CY, CZ]]; lab = hero = subj = None
+    if t < 0: hero = S.heroes[-1 - t]; from .spots import hero_centre; mid = hero_centre(S.A, -1 - t)[0]
     else:
-        hero, lab = None, F.places.labels[t]; e = S.A.marks[int(V[POSE]), 1]; mid = [V[PX] + math.sin(V[PYAW]) * e[2], e[1], V[PZ] + math.cos(V[PYAW]) * e[2]]
+        lab = F.places.labels[t]; e = S.A.marks[int(V[POSE]), 1]; mid = [V[PX] + math.sin(V[PYAW]) * e[2], e[1], V[PZ] + math.cos(V[PYAW]) * e[2]]
         subj = {"pos": r3(turn(V[PX], 0., V[PZ])), "yaw_deg": round((math.degrees(V[PYAW]) + F.back.yaw(0) + 180) % 360 - 180, 1), "pose": lab["pose"], "height": S.height}
         if lab["pose"] != "standing": subj["seat_h"] = round(lab["seat_h"], 3)
         if V[CHAIR] == 1: subj["seat"] = S.seat
@@ -137,15 +138,25 @@ def shot(F, q, V, kind, steady):
     if hero: out["hero"] = hero
     elif V[view.LOOK] > 0: out["look"] = "away"
     if V[CHAIR] == 2: out["moves"] = {S.seat: {"absent": True}}                 # rolled out of the picture
-    R = view.score_view(J, out, parts=True); buf = R["buffers"]; behind = seen_behind(S, buf, V) if F.must is None or hero else F.must[0]; back = S.name(behind) if behind is not None else "plain wall"
-    if hero:
-        name = f"{SIZE_WORD[kind]} of {S.hero_name(hero)}" + (f", {back} behind" if behind is not None else "")
-    else: place, seat = person_place(F, lab, V); name = f"{SIZE_WORD[kind]} {place}, {back} behind"
-    out.update(name=name, score=R["total"], steady=round(steady, 1), why=R["why"], fix=R["fix"], terms=R["terms"], how=directions(F, V, out, None if hero else (lab, seat), dist, hero))
-    support = S.by_id[S.owner[i]]["id"] if (i := support_of(F, V)) >= 0 else "tripod"
-    out["phone"] = {"height_cm": round(100 * float(pos[1])), "distance_m": round(dist, 2), "tilt_deg": round(math.degrees(V[PITCH]), 1), "support": support}
     if V[CHAIR] == 1 and math.hypot(V[PX] - S.A.chair_home[0], V[PZ] - S.A.chair_home[1]) + abs(math.remainder(V[PYAW] - S.A.chair_home[2], math.tau)) > .02:
         out["moves"] = {S.seat: {"pos": subj["pos"], "yaw_deg": subj["yaw_deg"]}}            # where the chair has to go for this shot
+    support = S.by_id[S.owner[i]]["id"] if (i := support_of(F, V)) >= 0 else "tripod"
+    out["phone"] = {"height_cm": round(100 * out["pos"][1]), "distance_m": round(dist, 2), "tilt_deg": round(math.degrees(V[PITCH]), 1), "support": support}; return out, lab, dist
+
+
+def title(F, V, kind, lab, hero, behind):
+    """-> (name of the shot, how to take the place)"""
+    S = F.S; back = S.name(behind) if behind is not None else "plain wall"
+    if hero: return f"{SIZE_WORD[kind]}: {S.hero_name(hero)}" + (f", {back} behind" if behind is not None else ""), None
+    place, seat = person_place(F, lab, V); return f"{SIZE_WORD[kind]} {place}, {back} behind", seat
+
+
+def shot(F, q, V, kind, steady):
+    """One search result -> (the dict of docs/design.md in the frame of the original room.json, what speaks for it, what against). Score and words come from score_view on exactly these
+    rounded numbers."""
+    S, J = F.S, F.J; out, lab, dist = bare(F, q, V, kind); hero = out.get("hero")
+    R = view.score_view(J, out, parts=True); buf = R["buffers"]; behind = seen_behind(S, buf, V) if F.must is None or hero else F.must[0]; name, seat = title(F, V, kind, lab, hero, behind)
+    out.update(name=name, score=R["total"], steady=round(steady, 1), why=R["why"], fix=R["fix"], terms=R["terms"], how=directions(F, V, out, None if hero else (lab, seat), dist, hero))
     if hero: return out, [], []                          # a thing: the sentences of terms.HERO_GOOD stay as they are
     out["_why"] = R["why"]; return out, *facts(F, S, V, R, out, seen_behind(S, buf, V), lab)
 
@@ -157,8 +168,8 @@ def support_of(F, V):
 
 
 def desk_near(S, x, z):
-    from .spots import at_front
-    return next((o for o in S.J["objects"] if o["kind"] in ("desk", "table") and at_front(o, x, z)), None)
+    from .spots import at_front, worktop
+    return next((o for o in S.J["objects"] if worktop(o) and at_front(o, x, z)), None)
 
 
 def person_place(F, lab, V):
@@ -166,7 +177,7 @@ def person_place(F, lab, V):
     S, x, z = F.S, V[PX], V[PZ]; what = lab["what"]
     if what == "fixed": return "where you are", "Stay where you are"
     if what == "standing":
-        near = sorted((side_of(o, x, z)[0], o["id"]) for o in S.J["objects"] if o["kind"] in LANDMARKS and o["pos"][1] < .3 and max(spec.size_of(o)) > .35)
+        near = sorted((side_of(o, x, z)[0], o["id"]) for o in S.J["objects"] if o["kind"] in LANDMARKS and not spec.is_seat(o) and o.get("tidy") != "remove" and o["pos"][1] < .3 and max(spec.size_of(o)) > .35)
         return f"standing by the {S.name(S.groups.index((S.by_id[near[0][1]]['kind'], near[0][1])))}" if near and near[0][0] < .75 else "standing in the middle", f"Stand {where(S, x, z)}"
     if what in ("bed", "mattress", "sofa"): n = S.name(S.groups.index((S.by_id[lab["id"]]["kind"], lab["id"]))); return f"on the edge of the {n}", f"Sit on the edge of the {n}, {where(S, x, z, 1, (lab['id'],))}"
     chair = f"the {S.name(S.groups.index((S.by_id[S.seat]['kind'], S.seat)))}" if S.seat else "a chair"; d = desk_near(S, x, z); home = math.hypot(x - S.A.chair_home[0], z - S.A.chair_home[1]) < .12
@@ -176,7 +187,7 @@ def person_place(F, lab, V):
 
 def directions(F, V, s, who, dist, hero):
     """Steps to set the shot up."""
-    S = F.S; x, y, z = V[[CX, CY, CZ]]; out = []; i = support_of(F, V); cm = round(100 * y)
+    S = F.S; x, y, z = V[[CX, CY, CZ]]; out = []; i = support_of(F, V); cm = round(100 * s["pos"][1])
     if who:
         lab, seat = who; turn = math.degrees(math.remainder(V[PYAW] - math.atan2(V[CX] - V[PX], V[CZ] - V[PZ]), math.tau)); side = "right" if turn < 0 else "left"
         look = "facing the phone" if abs(turn) < 8 else f"body turned about {5 * round(abs(turn) / 5)} degrees to your {side}, eyes to the phone"; out.append(f"{seat}, {look}.")

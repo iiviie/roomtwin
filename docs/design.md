@@ -27,7 +27,7 @@ crosses between parts. Add a kind or a field there first, with a test.
 | `lights[]` | `id, kind, pos, yaw_deg, lumens, cct, on, movable, owned` + options: `size`, `tilt_deg`, `height_range` (stand), `sigma_lumens` when known |
 | `light_presets{}` | `name: {lights: {id: {on, lumens, cct, pos?, yaw_deg?, tilt_deg?, size?, hide?, covered?} or {nits} for a screen}, add?: [lamps that exist only in this preset], wb, exposure?, score, why[]}`. `spec.with_preset(J, name)` gives the room as the preset leaves it: show and score presets through it |
 | `subject` | `pos, yaw_deg, pose (standing, seated, talking), height, seat_h, hidden`; from `find_shots` also `seat` (id of what the person sits on) |
-| `shots[]` | `name, pos, look_at, lens, aspect, preset, subject, shot (CU, MCU, MS, WS, BROLL), score, why[] , fix[], terms{}`; from `find_shots` also `steady` (average score when phone and person end up a little off), `how[]` (steps to set it up), a last `why` line that starts with "but" (what you give up; only when `fix` is empty), `phone {height_cm, distance_m, tilt_deg, support}`, `moves {chair id: {pos, yaw_deg} or {absent: true}}` (what to move first; a renderer must do the same), `look: "away"` (looking past the phone was wished), `hero` (BROLL: the id of the thing shown, or `on:<id>` for the things on it; `subject` is then null) |
+| `shots[]` | `name, pos, look_at, lens, aspect, preset, subject, shot (CU, MCU, MS, WS, BROLL), score, why[] , fix[], terms{}`; from `find_shots` also `steady` (average score when phone and person end up a little off), `how[]` (steps to set it up), a last `why` line that starts with "but" (what you give up; only when `fix` is empty), `phone {height_cm, distance_m, tilt_deg, support}`, `moves {chair id: {pos, yaw_deg} or {absent: true}}` (what to move first; a renderer must do the same), `look: "away"` (looking past the phone was wished), `hero` (BROLL: the id of the thing shown, or `on:<id>` for the things on it; `subject` is then null). From `direct.plan`: `exposure`, `scores {frame, light}`, `dress []`, `idea {name, why, guides[]}`, `steps[]`, `but`, `group (talk, desk, wide, detail)`, `when`, `by: "direct"`; [direct.md](direct.md) says what they mean |
 | `phone` | `lenses {"1x": mm_eq}`, `video_crop`, `tripod_m` (free floor a tripod needs around it, default .35) |
 
 Conventions: metres, y up, yaw 0 faces +z, `pos` = centre of the footprint at the underside (exceptions: `spec.MOUNTED`), all `points` in room
@@ -62,6 +62,9 @@ score_view(J, view) -> {"total": 0..100, "terms": {name: 0..1}, "why": [str], "f
 advise(J, view, when=None) -> {"about", "verdict", "now": {...}, "ladder": [{"step", "score", "lux", "why": [str], "what_to_do": [str], "sure", "preset": {...}}]}
 apply(J, advice) -> room.json with one preset per step ("<shot>, night: <step>"); nothing that was there changes
 score_light(J, view, preset) -> {"total", "terms", "why", "fix"}
+# direct: frame, light and clearing up decided together
+plan(J, group=None, when="night", aspect="16:9", k=6, wish=None) -> {"shots": [...], "light_presets": {...}, "note"};  write(J, plan) -> J
+improve(J, view, when) -> {"now": {"score", "scores", "good", "bad"}, "changes": [{"kind", "say", "gain", "score"}], "shots": [improved], "light_presets", "note"}
 # blend (inside Blender)
 blend.build(J) -> {id: object};  blend.render(...);  blend.export_glb(path)
 ```
@@ -79,6 +82,7 @@ roomtwin objects rooms/x                  keypoint tasks → answers → fit →
 roomtwin blend rooms/x                    room.blend + room.glb
 roomtwin shots rooms/x                    finds shots, writes them into room.json and the .blend, prints reasons
 roomtwin light rooms/x                    light advice
+python -m roomtwin.direct rooms/x/room.json --write          plans complete shots with their light and writes them into room.json
 roomtwin build photos/ --out rooms/x      all of the above
 roomtwin status rooms/x; roomtwin doctor  what is there and what is missing
 ```

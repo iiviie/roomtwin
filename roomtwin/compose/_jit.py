@@ -15,11 +15,15 @@ except ImportError:
     HAVE_NUMBA = False
 
 
+FRESH = False                                      # True: this version has never run here, everything has to be compiled first
+
+
 def _cache_dir():
     src = sorted(p for p in pathlib.Path(__file__).parent.glob("*.py") if p.name not in ("words.py", "sheet.py", "backdrop.py", "__init__.py"));        # those hold nothing compiled
     key = hashlib.sha1(numba.__version__.encode() + b"".join(p.read_bytes() for p in src)).hexdigest()[:12]
     root = pathlib.Path(os.environ.get("ROOMTWIN_CACHE", pathlib.Path.home() / ".cache/roomtwin")) / "compose"; new = root / key
     if not new.exists():
+        global FRESH; FRESH = True
         new.mkdir(parents=True, exist_ok=True)
         for old in sorted(root.iterdir(), key=lambda p: -p.stat().st_mtime)[8:]: shutil.rmtree(old, ignore_errors=True)
     return str(new)

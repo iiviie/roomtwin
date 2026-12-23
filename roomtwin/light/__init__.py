@@ -36,14 +36,19 @@ def prepare(J):
     L.J["light_presets"], L.J["subject"], L.J["start_preset"], L.J["phone"] = J.get("light_presets", {}), J.get("subject"), J.get("start_preset"), J.get("phone", {}); return L
 
 
+def staged(J, view):
+    """The room while this shot is filmed: what it clears away first ("dress") is gone and its chair has moved ("moves")."""
+    return spec.with_dress(spec.with_dress(J, view.get("dress")), view.get("moves")) if view.get("dress") or view.get("moves") else J
+
+
 def score_light(J, view, preset=None, style="natural"):
     """preset: a name, a dict, or None for the one the view (or the file) uses now. "why" explains the score, "fix" says which switch helps."""
-    lab = prepare(J); q = Search(lab, {**view, "preset": preset} if preset is not None else view, style=style); r = report(q.now); return {"total": r["score"], **{k: r[k] for k in ("terms", "why", "lux", "iso", "facts")}, "fix": _advise.fixes(q)}
+    lab = prepare(staged(J, view)); q = Search(lab, {**view, "preset": preset} if preset is not None else view, style=style); r = report(q.now); return {"total": r["score"], **{k: r[k] for k in ("terms", "why", "lux", "iso", "facts")}, "fix": _advise.fixes(q)}
 
 
 def advise(J, view, when=None, style="natural", buy=True):
     """when: "day", "night" or None (whatever the preset in use now implies)."""
-    return _advise.advise(prepare(J), view, when, style, buy)
+    return _advise.advise(prepare(staged(J, view)), view, when, style, buy)
 
 
 def _views(J, views, preset):
