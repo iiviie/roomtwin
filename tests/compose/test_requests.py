@@ -48,7 +48,7 @@ def test_somebody_who_sits_at_the_desk_and_faces_it(pos, yaw):
     J = demo()
     for shots in (("MCU", "MS", "WS"), ("CU", "MCU", "MS", "WS"), ("MS",)):
         S = find_shots(J, subject={"pos": [pos[0], 0, pos[1]], "yaw_deg": yaw, "pose": "talking", "seat_h": .47}, shots=shots, budget_s=2)
-        assert S and max(s["score"] for s in S) > 60
+        assert S and max(s["score"] for s in S) > 60 * (1 - terms.STAKE)          # 60 was measured before a picture without an idea lost STAKE; in this corner there is none
         for s in S: assert math.dist(s["subject"]["pos"], [pos[0], 0, pos[1]]) < .02 and abs(math.remainder(s["subject"]["yaw_deg"] - yaw, 360)) < 9
 
 

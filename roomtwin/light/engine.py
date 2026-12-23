@@ -36,6 +36,12 @@ def reflectance(mat, default=.3):
 
 # ------------------------------------------------------------------------------------------------ the room
 
+def albedo(q):
+    """Share of the light a thing sends back; a mirror on its door counts for the part of the front it covers."""
+    g = spec.glass(q); r = reflectance(q.get("mat"), RHO_KIND.get(q["kind"], .3)); part = min(1., (g[2] - g[0]) * (g[3] - g[1]) / max(spec.size_of(q)[0] * spec.size_of(q)[1], 1e-6)) if g else 0.
+    return .8 * part + r * (1 - part)
+
+
 class Room:
     """Walls, floor, ceiling and furniture cut into patches. How light bounces between them is solved once, so that a lamp
     only needs its direct light on the patches.  boxes: (n, 8) as in spec.boxes; tag[i] = who patch i belongs to."""
@@ -75,13 +81,12 @@ class Room:
         """Furniture from spec.boxes. Left out: lamp bodies (their light is separate), seats (they move with the person and are
         dark) and things too small to matter for light, which would only cost time."""
         J = {**J, "objects": [_open_laptop(o) for o in J.get("objects", [])]}
-        kind = {o["id"]: o for o in J["objects"]}; B, own, rho = [], [], []
+        kind = {o["id"]: o for o in J["objects"]}; B, own, rho = [], [], []; seat = {i for o in J["objects"] if spec.is_seat(o) for i in spec.riders(J, o["id"])}
         for b, o in zip(*spec.boxes(J)):
             d = np.sort(2 * b[3:6])
-            if o not in kind or kind[o]["kind"] in skip or d[2] < .22 or d[1] < .08:
+            if o not in kind or kind[o]["kind"] in skip or o in seat or d[2] < .22 or d[1] < .08:
                 continue
-            q = kind[o]; mirror = q.get("mirror") or "mirror" in q.get("tags", ())
-            B.append(b); own.append(o); rho.append(.8 if mirror else reflectance(q.get("mat"), RHO_KIND.get(q["kind"], .3)))
+            B.append(b); own.append(o); rho.append(albedo(kind[o]))
         R = J["room"]; wm = R.get("wall_mats", {})
         ops = [{**op, "rho": .08 if op["kind"] == "window" or not op.get("closed", True) else reflectance(op.get("mat"), .7)} for op in R.get("openings", [])]
         return cls(R["polygon_xz"], R["height"], B, rho, own, [reflectance(wm.get(str(i), R.get("wall_mat")), .7) for i in range(len(R["polygon_xz"]))],

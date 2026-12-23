@@ -113,7 +113,7 @@ class Search:
         self.lab, self.room, self.style = lab, lab.room, style; self.view = full_view(lab.J, view); P, self.when = lab.current(view, when)
         E, w = lab.applied(P, everything=True); self._name_windows(E); self.now = Setup(lab, self.view, E, w, style=style); self.face = self.now.face
         s = (self.view["subject"] or {}).get("pos", [99, 0, 99]); kinds = {o["id"]: o["kind"] for o in lab.J.get("objects", [])}
-        near = {o["id"] for o in lab.J.get("objects", []) if o["kind"] in ("chair", "office_chair", "stool") and math.hypot(o["pos"][0] - s[0], o["pos"][2] - s[2]) < .6}
+        near = {i for o in lab.J.get("objects", []) if spec.is_seat(o) for i in spec.riders(lab.J, o["id"]) if math.hypot(o["pos"][0] - s[0], o["pos"][2] - s[2]) < .6}
         B, own = spec.boxes(lab.J); keep = [i for i, o in enumerate(own) if o in kinds and o not in near and B[i, 1] + B[i, 4] > .05]
         self.solid, self.solid_kind, self.solid_id = B[keep], [kinds[own[i]] for i in keep], [own[i] for i in keep]        # furniture a person or a stand would bump into (not the person's own chair, not rugs)
 
@@ -269,7 +269,7 @@ class Search:
         return Setup(self.lab, at.view, at.entries + [e], w, ef, at.seat, at.notes, self.style)
 
     def movable(self):
-        return [e for e in self.now.entries if e.get("owned", True) and e.get("movable", e["kind"] in MOVABLE)]
+        return [e for e in self.now.entries if e.get("owned", True) and e["kind"] in MOVABLE and e.get("movable", True)]                       # fairy lights hang where they hang
 
     def reach(self, at, extra=0.):
         d = lambda e: np.linalg.norm(centre(e) - at.head.pos)
@@ -439,9 +439,10 @@ def panes(lab, lit):
     """Things that mirror: (name, (centre, normal, half width, half height)). Mirrors always, screens that are off, windows at night."""
     out = []
     for o in lab.J.get("objects", []):
-        w, h, d = spec.size_of(o); n = direction(o.get("yaw_deg", 0.), 0)
-        if o.get("mirror") or "mirror" in o.get("tags", ()) and o["kind"] in ("frame", "box", "wardrobe"):
-            out.append((words.the({"name": o.get("name", "mirror"), **o}), (np.array(o["pos"]) + [0, h / 2, 0] + n * d / 2, n, w / 2, h / 2)))
+        g = spec.glass(o)
+        if g:
+            n = direction(o.get("yaw_deg", 0.), 0); part = (g[2] - g[0]) * (g[3] - g[1]) < .8 * spec.size_of(o)[0] * spec.size_of(o)[1]; along = np.array([n[2], 0, -n[0]])
+            out.append(("the mirror on " + words.the(o) if part else words.the({"name": o.get("name", "mirror"), **o}), (np.array(o["pos"]) + [0, (g[1] + g[3]) / 2, 0] + n * spec.size_of(o)[2] / 2 + along * (g[0] + g[2]) / 2, n, (g[2] - g[0]) / 2, (g[3] - g[1]) / 2)))
     out += [(words.the(e), (np.array(e["pos"]), direction(e["yaw_deg"], e["tilt_deg"]), e["size"][0] / 2, e["size"][1] / 2)) for e in lab.entries if e["kind"] == "screen" and e["id"] not in lit]
     if not any(lab.by_id[i]["kind"] == "window" for i in lit if i in lab.by_id):
         for op in lab.J["room"].get("openings", []):

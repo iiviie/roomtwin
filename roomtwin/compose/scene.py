@@ -202,14 +202,6 @@ def bulbs(o, n=16):
     return np.array(P), np.array(w, float) / sum(w)
 
 
-def glass(o):
-    """The mirror on a thing as (x0, y0, x1, y1) in metres from the middle of its underside, None without one. A wardrobe with a mirror on its door is not a mirror as a whole."""
-    m = o.get("mirror"); m = m.get("rect") if isinstance(m, dict) else m
-    if isinstance(m, (list, tuple)): return tuple(float(v) for v in m)
-    if not (m or "mirror" in o.get("tags", [])): return None
-    w, h, _ = spec.size_of(o); return -w / 2, 0., w / 2, h
-
-
 def which_preset(J, preset=None):
     """The light preset to use: the one asked for, else the room's own first choice, None when the file has none (then every lamp is as its "on" says)."""
     P = J.get("light_presets") or {}
@@ -277,7 +269,7 @@ class Scene:
         for i, op in zip(range(2 + self.n_walls, 2 + len(what)), R.get("openings", [])):
             frame[i], notice[i], nice[i] = 1, .5 if self.groups[i][0] != "door" else .25, NICE_KIND.get(self.groups[i][0], 0); mess[i] = DARK_HOLE * is_hall(op)
         for k, i in gid.items():
-            o = by[k]; tags = o.get("tags", []); kind = o["kind"]; w, h, d = spec.size_of(o) if "size" in o or kind in spec.KINDS else (.2, .2, .2); g = glass(o); tags = [t for t in tags if not (t == "mirror" and g)]
+            o = by[k]; tags = o.get("tags", []); kind = o["kind"]; w, h, d = spec.size_of(o) if "size" in o or kind in spec.KINDS else (.2, .2, .2); g = spec.glass(o); tags = [t for t in tags if not (t == "mirror" and g)]
             if k in on_seat and k != self.seat: continue
             rival[i] = max([RIVAL_TAG.get(t, 0) for t in tags if t != "screen_on"] + [2.5 if kind == "ring" else 0] + [RIVAL_TAG["mirror"] * (g[2] - g[0]) * (g[3] - g[1]) / (w * h) if g else 0])
             notice[i] = o.get("interest", max([spec.KINDS.get(kind, (0, .4))[1]] + [.7 for t in tags if t in ("books", "plant")]))
@@ -296,7 +288,7 @@ class Scene:
         self.dusk = np.array([0.] * (2 + self.n_walls) + [float((op.get("outside") or {}).get("nits", 0.)) if isinstance(op.get("outside"), dict) and op.get("kind") != "door" else 0. for op in R.get("openings", [])])
         self.surface = {}                          # {(owner, part): number of its first face}
         for b, o_id, p in zip(B, owner, part):
-            o = by[o_id]; kind = o["kind"]; c, s = b[6], b[7]; self.surface[o_id, p] = len(rgb); g = glass(o)
+            o = by[o_id]; kind = o["kind"]; c, s = b[6], b[7]; self.surface[o_id, p] = len(rgb); g = spec.glass(o)
             base = srgb(PART_COLOR[kind, p]) if (kind, p) in PART_COLOR and not (kind == "desk" and p == 2 and o.get("pedestal")) else col(o.get("mat"), KIND_COLOR.get(kind, "#8a8580"))
             if kind == "frame" and o.get("art"): base = np.mean([srgb(v) for v in o["art"].values() if str(v).startswith("#")] or [base], 0)
             if kind == "curtain" and o.get("panels"): base = np.average([col(q.get("mat"), KIND_COLOR["curtain"]) for q in o["panels"]], axis=0, weights=[q.get("w", 1.) for q in o["panels"]])
@@ -381,7 +373,7 @@ class Scene:
         """Front faces of the mirrors: (centre xyz, normal x z, half width, half height, group)."""
         out = []
         for k, g in gid.items():
-            o = self.by_id[k]; m = glass(o)
+            o = self.by_id[k]; m = spec.glass(o)
             if not m: continue
             d = spec.size_of(o)[2]; a = math.radians(o.get("yaw_deg", 0.)); n = math.sin(a), math.cos(a); x, y, z = o["pos"]; mid = (m[0] + m[2]) / 2; out.append((x + n[0] * d / 2 + n[1] * mid, y + (m[1] + m[3]) / 2, z + n[1] * d / 2 - n[0] * mid, *n, (m[2] - m[0]) / 2, (m[3] - m[1]) / 2, g))
         return np.array(out, float).reshape(-1, 8)

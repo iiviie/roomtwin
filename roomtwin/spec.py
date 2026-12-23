@@ -131,6 +131,14 @@ def for_session(J, session=None, tidy=False):
     return J
 
 
+def glass(o):
+    """The mirror on a thing as (x0, y0, x1, y1) in metres from the middle of its underside, None without one. A wardrobe with a mirror on its door is not a mirror as a whole."""
+    m = o.get("mirror"); m = m.get("rect") if isinstance(m, dict) else m
+    if isinstance(m, (list, tuple)): return tuple(float(v) for v in m)
+    if not (m or "mirror" in o.get("tags", [])): return None
+    w, h, _ = size_of(o); return -w / 2, 0., w / 2, h
+
+
 def riders(J, i):
     """Ids of thing i and of everything that stands on it, directly or on something else."""
     out, more = [i], True
@@ -325,8 +333,13 @@ def aligned(J):
             x, z = turn(h["pos"][0], h["pos"][2]); h["pos"] = [x, h["pos"][1], z]
         if "pos" in q:
             q["yaw_deg"] = q.get("yaw_deg", 0.) - a
+        elif "yaw_deg" in q:
+            q["yaw_deg"] -= a
         for v in q.get("sessions", {}).values():
             move(v)
+    for p in (K.get("light_presets") or {}).values():          # lamps a preset puts somewhere else
+        for q in list(p.get("lights", {}).values()) + p.get("add", []):
+            move(q)
     for q in K.get("objects", []) + K.get("lights", []) + ([K["subject"]] if K.get("subject") else []):
         move(q)
 

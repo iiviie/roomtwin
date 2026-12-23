@@ -313,9 +313,16 @@ def choose(F, a, k, shots, plan, per_wall=2):
 
 
 def settle(F, b, n=24):
-    """Move each chosen shot by a few centimetres where that is better: the search looked at small pictures, in which a line that just touches the head is easily missed."""
+    """Move each chosen shot by a few centimetres where that is better: the search looked at small pictures, in which a line that just touches the head is easily missed.
+    A shot that is still poor gets two rounds of bigger steps first: in a tight corner the good spot is small and the search only found its neighbourhood."""
+    if len(b) and (b.score < 80).any():
+        for far in (2.5, 1.2): b = nudge(F, b, 2 * n, far)[0]
+    return nudge(F, b, n)
+
+
+def nudge(F, b, n, far=.5):
     if not len(b): return b, np.zeros(0)
-    K = len(b); d = .5 * SLOPPY * np.random.default_rng(2).standard_normal((K, n, NQ)); d[:, 0] = 0; d[:, :, QTURN] = 0; Q = (b.Q[:, None] + d).reshape(-1, NQ); Q[:, [QT, QLENS]] = np.repeat(b.Q[:, [QT, QLENS]], n, 0)
+    K = len(b); d = far * SLOPPY * np.random.default_rng(2).standard_normal((K, n, NQ)); d[:, 0] = 0; d[:, :, QTURN] = 0; Q = (b.Q[:, None] + d).reshape(-1, NQ); Q[:, [QT, QLENS]] = np.repeat(b.Q[:, [QT, QLENS]], n, 0)
     ok = spots.feasible_many(F.A, F.G, F.L._replace(turn=1.3, busy=1), F.stands, Q); ok[::n] = True; c = F.score(Q, F.big); c.score[~ok | (c.col != np.repeat(b.col, n)) | (c.wall != np.repeat(b.wall, n))] = 0
     i = np.concatenate([k * n + np.unique(np.append(np.argsort(-c.score[k * n:(k + 1) * n], kind="stable")[:4], 0)) for k in range(K)]); s = F.steady(c[i], 16, F.big, 3); v = np.where(c.score[i] > 0, .3 * c.score[i] + .7 * s, 0)
     best = [np.flatnonzero(i // n == k)[np.argmax(v[i // n == k])] for k in range(K)]; return c[i[best]], s[best]

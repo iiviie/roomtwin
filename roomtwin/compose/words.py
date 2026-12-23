@@ -123,13 +123,13 @@ def shots(F, rows):
     return [s for s, *_ in L]
 
 
-def shot(F, q, V, kind, steady):
-    """One search result -> (the dict of docs/design.md in the frame of the original room.json, what speaks for it, what against). Score and words come from score_view on exactly these
-    rounded numbers."""
-    S, J = F.S, F.J; t = int(q[2]); r3 = lambda p: [round(float(v), 3) for v in p]; turn = lambda x, y, z: (lambda a: (a[0], y, a[1]))(F.back(x, z)); pos = V[[CX, CY, CZ]]
-    if t < 0: hero = S.heroes[-1 - t]; from .spots import hero_centre; mid = hero_centre(S.A, -1 - t)[0]; subj = None
+def bare(F, q, V, kind):
+    """One search result -> (the camera, person and chair of docs/design.md in the frame of the original room.json, no words yet; its place: a row of Spots.labels, None for a thing; metres
+    between lens and face or thing)."""
+    S = F.S; t = int(q[2]); r3 = lambda p: [round(float(v), 3) for v in p]; turn = lambda x, y, z: (lambda a: (a[0], y, a[1]))(F.back(x, z)); pos = V[[CX, CY, CZ]]; lab = hero = subj = None
+    if t < 0: hero = S.heroes[-1 - t]; from .spots import hero_centre; mid = hero_centre(S.A, -1 - t)[0]
     else:
-        hero, lab = None, F.places.labels[t]; e = S.A.marks[int(V[POSE]), 1]; mid = [V[PX] + math.sin(V[PYAW]) * e[2], e[1], V[PZ] + math.cos(V[PYAW]) * e[2]]
+        lab = F.places.labels[t]; e = S.A.marks[int(V[POSE]), 1]; mid = [V[PX] + math.sin(V[PYAW]) * e[2], e[1], V[PZ] + math.cos(V[PYAW]) * e[2]]
         subj = {"pos": r3(turn(V[PX], 0., V[PZ])), "yaw_deg": round((math.degrees(V[PYAW]) + F.back.yaw(0) + 180) % 360 - 180, 1), "pose": lab["pose"], "height": S.height}
         if lab["pose"] != "standing": subj["seat_h"] = round(lab["seat_h"], 3)
         if V[CHAIR] == 1: subj["seat"] = S.seat
@@ -138,15 +138,25 @@ def shot(F, q, V, kind, steady):
     if hero: out["hero"] = hero
     elif V[view.LOOK] > 0: out["look"] = "away"
     if V[CHAIR] == 2: out["moves"] = {S.seat: {"absent": True}}                 # rolled out of the picture
-    R = view.score_view(J, out, parts=True); buf = R["buffers"]; behind = seen_behind(S, buf, V) if F.must is None or hero else F.must[0]; back = S.name(behind) if behind is not None else "plain wall"
-    if hero:
-        name = f"{SIZE_WORD[kind]} of {S.hero_name(hero)}" + (f", {back} behind" if behind is not None else "")
-    else: place, seat = person_place(F, lab, V); name = f"{SIZE_WORD[kind]} {place}, {back} behind"
-    out.update(name=name, score=R["total"], steady=round(steady, 1), why=R["why"], fix=R["fix"], terms=R["terms"], how=directions(F, V, out, None if hero else (lab, seat), dist, hero))
-    support = S.by_id[S.owner[i]]["id"] if (i := support_of(F, V)) >= 0 else "tripod"
-    out["phone"] = {"height_cm": round(100 * out["pos"][1]), "distance_m": round(dist, 2), "tilt_deg": round(math.degrees(V[PITCH]), 1), "support": support}
     if V[CHAIR] == 1 and math.hypot(V[PX] - S.A.chair_home[0], V[PZ] - S.A.chair_home[1]) + abs(math.remainder(V[PYAW] - S.A.chair_home[2], math.tau)) > .02:
         out["moves"] = {S.seat: {"pos": subj["pos"], "yaw_deg": subj["yaw_deg"]}}            # where the chair has to go for this shot
+    support = S.by_id[S.owner[i]]["id"] if (i := support_of(F, V)) >= 0 else "tripod"
+    out["phone"] = {"height_cm": round(100 * out["pos"][1]), "distance_m": round(dist, 2), "tilt_deg": round(math.degrees(V[PITCH]), 1), "support": support}; return out, lab, dist
+
+
+def title(F, V, kind, lab, hero, behind):
+    """-> (name of the shot, how to take the place)"""
+    S = F.S; back = S.name(behind) if behind is not None else "plain wall"
+    if hero: return f"{SIZE_WORD[kind]} of {S.hero_name(hero)}" + (f", {back} behind" if behind is not None else ""), None
+    place, seat = person_place(F, lab, V); return f"{SIZE_WORD[kind]} {place}, {back} behind", seat
+
+
+def shot(F, q, V, kind, steady):
+    """One search result -> (the dict of docs/design.md in the frame of the original room.json, what speaks for it, what against). Score and words come from score_view on exactly these
+    rounded numbers."""
+    S, J = F.S, F.J; out, lab, dist = bare(F, q, V, kind); hero = out.get("hero")
+    R = view.score_view(J, out, parts=True); buf = R["buffers"]; behind = seen_behind(S, buf, V) if F.must is None or hero else F.must[0]; name, seat = title(F, V, kind, lab, hero, behind)
+    out.update(name=name, score=R["total"], steady=round(steady, 1), why=R["why"], fix=R["fix"], terms=R["terms"], how=directions(F, V, out, None if hero else (lab, seat), dist, hero))
     if hero: return out, [], []                          # a thing: the sentences of terms.HERO_GOOD stay as they are
     out["_why"] = R["why"]; return out, *facts(F, S, V, R, out, seen_behind(S, buf, V), lab)
 
