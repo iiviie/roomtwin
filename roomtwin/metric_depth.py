@@ -9,10 +9,14 @@ Writes  work/depth/<scene>/<IMG>.npz   depth_m, normal_cam, mask, agree, violate
         outputs/<scene>/depth/stats.json   every check below (numbers only, tracked)
 
 How: the new reconstruction is laid onto the surviving cameras (outputs/<scene>/best/cams.json) with one similarity
-transform; those old cameras stay the frame, nothing else is re-estimated. MoGe-2 gives the sharp, complete shape of
-each depth map, MASt3R its metric level (roomtwin.fuse.prepare_depths: quadratic log-scale fit + edge-aware local
-correction + floor prior, docs/fusion.md). Then the 2-3 px ramps that image resizing leaves at object borders are
-snapped to the nearer side, so depth edges are steps, not flying pixels.
+transform; those old cameras stay the frame. MoGe-2 gives each photo's depth its shape (sharp, complete, but up to
+~10 % off in scale and warped by a few cm); its level comes from several photos:
+ 1. resizing blur at object borders is snapped to the nearer side, so depth edges are steps, not flying pixels;
+ 2. a quadratic log-scale field is fitted to the MASt3R pixels that other photos confirm;
+ 3. `surface_correction`: per surface (cut at depth edges) a smooth scale field, robustly fitted to MASt3R and to the
+    floor plane y = 0. It can shift, scale and tilt a surface but not dent it: MASt3R's 16-px blocks and its wrong
+    patches on white walls stay out (the older fuse_mono.local_correct copied them in, docs/rebuild.md);
+ 4. once more, now also fitted to the same surface as the session's other photos see it (`seen_by_others`).
 """
 from __future__ import annotations
 import argparse
@@ -21,8 +25,10 @@ from pathlib import Path
 
 import cv2
 import numpy as np
+import scipy.sparse as sp
+from scipy.sparse.linalg import splu
 
-from . import fuse, fuse_common as fc
+from . import fuse, fuse_common as fc, fuse_mono
 from .align import align_cameras
 from .recon_format import camera_centers, load_recon
 from .views import ROOT, load_views
@@ -85,6 +91,128 @@ def flying_pixels(D, M, thr=EDGE):
     return bad & M
 
 
+def surface_correction(D, M, targets, length=30.0, scale=0.02, start=0.04, cut=EDGE, ds=4, iters=6):
+    """Depth D times exp(c), with c a smooth field per surface that brings D to the target depths.
+
+    targets: [(depth (h,w), weight (h,w)), ...]. c minimises  sum weight * GemanMcClure((c - log(target / D)) / scale)
+    + thin-plate bending energy, with the plate cut where D jumps by more than `cut`; `length` (px) is roughly the size
+    of the smallest bump that survives. Solved on every ds-th pixel; `start` is the initial (annealed) outlier scale:
+    at 0.15 a 200 px patch of confident but 13 % wrong MASt3R depth pulled a ceiling beam 40 cm into the room."""
+    h, w = (D.shape[0] // ds, D.shape[1] // ds)
+    assert D.shape == (h * ds, w * ds)
+    n, idx = h * w, np.arange(h * w).reshape(h, w)
+    L = np.log(np.where(M, D, 1.0)).astype(np.float32)
+    Ls = L[ds // 2::ds, ds // 2::ds]
+    same = M & (np.abs(L - np.kron(Ls, np.ones((ds, ds), np.float32))) < cut * 0.7)
+    blocks = lambda a: a.reshape(h, ds, w, ds).sum((1, 3)).ravel()
+    res, wgt = [], []
+    for T, W in targets:
+        W = np.where(same & (T > 0), W, 0).astype(np.float32)
+        r = np.where(W > 0, np.log(np.maximum(T, 1e-3)) - L, 0)
+        res.append(blocks(W * r) / np.maximum(blocks(W), 1e-9)); wgt.append(blocks(W) / ds ** 2)
+    ex = np.exp(-(np.diff(Ls, axis=1) / cut) ** 4); ey = np.exp(-(np.diff(Ls, axis=0) / cut) ** 4)    # 1 inside, 0 across
+
+    def penalty(cols, coef, weight):
+        m, q = weight.size, np.sqrt(weight.ravel())
+        A = sp.csr_matrix((np.concatenate([k * q for k in coef]),
+                           (np.tile(np.arange(m), len(coef)), np.concatenate([c.ravel() for c in cols]))), shape=(m, n))
+        return A.T @ A
+    a = (length / ds) ** 4
+    G = (penalty((idx[:, :-2], idx[:, 1:-1], idx[:, 2:]), (1, -2, 1), a * np.minimum(ex[:, :-1], ex[:, 1:]))
+         + penalty((idx[:-2], idx[1:-1], idx[2:]), (1, -2, 1), a * np.minimum(ey[:-1], ey[1:]))
+         + penalty((idx[:-1, :-1], idx[:-1, 1:], idx[1:, :-1], idx[1:, 1:]), (1, -1, -1, 1),
+                   2 * a * np.minimum(np.minimum(ex[:-1], ex[1:]), np.minimum(ey[:, :-1], ey[:, 1:])))
+         # a little first-order stiffness: surfaces without any target borrow their neighbours' correction
+         + penalty((idx[:, :-1], idx[:, 1:]), (1, -1), 1e-3 + 0.05 * ex) + penalty((idx[:-1], idx[1:]), (1, -1), 1e-3 + 0.05 * ey))
+    c, s = np.zeros(n), start
+    for _ in range(iters):
+        q = [wk / (1 + ((r - c) / s) ** 2) ** 2 for r, wk in zip(res, wgt)]
+        A = (G + sp.diags(sum(q) + 1e-7)).tocsc()
+        c = splu(A, permc_spec="MMD_AT_PLUS_A", diag_pivot_thresh=0, options=dict(SymmetricMode=True)).solve(
+            sum(qk * r for qk, r in zip(q, res)))
+        s = max(scale, 0.6 * s)
+    c = c.reshape(h, w)
+    # back to full resolution: average the 3x3 coarse neighbours that lie on the same surface
+    yy, xx = np.mgrid[0:D.shape[0], 0:D.shape[1]]
+    acc = np.zeros(D.shape); tot = np.zeros(D.shape)
+    for dy in (-1, 0, 1):
+        for dx in (-1, 0, 1):
+            y, x = np.clip(yy // ds + dy, 0, h - 1), np.clip(xx // ds + dx, 0, w - 1)
+            near = np.exp(-((y * ds + ds / 2 - yy - 0.5) ** 2 + (x * ds + ds / 2 - xx - 0.5) ** 2) / (0.72 * ds ** 2))
+            k = near * (np.exp(-((Ls[y, x] - L) / (cut / 3)) ** 2) + 1e-9)
+            acc += k * c[y, x]; tot += k
+    return np.where(M, D * np.exp(acc / tot), 0).astype(np.float32)
+
+
+def floor_target(f, D, normal_world, band=0.06):
+    """Depth of the floor plane y = 0 for the pixels that are already near it and face up."""
+    up = normal_world[..., 1] > 0.97
+    X = fc.unproject(D, f.K, f.R, f.t)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        z = f.C[1] / (f.C[1] - X[..., 1]) * D
+    return np.where(up & (np.abs(X[..., 1]) < band) & np.isfinite(z), z, 0).astype(np.float32)
+
+
+def seen_by_others(i, fv, D, normals_world, tol=0.10):
+    """What the same surface's depth in photo i would be according to the session's other photos, and a 0-1 weight."""
+    f = fv[i]
+    Di, Ni = D[i].ravel(), normals_world[i].reshape(-1, 3)
+    num, den = np.zeros(Di.size), np.zeros(Di.size)
+    for j, g in enumerate(fv):
+        if j == i or g.session != f.session:
+            continue
+        X = fc.unproject(D[j], g.K, g.R, g.t).reshape(-1, 3)
+        Nj = normals_world[j].reshape(-1, 3)
+        ray = X - g.C
+        cos = -(Nj * ray).sum(1) / np.maximum(np.linalg.norm(ray, axis=1), 1e-9)
+        u, v, z = fc.project(X, f.K, f.R, f.t)
+        ok = (z > 0.05) & (u > -0.5) & (v > -0.5) & (u < f.w - 0.5) & (v < f.h - 0.5) & (D[j].ravel() > 0) & (cos > 0.15)
+        k = np.round(v[ok]).astype(int) * f.w + np.round(u[ok]).astype(int)
+        r = np.log(z[ok] / np.maximum(Di[k], 1e-3))
+        good = (np.abs(r) < tol) & ((Nj[ok] * Ni[k]).sum(1) > 0.8) & (Di[k] > 0)         # same surface, not an occluder
+        num += np.bincount(k[good], cos[ok][good] * r[good], minlength=Di.size)
+        den += np.bincount(k[good], cos[ok][good], minlength=Di.size)
+    T = np.where(den > 0, Di * np.exp(num / np.maximum(den, 1e-9)), 0)
+    return T.reshape(f.h, f.w).astype(np.float32), np.minimum(den, 1).reshape(f.h, f.w).astype(np.float32)
+
+
+def metric_depths(fv, mono_path, scene):
+    """MoGe-2 depth of every photo brought to metric level. Returns depths, validity, camera-frame normals, info."""
+    mono = fuse_mono.load_mono(scene, path=mono_path)
+    raw_normals = np.load(mono_path)
+    ok_mv = [(f.mv_conf > 1.5) & (f.mv_depth > 0.05) & (f.mv_depth < 8) & ~fc.depth_edges(f.mv_depth, EDGE, 1) for f in fv]
+    counts = fuse.consistency_counts(fv, [f.mv_depth for f in fv], ok_mv, 0.03)
+    trusted = [m & (ag >= 1) & (ag >= vi) & ((vl == 0) | (al > 0)) for m, (ag, vi, _, al, vl) in zip(ok_mv, counts)]
+    ok_mv = [m & (ag == 0) & (vi == 0) for m, (ag, vi, *_) in zip(ok_mv, counts)]       # no other photo can judge these
+    D, M, N, info = [], [], [], {}
+    for f, mt in zip(fv, trusted):
+        d, m = fuse_mono.mono_at(f, mono, edge_thr=np.inf)
+        d, snapped = snap_edges(np.where(m, d, 0), m)
+        d, ai = fuse_mono.align(f, d, m, f.mv_depth, mt, "poly2")
+        n = cv2.resize(raw_normals[f"normal_{f.name}"].astype(np.float32), (f.w, f.h), interpolation=cv2.INTER_AREA)
+        N.append(n / np.maximum(np.linalg.norm(n, axis=-1, keepdims=True), 1e-6))
+        D.append(d); M.append(m)
+        info[f.name] = dict(trusted_mast3r_frac=float(mt.mean()), snapped_frac=snapped,
+                            quadratic_fit={k: ai[k] for k in ("val_mad_pct", "val_p90_pct", "raw_median_ratio")})
+    Nw = [n @ f.R for n, f in zip(N, fv)]
+    start = D
+    for rnd in range(2):
+        new = []
+        for i, f in enumerate(fv):
+            floor = floor_target(f, D[i], Nw[i])
+            targets = [(f.mv_depth, np.where(trusted[i], 1.0, np.where(ok_mv[i], 0.2, 0.0))), (floor, 2.0 * (floor > 0))]
+            if rnd:
+                targets.append(seen_by_others(i, fv, D, Nw))
+            # a photo whose quadratic fit is poor (IMG_7293: MAD 4 %, others ~1 %) needs bigger corrections let through
+            spread = 3 * info[f.name]["quadratic_fit"]["val_mad_pct"] / 100
+            new.append(surface_correction(D[i], M[i], targets, start=max(0.04, spread)))
+        D = new
+    for f, d0, d, m in zip(fv, start, D, M):
+        info[f.name]["surface_correction_pct_median_p95"] = [float(x) for x in np.percentile(
+            np.abs(np.log(d[m] / d0[m])) * 100, [50, 95])]
+    return D, M, N, info
+
+
 def same_session_support(fv, D, M):
     """agree / violate counts against the other photos of the same session (objects moved in between)."""
     agree, violate = [None] * len(fv), [None] * len(fv)
@@ -130,29 +258,21 @@ def build(scene="room1"):
         scale=a["s"], R=a["R"].tolist(), t=a["t"].tolist(),
         convention="x_metric = scale * R @ x_recon + t; fitted to the 13 cameras of outputs/<scene>/best/cams.json"), indent=1))
     fv = fusion_views(views, rec, a["s"])
-    D, M, info = fuse.prepare_depths(fv, dict(fuse.DEFAULT, mono_path=mono, edge_thr=1e9), scene)
-    normals = np.load(mono)
+    D, M, N, info = metric_depths(fv, mono, scene)
     out = ROOT / "work/depth" / scene
     out.mkdir(parents=True, exist_ok=True)
-    snapped, masks = [], []
-    for f, d, m in zip(fv, D, M):
-        before = flying_pixels(d, m).mean()
-        d, frac = snap_edges(d, m)
-        fly = flying_pixels(d, m)
-        info["per_view"][f.name].update(flying_frac_before=float(before), flying_frac_after=float(fly.mean()),
-                                        snapped_frac=frac)
-        snapped.append(d); masks.append(m & ~fly)
-    agree, violate = same_session_support(fv, snapped, masks)
-    for f, d, m, ag, vi in zip(fv, snapped, masks, agree, violate):
-        n = cv2.resize(normals[f"normal_{f.name}"].astype(np.float32), (f.w, f.h), interpolation=cv2.INTER_AREA)
-        n /= np.maximum(np.linalg.norm(n, axis=-1, keepdims=True), 1e-6)
+    flying = [flying_pixels(d, m) for d, m in zip(D, M)]
+    M = [m & ~fl for m, fl in zip(M, flying)]
+    agree, violate = same_session_support(fv, D, M)
+    for f, d, m, n, ag, vi, fl in zip(fv, D, M, N, agree, violate, flying):
+        info[f.name]["flying_frac"] = float(fl.mean())
         v = views[f.name]
         np.savez_compressed(out / f"{f.name}.npz", depth_m=d, normal_cam=n.astype(np.float16), mask=m,
                             agree=ag, violate=vi, K=v.K_at(f.w, f.h), R=v.R, t=v.t)
     pts, voxel, n_raw = merge_points(list(views), [v.depth() for v in views.values()], [f.rgb for f in fv],
                                      [v.session for v in views.values()])
     np.savez_compressed(recon_dir / "points.npz", **pts)
-    stats = dict(cameras_vs_surviving=cam_stats, depth_per_view=info["per_view"],
+    stats = dict(cameras_vs_surviving=cam_stats, depth_per_view=info,
                  points=dict(n=len(pts["xyz"]), n_before_voxel=n_raw, voxel_m=voxel))
     return stats
 

@@ -3,7 +3,7 @@ import cv2
 import numpy as np
 
 from roomtwin.align import rot_angle_deg
-from roomtwin.metric_depth import flying_pixels, merge_points, snap_edges
+from roomtwin.metric_depth import flying_pixels, merge_points, snap_edges, surface_correction
 from roomtwin.views import DepthMap
 
 
@@ -43,3 +43,21 @@ def test_rotation_angle_has_no_float32_floor():
     for deg in (0.0, 0.001, 1.0, 90.0, 180.0):
         R = cv2.Rodrigues(np.radians(deg) * np.array([0.6, 0.0, 0.8]))[0]
         assert abs(rot_angle_deg(R.astype(np.float32), np.eye(3)) - deg) < (1e-4 if deg < 100 else 0.1)
+
+
+def test_surface_correction_shifts_and_tilts_surfaces_but_does_not_copy_noise():
+    h, w = 256, 320
+    yy, xx = np.mgrid[0:h, 0:w]
+    true = (3.0 + 0.001 * xx).astype(np.float32)                                # wall
+    box = (yy > 90) & (yy < 180) & (xx > 100) & (xx < 220)
+    true[box] = 1.5
+    D = (true * np.where(box, 0.95, 1.04 + 0.0001 * yy)).astype(np.float32)     # each surface off in its own way
+    rng = np.random.default_rng(0)
+    noise = np.kron(rng.normal(0, 0.02, (h // 32, w // 32)), np.ones((32, 32)))   # MASt3R-like blocks
+    T = (true * np.exp(noise)).astype(np.float32)
+    T[:64, :96] *= 0.8                                                           # and one confidently wrong patch
+    W = np.where((xx > 240) & (yy > 150), 0, 1.0)                                # and a hole
+    out = surface_correction(D, np.ones((h, w), bool), [(T, W)])
+    err = np.abs(np.log(out / true))
+    assert np.median(err) < 0.008 and np.percentile(err, 99) < 0.04              # target noise is 0.02, D was 0.05 off
+    assert np.abs(np.diff(np.log(out / true), axis=1))[:, :98].max() < 0.002     # no steps inside a surface
