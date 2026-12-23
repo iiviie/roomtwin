@@ -294,8 +294,8 @@ def choose(F, a, k, shots, plan, per_wall=2):
             if len(i): keep |= set(i[pick(a[i], max(8, m), tau, 20000)])
         return a[np.array(sorted(keep), int)]
     a = shortlist(a, plan[2], .3); a.score = .3 * a.score + .7 * F.steady(a, 24); a = shortlist(a, plan[3], .5)
-    b = F.score(a.Q, F.big); s = F.steady(b, 10, F.big, 1); b.score = np.where(b.score > 0, .3 * b.score + .7 * s, 0); b.steady = s
-    chosen, start = [], []; plain = (b.out[:, OUT_T + SETTING] < .5) & (b.col < BROLL)
+    b = F.score(a.Q, F.big); s = F.steady(b, 16, F.big, 1); b.score = np.where(b.score > 0, .3 * b.score + .7 * s, 0); b.steady = s
+    chosen, start = [], []; plain = (b.out[:, OUT_T + SETTING] < .6) & (b.col < BROLL)
     if shots == ("BROLL",): return broll(F, b, k)
     for s in shots:                                # one of each kind first, unless it is clearly worse than what the room can do
         i = np.flatnonzero(b.col == SHOTS.index(s))
@@ -309,7 +309,16 @@ def choose(F, a, k, shots, plan, per_wall=2):
         p = pick(c, 1, 1., None, per_wall, start)
         if not p: break
         chosen.append(p[0]); start.append((b.sig[p[0]], b.x[p[0]], b.wall[p[0]]))
-    return b[np.array(chosen, int)], b.steady[np.array(chosen, int)]
+    return settle(F, b[np.array(chosen, int)])
+
+
+def settle(F, b, n=24):
+    """Move each chosen shot by a few centimetres where that is better: the search looked at small pictures, in which a line that just touches the head is easily missed."""
+    if not len(b): return b, np.zeros(0)
+    K = len(b); d = .5 * SLOPPY * np.random.default_rng(2).standard_normal((K, n, NQ)); d[:, 0] = 0; d[:, :, QTURN] = 0; Q = (b.Q[:, None] + d).reshape(-1, NQ); Q[:, [QT, QLENS]] = np.repeat(b.Q[:, [QT, QLENS]], n, 0)
+    ok = spots.feasible_many(F.A, F.G, F.L._replace(turn=1.3, busy=1), F.stands, Q); ok[::n] = True; c = F.score(Q, F.big); c.score[~ok | (c.col != np.repeat(b.col, n)) | (c.wall != np.repeat(b.wall, n))] = 0
+    i = np.concatenate([k * n + np.unique(np.append(np.argsort(-c.score[k * n:(k + 1) * n], kind="stable")[:4], 0)) for k in range(K)]); s = F.steady(c[i], 16, F.big, 3); v = np.where(c.score[i] > 0, .3 * c.score[i] + .7 * s, 0)
+    best = [np.flatnonzero(i // n == k)[np.argmax(v[i // n == k])] for k in range(K)]; return c[i[best]], s[best]
 
 
 def broll(F, b, k):
@@ -319,7 +328,7 @@ def broll(F, b, k):
         for h in sorted(set(hero), key=lambda h: (rank(h), -b.score[hero == h].max())):
             c = b[np.arange(len(b))]; c.score[hero != h] = 0; p = pick(c, 1, 1., None, None, [(b.sig[j], b.x[j], b.wall[j]) for j in out])
             if p and len(out) < k and b.score[p[0]] > 55: out.append(p[0])
-    return b[np.array(out, int)], b.steady[np.array(out, int)]
+    return settle(F, b[np.array(out, int)])
 
 
 def find_shots(J, k=6, shots=("MCU", "MS", "WS"), aspect="16:9", subject=None, wish=None, budget_s=10, preset=None, threads=4, seed=0, info=None):

@@ -48,3 +48,9 @@ def test_runs_without_numba():
             "r = score_view(J, dict(J['shots'][0], subject=J['subject'])); assert 'numba' not in sys.modules and 'cv2' not in sys.modules and 'scipy' not in sys.modules; print(r['total'])")
     env = {**os.environ, "ROOMTWIN_NO_NUMBA": "1", "PYTHONPATH": str(ROOT)}; a = float(subprocess.run([sys.executable, "-c", code], cwd=ROOT, env=env, capture_output=True, text=True, check=True).stdout)
     J = spec.load(ROOT / "rooms/demo/room.json"); assert abs(a - view.score_view(J, dict(J["shots"][0], subject=J["subject"]))["total"]) < .11
+
+
+def test_a_turned_room_has_the_same_light():
+    """The search works in a frame along the walls, score_view in the frame of the file: both must see the same brightness, or a shot is found for one reason and explained by another."""
+    for n in (2, 3):
+        a, b = (view.Scene(J) for J in (make_room(n), make_room(n, 23))); assert np.allclose(a.A.lum, b.A.lum, rtol=1e-3) and np.isclose(a.A.bounce, b.A.bounce)

@@ -229,11 +229,11 @@ def measure(buf, ext, col, raw):
     else:
         raw[MERGER] = raw[CLUTTER_RING] = 0.
     # rivals: bright patches and tagged things
-    lit = bg & (L > max(buf["face_L"] + 12, GLARE)); tag = np.bincount(group[bg], minlength=len(buf["rival"])) * buf["rival"] / S.size; mirror = max([(.35 * m[0], *m[1:]) for m in buf.get("mirrors", ())], default=(0., 0, 0.))
+    lit = bg * np.clip((L - max(buf["face_L"] + 12, GLARE) + 2) / 4, 0, 1); tag = np.bincount(group[bg], minlength=len(buf["rival"])) * buf["rival"] / S.size; mirror = max([(.35 * m[0], *m[1:]) for m in buf.get("mirrors", ())], default=(0., 0, 0.))
     raw[RIVALS] = 3 * lit.mean() + 2 * tag.sum() + DARK_FACE * buf.get("stops", 0.) + mirror[0]
     if mirror[0] > .5 * raw[RIVALS]: X_["mirror_group"], X_["mirror_move"] = int(mirror[1]), float(mirror[2])
     if raw[RIVALS] > 0:
-        hot = np.bincount(group[lit], minlength=len(buf["rival"])) * 3 / S.size; X_["rival_group"], X_["rival_bright"] = int((hot + 2 * tag).argmax()), bool(hot.max() > 2 * tag.max())
+        hot = np.bincount(group.ravel(), lit.ravel(), len(buf["rival"])) * 3 / S.size; X_["rival_group"], X_["rival_bright"] = int((hot + 2 * tag).argmax()), bool(hot.max() > 2 * tag.max())
     seen = np.bincount(group[bg & (Z > ze + .1)], minlength=len(buf["nice"])) / S.size; good = buf["nice"] * np.minimum(1, seen / .06); raw[SETTING] = min(1., good.sum())
     if good.max() > .2: X_["nice_group"] = int(good.argmax())
     # near, middle, far

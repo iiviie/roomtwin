@@ -142,6 +142,12 @@ FACE_TARGET = (1.2, .18, .42)                      # expose skin a little bright
 HIGHLIGHT = .08                                    # phones meter for the face; only a highlight over this share of the frame (a window, not a screen) pulls against it
 WINDOW_PULL = 2.83                                 # a phone on auto darkens the picture at most 1.5 stops to save the highlights
 GLARE = 93.                                        # L* above which something counts as brighter than a face can stand: a cream wall in good light (89) does not, a lamp, screen or window does
+@jit
+def glare(L, face_L):
+    """0..1: how much a brightness L* outshines the face. A ramp, so that a whole ceiling does not turn into glare by one lumen."""
+    return min(1., max(0., (L - max(face_L + 12, GLARE) + 2) / 4))
+
+
 TRIPOD = .35                                       # radius of the legs of a phone tripod with the phone at head height; J["phone"]["tripod_m"] overrides it
 DARK_FACE = .22                                    # what each of those stops adds to "rivals": the window wins against the face
 
@@ -282,7 +288,8 @@ class Scene:
         flux = sum(self.by_id[k]["lumens"] for k in on); S = 2 * self.area_xz + sum(area(i) for i in range(self.n_walls))
         rho = (self.area_xz * (Y[0] + Y[1]) + sum(area(i) * Y[2 + i] for i in range(self.n_walls))) / S * .85                                       # furniture eats some of it
         self.bounce = flux * rho / (S * (1 - rho)) + .5
-        lo, hi = self.poly.min(0), self.poly.max(0); g = np.stack(np.meshgrid(np.linspace(lo[0], hi[0], 7)[1:-1], np.linspace(lo[1], hi[1], 7)[1:-1]), -1).reshape(-1, 2)
+        a = spec.main_yaw(J); q = np.stack(spec.yaw_xz(-a, *self.poly.T), 1); lo, hi = q.min(0), q.max(0)      # a grid along the walls: the search turns the room, and both must see the same light
+        g = np.stack(np.meshgrid(np.linspace(lo[0], hi[0], 9)[1:-1], np.linspace(lo[1], hi[1], 9)[1:-1]), -1).reshape(-1, 2); g = np.stack(spec.yaw_xz(a, *g.T), 1)
         g = g[spec.inside(J, g[:, 0], g[:, 1], .1)] if spec.inside(J, g[:, 0], g[:, 1], .1).any() else self.poly.mean(0)[None]
         pts, nor, of = [], [], []
         for i, (c, m) in enumerate(zip(centre, normal)):
