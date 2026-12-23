@@ -3,12 +3,14 @@
     python3 roomtwin/gpulock.py [--min-disk-gb 12] [--max-wait-min 90] -- <cmd ...>
 
 "Heavy" = model inference/training, large downloads, Blender renders. The lock file is shared by every worktree (and by
-other projects on this machine that choose to take it). Before starting, the job also waits while macOS reports critical
-memory pressure, and refuses to start when the disk is nearly full.
+other projects on this machine that choose to take it). Waiters are served first come, first served: each holds a
+time-stamped ticket in <lock>.queue/ and only the oldest live ticket may take the lock. Before starting, the job also
+waits while macOS reports critical memory pressure, and refuses to start when the disk is nearly full.
 """
 import argparse, fcntl, os, shutil, subprocess, sys, time
 
-LOCK = os.path.expanduser("~/.cache/roomtwin.gpu.lock")
+LOCK = os.environ.get("ROOMTWIN_GPU_LOCK") or os.path.expanduser("~/.cache/roomtwin.gpu.lock")
+QUEUE = LOCK + ".queue"
 
 
 def log(msg):
@@ -21,6 +23,40 @@ def memory_pressure_level():
         return int(subprocess.check_output(["sysctl", "-n", "kern.memorystatus_vm_pressure_level"], text=True))
     except Exception:
         return 1
+
+
+def try_flock(fh):
+    try:
+        fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        return True
+    except BlockingIOError:
+        return False
+
+
+def take_ticket():
+    """A file whose name sorts by arrival time; it stays flocked while its owner lives, so a dead owner is detectable."""
+    os.makedirs(QUEUE, exist_ok=True)
+    path = os.path.join(QUEUE, f"{time.time_ns():020d}-{os.getpid()}")
+    fh = open(path, "w")
+    fcntl.flock(fh, fcntl.LOCK_EX)
+    return path, fh
+
+
+def is_first(ticket):
+    """True when no live ticket is older. Tickets left behind by killed waiters are removed on the way."""
+    mine = os.path.basename(ticket)
+    for name in sorted(os.listdir(QUEUE)):
+        if name >= mine:
+            break
+        path = os.path.join(QUEUE, name)
+        try:
+            with open(path) as fh:
+                if not try_flock(fh) or time.time() - os.fstat(fh.fileno()).st_mtime < 5:  # < 5 s: maybe not flocked yet
+                    return False
+                os.unlink(path)
+        except FileNotFoundError:
+            pass
+    return True
 
 
 def main():
@@ -36,12 +72,10 @@ def main():
     os.makedirs(os.path.dirname(LOCK), exist_ok=True)
     deadline = time.time() + a.max_wait_min * 60
     with open(LOCK, "a+") as fh:
-        waiting = False
-        while True:
-            try:
-                fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                break
-            except BlockingIOError:
+        ticket, ticket_fh = take_ticket()
+        try:
+            waiting = False
+            while not (is_first(ticket) and try_flock(fh)):
                 if not waiting:
                     fh.seek(0)
                     log(f"waiting for: {fh.read().strip()[:200] or 'another job'}")
@@ -49,7 +83,10 @@ def main():
                 if time.time() > deadline:
                     log("gave up waiting for the lock")
                     sys.exit(75)
-                time.sleep(1)
+                time.sleep(0.2)
+        finally:
+            os.unlink(ticket)
+            ticket_fh.close()
         fh.seek(0); fh.truncate(); fh.write(f"pid {os.getpid()} {' '.join(cmd)}"); fh.flush()
         free = shutil.disk_usage(os.path.expanduser("~")).free / 1e9
         if free < a.min_disk_gb:
