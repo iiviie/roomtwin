@@ -66,15 +66,15 @@ yaw 0 = the object's front looks at +z (room) = -y (Blender) = the side you see 
  "shots": [{"name": "1 Desk talk", "pos": [..], "look_at": [..], "lens": "1x", "aspect": "16:9", "preset": "Daylight", "score": 81, "subject": {...}}]}
 ```
 
-- 18 parametric objects in `geometry.py` (desk, wardrobe, bed, shelf with books, office chair, monitor, laptop, curtain, plant ...). `kind: "box"` is the fallback for anything else.
+- 14 parametric objects and 5 lamp bodies in `geometry.py` (desk, wardrobe, bed, shelf with books, office chair, monitor, laptop, curtain, plant, ring light ...). `kind: "box"` is the fallback for anything else.
 - Geometry rules that made it look clean: 2-4 mm bevels on every hard edge + a Weighted Normal modifier; UVs **in metres** on every face, so a 19 cm plank is 19 cm everywhere; cloth is an analytic drape (no simulation, builds in 0.1 s, always the same).
 - Walls are single inside faces whose back is transparent **to the camera only**: fly outside and you look into the room like a doll's house, while light still stops at the wall.
 - The mannequin is one object with three swappable poses; each pose mesh carries `kp_eyes`, `kp_chin`, `kp_head_top` ... so a score never has to detect a person.
-- Build time **measured**: 3-6 s for 44 objects / 94k faces; the file is 7.7 MB, fully self-contained (nothing linked, no images).
+- Build time **measured**: 3-12 s (machine load) for 44 objects / 100k faces; the file is about 8.5 MB, fully self-contained (nothing linked, no images).
 
 ## 3. Light in real units
 
-**Measured** (`test_light_units.py`, 13 cases): Blender's power is radiant watts and scene-linear 1.0 = 1 W/(m² sr), to 0.1 % in Cycles and 0.5 % in EEVEE.
+**Measured** (`test_light_units.py`, 12 cases): Blender's power is radiant watts and scene-linear 1.0 = 1 W/(m² sr), to 0.1 % in Cycles and 0.5 % in EEVEE.
 
 | light | on-axis irradiance at distance d | Blender setting for `lm` lumens |
 |---|---|---|
@@ -109,7 +109,7 @@ every lamp switch instantly. Result vs Cycles: (`bench.py match`, average scene-
 | ring light + lamp + dusk window | 0.99 | 0.11 stop |
 | tube + desk lamp, evening | 0.92 | 0.04 stop |
 
-Without it the same evening shot was close to black away from the tube. It is an average, not a simulation: the darkest tenth of the pixels is up to 2x too bright.
+Without it the same evening shot was close to black away from the tube. It is an average, not a simulation: a tenth of the pixels (corners, inside shelves) is 1.6-2.2x too bright or more.
 
 ![left EEVEE 1.7 s, right Cycles 20 s](../../lab/blender/images/eevee_vs_cycles.jpg)
 
@@ -198,7 +198,7 @@ Cycles: 4 diffuse bounces, caustics off, clamp indirect 4, OpenImageDenoise on t
 | 384 | 22 | **38** | about 40 (from the table above) |
 
 `material.use_transparent_shadow` is on by default for every material and makes EEVEE re-shade every surface into every shadow map. `materials.py` turns it off for all but sheer cloth: 23-88 s per frame became 1.5-1.9 s.
-40 ms per sample suggests roughly 20 frames per second while moving at that size; the real viewport was **not measured** (no window).
+40-50 ms per sample suggests roughly 20 frames per second while moving at that size; the real viewport was **not measured** (no window).
 
 **What can a score look at, and how fast?**
 
