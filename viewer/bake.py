@@ -25,8 +25,12 @@ def evaluated(o):
     """Final mesh of an object as triangle corners: (T, 3) vertex numbers, positions, corner normals, uvs, material slot. World space, Blender axes."""
     dg = bpy.context.evaluated_depsgraph_get(); e = o.evaluated_get(dg); me = e.to_mesh(preserve_all_data_layers=True, depsgraph=dg); me.calc_loop_triangles(); n = len(me.loop_triangles); g = lambda c, a, k, t: (lambda b: (c.foreach_get(a, b), b.reshape(-1, k) if k > 1 else b)[1])(np.empty(len(c) * k, t))
     tri, mi = g(me.loop_triangles, "loops", 3, np.int32), g(me.loop_triangles, "material_index", 1, np.int32); co, lv = g(me.vertices, "co", 3, np.float32), g(me.loops, "vertex_index", 1, np.int32); nor = g(me.corner_normals, "vector", 3, np.float32)
-    uv = {u.name: g(u.uv, "vector", 2, np.float32) for u in me.uv_layers}; M = np.array(o.matrix_world); e.to_mesh_clear(); N = nor @ np.linalg.inv(M[:3, :3]); N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
+    uv = {u.name: g(u.uv, "vector", 2, np.float32) for u in me.uv_layers}; M = np.array(o.matrix_world); e.to_mesh_clear(); tri = tri[:, ::-1] if np.linalg.det(M[:3, :3]) < 0 else tri      # a mirrored object is wound the wrong way round
+    N = nor @ np.linalg.inv(M[:3, :3]); N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
     return dict(tri=tri, mi=mi, v=lv, P=co @ M[:3, :3].T + M[:3, 3], N=N, uv=uv.get("UVMap"), uv2=uv.get("light"), n=n)
+
+
+def area2(u): a, b = u[:, 1] - u[:, 0], u[:, 2] - u[:, 0]; return float(np.abs(a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0]).sum() / 2)
 
 
 def wants_atlas(g):
@@ -86,7 +90,7 @@ def material(m, cache, done):
 def views_outside(cache):
     """The painted views behind the windows depend on the direction you look in, so each is kept as a panorama: 160 degrees across, 120 up and down, in the window's own axes."""
     out, sc = [], bpy.context.scene; keep = {o: o.hide_render for o in sc.objects}; sc.render.engine = "CYCLES"; sc.cycles.samples = 16; sc.cycles.device = "CPU"; sc.cycles.use_denoising = False
-    sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = 640, 480, 100; sc.view_settings.view_transform = "Raw"; sc.view_settings.look = "None"; sc.view_settings.exposure = 0; sc.view_settings.use_white_balance = False; sc.render.image_settings.file_format = "PNG"; sc.render.image_settings.color_depth = "16"
+    sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = 640, 480, 100; sc.view_settings.view_transform = "Standard"; sc.view_settings.look = "None"; sc.view_settings.exposure = 0; sc.view_settings.use_white_balance = False; sc.render.image_settings.file_format = "PNG"; sc.render.image_settings.color_mode = "RGB"; sc.render.image_settings.color_depth = "8"
     for o in [o for o in sc.objects if "rt_view_nits" in o]:
         for q in keep: q.hide_render = q is not o
         c = bpy.data.cameras.new("pano"); co = bpy.data.objects.new("pano", c); sc.collection.objects.link(co); c.type = "PANO"; c.panorama_type = "EQUIRECTANGULAR"; c.longitude_min, c.longitude_max, c.latitude_min, c.latitude_max = [math.radians(a) for a in (-80, 80, -60, 60)]
@@ -94,7 +98,7 @@ def views_outside(cache):
         big = o.data.copy(); [setattr(v, "co", v.co + (v.co - sum((w.co for w in o.data.vertices), S.Vector()) / 4) * 400) for v in big.vertices]; old = o.data; o.data = big; files = []
         for i, m in enumerate(big.materials):
             big.polygons[0].material_index = i; e = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"); was = e.inputs["Emission Strength"].default_value; e.inputs["Emission Strength"].default_value = .5; f = f"view{len(out)}_{'ba'[i == 0]}.png"; sc.camera = co; sc.render.filepath = os.path.join(cache, "tex", f); bpy.ops.render.render(write_still=True); e.inputs["Emission Strength"].default_value = was; files.append(f)
-        o.data = old; bpy.data.objects.remove(co); A = Q @ np.array(R); out.append({"name": o.name, "dusk": files[0], "day": files[-1], "nits": o["rt_view_nits"], "area": o["rt_area"], "right": A[:, 0].round(5).tolist(), "in": A[:, 1].round(5).tolist()})
+        o.data = old; bpy.data.objects.remove(co); A = Q @ np.array(R); out.append({"name": o.name, "dusk": files[0], "day": files[-1], "nits": o["rt_view_nits"], "area": o["rt_area"], "quad": [(Q @ np.array(o.matrix_world @ o.data.vertices[i].co)).round(4).tolist() for i in o.data.polygons[0].vertices], "right": A[:, 0].round(5).tolist(), "in": A[:, 1].round(5).tolist()})
     for o, h in keep.items(): o.hide_render = h
     return out
 
@@ -149,7 +153,7 @@ def geometry(job):
     np.savez(os.path.join(cache, "geo.npz"), lut=lut, tri=np.concatenate(A["tri"]).astype(np.int32), **{k: np.concatenate(A[k]).astype(np.float32) for k in ("P", "N", "uv", "uv2")})
     base = [t for t in things if t["role"] in ("room", "object")]; nb, tb = sum(base[-1]["v"]), sum(max((p["t"] for p in parts if things[p["thing"]]["role"] in ("room", "object")))); h = hashlib.sha1(json.dumps([[t["v"], t["atlas"]] for t in base] + [q.get("spec_") for q in mats[:max(p["mat"] for p in parts if p["t"][0] < tb) + 1]]).encode())
     for k, n in (("P", nb), ("uv2", nb), ("tri", tb)): h.update(np.round(np.concatenate(A[k])[:n] * (1 if k == "tri" else 4000)).astype(np.int32).tobytes())
-    json.dump({"base": h.hexdigest()[:10], "things": things, "parts": parts, "mats": mats, "views": views, "film": look, "wb": wb, "cct": {str(k): [round(c, 5) for c in materials.cct(k)] for k in range(1000, 12001, 250)}, "texels": texel, "atlas_used": round(float(sum(np.abs(np.cross(*(lambda u: (u[:, 1] - u[:, 0], u[:, 2] - u[:, 0]))(np.concatenate(A["uv2"])[t.astype(int) + th["v"][0]]))).sum() / 2 for t, p in zip(A["tri"], parts) for th in [things[p["thing"]]] if th["atlas"])), 3)}, open(os.path.join(cache, "geo.json"), "w"))
+    json.dump({"base": h.hexdigest()[:10], "things": things, "parts": parts, "mats": mats, "views": views, "film": look, "wb": wb, "cct": {str(k): [round(c, 5) for c in materials.cct(k)] for k in range(1000, 12001, 250)}, "texels": texel, "atlas_used": round(float(sum(area2(np.concatenate(A["uv2"])[t.astype(int) + th["v"][0]]) for t, p in zip(A["tri"], parts) for th in [things[p["thing"]]] if th["atlas"])), 3)}, open(os.path.join(cache, "geo.json"), "w"))
     print(f"GEOMETRY {nv} vertices, {nt} triangles, {len(mats)} materials, {len(things)} things, {texel} lit by corner, {time.time() - t0:.0f} s")
 
 

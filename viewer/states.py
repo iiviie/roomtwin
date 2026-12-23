@@ -42,7 +42,7 @@ def carried(J, root):
 
 def moves(J, shot):
     """{object id: {"pos", "yaw_deg"} | {"absent": True}} for everything that is not at home in this shot: its "dress", its "moves", the chair somebody sits on, and what stands on those."""
-    by = {o["id"]: o for o in J["objects"]}; want = {}
+    by = {o["id"]: o for o in J["objects"] + J.get("lights", [])}; want = {}
     for d in shot.get("dress") or []:
         want[d["id"]] = {"absent": True} if d["do"] == "take_away" else {"pos": d.get("pos", by.get(d["id"], {}).get("pos")), "yaw_deg": d.get("yaw_deg", by.get(d["id"], {}).get("yaw_deg", 0))}
     want.update(shot.get("moves") or {}); s = shot.get("subject")
@@ -72,11 +72,11 @@ def start(J):
 
 def state(J, preset, gone=None):
     """One light set-up in one arrangement of the furniture -> (what the browser needs, {layer key: what to bake})."""
-    K = spec.with_preset(J, preset); P = (J.get("light_presets") or {}).get(preset, {}); gone = gone or {}; L, use, lamps = {}, [], []
+    gone = gone or {}; J0 = J if not gone else {**J, "lights": [{**l, **{k: v for k, v in gone.get(l["id"], {}).items() if k != "absent"}} for l in J["lights"] if not gone.get(l["id"], {}).get("absent")]}      # a desk lamp goes where its desk goes
+    K = spec.with_preset(J0, preset); P = (J.get("light_presets") or {}).get(preset, {}); L, use, lamps = {}, [], []
     for l in K["lights"]:
-        if l["id"] in gone and gone[l["id"]].get("absent"): continue
         lit = l["on"] and l["lumens"] > 0; stowed = not lit and l["kind"] in ("ring", "panel") and l.get("movable", True)      # an unused light on a stand is put away: compose counts on it
-        lamps.append({"id": l["id"], "name": l.get("name", l["id"]), "kind": l["kind"], "body": body(l), "on": bool(lit), "stowed": stowed, "pos": rnd(l["pos"]), "yaw_deg": round(float(l.get("yaw_deg", 0)), 2), "tilt_deg": l.get("tilt_deg", 90 if l["kind"] == "lamp" else 0), "size": rnd(spec.size_of(l) if "size" in l else spec.LIGHT_SIZE.get(l["kind"], (.3, .3, .3))), "length": l.get("length", 1.2), "lumens": round(float(l["lumens"]), 1) if lit else 0, "cct": l.get("cct", 5000), "owned": l.get("owned", True), "movable": l.get("movable", l["kind"] in ("ring", "lamp", "panel"))})
+        lamps.append({"id": l["id"], "name": l.get("name", l["id"]), "kind": l["kind"], "body": body(l), "on": bool(lit), "stowed": stowed, "pos": rnd(l["pos"]), "yaw_deg": round(float(l.get("yaw_deg", 0)), 2), "tilt_deg": l.get("tilt_deg", 90 if l["kind"] == "lamp" else 0), "size": rnd(spec.size_of(l) if "size" in l else spec.LIGHT_SIZE.get(l["kind"], (.3, .3, .3))), "length": l.get("length", 1.2), "to_wall": l.get("to_wall", .28), "style": l.get("style"), "lumens": round(float(l["lumens"]), 1) if lit else 0, "cct": l.get("cct", 5000), "owned": l.get("owned", True), "movable": l.get("movable", l["kind"] in ("ring", "lamp", "panel"))})
         if lit and not gone:
             k = key("lamp", shape(l)); L[k] = {"lamp": {**shape(l), "lumens": REF_LM, "on": True}}; use.append({"layer": k, "lm": l["lumens"] / REF_LM, "cct": l.get("cct", 5000), "id": l["id"]})
     S = screens(K)

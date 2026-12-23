@@ -84,7 +84,7 @@ def main(argv=None):
     raw = pack(D, Z, tmp); size["geometry"] = (tmp / "room.bin.gz").stat().st_size; (tmp / "film.bin").write_bytes(Z["lut"].tobytes()); size["textures"] = 0
     for q in D["mats"] + D["views"]:
         for k in ("map", "rmap", "dusk", "day"):
-            if q.get(k): g = q[k].replace(".png", ".webp"); im = Image.open(cache / "tex" / q[k]); im = Image.fromarray((np.asarray(im) >> 8).astype(np.uint8)) if im.mode.startswith("I") else im; size["textures"] += webp(np.asarray(im.convert("L" if k == "rmap" else "RGB")), tmp / "tex" / g, quality=82); q[k] = g
+            if q.get(k): g = q[k].replace(".png", ".webp"); im = Image.open(cache / "tex" / q[k]); size["textures"] += webp(np.asarray(im.convert("L" if k == "rmap" else "RGB")), tmp / "tex" / g, quality=82); q[k] = g
         q.pop("spec_", None)
     n_corner = sum(t["n"] for t in D["things"] if not t["atlas"] and t["role"] in ("room", "object")); W = 1024; H = -(-D["texels"] // W); layers = {}; size["light"] = 0; by_id = {t["body"]: t["id"] for t in D["things"] if t["role"] == "lamp"}
     for i, k in enumerate(L):
@@ -92,9 +92,9 @@ def main(argv=None):
         for t in D["things"]:
             if t["role"] != "lamp": continue
             v = q["lamp_" + t["body"]] if "lamp_" + t["body"] in q else next((q["lamp_" + b].mean(0, keepdims=True) for b, l in by_id.items() if l == t["id"] and "lamp_" + b in q), 0); C[t["texel"]:t["texel"] + t["n"]] = v      # a body made after this layer was baked: near enough
-        A, ta = encode(q["atlas"].astype(np.float32)[::-1], seed=i); C, tc = encode(np.concatenate([C, np.zeros((H * W - len(C), 3), np.float32)]).reshape(H, W, 3), dither=False); size["light"] += webp(A, tmp / "light" / f"{k}.webp", quality=88) + webp(C, tmp / "light" / f"{k}_c.webp", lossless=True); layers[k] = {"top": ta, "top_c": tc}
+        A, ta = encode(q["atlas"].astype(np.float32)[::-1], seed=i); C, tc = encode(np.concatenate([C, np.zeros((H * W - len(C), 3), np.float32)]).reshape(H, W, 3), dither=False); size["light"] += webp(A, tmp / "light" / f"{k}.webp", quality=88) + webp(C, tmp / "light" / f"{k}_c.webp", lossless=True); layers[k] = {"top": ta, "top_c": tc, "mean": float(np.mean(q["atlas"][q["atlas"].max(-1) > 0].astype(np.float32)))}
     keep = lambda s: {k: s[k] for k in SHOT_KEYS if k in s}; walls = [{"a": w["A"].tolist(), "b": w["B"].tolist(), "n": w["n"].tolist()} for w in spec.walls(J)]
-    scene = {"schema": "roomtwin.viewer/1", "name": name, "stops": STOPS, "corner_w": W, "corner_h": H, "atlas": a.atlas, "room": {"polygon": J["room"]["polygon_xz"], "height": J["room"]["height"], "openings": [{k: o[k] for k in ("wall", "kind", "s0", "s1", "y0", "y1") if k in o} for o in J["room"].get("openings", [])], "walls": walls},
+    scene = {"schema": "roomtwin.viewer/1", "name": name, "stops": STOPS, "corner_w": W, "corner_h": H, "atlas": a.atlas, "room": {"polygon": J["room"]["polygon_xz"], "height": J["room"]["height"], "main_yaw": round(spec.main_yaw(J), 3), "openings": [{k: o[k] for k in ("wall", "kind", "s0", "s1", "y0", "y1") if k in o} for o in J["room"].get("openings", [])], "walls": walls},
              "objects": [{"id": o["id"], "name": o.get("name", o["id"].replace("_", " ")), "kind": o["kind"], "pos": o["pos"], "yaw_deg": o.get("yaw_deg", 0), "size": spec.size_of(o), "seat": o["kind"] in states.SEATS or "chair" in o["id"], "on": spec.support(o), "mirror": bool(o.get("mirror"))} for o in J["objects"]],
              "phone": J.get("phone", {}), "start": states.start(J), "presets": {n: {k: p[k] for k in ("wb", "exposure", "score", "why", "what_to_do") if k in p} for n, p in (J.get("light_presets") or {}).items()}, "states": S, "layers": layers, "shots": [{**keep(s), "state": n} for s, n in zip(shots, of)], "subject": base or None, "raw_bytes": raw, **{k: D[k] for k in ("things", "mats", "views", "film", "wb", "cct")}}
     (tmp / "scene.json").write_text(json.dumps(scene, separators=(",", ":"))); (tmp / "room.json").write_text(json.dumps({**J, "shots": shots}))

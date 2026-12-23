@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Roomtwin</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<aside id="list" aria-label="Planned shots">
+  <header>
+    <h1 id="roomName">Room</h1>
+    <select id="rooms" aria-label="Choose a room" hidden></select>
+  </header>
+  <div id="shots"></div>
+</aside>
+
+<main id="stage">
+  <canvas id="view" tabindex="0" aria-label="The room. Drag to look, W A S D to walk."></canvas>
+  <div id="shade" aria-hidden="true"></div>
+  <div id="frame" aria-hidden="true"><svg id="marks" preserveAspectRatio="none"></svg><div id="labels"></div></div>
+  <div id="note" role="status"></div>
+  <div id="walk" hidden>
+    <div id="stick" aria-label="Walk"><i></i></div>
+    <div><button data-up="1" aria-label="Phone higher">▲</button><button data-up="-1" aria-label="Phone lower">▼</button></div>
+  </div>
+  <div id="loading"><p id="loadText">Opening the room</p><progress id="loadBar" max="1" value="0"></progress></div>
+</main>
+
+<nav id="tools" aria-label="Camera and guides">
+  <div class="lens" role="group" aria-label="Lens"><button data-lens="0.5x">.5</button><button data-lens="1x">1×</button><button data-lens="2x">2</button></div>
+  <div class="seg" role="group" aria-label="Picture shape"><button data-aspect="16:9" title="Phone sideways"><i class="wide"></i>16:9</button><button data-aspect="9:16" title="Phone upright"><i class="tall"></i>9:16</button></div>
+  <div class="chips">
+    <button id="tThirds" aria-pressed="false">Thirds</button>
+    <button id="tIdea" aria-pressed="false">The idea</button>
+    <button id="tMe" aria-pressed="true">Person</button>
+    <button id="tBefore" aria-pressed="false">Light before</button>
+    <button id="tOut" aria-pressed="false">From outside</button>
+  </div>
+</nav>
+
+<section id="plan" aria-label="Floor plan. Drag the phone or the person."><svg id="map"></svg></section>
+
+<section id="info" aria-live="polite"></section>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
