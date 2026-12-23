@@ -28,10 +28,12 @@ def blender(job, cache, lock=True):
     if p.wait(): sys.exit("".join(log[-30:]) + f"\nBlender failed ({' '.join(cmd)})")
 
 
-def encode(A, dither=True, seed=0):
-    """Brightness -> 8 bits per colour on a logarithmic scale; a little noise hides the steps. -> picture values, brightness of 255"""
-    top = float(np.percentile(A, 99.98)) * 1.05 + 1e-9; v = 1 + np.log2(np.maximum(A, 1e-12) / top) / STOPS; r = np.random.default_rng(seed).uniform(-.5, .5, v.shape) if dither else 0
-    return np.clip(np.round(v * 255 + r), 0, 255).astype(np.uint8), top
+def encode(A, dither=True):
+    """Brightness -> 8 bits per colour on a logarithmic scale. A regular 2 x 2 pattern hides the steps: the page averages 3 x 3 points, which removes it again, and unlike
+    noise it packs well. -> picture values, brightness of 255"""
+    top = float(np.percentile(A, 99.98)) * 1.05 + 1e-9; v = (1 + np.log2(np.maximum(A, 1e-12) / top) / STOPS) * 255
+    if dither: v += np.array([[-3, 1], [3, -1]])[np.indices(A.shape[:2])[0] % 2, np.indices(A.shape[:2])[1] % 2][..., None] / 8
+    return np.clip(np.round(v), 0, 255).astype(np.uint8), top
 
 
 def webp(a, path, **kw):
@@ -102,12 +104,13 @@ def main(argv=None):
             if q.get(k): g = q[k].replace(".png", ".webp"); im = Image.open(cache / "tex" / q[k]); size["textures"] += webp(np.asarray(im.convert("L" if k == "rmap" else "RGB")), tmp / "tex" / g, quality=82); q[k] = g
         q.pop("spec_", None)
     n_corner = sum(t["n"] for t in D["things"] if not t["atlas"] and t["role"] in ("room", "object")); W = 1024; H = -(-D["texels"] // W); layers = {}; size["light"] = 0; by_id = {t["body"]: t["id"] for t in D["things"] if t["role"] == "lamp"}
-    for i, k in enumerate(L):
+    for k in sorted(L, key=lambda k: "moves" in L[k]):      # lamps first, then what serves a single shot
         q = np.load(ld / f"{k}.npz"); C = np.zeros((D["texels"], 3), np.float32); C[:n_corner] = q["corner"]
         for t in D["things"]:
             if t["role"] != "lamp": continue
             v = q["lamp_" + t["body"]] if "lamp_" + t["body"] in q else next((q["lamp_" + b].mean(0, keepdims=True) for b, l in by_id.items() if l == t["id"] and "lamp_" + b in q), 0); C[t["texel"]:t["texel"] + t["n"]] = v      # a body made after this layer was baked: near enough
-        A = q["atlas"].astype(np.float32); A, ta = encode((patches.even(A, I, M, G) if I else A)[::-1], seed=i); C, tc = encode(np.concatenate([C, np.zeros((H * W - len(C), 3), np.float32)]).reshape(H, W, 3), dither=False); size["light"] += webp(A, tmp / "light" / f"{k}.webp", quality=95) + webp(C, tmp / "light" / f"{k}_c.webp", lossless=True); layers[k] = {"top": ta, "top_c": tc, "mean": float(np.mean(q["atlas"][q["atlas"].max(-1) > 0].astype(np.float32)))}
+        A = q["atlas"].astype(np.float32); A, ta = encode((patches.even(A, I, M, G) if I else A)[::-1]); C, tc = encode(np.concatenate([C, np.zeros((H * W - len(C), 3), np.float32)]).reshape(H, W, 3), dither=False); size["light"] += webp(A, tmp / "light" / f"{k}.webp", **(dict(lossless=True, quality=60) if size["light"] < 24e6 else dict(quality=95)))      # small and lossy leaves faint blocks on plain walls: only when there are very many
+        size["light"] += webp(C, tmp / "light" / f"{k}_c.webp", lossless=True); layers[k] = {"top": ta, "top_c": tc, "mean": float(np.mean(q["atlas"][q["atlas"].max(-1) > 0].astype(np.float32)))}
     judge(J, shots, of, S); keep = lambda s: {k: s[k] for k in SHOT_KEYS if k in s}; walls = [{"a": w["A"].tolist(), "b": w["B"].tolist(), "n": w["n"].tolist()} for w in spec.walls(J)]
     scene = {"schema": "roomtwin.viewer/1", "name": name, "stops": STOPS, "corner_w": W, "corner_h": H, "atlas": a.atlas, "room": {"polygon": J["room"]["polygon_xz"], "height": J["room"]["height"], "main_yaw": round(spec.main_yaw(J), 3), "openings": [{k: o[k] for k in ("wall", "kind", "s0", "s1", "y0", "y1") if k in o} for o in J["room"].get("openings", [])], "walls": walls},
              "objects": [{"id": o["id"], "name": o.get("name", o["id"].replace("_", " ")), "kind": o["kind"], "pos": o["pos"], "yaw_deg": o.get("yaw_deg", 0), "size": spec.size_of(o), "seat": o["kind"] in states.SEATS or "chair" in o["id"], "on": spec.support(o), "mirror": bool(o.get("mirror"))} for o in J["objects"]],

@@ -12,6 +12,10 @@ beside this project: the page is plain files, and a small Python program on your
 `--phone` lets everybody in the same network open the page while it runs. The page shows your home, so use it at home and stop it with Ctrl-C. Without
 it only this computer can connect. Prepared rooms stay in `viewer/scenes/` and are never in git.
 
+![A planned shot on the laptop](images/viewer/laptop.jpg)
+
+![The same page on a phone: a planned shot, its idea, your own view with live points](images/viewer/phone.jpg)
+
 ## What you can do
 
 - **Shots.** The strip shows every planned shot with a small picture and its points for frame and light. Click, or use the arrow keys: the camera flies there with the right lens
@@ -40,13 +44,13 @@ sum of the room with each. Each lamp is therefore baked once, and a light set-up
 set-up costs one more layer; a shot for which furniture moves or goes away gets one of its own, because the shadows change.
 
 Large plain surfaces have their light in one big picture (2048 x 2048), finely modelled things carry one value per corner. The steps of 8-bit pictures are hidden by storing
-the logarithm (13 stops) with a little noise. Exposure, white balance and film look are Blender's own: the look is a table read out of Blender, the exposure is metered the way
+the logarithm (13 stops, a stop is a doubling of the light) with a fine regular pattern that the page averages away again. `patches.py` repairs edges that are thinner than a point of that picture. Exposure, white balance and film look are Blender's own: the look is a table read out of Blender, the exposure is metered the way
 `roomtwin/blend/rendering.py` does it, or is the number the shot brings along.
 
 **Computed live:** the person, lit by up to eight small lamps with shadows (five on a phone) plus the room around them; the mirror; the shine on floors and furniture.
 
 **The score** comes from the same Python functions that searched the shots (`compose.score_view`, `light.score_light`), so the page never praises what the search would reject. Writing them again in
-JavaScript would be 1500 lines that must always agree. The frame is judged on a picture 120 rows high instead of 180, which changes the points by less than one. One question is
+JavaScript would mean a second copy of about 3700 lines that must always agree. The frame is judged on a picture 120 rows high instead of 180, which changes the points by less than one. One question is
 open at a time; the newest view is asked next.
 
 **Files.** `viewer/scenes/<room>/`: `scene.json` (what is where, light set-ups, shots), `room.bin.gz` (geometry), `light/`, `tex/`, `film.bin`, `room.json` (what the server scores with).
@@ -55,15 +59,32 @@ open at a time; the newest view is asked next.
 
 ## Measured
 
-See the table at the end of this section for the numbers of the last run (Apple M1 Pro, Chrome).
+Apple M1 Pro, Chrome without a window, other jobs running beside it. A real phone has not been measured.
 
-MEASURED_TABLE
+| | demo room | room1 (159 things) |
+|---|---|---|
+| size on disk | 12.2 MB | 21.0 MB |
+| of that light / geometry / textures | 9.3 / 2.5 / 0.2 MB | 12.6 / 7.6 / 0.5 MB |
+| triangles in the scene file | 288 000 | 774 000 |
+| page ready, from the same computer | 0.4 s | 0.5 s |
+| one picture, 1440 x 900 at double resolution | 6 ms | 9 ms |
+| the same with the person lit anew | 9 ms | 13 ms |
+| live score, asked and shown (middle / worst of 12) | 43 / 104 ms | 56 / 120 ms |
+| baking one lamp | 15 s | 35 s |
+| packing again without baking | 17 s | 22 s |
+
+Against Blender (Cycles) on the three demo shots: at the same exposure the page shows the room about 0.1 stop brighter, and the exposure it measures by itself is within 0.15 stop of
+Blender's. Two views of room1 were compared by eye only: same shadows, colours and brightness; what differs is in the next section.
 
 ## What it does not show
 
 - **The person's shadow on the room.** Only a soft dark spot under them. A person close to a wall in front of the ring light would throw a real one.
 - **Shadows of things you move yourself.** When you drag the seated person, the chair comes along, but its old shadow stays. Planned shots are baked with everything in its place.
-- **Light that a mirror throws back** is in the baked light, but shine on furniture is a blurred picture of the room from its middle: right in colour and strength, not in place.
+- **A ring light that is off.** It is put away, as the shot planner assumes. Blender shows it standing there.
+- **The fine sheen of the patchwork on the wardrobe.** Its pieces are tilted by a hair in Blender; here they are flat.
+- **Light that a mirror throws onto a wall.** It is left out, because it bakes as noise. What the mirror itself shows is right.
+- **Exact reflections on furniture.** The shine is a blurred picture of the room seen from its middle: right in colour and strength, not in place.
+- **Blur in the background.** Everything is sharp.
 - **Everything the model itself gets wrong**: see [room1.md](room1.md).
 
 ## Check it
@@ -73,5 +94,7 @@ pytest tests/viewer                                                             
 node viewer/test/click.mjs http://localhost:8770 demo work/viewer/click          # clicks through both sizes in a Chrome of its own, reads the console, saves pictures
 ```
 
-The viewer for the old scans (points, mesh, splats) is gone from this folder. It loaded three.js and Spark from the internet, and the scan files it needs are no longer on disk. It is in git
-before December 2026: `git show 0d7e307:viewer/main.js`.
+`--phone` itself was only tested through its address rules, not with a phone in the same network.
+
+The viewer for the old scans (points, mesh, splats) is gone from this folder. It loaded three.js and Spark from the internet, and the scan files it needs are no longer on disk. It is still
+in git: `git show 0d7e307:viewer/main.js`.

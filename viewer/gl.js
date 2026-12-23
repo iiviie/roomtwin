@@ -242,11 +242,16 @@ export class Room {
     for (const v of this.views) { const c = v.quad.reduce((a, p) => a.map((x, i) => x + p[i] / 4), [0, 0, 0]), l = S.lamps.find(l => l.kind === 'window' && l.on && Math.hypot(...l.pos.map((x, i) => x - c[i])) < .6), n = l ? l.lumens / Math.PI / v.area : 0, day = n > 3 * v.nits; v.u.uPicture.value = day ? v.dayT : v.duskT; v.u.uGlow.value.setScalar(2 * NIT * (day ? (lampsToo ? n : 0) : v.nits)); }
   }
 
-  /* For the look from outside: take off what hangs under the ceiling (beams, a fan) and the hall behind the door, they would hide the room. */
-  lid(off) { off = !!off; if (!!this.open === off) return; this.open = off; for (const t of this.things.values()) { t.lid = t.what === 'outside' || t.role === 'object' && t.at[1] > .82 * this.D.room.height; if (t.lid) this.place(t, this.moved?.[t.id]); } this.dirty = true; }
+  /* For the look from outside: take off the beams on the near side and the hall behind the door, they would hide the room. */
+  lid(off) { off = !!off; if (!!this.open === off) return; this.open = off; this.near(); }
+  near() {
+    const v = this.view.pos, c = this.middle; for (const t of this.things.values()) {
+      const lid = !!this.open && (t.what === 'outside' || t.role === 'object' && t.at[1] > .82 * this.D.room.height && (t.at[0] + t.ext[0] / 2 - c[0]) * (v[0] - c[0]) + (t.at[2] + t.ext[2] / 2 - c[2]) * (v[2] - c[2]) > 1.1 * Math.hypot(v[0] - c[0], v[2] - c[2])); if (lid !== !!t.lid) { t.lid = lid; this.place(t, this.moved?.[t.id]); this.dirty = true; }
+    }
+  }
 
   place(t, m, visible = true) {
-    t.group.visible = visible && !(m && m.absent) && !(this.open && t.lid); if (!t.pos) return; const a = m && m.pos ? (m.yaw_deg - t.yaw_deg) * RAD : 0; t.turn.value = a; const M = t.group.matrix;
+    t.group.visible = visible && !(m && m.absent) && !t.lid; if (!t.pos) return; const a = m && m.pos ? (m.yaw_deg - t.yaw_deg) * RAD : 0; t.turn.value = a; const M = t.group.matrix;
     if (m && m.pos) M.makeTranslation(...m.pos).multiply(new THREE.Matrix4().makeRotationY(a)).multiply(new THREE.Matrix4().makeTranslation(-t.pos[0], -t.pos[1], -t.pos[2])); else M.identity(); t.group.matrixWorldNeedsUpdate = true;
   }
 
@@ -281,7 +286,7 @@ export class Room {
 
   /* ---- camera and picture */
   tans(lens, aspect) { const P = this.D.phone || {}, mm = (P.lenses || { '0.5x': 14, '1x': 26, '2x': 52 })[lens] ?? +lens, a = ASPECT[aspect] ?? 16 / 9, t = LONG43 / (P.video_crop ?? 1.1) / 2 / mm; return a >= 1 ? [t, t / a] : [t * a, t]; }
-  setView(v) { Object.assign(this.view, v); this.dirty = true; }
+  setView(v) { Object.assign(this.view, v); this.dirty = true; if (this.open) this.near(); }
   resize(w, h, dpr) { this.W = w; this.H = h; this.dpr = dpr; this.r.setPixelRatio(dpr); this.r.setSize(w, h, false); this.dirty = true; }
 
   aimCam(c, v, frame, W, H) {

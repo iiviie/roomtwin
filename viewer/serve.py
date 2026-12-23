@@ -14,7 +14,7 @@ from roomtwin import spec
 
 ROOMS, LOCK, ZIPPED = {}, threading.Lock(), {}      # one score at a time: the scorers keep prepared rooms in memory
 VIEW = ("pos", "look_at", "yaw_deg", "pitch_deg", "lens", "aspect", "subject", "preset", "moves", "hero", "shot", "look")
-PUBLIC = {"index.html", "raw.html", "app.js", "gl.js", "style.css", "vendor/three.module.js", "icon.svg"}
+PUBLIC = {"index.html", "app.js", "gl.js", "style.css", "vendor/three.module.js", "icon.svg"}
 
 
 def room(name):

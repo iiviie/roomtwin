@@ -1,8 +1,0 @@
-<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#222}canvas{display:block;width:100vw;height:100vh}</style><canvas id="c"></canvas>
-<script type="module">
-import { Room } from './gl.js';
-const q = new URLSearchParams(location.search), c = document.getElementById('c'), R = window.R = new Room(c); const t = performance.now();
-await R.load(`scenes/${q.get('room') || 'demo'}/`); console.log('loaded', Math.round(performance.now() - t)); R.resize(innerWidth, innerHeight, 1);
-window.go = async (i, state) => { const s = R.D.shots[i], d = s.look_at.map((v, k) => v - s.pos[k]); const [tu, tv] = R.tans(s.lens || '1x', s.aspect || '16:9'); R.setPerson(s.subject || null); await R.setState(state || s.state, { fade: 0 }); const a = tu / tv, w = Math.min(innerWidth, innerHeight * a), h = w / a; R.frame = { x: (innerWidth - w) / 2, y: (innerHeight - h) / 2, w, h }; R.setView({ pos: s.pos, yaw: Math.atan2(d[0], d[2]), pitch: Math.atan2(d[1], Math.hypot(d[0], d[2])), tu, tv }); const m = performance.now(); R.exposure = R.meter(); R.draw(true); R.r.getContext().finish(); return [s.name, R.exposure, performance.now() - m, R.r.info.render.calls, R.r.info.render.triangles]; };
-window.ready = 1;
-</script>

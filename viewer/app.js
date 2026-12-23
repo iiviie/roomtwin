@@ -12,7 +12,8 @@ let D, shots = [], score = null, exposure = 0, fly = null, name;
 const dirOf = (a, b) => { const d = b.map((v, i) => v - a[i]); return { yaw: Math.atan2(d[0], d[2]), pitch: Math.atan2(d[1], Math.hypot(d[0], d[2])) }; }, turn = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const camOf = (s) => ({ pos: [...s.pos], ...(s.look_at ? dirOf(s.pos, s.look_at) : { yaw: s.yaw_deg * RAD, pitch: s.pitch_deg * RAD }) });
 const rate = (v) => v >= 80 ? 'good' : v >= 50 ? 'fair' : 'poor', round = (v) => Math.round(v);
-function say(t, ms = 3200) { const n = $('note'); n.textContent = t; n.classList.add('on'); clearTimeout(say.t); say.t = setTimeout(() => n.classList.remove('on'), ms); }
+function say(t, ms = 3200) { const n = $('note'); n.textContent = t; n.classList.add('on'); clearTimeout(say.t); say.t = setTimeout(hush, ms); }
+function hush() { $('note').classList.remove('on'); }
 /* where a point lands in the picture, 0..1 from the top left; null when it is behind the phone */
 function project(p, c = S.cam) { const [tu, tv] = R.tans(S.lens, S.aspect), d = p.map((v, i) => v - c.pos[i]), cy = Math.cos(c.yaw), sy = Math.sin(c.yaw), cp = Math.cos(c.pitch), sp = Math.sin(c.pitch), z = d[0] * sy * cp + d[1] * sp + d[2] * cy * cp; return z < .05 ? null : [.5 + .5 * (-cy * d[0] + sy * d[2]) / z / tu, .5 - .5 * (-sy * sp * d[0] + cp * d[1] - cy * sp * d[2]) / z / tv]; }
 function room(x, z, m = .06) { let hit = false, near = 9; const W = D.room.walls; for (const { a, b } of W) { if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) hit = !hit; const L = Math.hypot(b[0] - a[0], b[1] - a[1]), t = clamp(((x - a[0]) * (b[0] - a[0]) + (z - a[1]) * (b[1] - a[1])) / L / L, 0, 1); near = Math.min(near, Math.hypot(x - a[0] - t * (b[0] - a[0]), z - a[1] - t * (b[1] - a[1]))); } return hit && near >= m; }
@@ -46,12 +47,12 @@ function settle() { S.meter = true; marks(); }
 
 /* ---- shots -------------------------------------------------------------------------------------------------------------------------- */
 async function pick(i, ms) {
-  const s = shots[i]; if (!s) return; S.sel = i; S.free = false; S.out = false; S.before = false; score = null; S.lens = s.lens || '1x'; S.aspect = s.aspect === '9:16' ? '9:16' : '16:9'; S.cam = camOf(s); S.person = s.subject ? { ...s.subject } : null; S.state = s.state; S.moves = null; R.setPerson(person()); if (!narrow.matches || ms !== 0) history.replaceState(null, '', '#' + (i + 1)); buttons(); info(); plan(); marks();
+  const s = shots[i]; if (!s) return; hush(); S.sel = i; S.free = false; S.out = false; S.before = false; score = null; S.lens = s.lens || '1x'; S.aspect = s.aspect === '9:16' ? '9:16' : '16:9'; S.cam = camOf(s); S.person = s.subject ? { ...s.subject } : null; S.state = s.state; S.moves = null; R.setPerson(person()); if (!narrow.matches || ms !== 0) history.replaceState(null, '', '#' + (i + 1)); buttons(); info(); plan(); marks();
   document.querySelectorAll('.shot').forEach((b, k) => { const on = +b.dataset.i === i; b.setAttribute('aria-current', on); if (on && ms !== 0) b.scrollIntoView({ block: 'nearest', inline: 'center', behavior: calm ? 'auto' : 'smooth' }); });
   layout(); if (await R.setState(s.state)) { R.setPerson(person()); setPhone(); go(ms); }
 }
 /* the view is now the user's own: same place, but live */
-function own() { if (S.free) return; S.free = true; S.before = false; S.moves = { ...(D.states[S.state].moves || {}) }; document.querySelectorAll('.shot').forEach(b => b.setAttribute('aria-current', 'false')); buttons(); info(); marks(); }
+function own() { if (S.free) return; hush(); S.free = true; S.before = false; S.moves = { ...(D.states[S.state].moves || {}) }; document.querySelectorAll('.shot').forEach(b => b.setAttribute('aria-current', 'false')); buttons(); info(); marks(); }
 function changed() { own(); if (!S.out && !fly) R.setView(viewNow()); setPhone(); planLive(); marks(); S.meter = true; ask(); }
 function setPhone() { R.lid(S.out); const s = shots[S.sel], [tu, tv] = R.tans(S.lens, S.aspect); R.setPhone(S.out ? { ...S.cam, tu, tv, tripod: S.free || !s?.phone || s.phone.support === 'tripod' } : null); }
 
@@ -129,7 +130,7 @@ async function better(b) {
 
 /* ---- floor plan ---------------------------------------------------------------------------------------------------------------------- */
 function plan() {
-  const m = $('map'), P = D.room.polygon, lo = [0, 1].map(i => Math.min(...P.map(p => p[i]))), hi = [0, 1].map(i => Math.max(...P.map(p => p[i]))), pad = .18, w = hi[0] - lo[0] + 2 * pad, h = hi[1] - lo[1] + 2 * pad, W = narrow.matches ? Math.min(innerWidth - 32, 420) : Math.min(230, 165 * w / h); m.setAttribute('viewBox', `${lo[0] - pad} ${lo[1] - pad} ${w} ${h}`); m.setAttribute('width', W); m.setAttribute('height', W * h / w); m.innerHTML = '';
+  const m = $('map'), P = D.room.polygon, lo = [0, 1].map(i => Math.min(...P.map(p => p[i]))), hi = [0, 1].map(i => Math.max(...P.map(p => p[i]))), pad = .18, w = hi[0] - lo[0] + 2 * pad, h = hi[1] - lo[1] + 2 * pad, W = narrow.matches ? Math.min(innerWidth - 32, 420) : Math.min(230, 165 * w / h); m.setAttribute('viewBox', `${lo[0] - pad} ${lo[1] - pad} ${w} ${h}`); m.setAttribute('width', W); document.body.style.setProperty('--plan', `${Math.round(W) + 32}px`); m.setAttribute('height', W * h / w); m.innerHTML = '';
   m.append(el('path', { d: 'M' + P.map(p => p.join(' ')).join('L') + 'Z', class: 'floor' })); const M = S.free ? S.moves || {} : D.states[S.state]?.moves || {};
   for (const o of D.objects) { if (o.on || o.kind === 'rug' || o.kind === 'beam' || o.kind === 'fan' || o.pos[1] > 1.6 || Math.max(o.size[0], o.size[2]) < .16 || M[o.id]?.absent) continue; const q = M[o.id]?.pos ? M[o.id] : o, g = el('g', { transform: `translate(${q.pos[0]} ${q.pos[2]}) rotate(${-(q.yaw_deg || 0)})` }); g.append(el('rect', { x: -o.size[0] / 2, y: -o.size[2] / 2, width: o.size[0], height: o.size[2], rx: .03, class: 'thing' })); g.append(el('title', {}, o.name)); m.append(g); }
   for (const o of D.room.openings) { const { a, b } = D.room.walls[o.wall], L = Math.hypot(b[0] - a[0], b[1] - a[1]), at = (s) => [0, 1].map(i => a[i] + (b[i] - a[i]) * s / L), [p, q] = [at(o.s0), at(o.s1)]; m.append(el('line', { x1: p[0], y1: p[1], x2: q[0], y2: q[1], class: 'gap' })); }
@@ -178,7 +179,7 @@ function buttons() {
 }
 function wire() {
   document.querySelectorAll('[data-lens]').forEach(b => b.onclick = () => { if (S.lens === b.dataset.lens) return; S.lens = b.dataset.lens; own(); buttons(); go(320); plan(); live(); ask(); }); document.querySelectorAll('[data-aspect]').forEach(b => b.onclick = () => { if (S.aspect === b.dataset.aspect) return; S.aspect = b.dataset.aspect; own(); buttons(); layout(); go(320); plan(); live(); ask(); });
-  $('tThirds').onclick = () => { S.thirds = !S.thirds; store.set('thirds', S.thirds); buttons(); marks(); }; $('tIdea').onclick = () => { S.idea = !S.idea; buttons(); marks(); if (S.idea) { const q = ideaOf(S.free ? null : shots[S.sel]); if (q) say(`${q.name}: ${q.why}`, 5000); } };
+  $('tThirds').onclick = () => { S.thirds = !S.thirds; store.set('thirds', S.thirds); buttons(); marks(); }; $('tIdea').onclick = () => { S.idea = !S.idea; hush(); buttons(); marks(); if (S.idea) { const q = ideaOf(S.free ? null : shots[S.sel]); if (q) say(`${q.name}: ${q.why}`, 5000); } };
   $('tMe').onclick = () => { if (S.free) return setPose(S.me && S.person ? 'none' : 'stand'); S.me = !S.me; R.personOn = S.me; R.setPerson(person()); buttons(); planLive(); marks(); S.meter = true; };
   $('tBefore').onclick = async () => { S.before = !S.before; buttons(); const s = shots[S.sel]; if (await R.setState(S.before ? 'preset:' + D.start : s.state, { moves: D.states[s.state].moves || {} })) { R.setPerson(person()); S.meter = true; say(S.before ? `Before: ${D.start}` : `After: ${s.preset}`); } S.was = null; info(); if (S.before && s.subject) try { S.was = (await api('score', { ...s, yaw_deg: undefined, look_at: s.look_at, preset: D.start, moves: D.states[s.state].moves || {} })).light; if (S.before && shots[S.sel] === s) info(); } catch { } };
   $('tOut').onclick = () => { S.out = !S.out; buttons(); setPhone(); go(700); }; addEventListener('resize', () => { layout(); plan(); go(0); }); narrow.addEventListener('change', () => { plan(); layout(); });
