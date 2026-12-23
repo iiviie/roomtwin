@@ -352,6 +352,7 @@ class ROOM_OT_picture(Idle, Operator):
         def line(t):
             if t.startswith("FINAL ") and self_all: live.job.update(part=min(1, live.job.get("done", 0) / n + 1 / n), done=live.job.get("done", 0) + 1, say=f"{live.job.get('done', 0) + 1} of {n} pictures")
             elif t.startswith("SAMPLE ") and not self_all: a, b = t.split()[1].split("/"); live.job.update(part=int(a) / int(b), say="Taking the picture")
+            elif t == "KERNELS": live.job["say"] = "Blender gets your graphics card ready"      # the very first time this takes minutes
             elif "waiting for" in t: live.job["say"] = "Waiting for another heavy job on this computer"
         def then(r):
             if "error" in r: live.note("picture", f"The picture was not made: {r['error']}"); return

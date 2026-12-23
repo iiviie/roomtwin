@@ -48,7 +48,7 @@ def inside():
         for c in real:
             if c.bl_idname[8:] in names:
                 q = type(f"{c.__name__}_{n[1]}", c.__bases__, {k: v for k, v in c.__dict__.items() if k not in ("bl_rna", "bl_options", "__dict__", "__weakref__")} | {"bl_idname": f"{c.bl_idname}_{n[1]}"}); bpy.utils.register_class(q); open_.append(q)
-        region("UI").tag_refresh_ui(); area().tag_redraw()
+        area().tag_redraw()
         with ctx(): bpy.ops.ed.undo_push(message="look")      # an operator makes Blender lay the sidebar out anew
 
     def everything():

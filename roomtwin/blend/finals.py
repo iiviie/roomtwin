@@ -21,7 +21,12 @@ def in_blender(a):
     import bpy
     sys.path.insert(0, REPO)
     from roomtwin.blend import rendering as RR
-    t0 = time.time(); sc = bpy.context.scene
+    t0 = time.time(); sc = bpy.context.scene; said = [""]
+
+    def stats(text, *_):                           # Blender 5 is silent about this when it has no window
+        q = re.search(r"Sample (\d+/\d+)|(kernels)", str(text)); t = q and ("SAMPLE " + q[1] if q[1] else "KERNELS")
+        if t and t != said[0]: said[0] = t; print(t, flush=True)
+    if a.this: bpy.app.handlers.render_stats.append(stats)
     if a.this:
         k = a.long / max(sc.render.resolution_x, sc.render.resolution_y); sc.render.resolution_x, sc.render.resolution_y = (2 * round(v * k / 2) for v in (sc.render.resolution_x, sc.render.resolution_y)); RR.settings(sc, "CYCLES", a.samples); RR.still(sc, os.path.abspath(a.this)); print(f"FINAL {a.this}\nFINALS LEFT 0", flush=True); return
     L = [(i, o) for i, o in enumerate(o for o in sc.objects if o.get("rt_role") == "shot")]; L = sorted(L, key=lambda q: next((m.frame for m in sc.timeline_markers if m.camera == q[1]), 999)); L = [(i, o) for i, (_, o) in enumerate(L)]; note = []; todo = 0
@@ -84,9 +89,8 @@ def main(argv=None):
     while True:
         cmd = [BLENDER, "-b", "--factory-startup", a.blend, "--python-exit-code", "3", "--python", os.path.abspath(__file__), "--", *here]; p = subprocess.Popen(cmd if a.sheet_only else [sys.executable, os.path.join(REPO, "roomtwin", "gpulock.py"), "--", *cmd], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace", cwd=REPO); L, tail = [], []
         for t in p.stdout:                         # said at once: the panel shows how far it is
-            t = t.rstrip(); tail = tail[-60:] + [t]; q = re.search(r"(\d+) ?/ ?(\d+) samples|Sample (\d+)/(\d+)", t)
-            if t.startswith(("FINAL", "[gpulock] waiting", "[gpulock] only")): print(t, flush=True); L += [t] if t.startswith("FINAL") else []
-            elif q and a.this: print("SAMPLE " + "/".join(v for v in q.groups() if v), flush=True)
+            t = t.rstrip(); tail = tail[-60:] + [t]
+            if t.startswith(("FINAL", "SAMPLE", "KERNELS", "[gpulock] waiting", "[gpulock] only")): print(t, flush=True); L += [t] if t.startswith("FINAL") else []
         if p.wait() or not L: sys.exit("\n".join(tail)[-3000:])
         if L[-1] == "FINALS LEFT 0": return None if a.this else sheet(a)
 
