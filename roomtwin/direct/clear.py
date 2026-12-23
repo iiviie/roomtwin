@@ -12,6 +12,7 @@ SOFT = {"laundry", "unmade_bed"}
 
 def chores(J):
     """-> [{"ids": things that go together, "do": "take_away" | "move", "what": words, "work": 1..2, "say": the sentence for the list of steps}]"""
+    J = spec.for_session(J)      # what was not in the room that day cannot be in the way
     by = {o["id"]: o for o in J.get("objects", []) + J.get("lights", [])}; seats = {i for o in J.get("objects", []) if spec.is_seat(o) for i in spec.riders(J, o["id"])}; out, piles, floor = [], {}, []
     name = lambda o: (o.get("name") or o["kind"].replace("_", " ")).split(",")[0]; low = lambda t: t if t[1:2].isupper() else t[0].lower() + t[1:]
 

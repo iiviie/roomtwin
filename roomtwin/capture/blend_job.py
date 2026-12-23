@@ -2,6 +2,7 @@
 
 roomtwin/blend/make.py does the work (build, exposure, bounced light, pack, save). This adds what belongs around it: frames that somebody kept in the old file (button "Keep this frame") come along,
 a file that somebody worked in stays as room_before.blend (an older one of that name gets its date; nothing is ever written over), and the room is also saved as room.glb for other programs."""
+import hashlib
 import json
 import os
 import runpy
@@ -44,5 +45,6 @@ if os.path.exists(old):
 sys.argv = [*sys.argv[:at], src, old, *more, *([] if "--quick" in more else ["--write-exposure"])]
 runpy.run_path(os.path.join(root, "roomtwin/blend/make.py"), run_name="__main__")
 json.dump(stamp(old), open(built, "w"))
+open(os.path.join(out, "log", "room.sha1"), "w").write(hashlib.sha1(open(src, "rb").read()).hexdigest())      # `roomtwin status` compares it
 blend.export_glb(glb)
 print("ROOMTWIN saved room.glb", flush=True)

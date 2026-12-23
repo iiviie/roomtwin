@@ -18,6 +18,7 @@ rooms/x/private and rooms/x/work, which git ignores.
 """
 from __future__ import annotations
 import argparse
+import hashlib
 import json
 import os
 import shutil
@@ -224,11 +225,17 @@ def cmd_light(a):
         say("   nothing that is better as a picture.")
 
 
+def outdated(r, p):
+    """Has room.json changed since the Blender file was built from it? Told by its content: git gives every file a new date when it is fetched."""
+    f = p["blend"].parent / "log/room.sha1"
+    return f.read_text() != hashlib.sha1(r.room_json.read_bytes()).hexdigest() if f.exists() else p["blend"].stat().st_mtime < r.room_json.stat().st_mtime
+
+
 def built(r):
     p = places(r)
     if not p["blend"].exists():
         raise SystemExit(f"There is no Blender file yet. First run:  roomtwin blend {r.root}")
-    if p["blend"].stat().st_mtime < r.room_json.stat().st_mtime:
+    if outdated(r, p):
         say(f"room.json has changed since the Blender file was built. To take that along:  roomtwin blend {r.root}")
     return p
 
@@ -276,9 +283,10 @@ def cmd_status(a):
     if not r.legacy and r.capture_json.exists() and r.room_json.exists():
         say(summary(r))
     A = r.answers(); J = json.loads(r.room_json.read_text()) if r.room_json.exists() else {}
-    say(f"\nObjects: {({'inventory': 'not listed yet', 'points': 'listed, corners missing', 'done': 'read off the photos'})[T.stage(A)]}; "
+    how = {"inventory": "not listed yet", "points": "listed, corners missing", "done": "read off the photos"}[T.stage(A)] if T.stage(A) == "done" or not J.get("objects") or A else "in room.json already"      # a room from before this command has no answers
+    say(f"\nObjects: {how}; "
         f"{len(J.get('objects', []))} objects, {len(J.get('lights', []))} lamps, {len(J.get('shots', []))} shots, {len(J.get('light_presets', {}))} light settings in room.json")
-    p = places(r); step = "objects" if T.stage(A) != "done" and not J.get("objects") else "shots" if not J.get("shots") else "blend" if not p["blend"].exists() or p["blend"].stat().st_mtime < r.room_json.stat().st_mtime else None
+    p = places(r); step = "objects" if T.stage(A) != "done" and not J.get("objects") else "shots" if not J.get("shots") else "blend" if not p["blend"].exists() or outdated(r, p) else None
     if step:
         say(f"Next:  roomtwin {step} {r.root}"); return
     say(f"The Blender file is up to date:  addon/open_room.sh {p['blend']}\nAlso:  roomtwin pictures {r.root}   roomtwin view {r.root}")
