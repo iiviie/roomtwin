@@ -160,8 +160,15 @@ def bounce_nits(scene, albedo=.48):
     return flux * albedo / (A * (1 - albedo)) / math.pi, c
 
 
-def set_ambient(scene, on=True):
+def glow(scene, on):
+    """Even light from everywhere, as bright as the average bounce."""
     bg = next(n for n in scene.world.node_tree.nodes if n.type == "BACKGROUND"); L, c = bounce_nits(scene); bg.inputs[0].default_value = (*c, 1); bg.inputs[1].default_value = units.radiance(L) if on else 0.0
+
+
+def set_ambient(scene, on=True):
+    """Bounced light for EEVEE: what was measured for this light set-up (bounce.py), else an even glow. Cycles works it out by itself (on = False)."""
+    from . import bounce
+    glow(scene, not bounce.use(scene, on) and on)
 
 
 # ------------------------------------------------------------------------------------------------ moving things for a while
