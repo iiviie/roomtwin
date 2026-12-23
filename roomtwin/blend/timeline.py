@@ -97,7 +97,7 @@ def write(sc):
             frames = {f for f in L if L[f].get(o) == look}; stage.show(sc, next(m.camera for m in marks if m.frame in frames)); q = o.copy(); q.data = o.data.copy() if o.data.name == first[o][0] else o.data      # the same screen with another picture on it needs a mesh of its own
             for k in ("rt_role", "rt_id", "rt_kind", "rt_seat"):
                 if k in q: del q[k]
-            q.name = f"{o.name} in frame {min(frames)}"; C.objects.link(q)
+            q.name = f"{o.name} in frame {min(frames)}"; q["rt_for"] = o.name; C.objects.link(q)
             for f in V: V[f] |= {(q, n): f not in frames for n in ("hide_viewport", "hide_render")} | {(o, n): V[f][o, n] or f in frames for n in ("hide_viewport", "hide_render")}
     stage.show(sc, marks[0].camera); ids = set()
     for k in V[marks[0].frame]:
@@ -116,6 +116,8 @@ def _awake(sc, on):
     for c in _curves(): c.mute = not on
     q = S.find_layer(sc.view_layers[0].layer_collection, STAND_INS)
     if q: q.exclude = not on
+    if q and not on:      # in the frames of a stand-in the thing itself is hidden, and Blender leaves it like that: a file opened or saved there would have lost its screen
+        for o in {bpy.data.objects.get(c.get("rt_for") or c.name.rsplit(" in frame ", 1)[0]) for c in q.collection.objects if not c.hide_render} - {None}: o.hide_render = o.hide_viewport = S.gone(o)
     sc["rt_keys"] = "awake" if on else "asleep"
 
 

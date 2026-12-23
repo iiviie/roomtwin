@@ -52,4 +52,8 @@ J2 = copy.deepcopy(J); t = time.time(); T.write(sc); print(f"SHOTS keyframes wri
 f = os.path.join(tempfile.mkdtemp(), "t.blend"); bpy.ops.wm.save_as_mainfile(filepath=f); bpy.ops.wm.open_mainfile(filepath=f); sc = bpy.context.scene; shots = {o.name[0]: o for o in bpy.data.collections["Shots"].objects}; p = bpy.data.objects["Subject"]; ids = {o["rt_id"]: o for o in sc.objects if "rt_id" in o}
 for f in (2, 3, 4, 1, 3, 2, 4): sc.frame_set(f); look(str(f))
 print("SHOTS the arrow keys show whole shots without the add-on")
-T.on_load(); sc.view_settings.exposure = 2.; sc.frame_set(sc.frame_current); assert sc.view_settings.exposure == 2.; T.before_save(); assert sc["rt_keys"] == "awake"; T.after_save(); assert sc["rt_keys"] == "asleep"; print("SHOTS the keyframes sleep while the add-on drives"); print("SHOTS ALL OK")
+T.on_load(); sc.view_settings.exposure = 2.; sc.frame_set(sc.frame_current); assert sc.view_settings.exposure == 2.; T.before_save(); assert sc["rt_keys"] == "awake"; T.after_save(); assert sc["rt_keys"] == "asleep"; print("SHOTS the keyframes sleep while the add-on drives")
+Q = [(q, bpy.data.objects[q["rt_for"]]) for q in bpy.data.collections[T.STAND_INS].objects]; assert Q
+for f in (1, 2, 3, 4):
+    T.wake(sc); sc.frame_set(f); here = {o.name for q, o in Q if not (q.hide_render and o.hide_render)}; T.sleep(sc); assert all(o.hide_render == (o.name not in here) for _, o in Q), (f, here)
+print("SHOTS a file opened or saved at any shot keeps its things, not only their stand-ins"); print("SHOTS ALL OK")
