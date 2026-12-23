@@ -145,7 +145,7 @@ def measure(room, known=(), known_file=None):
         if what in ("ceiling", "ceiling height", "room height"):
             if not ceiling:
                 raise SystemExit("--known ceiling: the photos do not show the ceiling. Give another length.")
-            hints.append(sc.height_hint("known ceiling", ceiling, m, sc.KNOWN_SIGMA))
+            hints.append(sc.height_hint("known ceiling", ceiling, m, sc.known_sigma(m)))
         else:
             later.append([what, m])              # walls are known after the shell step, furniture after `objects`
     if known_file:
@@ -255,16 +255,16 @@ def _parallel(shell, p, longest):
 
 
 def apply_known(room, known, sizes=None):
-    """Correct the scale with measured lengths: [(what, metres)]. `sizes(what)` looks up furniture in the present scale."""
+    """Correct the scale with measured lengths: [(what, metres[, sigma])]. `sizes(what)` looks up furniture in the present scale."""
     c, used = room.report()["scale"], []
     old = c["metres_per_unit"]
     hints = [sc.Hint(**h) for h in c["hints"] if not h["name"].startswith("known")]
-    for what, m in known:
+    for what, m, *s in known:
         now = _wall_length(room.shell(), what) or (sizes(what) if sizes else None)
         if now is None:
             raise SystemExit(f"--known {what!r}: I cannot find that. Known here: ceiling, room length, room width, wall 0..{len(room.shell()['walls']) - 1}, "
                              "door width, and after `roomtwin objects` every object, e.g. \"desk width\".")
-        hints.append(sc.Hint(f"known {what}", old * m / now, sc.KNOWN_SIGMA, f"was {now:.3f} m, is {m:.3f} m"))
+        hints.append(sc.Hint(f"known {what}", old * m / now, s[0] if s else sc.known_sigma(m), f"was {now:.3f} m, is {m:.3f} m"))
         used.append(what)
     c = sc.combine(hints)
     k = c["metres_per_unit"] / old
@@ -299,4 +299,4 @@ def summary(room):
     dist = ", ".join(f"wall {p['walls'][0]} to wall {p['walls'][1]} {p['distance_m']:.2f} m" for p in d[:3])
     ops = ", ".join(f"{o['kind']} {o['width_m']:.2f} m wide in wall {o['wall']}" for o in g["openings"]) or "none seen from here (closed doors come with the furniture step)"
     return (f"\nThe room: {g['floor_area_m2']:.1f} m2, {len(g['walls'])} walls, ceiling {g['H']:.2f} m; {dist}.\nOpenings: {ops}.\n"
-            f"Scale: {c['source']}, expected error about {100 * c['sigma']:.0f} %.")
+            f"Scale: {c['source']}, expected error about {sc.percent(c['sigma'])}.")

@@ -75,8 +75,8 @@ def cmd_scale(a):
         from .capture.known import marked_lengths
         from .recon_format import load_recon
         s = r.report()["scale"]["metres_per_unit"]
-        marks = {n: (u * s, m) for n, u, m, _ in marked_lengths(load_recon(r.recon), a.known_file)}
-        N.apply_known(r, [(n, m) for n, (_, m) in marks.items()], lambda w: marks[w][0]); N.write_empty_room(r)
+        marks = marked_lengths(load_recon(r.recon), a.known_file); now = {n: u * s for n, u, *_ in marks}
+        N.apply_known(r, [(n, m, sig) for n, _, m, sig in marks], now.get); N.write_empty_room(r)
     elif a.known:
         N.apply_known(r, [parse_known(k) for k in a.known], (lambda w: O.measured(ans, views, w)) if ans else None); N.write_empty_room(r)
     elif ans and O.T.stage(ans) == "done":

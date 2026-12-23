@@ -16,7 +16,7 @@ import numpy as np
 
 from ..geometry import projection_matrix, triangulate_refine
 from ..recon_format import camera_centers
-from .scale import KNOWN_SIGMA
+from .scale import KNOWN_SIGMA, known_sigma
 
 SHEET_LONG = 1536
 
@@ -62,7 +62,7 @@ def marked_lengths(rec, source):
         return np.array(X)
     for q in J.get("lengths", []):
         X = corners(q["points"], 2, q["name"])
-        out.append((q["name"], float(np.linalg.norm(X[1] - X[0])), float(q["metres"]), KNOWN_SIGMA))
+        out.append((q["name"], float(np.linalg.norm(X[1] - X[0])), float(q["metres"]), known_sigma(q["metres"])))
     for q in J.get("objects", []):
         from ..references import KNOWN_OBJECTS
         if q["kind"] not in KNOWN_OBJECTS:

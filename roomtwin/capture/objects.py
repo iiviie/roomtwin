@@ -117,10 +117,10 @@ def refine_scale(room, answers):
         from ..recon_format import load_recon
         from .known import marked_lengths
         rec = load_recon(room.recon); s = rep["scale"]["metres_per_unit"]
-        known = [(n, m, u * s) for n, u, m, _ in marked_lengths(rec, {"units": "sheet", "lengths": answers["lengths"]})]
-        if any(abs(m / now - 1) > .003 for _, m, now in known):
-            now = {n: v for n, _, v in known}
-            apply_known(room, [(n, m) for n, m, _ in known], now.get)
+        known = [(n, m, u * s, sig) for n, u, m, sig in marked_lengths(rec, {"units": "sheet", "lengths": answers["lengths"]})]
+        if any(abs(m / now - 1) > .003 for _, m, now, _ in known):
+            now = {n: v for n, _, v, _ in known}
+            apply_known(room, [(n, m, sig) for n, m, _, sig in known], now.get)
         return
     later = [(w, m) for w, m in rep.get("known_later", []) if measured(answers, views, w)]
     if later:

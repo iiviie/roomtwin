@@ -22,7 +22,13 @@ import numpy as np
 SIGMA = {"MASt3R": 0.07, "MoGe-2": 0.08, "ceiling": 0.065, "door": 0.02, "desk": 0.04}
 SAME_ORIGIN = 0.5                 # correlation of the two networks' errors
 CEILING_M, DOOR_M, DESK_M = 2.70, 2.04, 0.74
-KNOWN_SIGMA = 0.01                # a tape measure plus reading the two ends off the photos
+KNOWN_SIGMA = 0.01                # an object of known size, all its corners marked
+END_CM = 2.0                      # how well we find the same two ends in the photos that the owner held the tape to
+
+
+def known_sigma(metres):
+    """A measured length is as good as its ends: the longer the better. On the demo room four such lengths were 0.5 to 1.7 % off."""
+    return float(np.hypot(.005, END_CM / 100 / metres))
 
 
 @dataclass
@@ -98,6 +104,10 @@ def combine(hints):
     return out
 
 
+def percent(e):
+    return f"{100 * e:.0f} %" if e >= .02 else f"{100 * e:.1f} %"
+
+
 def describe(c):
     """The result in plain words."""
     lines = []
@@ -105,7 +115,7 @@ def describe(c):
         lines.append(f"  {h['name']:<22} {100 * (h['metres_per_unit'] / c['metres_per_unit'] - 1):+5.1f} % against the result, "
                      f"trusted to {100 * h['sigma']:.0f} %   {h['note']}")
     e = c["sigma"]
-    lines.append(f"  -> sizes are {c['source']}, expected error about {100 * e:.0f} % (a 1.20 m desk could really be "
+    lines.append(f"  -> sizes are {c['source']}, expected error about {percent(e)} (a 1.20 m desk could really be "
                  f"{1.2 * (1 - e):.2f} to {1.2 * (1 + e):.2f} m; proportions are much better than that)")
     if c.get("warning"):
         lines.append("  WARNING: " + c["warning"])
