@@ -7,7 +7,7 @@ import numba as nb
 from . import terms
 from ._jit import compiled
 from .person import CHEST, HEAD
-from .scene import DARK_FACE, HIGHLIGHT, NPART, expose, lit_side, person_light, to_lab
+from .scene import DARK_FACE, GLARE, HIGHLIGHT, NPART, expose, lit_side, person_light, to_lab
 from .terms import (ARITH, BALANCE, BROLL, CLEAR, CLUTTER, CLUTTER_RING, FRAME_IN, GAP, LAYERS, LINES, MERGER, NT, RIVALS, SEPARATION, SETTING, WEIGHTS)
 from .view import (CHAIR, CX, CY, CZ, EDGE, HERO, HH, HX, HY, NV, NX, PITCH, POSE, PX, PYAW, PZ, TU, TV, VCHIN, VCROWN, VE, VNECK, YAW, ZE, arithmetic, picture_bits)
 
@@ -218,7 +218,7 @@ def measure(A, P, ids, iz, lab, cnt, order, k, stops, hidden, ext, col, raw, B, 
     for i in range(k):
         a = run; run += cnt[ord2[i]]
         if a <= N // 2 < run: Lm = lab[ord2[i], 0]
-    top, bright, tagged = max((lab[room, 0] if P[POSE] >= 0 else 60.) + 12, 88.), 0, 0.
+    top, bright, tagged = max((lab[room, 0] if P[POSE] >= 0 else 60.) + 12, GLARE), 0, 0.
     for i in range(k):
         s = order[i]
         if subj[s]: nS += cnt[s]; continue

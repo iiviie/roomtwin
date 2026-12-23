@@ -165,7 +165,7 @@ BAD = {
     "gap": lambda r: f"only {max(0, r['gap']):.1f} m between you and what is behind you: move away from it",
     "merger": lambda r: f"{r.get('behind', 'an edge')} {'seems to grow out of your head' if r.get('merge_top', 1) >= r.get('merge_side', 0) else 'draws a line through your head or neck'}: shift the phone or yourself 10 to 20 cm sideways",
     "clutter_ring": lambda r: "busy detail right around your face: clear it or shift the phone sideways", "clutter": lambda r: "the background is busy: take things away or choose another direction",
-    "rivals": lambda r: f"{r.get('rival', 'something bright')} competes with your face: turn it off, remove it or keep it out of the frame", "balance": lambda r: "all the weight is on one side",
+    "rivals": lambda r: f"{r.get('rival', 'something bright')} competes with your face: {r.get('rival_fix', 'turn it off, remove it or keep it out of the frame')}", "balance": lambda r: "all the weight is on one side",
     "layers": lambda r: "the picture is flat", "lines": lambda r: "no lines lead to you", "frame_in": lambda r: "nothing frames you", "setting": lambda r: "nothing behind you says anything about you"}
 HERO_GOOD = {"size": "it fills the frame well", "eyeline": "it sits at a natural height", "place_x": "it sits between the middle and the third line", "elevation": "a natural camera height for it",
              "stretch": "the lens does not stretch it", "clear": "you see all of it", "separation": "it stands out from what is behind it", "clutter": "the rest of the picture is calm",

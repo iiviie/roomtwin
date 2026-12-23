@@ -9,7 +9,7 @@ import numpy as np
 from .. import spec
 from . import framing, person, terms
 from ._jit import jit
-from .scene import DARK_FACE, HIGHLIGHT, NPART, Scene, expose, lit_side, person_light, to_lab, hit, blocked
+from .scene import DARK_FACE, GLARE, HIGHLIGHT, NPART, Scene, expose, lit_side, person_light, to_lab, hit, blocked
 from .terms import (ARITH, BALANCE, BROLL, CLEAR, CLUTTER, CLUTTER_RING, CROP, DISTANCE, ELEVATION, EYELINE, FRAME_IN, GAP, LAYERS, LINES, LOOKROOM, MERGER, NT, PLACE_X,
                     RIVALS, SEPARATION, SETTING, SIZE, STRETCH, VERTICALS)
 
@@ -193,7 +193,7 @@ def measure(buf, ext, col, raw):
     else:
         raw[MERGER] = raw[CLUTTER_RING] = 0.
     # rivals: bright patches and tagged things
-    lit = bg & (L > max(buf["face_L"] + 12, 88)); tag = np.bincount(group[bg], minlength=len(buf["rival"])) * buf["rival"] / S.size; raw[RIVALS] = 3 * lit.mean() + 2 * tag.sum() + DARK_FACE * buf.get("stops", 0.)
+    lit = bg & (L > max(buf["face_L"] + 12, GLARE)); tag = np.bincount(group[bg], minlength=len(buf["rival"])) * buf["rival"] / S.size; raw[RIVALS] = 3 * lit.mean() + 2 * tag.sum() + DARK_FACE * buf.get("stops", 0.)
     if raw[RIVALS] > 0:
         hot = np.bincount(group[lit], minlength=len(buf["rival"])) * 3 / S.size; X_["rival_group"], X_["rival_bright"] = int((hot + 2 * tag).argmax()), bool(hot.max() > 2 * tag.max())
     seen = np.bincount(group[bg], minlength=len(buf["nice"])) / S.size; good = buf["nice"] * np.minimum(1, seen / .03); raw[SETTING] = min(1., good.sum())
@@ -310,7 +310,7 @@ def result(T, raw, words, bits, col, impossible, name, ext):
     if "behind_groups" in words:                                             # name the thing whose edge it is; bare walls only when nothing else is there
         g = words["behind_groups"]; things = [name(i) for i in g[g < len(name.__self__.groups)]]; own = [t for t in things if t not in ("wall", "floor", "ceiling")]
         r["behind"] = f"the {max(own, key=own.count)}" if own else "the line where wall and ceiling or floor meet" if {"ceiling", "floor"} & set(things) else "a corner of the walls"
-    if "rival_group" in words: g = name(words["rival_group"]); r["rival"] = f"the {'bright ' if words.get('rival_bright') else ''}{g}"
+    if "rival_group" in words: g = name(words["rival_group"]); r["rival"] = f"the {'bright ' if words.get('rival_bright') else ''}{g}"; r["rival_fix"] = "put less light on it or turn a little" if g in ("wall", "floor", "ceiling", "door") else "turn it off, remove it or keep it out of the frame"
     if "nice_group" in words: r["nice"] = name(words["nice_group"])
     if "frame_group" in words: r["frame_name"] = name(words["frame_group"])
     why, fix = terms.explain(T, raw, r, col); reasons = [t.format(**({"the face": "it", "the head": "it"} if hero else {"the face": "your face", "the head": "your head"})) for b, t in terms.REASONS.items() if bits & b]

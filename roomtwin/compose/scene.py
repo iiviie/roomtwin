@@ -134,6 +134,7 @@ def lit_side(A, lit, vx, vy, vz):
 FACE_TARGET = (1.2, .18, .42)                      # expose skin a little brighter than it is, inside these limits
 HIGHLIGHT = .08                                    # phones meter for the face; only a highlight over this share of the frame (a window, not a screen) pulls against it
 WINDOW_PULL = 2.83                                 # a phone on auto darkens the picture at most 1.5 stops to save the highlights
+GLARE = 93.                                        # L* above which something counts as brighter than a face can stand: a cream wall in good light (89) does not, a lamp, screen or window does
 DARK_FACE = .22                                    # what each of those stops adds to "rivals": the window wins against the face
 
 

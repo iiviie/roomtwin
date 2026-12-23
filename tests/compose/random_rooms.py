@@ -21,7 +21,7 @@ def make_room(seed, turn_deg=0.):
             w = walls[r.integers(len(walls))]; sw, _, sd = size
             if w["L"] < sw + .1: continue
             s = r.uniform(sw / 2 + .02, w["L"] - sw / 2 - .02); (x, _, z), yaw = spec.on_wall(J, w["i"], s, y, sd / 2 + .01 + off); b = (x, z, sd if abs(w["n"][0]) > .5 else sw, sw if abs(w["n"][0]) > .5 else sd)
-            if floor and (crosses(b) or not spec.inside(J, x, z)): continue
+            if floor and (crosses(b) or not all(spec.inside(J, x + i * (b[2] / 2 - .02), z + k * (b[3] / 2 - .02)) for i in (-1, 1) for k in (-1, 1))): continue
             if not floor and any(abs(s - q[0]) < (sw + q[1]) / 2 + .05 for q in taken[w["i"]]): continue
             if floor: boxes.append(b)
             if not floor or size[1] > 1.2: taken[w["i"]].append((s, sw))
