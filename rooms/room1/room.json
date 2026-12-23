@@ -505,8 +505,8 @@
    "mat": {
     "kind": "laminate",
     "style": "wavy",
-    "color": "#684730",
-    "contrast": 1.0,
+    "color": "#5f412c",
+    "contrast": 1.2,
     "grain": "v",
     "rough": 0.42,
     "spec": 0.35,
@@ -2268,47 +2268,7 @@
      0.01
     ]
    },
-   "label": null
-  },
-  {
-   "id": "soda_label",
-   "kind": "clutter",
-   "name": "Red label of the bottle",
-   "on": "soda_bottle",
-   "pos": [
-    -1.121,
-    0.8021,
-    -1.595
-   ],
-   "yaw_deg": 0,
-   "size": [
-    0.0845,
-    0.095,
-    0.0845
-   ],
-   "shape": "tape",
-   "proxy": "tape",
-   "mat": {
-    "kind": "plastic",
-    "color": "#bf2a2a",
-    "rough": 0.35
-   },
-   "mat2": {
-    "kind": "plastic",
-    "color": "#bf2a2a",
-    "rough": 0.35
-   },
-   "movable": true,
-   "tidy": "remove",
-   "source": "fit",
-   "sigma": {
-    "pos": 0.01,
-    "size": [
-     0.01,
-     0.01,
-     0.01
-    ]
-   }
+   "label": "#bf2a2a"
   },
   {
    "id": "pen_holder",
