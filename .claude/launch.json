@@ -3,8 +3,12 @@
   "configurations": [
     {
       "name": "viewer",
-      "runtimeExecutable": "python3",
-      "runtimeArgs": ["-m", "http.server", "8770", "--bind", "127.0.0.1"],
+      "runtimeExecutable": ".venv/bin/python",
+      "runtimeArgs": [
+        "viewer/serve.py",
+        "--port",
+        "8770"
+      ],
       "port": 8770
     }
   ]

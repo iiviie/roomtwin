@@ -1,3 +1,8 @@
 # made by prepare.py from private rooms: never in git
 scenes/
 test/out/
+# screenshots of the old viewer show private photos of a real room: they stay on the computer they were made on
+screenshots/
+# fake splats / meshes made for testing
+test/*.ply
+test/*.glb
