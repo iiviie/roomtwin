@@ -45,6 +45,7 @@ h1 { font-size: 17px; }
 .outside #shade, .outside #frame { opacity: 0; }
 #note { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); max-width: min(92%, 460px); padding: 7px 12px; border-radius: 8px; background: rgb(23 25 28 / .92); color: #fff; font-size: 13.5px; text-align: center; opacity: 0; transition: opacity .25s; pointer-events: none; }
 #note.on { opacity: 1; }
+@media (min-width: 861px) { #note { left: 232px; right: 12px; width: fit-content; max-width: 460px; margin: 0 auto; transform: none; } }      /* beside the floor plan, not under it */
 #loading { position: absolute; inset: 0; display: grid; place-content: center; gap: 10px; background: #0c0d0f; color: #e8eaed; text-align: center; transition: opacity .35s; }
 #loading.gone { opacity: 0; pointer-events: none; }
 #loading progress { width: 220px; height: 4px; appearance: none; border: 0; border-radius: 2px; overflow: hidden; background: #2b3037; justify-self: center; }
@@ -95,7 +96,7 @@ button:disabled { opacity: .4; cursor: default; }
 .meter i { display: block; height: 4px; border-radius: 2px; margin-top: 6px; background: var(--line); overflow: hidden; } .meter i::after { content: ""; display: block; height: 100%; width: calc(var(--v) * 1%); background: currentColor; transition: width .25s; }
 .good { color: var(--good); } .fair { color: var(--fair); } .poor { color: var(--poor); }
 .meter.none b { font-size: 15px; line-height: 30px; font-weight: 560; } .meter { color: var(--ink); } .meter.good i { color: var(--good); } .meter.fair i { color: var(--fair); } .meter.poor i { color: var(--poor); } .meter b { color: var(--ink); }
-#info ul { list-style: none; padding: 0; } #info ul li { position: relative; padding: 3px 0 3px 18px; } #info ul li::before { content: ""; position: absolute; left: 2px; top: 11px; width: 7px; height: 7px; border-radius: 2px; background: var(--good); } #info ul.fix li::before { background: var(--fair); border-radius: 50%; }
+#info ul { list-style: none; padding: 0; } #info ul li { position: relative; padding: 3px 0 3px 18px; } #info ul li::before { content: ""; position: absolute; left: 2px; top: 11px; width: 7px; height: 7px; border-radius: 2px; background: var(--good); } #info ul.fix li::before { background: var(--fair); border-radius: 50%; } #info ul.plain li::before { background: currentColor; opacity: .35; border-radius: 50%; }
 .but { margin-top: 10px; padding: 9px 12px; border-radius: 8px; background: light-dark(#fff5d6, #33301f); }
 .steps { list-style: none; padding: 0; counter-reset: s; }
 .steps label { display: grid; grid-template-columns: 26px 1fr; gap: 10px; padding: 8px 0; min-height: 44px; border-top: 1px solid var(--line); cursor: pointer; }

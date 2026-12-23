@@ -56,10 +56,10 @@ def pack(D, Z, out):
         tint = np.zeros((n, 4), np.uint8); groups = {}
         for p in parts[i]:
             m = D["mats"][p["mat"]]; tri = Z["tri"][p["t"][0]:sum(p["t"])]; plain = m["k"] == "plain" and "map" not in m and "rmap" not in m and not m.get("metal"); c = np.clip(m["color"], 0, 1)
-            tint[np.unique(tri)] = [*np.round(np.sqrt(c) * 255), round(m["rough"] * 255)]; groups.setdefault(("plain", m.get("spec", .5)) if plain else p["mat"], []).append(tri)
+            tint[np.unique(tri)] = [*np.round(np.sqrt(c) * 255), round(m["rough"] * 255)]; groups.setdefault((("plain", m.get("spec", .5)) if plain else p["mat"], p.get("sheet", False)), []).append(tri)
         t["tint"] = put(tint); t["draw"] = []
-        for k, tri in groups.items():
-            tri = np.concatenate(tri); small = n < 65536; t["draw"].append({"mat": -1 if isinstance(k, tuple) else k, **({"spec": k[1]} if isinstance(k, tuple) else {}), "i": put(tri.astype(np.uint16 if small else np.uint32).ravel()), "count": int(tri.size), "wide": not small})
+        for (k, sheet), tri in groups.items():
+            tri = np.concatenate(tri); small = n < 65536; t["draw"].append({"mat": -1 if isinstance(k, tuple) else k, **({"spec": k[1]} if isinstance(k, tuple) else {}), "i": put(tri.astype(np.uint16 if small else np.uint32).ravel()), "count": int(tri.size), "wide": not small, **({"sheet": 1} if sheet else {})})
         t.pop("v")
     raw = b"".join(B); (out / "room.bin.gz").write_bytes(gzip.compress(raw, 6)); return len(raw)
 

@@ -36,7 +36,7 @@ vec3 spin(vec3 v, float a) { float c = cos(a), s = sin(a); return vec3(c * v.x +
 void main() {
   if (dot(uClip.xyz, vW) + uClip.w < 0.) discard;
 #ifdef OUTSIDE
-  vec3 d = normalize(vW - cameraPosition); vec2 q = vec2(.5 + atan(-dot(d, uRight), -dot(d, uIn)) / 2.792527, .5 - asin(d.y) / 2.094395); frag = vec4(texture(uPicture, q).rgb * uGlow, 1.); return;
+  vec3 d = normalize(vW - cameraPosition); vec2 q = vec2(.5 + atan(dot(d, uRight), -dot(d, uIn)) / 2.792527, .5 - asin(d.y) / 2.094395); frag = vec4(texture(uPicture, q).rgb * uGlow, 1.); return;
 #endif
 #ifdef MIRROR
   vec4 m = uMirror * vec4(vW, 1.); frag = vec4(texture(uPicture, m.xy / m.w).rgb * uColor, 1.); return;
@@ -137,10 +137,10 @@ export class Room {
         const q = d.mat < 0 ? { k: 'plain', color: [0, 0, 0], rough: .5, spec: d.spec } : D.mats[d.mat], geo = new THREE.BufferGeometry(); geo.setAttribute('position', pos); geo.setAttribute('normal', nor); geo.setAttribute('tint', tint);
         if (t.uv !== undefined) geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(buf, t.uv, t.n * 2), 2)); if (t.uv2 !== undefined) geo.setAttribute('uv2', new THREE.BufferAttribute(new Uint16Array(buf, t.uv2, t.n * 2), 2, true));
         geo.setIndex(new THREE.BufferAttribute(d.wide ? new Uint32Array(buf, d.i, d.count) : new Uint16Array(buf, d.i, d.count), 1)); geo.boundingSphere = new THREE.Sphere(V3(.5, .5, .5), .8661); geo.boundingBox = new THREE.Box3(V3(), V3(1, 1, 1));
-        const def = {}, u = { ...this.U, uTurn: t.turn, uTexel: { value: t.texel }, uColor: { value: V3(...q.color) }, uRough: { value: q.rough }, uMetal: { value: q.metal ? 1 : 0 }, uSpec: { value: q.spec ?? .5 }, uOpacity: { value: 1 }, uGlow: { value: V3() }, uTile: { value: new THREE.Vector4(...(q.tile || [1, 1]), q.centred ? .5 : 0, q.centred ? .5 : 0) }, uMap: { value: null }, uRoughMap: { value: null } }; let more = { side: ['wall', 'ceiling', 'floor'].includes(t.what) ? THREE.FrontSide : THREE.DoubleSide };
+        const def = {}, u = { ...this.U, uTurn: t.turn, uTexel: { value: t.texel }, uColor: { value: V3(...q.color) }, uRough: { value: q.rough }, uMetal: { value: q.metal ? 1 : 0 }, uSpec: { value: q.spec ?? .5 }, uOpacity: { value: 1 }, uGlow: { value: V3() }, uTile: { value: new THREE.Vector4(...(q.tile || [1, 1]), q.centred ? .5 : 0, q.centred ? .5 : 0) }, uMap: { value: null }, uRoughMap: { value: null } }; let more = { side: d.sheet || ['wall', 'ceiling', 'floor', 'outside'].includes(t.what) ? THREE.FrontSide : THREE.DoubleSide };
         if (t.atlas) def.ATLAS = 1; if (d.mat < 0) def.TINTED = 1; if (q.map) { def.MAPPED = def.TEXTURED = 1; this.maps.push([u.uMap, q.map, true, q.centred]); } if (q.rmap) { def.ROUGHMAP = def.TEXTURED = 1; this.maps.push([u.uRoughMap, q.rmap, false]); }
         if (q.k === 'glass') { def.GLASS = 1; more = { side: THREE.DoubleSide, transparent: true, depthWrite: false }; u.uRough.value = .03; }
-        if (q.k === 'sheer') { u.uOpacity.value = q.opacity; more = { side: THREE.DoubleSide, transparent: true }; }
+        if (q.k === 'sheer') { u.uOpacity.value = q.opacity; more = { side: d.sheet ? THREE.FrontSide : THREE.DoubleSide, transparent: true }; }
         if (q.k === 'emitter' || q.k === 'screen') { def.GLOWING = 1; this.glow.push({ thing: t, u: u.uGlow, screen: q.k === 'screen', dim: q.dim ?? 1, mapped: !!q.map, mat: q }); }
         const mesh = new THREE.Mesh(geo, this.raw(ROOM_FS, u, def, more)); mesh.castShadow = !more.transparent && t.role !== 'lamp'; mesh.matrixAutoUpdate = false; mesh.matrix.makeScale(ext.x, ext.y, ext.z).setPosition(at); if (more.transparent) mesh.renderOrder = q.k === 'glass' ? 3 : 2; g.add(mesh);
         if (q.k === 'mirror') this.mirror(mesh, t, buf, d, u);

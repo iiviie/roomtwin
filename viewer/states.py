@@ -8,7 +8,7 @@ white light, and a light set-up is a list of (layer, colour) that the browser ad
 import copy, hashlib, json, math
 from roomtwin import spec
 
-BAKE = 1                                        # raise it when bake.py computes light differently: the old layers are then made again
+BAKE = 3                                        # raise it when bake.py computes light differently: the old layers are then made again
 REF_LM, REF_NITS = 1000., 100.
 SEATS = ("office_chair", "chair", "stool")
 CHANGES = ("lumens", "cct", "on", "name", "owned", "note", "desc", "sigma", "sigma_lumens", "evidence", "source", "movable", "stands_on", "covered", "height_range", "cct_range", "beam", "sessions", "tidy", "tags")      # says nothing about the shadows

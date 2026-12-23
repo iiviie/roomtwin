@@ -10,7 +10,7 @@ corners every few millimetres, so one value per corner is enough: no seams, no w
 Room coordinates everywhere (metres, y up); Blender's are (x, -z, y).
 """
 import hashlib, inspect, json, math, os, sys, time
-import bpy
+import bmesh, bpy
 import numpy as np
 sys.path[:0] = [os.path.dirname(os.path.dirname(os.path.abspath(__file__))), os.path.dirname(os.path.abspath(__file__))]
 import states
@@ -30,6 +30,45 @@ def evaluated(o):
     return dict(tri=tri, mi=mi, v=lv, P=co @ M[:3, :3].T + M[:3, 3], N=N, uv=uv.get("UVMap"), uv2=uv.get("light"), n=n)
 
 
+def sides(g, room):
+    """Makes sure that light is measured on the side people see. Closed parts must face outwards; open sheets (curtains, paper, a blanket) have two sides that are lit
+    differently, so they get a second layer that faces the other way. Walls stay as they are: from behind one looks through them."""
+    g["sheet"] = np.zeros(len(g["tri"]), bool)
+    if room: return g
+    P = g["P"][g["v"]]; _, first, w = np.unique(np.round(P * 5000).astype(np.int64), axis=0, return_index=True, return_inverse=True); W = w.ravel()[g["tri"]]; n = W.max() + 1; lab = np.arange(n)
+    while True:      # parts that hang together: every corner takes the smallest number of its triangle until nothing changes
+        m = lab[W].min(1); new = lab.copy(); [np.minimum.at(new, W[:, i], m) for i in range(3)]; new = new[new]
+        if (new == lab).all(): break
+        lab = new
+    # neighbours must agree on which side is out: some models are sewn together from pieces that do not (a pillow whose top and bottom both look down)
+    bm = bmesh.new(); vs = [bm.verts.new(q) for q in P[first]]; was = {}
+    for i, t in enumerate(W.tolist()):
+        if len(set(t)) == 3:
+            try: was[bm.faces.new([vs[j] for j in t])] = (i, t)
+            except ValueError: pass      # two faces in the same place
+    bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces)); wrong = np.zeros(len(W), bool)
+    for f, (i, t) in was.items(): L = list(f.verts); wrong[i] = L[(L.index(vs[t[0]]) + 1) % 3] is not vs[t[1]]
+    bm.free()
+    if wrong.any(): k = np.unique(g["tri"][wrong]); g["N"][k] *= -1; g["tri"][wrong] = g["tri"][wrong][:, ::-1]; W = w.ravel()[g["tri"]]
+    part = lab[W[:, 0]]; E = np.sort(np.concatenate([W[:, [0, 1]], W[:, [1, 2]], W[:, [2, 0]]]), 1).astype(np.int64); _, inv, cnt = np.unique(E[:, 0] * n + E[:, 1], return_inverse=True, return_counts=True); edge = (cnt[inv.ravel()] == 1).reshape(3, -1).any(0); a, b, c = (P[g["tri"][:, i]].astype(float) for i in range(3)); mid = P[g["tri"]].mean((0, 1)); V = np.einsum("ij,ij->i", a - mid, np.cross(b - mid, c - mid))
+    open_, vol = np.zeros(n, bool), np.bincount(part, V, n); open_[part[edge]] = True; out = np.einsum("ij,ij->i", np.cross(b - a, c - a), g["N"][g["tri"]].sum(1)) < 0      # normals against the winding
+    g["tri"] = np.where(out[:, None], g["tri"][:, ::-1], g["tri"]); V = np.where(out, -V, V); vol = np.bincount(part, V, n); flip = (~open_ & (vol < 0))[part]
+    if flip.any(): k = np.unique(g["tri"][flip]); g["N"][k] *= -1; g["tri"][flip] = g["tri"][flip][:, ::-1]
+    two = open_[part]
+    if two.any():
+        k = np.unique(g["tri"][two]); at = np.zeros(len(g["v"]), np.int64); at[k] = len(g["v"]) + np.arange(len(k)); g["tri"] = np.concatenate([g["tri"], at[g["tri"][two]][:, ::-1].astype(np.int32)]); g["mi"] = np.concatenate([g["mi"], g["mi"][two]]); g["sheet"] = np.concatenate([two, np.ones(two.sum(), bool)])
+        g["v"], g["N"] = np.concatenate([g["v"], g["v"][k]]), np.concatenate([g["N"], -g["N"][k]]); g["uv"] = None if g["uv"] is None else np.concatenate([g["uv"], g["uv"][k]])
+    return g
+
+
+def rebuilt(o, g):
+    """The object as exactly these triangles, ready to be unwrapped. Every corner is its own vertex number + side, so that the two sides of a sheet come apart."""
+    key = np.stack([g["v"], np.zeros(len(g["v"]), np.int32)], 1); key[np.unique(g["tri"][g["sheet"] & (np.arange(len(g["tri"])) >= len(g["tri"]) - g["sheet"].sum() // 2)]) if g["sheet"].any() else [], 1] = 1; u, inv = np.unique(key, axis=0, return_inverse=True); T = inv.ravel()[g["tri"]]
+    me = bpy.data.meshes.new(o.name); me.vertices.add(len(u)); me.loops.add(T.size); me.polygons.add(len(T)); me.vertices.foreach_set("co", g["P"][u[:, 0]].astype(np.float32).ravel()); me.loops.foreach_set("vertex_index", T.ravel().astype(np.int32)); me.polygons.foreach_set("loop_start", np.arange(0, T.size, 3, dtype=np.int32)); [me.materials.append(m) for m in o.data.materials]
+    me.polygons.foreach_set("material_index", g["mi"].astype(np.int32)); me.polygons.foreach_set("use_smooth", np.ones(len(T), bool)); me.update(calc_edges=True); l = me.uv_layers.new(name="UVMap"); g["uv"] is not None and l.uv.foreach_set("vector", g["uv"][g["tri"].ravel()].astype(np.float32).ravel()); me.normals_split_custom_set(g["N"][g["tri"].ravel()].tolist())
+    o.modifiers.clear(); o.data = me; o.parent = None; o.matrix_world = S.Matrix(); g["done"] = me; return me
+
+
 def area2(u): a, b = u[:, 1] - u[:, 0], u[:, 2] - u[:, 0]; return float(np.abs(a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0]).sum() / 2)
 
 
@@ -45,7 +84,7 @@ def unwrap(objs, dim):
         if o.data.users > 1: o.data = o.data.copy()
         u = o.data.uv_layers.get("light") or o.data.uv_layers.new(name="light"); o.data.uv_layers.active = u; o.select_set(True)
     bpy.context.view_layer.objects.active = objs[0]; edit = lambda *ops: (bpy.ops.object.mode_set(mode="EDIT"), bpy.ops.mesh.select_all(action="SELECT"), [f() for f in ops], bpy.ops.object.mode_set(mode="OBJECT")); sel = lambda: bpy.ops.uv.select_all(action="SELECT")
-    edit(lambda: bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=0, area_weight=0, correct_aspect=False), sel, lambda: bpy.ops.uv.average_islands_scale())
+    edit(lambda: bpy.ops.uv.smart_project(angle_limit=math.radians(75), island_margin=0, area_weight=0, correct_aspect=False), sel, lambda: bpy.ops.uv.average_islands_scale())
     for o in objs:
         k = dim(o)
         if k != 1: u = o.data.uv_layers["light"]; a = np.empty(len(u.uv) * 2, np.float32); u.uv.foreach_get("vector", a); u.uv.foreach_set("vector", a * k)
@@ -90,15 +129,15 @@ def material(m, cache, done):
 def views_outside(cache):
     """The painted views behind the windows depend on the direction you look in, so each is kept as a panorama: 160 degrees across, 120 up and down, in the window's own axes."""
     out, sc = [], bpy.context.scene; keep = {o: o.hide_render for o in sc.objects}; sc.render.engine = "CYCLES"; sc.cycles.samples = 16; sc.cycles.device = "CPU"; sc.cycles.use_denoising = False
-    sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = 640, 480, 100; sc.view_settings.view_transform = "Standard"; sc.view_settings.look = "None"; sc.view_settings.exposure = 0; sc.view_settings.use_white_balance = False; sc.render.image_settings.file_format = "PNG"; sc.render.image_settings.color_mode = "RGB"; sc.render.image_settings.color_depth = "8"
+    sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = 960, 720, 100; sc.view_settings.view_transform = "Standard"; sc.view_settings.look = "None"; sc.view_settings.exposure = 0; sc.view_settings.use_white_balance = False; sc.render.image_settings.file_format = "PNG"; sc.render.image_settings.color_mode = "RGB"; sc.render.image_settings.color_depth = "8"
     for o in [o for o in sc.objects if "rt_view_nits" in o]:
         for q in keep: q.hide_render = q is not o
-        c = bpy.data.cameras.new("pano"); co = bpy.data.objects.new("pano", c); sc.collection.objects.link(co); c.type = "PANO"; c.panorama_type = "EQUIRECTANGULAR"; c.longitude_min, c.longitude_max, c.latitude_min, c.latitude_max = [math.radians(a) for a in (-80, 80, -60, 60)]
-        R = o.matrix_world.to_3x3().normalized(); mid = sum((o.matrix_world @ v.co for v in o.data.vertices), S.Vector()) / 4; co.matrix_world = S.Matrix.Translation(mid + R @ S.Vector((0, .004, 0))) @ (R @ S.Matrix(((-1, 0, 0), (0, 0, 1), (0, 1, 0)))).to_4x4()      # looks along the window's own -y, out of the room
+        c = bpy.data.cameras.new("pano"); co = bpy.data.objects.new("pano", c); sc.collection.objects.link(co); c.clip_start = 1e-4; c.clip_end = 1e4; c.type = "PANO"; c.panorama_type = "EQUIRECTANGULAR"; c.longitude_min, c.longitude_max, c.latitude_min, c.latitude_max = [math.radians(a) for a in (-80, 80, -60, 60)]
+        In = (o.matrix_world.to_3x3() @ o.data.polygons[0].normal).normalized(); up = S.Vector((0, 0, 1)); right = up.cross(In).normalized(); mid = sum((o.matrix_world @ v.co for v in o.data.vertices), S.Vector()) / 4; co.matrix_world = S.Matrix.Translation(mid + In * .004) @ S.Matrix((right, up, In)).transposed().to_4x4()      # looks out of the room; `right` = to the right of somebody who looks out
         big = o.data.copy(); [setattr(v, "co", v.co + (v.co - sum((w.co for w in o.data.vertices), S.Vector()) / 4) * 400) for v in big.vertices]; old = o.data; o.data = big; files = []
         for i, m in enumerate(big.materials):
             big.polygons[0].material_index = i; e = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"); was = e.inputs["Emission Strength"].default_value; e.inputs["Emission Strength"].default_value = .5; f = f"view{len(out)}_{'ba'[i == 0]}.png"; sc.camera = co; sc.render.filepath = os.path.join(cache, "tex", f); bpy.ops.render.render(write_still=True); e.inputs["Emission Strength"].default_value = was; files.append(f)
-        o.data = old; bpy.data.objects.remove(co); A = Q @ np.array(R); out.append({"name": o.name, "dusk": files[0], "day": files[-1], "nits": o["rt_view_nits"], "area": o["rt_area"], "quad": [(Q @ np.array(o.matrix_world @ o.data.vertices[i].co)).round(4).tolist() for i in o.data.polygons[0].vertices], "right": A[:, 0].round(5).tolist(), "in": A[:, 1].round(5).tolist()})
+        o.data = old; bpy.data.objects.remove(co); out.append({"name": o.name, "dusk": files[0], "day": files[-1], "nits": o["rt_view_nits"], "area": o["rt_area"], "quad": [(Q @ np.array(o.matrix_world @ o.data.vertices[i].co)).round(4).tolist() for i in o.data.polygons[0].vertices], "right": (Q @ np.array(right)).round(5).tolist(), "in": (Q @ np.array(In)).round(5).tolist()})
     for o, h in keep.items(): o.hide_render = h
     return out
 
@@ -125,19 +164,21 @@ def geometry(job):
     for k, l in job["bodies"].items(): o = S.build_light({**{q: v for q, v in l.items() if q != "stands_on"}, "on": True}, C, {}, [o for o in sc.objects if o.get("rt_role") == "outside"], [sum(t) / len(t) for t in zip(*J["room"]["polygon_xz"])]); lamps[o] = k
     bpy.context.view_layer.update(); objs = sorted((o for o in sc.objects if o.type == "MESH" and "rt_view_nits" not in o), key=lambda o: (o in lamps, o.name)); G, big = {}, []
     for o in objs:
-        g = G[o] = evaluated(o); g["atlas"] = o not in lamps and wants_atlas(g)
+        g = G[o] = sides(evaluated(o), o.get("rt_role") in ("wall", "floor", "ceiling", "outside")); g["atlas"] = o not in lamps and wants_atlas(g)
         if g["atlas"]: big.append(o)
+    for o in big: rebuilt(o, G[o])
+    bpy.context.view_layer.update()
     hall = lambda o: o.get("rt_role") == "outside"; unwrap(big, lambda o: .25 if hall(o) else .7 if o.get("rt_role") == "ceiling" else 1); print(f"GEOMETRY {len(objs)} things, {len(big)} in the atlas, unwrapped after {time.time() - t0:.0f} s")
     sc.render.engine = "CYCLES"; sc.cycles.samples = 4; sc.cycles.device = "CPU"; done, mats, parts, things, A = {}, [], [], [], {k: [] for k in ("P", "N", "uv", "uv2", "tri", "col")}; nv = nt = 0; texel = 0
     for o in objs:
-        g = evaluated(o) if G[o]["atlas"] else G[o]; g["atlas"] = G[o]["atlas"]; slots = [material(m, cache, done) for m in o.data.materials] or [material(None, cache, done)]; textured = np.array([("map" in q or "rmap" in q) for q in slots]); tri, frm, mat = join_corners(g, bool(textured.any() and g["uv"] is not None), g["atlas"])
+        g = {**evaluated(o), "sheet": G[o]["sheet"]} if G[o]["atlas"] else G[o]; g["atlas"] = G[o]["atlas"]; slots = [material(m, cache, done) for m in o.data.materials] or [material(None, cache, done)]; textured = np.array([("map" in q or "rmap" in q) for q in slots]); tri, frm, mat = join_corners(g, bool(textured.any() and g["uv"] is not None), g["atlas"])
         sp = [m["rt_spec"] if m and "rt_spec" in m else "" for m in o.data.materials] or [""]; me = mat[frm]; n = len(frm); P, N = g["P"][g["v"][frm]] @ Q.T, g["N"][frm] @ Q.T; kid = o.get("rt_id"); thing = {"id": kid or o.name, "name": o.name, "role": "lamp" if o in lamps else "object" if o.get("rt_role") == "object" else "room", "what": o.get("rt_role"), "atlas": bool(g["atlas"]), "v": [nv, n], "texel": texel, "lo": P.min(0).round(4).tolist(), "hi": P.max(0).round(4).tolist()}
         if o in lamps: thing["body"] = lamps[o]; thing["glow"] = o["rt_glow_m2"]
         if o in lamps or o.get("rt_role") == "object": q = job["bodies"][lamps[o]] if o in lamps else next(q for q in J["objects"] if q["id"] == kid); thing["pos"] = q["pos"]; thing["yaw_deg"] = q.get("yaw_deg", 0)
-        for m in sorted(set(g["mi"].tolist())):
-            q = slots[min(m, len(slots) - 1)]; t = tri[g["mi"] == m]; q = dict(q, spec_=sp[min(m, len(sp) - 1)])
+        for m, sheet in sorted(set(zip(g["mi"].tolist(), g["sheet"].tolist()))):
+            q = slots[min(m, len(slots) - 1)]; t = tri[(g["mi"] == m) & (g["sheet"] == sheet)]; q = dict(q, spec_=sp[min(m, len(sp) - 1)])
             if q not in mats: mats.append(q)
-            parts.append({"thing": len(things), "mat": mats.index(q), "t": [nt, len(t)]}); A["tri"].append(t); nt += len(t)
+            parts.append({"thing": len(things), "mat": mats.index(q), "t": [nt, len(t)], "sheet": bool(sheet)}); A["tri"].append(t); nt += len(t)
         A["P"].append(P); A["N"].append(N); A["uv"].append(g["uv"][frm] if g["uv"] is not None else np.zeros((n, 2))); A["uv2"].append(g["uv2"][frm] if g["atlas"] else np.zeros((n, 2))); things.append(thing); nv += n; texel += 0 if g["atlas"] else n
     # the person, in every pose the shots need; lighter than in Blender: 25 000 triangles are plenty at picture size
     people = {}
@@ -179,6 +220,7 @@ class Studio:
         self.im = bpy.data.images.new("atlas", job["atlas"], job["atlas"], float_buffer=True, alpha=False); self.P = Z["P"] @ Q; self.glow = {}; mats = []      # (P Q) = back to Blender axes
         for i, q in enumerate(D["mats"]):
             m = materials.make(json.loads(q["spec_"])).copy() if q.get("spec_") else bpy.data.materials.new("plain"); plain_receiver(m); n = m.node_tree.nodes.new("ShaderNodeTexImage"); n.image = self.im; m.node_tree.nodes.active = n; mats.append(m)
+        two = np.unique(np.concatenate([Z["tri"][p["t"][0]:sum(p["t"])].ravel() + D["things"][p["thing"]]["v"][0] for p in D["parts"] if p.get("sheet")] or [np.zeros(0, int)])).astype(int); self.P[two] += (Z["N"] @ Q)[two] * .0004      # the two sides of a sheet lie in the same place: a hair apart, or each keeps the light from the other
         self.obj, self.ranges = {}, {}
         for name, pick in (("atlas", lambda t: t["atlas"]), ("corner", lambda t: not t["atlas"] and t["role"] in ("object", "room")), ("lamps", lambda t: t["role"] == "lamp")):
             T = [i for i, t in enumerate(D["things"]) if pick(t)]
