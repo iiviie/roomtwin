@@ -46,7 +46,7 @@ function settle() { S.meter = true; marks(); }
 
 /* ---- shots -------------------------------------------------------------------------------------------------------------------------- */
 async function pick(i, ms) {
-  const s = shots[i]; if (!s) return; S.sel = i; S.free = false; S.out = false; S.before = false; score = null; S.lens = s.lens || '1x'; S.aspect = s.aspect === '9:16' ? '9:16' : '16:9'; S.cam = camOf(s); S.person = s.subject ? { ...s.subject } : null; S.state = s.state; S.moves = null; if (!narrow.matches || ms !== 0) history.replaceState(null, '', '#' + (i + 1)); buttons(); info(); plan(); marks();
+  const s = shots[i]; if (!s) return; S.sel = i; S.free = false; S.out = false; S.before = false; score = null; S.lens = s.lens || '1x'; S.aspect = s.aspect === '9:16' ? '9:16' : '16:9'; S.cam = camOf(s); S.person = s.subject ? { ...s.subject } : null; S.state = s.state; S.moves = null; R.setPerson(person()); if (!narrow.matches || ms !== 0) history.replaceState(null, '', '#' + (i + 1)); buttons(); info(); plan(); marks();
   document.querySelectorAll('.shot').forEach((b, k) => { const on = +b.dataset.i === i; b.setAttribute('aria-current', on); if (on && ms !== 0) b.scrollIntoView({ block: 'nearest', inline: 'center', behavior: calm ? 'auto' : 'smooth' }); });
   layout(); if (await R.setState(s.state)) { R.setPerson(person()); setPhone(); go(ms); }
 }
@@ -80,16 +80,16 @@ function marks() {
 }
 
 /* ---- words on the right -------------------------------------------------------------------------------------------------------------- */
-const meters = (f, l) => `<div class="meters">${[['Frame', f], ['Light', l]].map(([n, v]) => v === undefined || v === null ? `<div class="meter"><b>–</b><span>${n}</span><i style="--v:0"></i></div>` : `<div class="meter ${rate(v)}"><b>${round(v)}</b><span>${n}</span><i style="--v:${clamp(v, 0, 100)}"></i></div>`).join('')}</div>`;
+const meters = (f, l) => `<div class="meters">${[['Frame', f], ['Light', l]].map(([n, v]) => v === undefined || v === null ? `<div class="meter none"><b>${n}</b><span>no score</span><i style="--v:0"></i></div>` : `<div class="meter ${rate(v)}"><b>${round(v)}</b><span>${n}</span><i style="--v:${clamp(v, 0, 100)}"></i></div>`).join('')}</div>`;
 const items = (L, c = '') => L.length ? `<ul class="${c}">${L.map(t => `<li>${esc(t[0].toUpperCase() + t.slice(1))}</li>`).join('')}</ul>` : '';
 function where() { const c = S.cam, e = person() && eyes(), t = Math.round(c.pitch / RAD); return `Lens ${Math.round(c.pos[1] * 100)} cm above the floor${e ? `, ${Math.hypot(...c.pos.map((v, i) => v - e[i])).toFixed(1)} m from your eyes` : ''}, ${t ? `tilted ${Math.abs(t)}° ${t > 0 ? 'up' : 'down'}` : 'level'}.`; }
 function stepsOf(s) { const L = s.steps || s.how; if (L?.length) return L; if (!s.subject) return []; const e = Math.hypot(...s.pos.map((v, i) => v - (eyes()?.[i] ?? v))); return [`Put the phone so that its lens is ${Math.round(s.pos[1] * 100)} cm above the floor, ${e.toFixed(1)} m from your eyes.`, `Use the ${LENS[s.lens || '1x']}, phone ${s.aspect === '9:16' ? 'upright' : 'sideways'}.`, `Lights: ${s.preset || 'as they are'}.`]; }
 function info() {
   const s = shots[S.sel], I = $('info'); if (S.free) return infoFree(); if (!s) { I.innerHTML = '<h2>Look around</h2><p class="soft">Drag in the picture to look, and walk with W A S D.</p>'; return; }
-  const why = (s.why || []).filter(t => !/^but /i.test(t)), but = s.but || (s.why || []).find(t => /^but /i.test(t)) || '', key = `${name}:done:${s.name}`, done = new Set(store.get(key, [])), st = stepsOf(s), q = s.scores || {}, id = s.idea;
-  I.innerHTML = `<h2>${esc(s.name)}</h2><p class="soft">${[KIND[s.shot], LENS[s.lens || '1x'], s.aspect === '9:16' ? 'phone upright' : 'phone sideways'].filter(Boolean).join(', ')}</p>${meters(q.frame, q.light)}
+  const why = (s.why || []).filter(t => !/^but /i.test(t)), but = s.but || (s.why || []).find(t => /^but /i.test(t)) || '', key = `${name}:done:${s.name}`, done = new Set(store.get(key, [])), st = stepsOf(s), q = s.scores || {}, id = s.idea, lw = S.before ? S.was?.why : s.light_why;
+  I.innerHTML = `<h2>${esc(s.name)}</h2><p class="soft">${[KIND[s.shot], LENS[s.lens || '1x'], s.aspect === '9:16' ? 'phone upright' : 'phone sideways'].filter(Boolean).join(', ')}</p>${meters(q.frame, S.before ? S.was?.total : q.light)}
     ${id ? `<h3>The idea: ${esc(id.name)}</h3><p>${esc(id.why || '')}</p>` : ''}${st.length ? `<h3>Set it up</h3><ol class="steps">${st.map((t, i) => `<li><label><input type="checkbox" data-n="${i}" ${done.has(i) ? 'checked' : ''}><span>${esc(t)}</span></label></li>`).join('')}</ol><button class="more" id="again" ${done.size ? '' : 'hidden'}>Start the list again</button>` : ''}
-    ${why.length ? `<h3>Why it works</h3>${items(why)}` : ''}${but ? `<p class="but">${esc(but[0].toUpperCase() + but.slice(1))}${/[.!?]$/.test(but) ? '' : '.'}</p>` : ''}${s.fix?.length ? `<h3>What would help</h3>${items(s.fix, 'fix')}` : ''}${s.note ? `<p class="soft" style="margin-top:14px">${esc(s.note)}</p>` : ''}`;
+    ${lw?.length ? `<h3>${S.before ? `The light now: ${esc(D.start)}` : 'The light'}</h3>${items(lw)}` : ''}${why.length ? `<h3>Why it works</h3>${items(why)}` : ''}${but ? `<p class="but">${esc(but[0].toUpperCase() + but.slice(1))}${/[.!?]$/.test(but) ? '' : '.'}</p>` : ''}${s.fix?.length ? `<h3>What would help</h3>${items(s.fix, 'fix')}` : ''}${s.note ? `<p class="soft" style="margin-top:14px">${esc(s.note)}</p>` : ''}`;
   I.onchange = (e) => { if (e.target.dataset.n === undefined) return; const n = +e.target.dataset.n; e.target.checked ? done.add(n) : done.delete(n); store.set(key, [...done]); $('again').hidden = !done.size; }; I.onclick = (e) => { if (e.target.id === 'again') { store.set(key, []); info(); } };
 }
 function infoFree() {
@@ -173,13 +173,13 @@ function move(r, u, f) { const c = S.cam, s = Math.sin(c.yaw), k = Math.cos(c.ya
 /* ---- buttons ------------------------------------------------------------------------------------------------------------------------- */
 function buttons() {
   document.querySelectorAll('[data-lens]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lens === S.lens)); document.querySelectorAll('[data-aspect]').forEach(b => b.setAttribute('aria-pressed', b.dataset.aspect === S.aspect));
-  const P = { tThirds: S.thirds, tIdea: S.idea, tMe: S.me && !!S.person, tBefore: S.before, tOut: S.out }; for (const k in P) $(k).setAttribute('aria-pressed', P[k]); const same = S.state && D.states[S.state].preset === D.start; $('tBefore').disabled = S.free || same || S.sel < 0; $('tBefore').title = same ? 'This shot uses the light as it already is' : `Show the same picture in the light as it is now: ${D.start}`; $('tMe').disabled = !S.person && !S.free; document.body.classList.toggle('outside', S.out); $('walk').hidden = !(small && S.free && !S.out);
+  const P = { tThirds: S.thirds, tIdea: S.idea, tMe: S.me && !!S.person, tBefore: S.before, tOut: S.out }; for (const k in P) $(k).setAttribute('aria-pressed', P[k]); const same = S.state && D.states[S.state].preset === D.start; $('tBefore').disabled = S.free || same || S.sel < 0; $('tBefore').title = same ? 'This shot uses the light as it already is' : `Show the same picture in the light as it is now: ${D.start}`; $('tMe').disabled = !S.person && !S.free; document.body.classList.toggle('outside', S.out); document.body.classList.toggle('free', S.free); $('walk').hidden = !(small && S.free && !S.out);
 }
 function wire() {
   document.querySelectorAll('[data-lens]').forEach(b => b.onclick = () => { if (S.lens === b.dataset.lens) return; S.lens = b.dataset.lens; own(); buttons(); go(320); plan(); live(); ask(); }); document.querySelectorAll('[data-aspect]').forEach(b => b.onclick = () => { if (S.aspect === b.dataset.aspect) return; S.aspect = b.dataset.aspect; own(); buttons(); layout(); go(320); plan(); live(); ask(); });
   $('tThirds').onclick = () => { S.thirds = !S.thirds; store.set('thirds', S.thirds); buttons(); marks(); }; $('tIdea').onclick = () => { S.idea = !S.idea; buttons(); marks(); if (S.idea) { const q = ideaOf(S.free ? null : shots[S.sel]); if (q) say(`${q.name}: ${q.why}`, 5000); } };
   $('tMe').onclick = () => { if (S.free) return setPose(S.me && S.person ? 'none' : 'stand'); S.me = !S.me; R.personOn = S.me; R.setPerson(person()); buttons(); planLive(); marks(); S.meter = true; };
-  $('tBefore').onclick = async () => { S.before = !S.before; buttons(); const s = shots[S.sel]; if (await R.setState(S.before ? 'preset:' + D.start : s.state, { moves: D.states[s.state].moves || {} })) { R.setPerson(person()); S.meter = true; say(S.before ? `Before: ${D.start}` : `After: ${s.preset}`); } };
+  $('tBefore').onclick = async () => { S.before = !S.before; buttons(); const s = shots[S.sel]; if (await R.setState(S.before ? 'preset:' + D.start : s.state, { moves: D.states[s.state].moves || {} })) { R.setPerson(person()); S.meter = true; say(S.before ? `Before: ${D.start}` : `After: ${s.preset}`); } S.was = null; info(); if (S.before && s.subject) try { S.was = (await api('score', { ...s, yaw_deg: undefined, look_at: s.look_at, preset: D.start, moves: D.states[s.state].moves || {} })).light; if (S.before && shots[S.sel] === s) info(); } catch { } };
   $('tOut').onclick = () => { S.out = !S.out; buttons(); setPhone(); go(700); }; addEventListener('resize', () => { layout(); plan(); go(0); }); narrow.addEventListener('change', () => { plan(); layout(); });
 }
 
@@ -188,7 +188,7 @@ let last = 0, metered = 0;
 function frame(now) {
   requestAnimationFrame(frame); const dt = Math.min(.05, (now - last) / 1000); last = now; if (!S.cam || !R.state) return; step(now);
   if ((keys.size || stick.some(Boolean)) && !S.out) { const k = 1.15 * dt, h = (a, b) => (keys.has(a) ? 1 : 0) - (keys.has(b) ? 1 : 0); move((h('d', 'a') + stick[0]) * k, (h('e', 'q') + stick[1]) * k * .6, (h('w', 's') + stick[2]) * k); }
-  if (S.meter && now - metered > 110 || fly && now - metered > 160) { metered = now; S.meter = false; S.target = wanted(); if (S.first) { exposure = S.target; S.first = false; } }
+  if (S.meter && now - metered > 110 || fly && now - metered > 160) { metered = now; S.meter = false; S.target = wanted(); if (S.first) { R.exposure = exposure = S.target; R.dirty = true; S.first = false; } }
   if (S.target !== undefined && Math.abs(S.target - exposure) > .004) { exposure += (S.target - exposure) * (1 - Math.exp(-dt * 9)); R.exposure = exposure; R.dirty = true; } R.draw();
 }
 

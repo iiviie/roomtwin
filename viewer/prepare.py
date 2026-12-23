@@ -16,7 +16,7 @@ from roomtwin import spec
 
 BLENDER = os.environ.get("BLENDER", "/Applications/Blender.app/Contents/MacOS/Blender")
 STOPS = 13.                                     # brightness range of a light picture: from white down to white / 2^13
-SHOT_KEYS = ("name", "pos", "look_at", "yaw_deg", "pitch_deg", "lens", "aspect", "preset", "subject", "shot", "score", "scores", "steady", "why", "but", "fix", "how", "steps", "phone", "moves", "dress", "idea", "guides", "group", "hero", "look", "exposure", "note", "terms", "by")
+SHOT_KEYS = ("name", "pos", "look_at", "yaw_deg", "pitch_deg", "lens", "aspect", "preset", "subject", "shot", "score", "scores", "steady", "why", "but", "fix", "how", "steps", "phone", "moves", "dress", "idea", "guides", "group", "hero", "look", "exposure", "note", "light_why", "by")
 
 
 def blender(job, cache, lock=True):
@@ -64,6 +64,19 @@ def pack(D, Z, out):
     raw = b"".join(B); (out / "room.bin.gz").write_bytes(gzip.compress(raw, 6)); return len(raw)
 
 
+def judge(J, shots, of, S):
+    """Points and reasons for shots that came without them, from the same functions that score live."""
+    import serve
+    for s, n in zip(shots, of):
+        q = s.setdefault("scores", {}); q.setdefault("frame", s.get("score"))
+        if not (s.get("subject") or s.get("hero")) or (q["frame"] is not None and q.get("light") is not None and s.get("why")): continue
+        try: r = serve.score(J, {}, {**s, "preset": S[n]["preset"], "moves": S[n]["moves"]}, 180)
+        except Exception as e: print(f"  {s['name']}: no score ({type(e).__name__}: {e})"); continue
+        if q["frame"] is None: q["frame"] = r["frame"]["total"]; s.setdefault("why", r["frame"]["why"]); s.setdefault("fix", r["frame"]["fix"])
+        if q.get("light") is None and r["light"]: q["light"] = r["light"]["total"]; s["light_why"] = r["light"]["why"]
+        s.setdefault("shot", r["frame"]["shot"])
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0]); ap.add_argument("room", help="folder with room.json, or the file"); ap.add_argument("--shots", nargs="*", default=[], help="JSON files with shots (a list, or a room.json); default: the shots in room.json"); ap.add_argument("--out"); ap.add_argument("--name")
     ap.add_argument("--session"); ap.add_argument("--atlas", type=int, default=2048); ap.add_argument("--spp", type=int, default=20, help="light samples per point of the atlas"); ap.add_argument("--spp-corner", type=int, default=96); ap.add_argument("--no-lock", action="store_true"); ap.add_argument("--cache", default=str(REPO / "work/viewer/cache")); a = ap.parse_args(argv); t0 = time.time()
@@ -93,7 +106,7 @@ def main(argv=None):
             if t["role"] != "lamp": continue
             v = q["lamp_" + t["body"]] if "lamp_" + t["body"] in q else next((q["lamp_" + b].mean(0, keepdims=True) for b, l in by_id.items() if l == t["id"] and "lamp_" + b in q), 0); C[t["texel"]:t["texel"] + t["n"]] = v      # a body made after this layer was baked: near enough
         A, ta = encode(q["atlas"].astype(np.float32)[::-1], seed=i); C, tc = encode(np.concatenate([C, np.zeros((H * W - len(C), 3), np.float32)]).reshape(H, W, 3), dither=False); size["light"] += webp(A, tmp / "light" / f"{k}.webp", quality=88) + webp(C, tmp / "light" / f"{k}_c.webp", lossless=True); layers[k] = {"top": ta, "top_c": tc, "mean": float(np.mean(q["atlas"][q["atlas"].max(-1) > 0].astype(np.float32)))}
-    keep = lambda s: {k: s[k] for k in SHOT_KEYS if k in s}; walls = [{"a": w["A"].tolist(), "b": w["B"].tolist(), "n": w["n"].tolist()} for w in spec.walls(J)]
+    judge(J, shots, of, S); keep = lambda s: {k: s[k] for k in SHOT_KEYS if k in s}; walls = [{"a": w["A"].tolist(), "b": w["B"].tolist(), "n": w["n"].tolist()} for w in spec.walls(J)]
     scene = {"schema": "roomtwin.viewer/1", "name": name, "stops": STOPS, "corner_w": W, "corner_h": H, "atlas": a.atlas, "room": {"polygon": J["room"]["polygon_xz"], "height": J["room"]["height"], "main_yaw": round(spec.main_yaw(J), 3), "openings": [{k: o[k] for k in ("wall", "kind", "s0", "s1", "y0", "y1") if k in o} for o in J["room"].get("openings", [])], "walls": walls},
              "objects": [{"id": o["id"], "name": o.get("name", o["id"].replace("_", " ")), "kind": o["kind"], "pos": o["pos"], "yaw_deg": o.get("yaw_deg", 0), "size": spec.size_of(o), "seat": o["kind"] in states.SEATS or "chair" in o["id"], "on": spec.support(o), "mirror": bool(o.get("mirror"))} for o in J["objects"]],
              "phone": J.get("phone", {}), "start": states.start(J), "presets": {n: {k: p[k] for k in ("wb", "exposure", "score", "why", "what_to_do") if k in p} for n, p in (J.get("light_presets") or {}).items()}, "states": S, "layers": layers, "shots": [{**keep(s), "state": n} for s, n in zip(shots, of)], "subject": base or None, "raw_bytes": raw, **{k: D[k] for k in ("things", "mats", "views", "film", "wb", "cct")}}
