@@ -57,8 +57,8 @@ About 150 objects, each one separate, named and movable: things that stand on th
 | bottles, jars, boxes, pillows, wall sockets, sticky notes | one or two points in two photos, size read off | about 1 cm in place; shapes are stand-ins |
 | the smallest things on the desk and side table (`"source": "user"` in `parts/`) | read off a straightened view of the desk top by eye | about 2 cm |
 | chair, bean bag, sack, blanket, seat pads | own meshes shaped after photos and depth | front sides follow the photos; backs that no photo shows are invented |
-| clothes, sheet, pillows (`"source": "generated"`) | flat patterns laid where the photos show each piece, then simulated | right piece at the right place within about 5 cm, own folds: no fold is copied from the photos |
-| cracks and dirty spots on the walls, chipped floor boards | the long cracks and big stains read off straightened wall views (`lines`, `marks`), the rest random | drawn ones within about 3 cm |
+| clothes, sheet, pillows (`"source": "generated"`) | flat patterns laid where the photos show each piece, then simulated | right piece at the right place (judged by eye against two photos, not measured), own folds: no fold is copied from the photos |
+| cracks and dirty spots on the walls, chipped floor boards | the long cracks and big stains read off straightened wall views (`lines`, `marks`), the rest random | drawn ones by eye, some centimetres |
 | floor boards | width 18.3 cm, length 120 cm and the end joint of 18 rows measured on straightened photos | joints within 1 cm; the grain is drawn by formula, not copied |
 | wardrobe pattern | tile of 21 x 15 cm with 23 pieces measured in the straightened front | the embossing inside the pieces is invented |
 | colours | compared patch by patch in linear light, render against photo, under the same lamps | about 10 % for matt things, worse for glossy black |
@@ -84,5 +84,5 @@ Worst first, from laying renders over the photos (mean brightness difference per
 6. **Session B** moves what was measured in both sittings; things that only appear there (a second tripod, crumpled paper) are missing.
 7. **Daylight, hallway and balcony** are invented, see the table.
 
-Solved since the first version: the room door's wall was 2.9 cm too close to the door edge (found with two photos together, the frame now meets the photo within a pixel);
-walls and floor show wear; the desk is as full as in the photos.
+Solved since the first version: the room door's wall was 2.9 cm too close to the door edge (found with two photos together, both now agree within a pixel);
+walls and floor show wear; 65 things lie on desk and side table instead of 47, and clothes, sheet and pillows are cloth.
