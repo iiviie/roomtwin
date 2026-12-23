@@ -31,6 +31,8 @@ $B -b work/demo.blend --python roomtwin/blend/export_web.py -- work/room.glb --b
 | `../../addon/` | the "Room" panel as a Blender extension |
 | `../../tests/blend/` | `check_*.py` run inside Blender (start them all with `pytest tests/blend`), `gallery.py` (every kind on a studio floor), `live_view.py` (live view against Cycles), `bench.py`, `profile_eevee.py` |
 
+![Final pictures of the demo room, made by finals.py](../../tests/blend/results/finals_demo.jpg)
+
 ## What happens when a shot is shown
 
 `rendering.goto(scene, camera)`, the shot list of the panel and the arrow keys all end in `stage.show`. In this order:
@@ -43,7 +45,7 @@ $B -b work/demo.blend --python roomtwin/blend/export_web.py -- work/room.glb --b
 5. `moves` and `dress`: things are moved or taken away, with everything that stands on them.
 6. The exposure of this shot, and the white balance of its light set-up.
 
-Steps cost 8 ms in the demo and 40 ms in a room of 200 things; the first picture after it is ready in about 0.2 s.
+A step costs 8 to 20 ms in the demo and 40 to 60 ms in a room of 200 things; the first picture after it is ready in 0.2 to 0.35 s. A pose that was never shown before is modelled first (about 3 s, only after changes by hand).
 
 **Arrow keys.** Frame 1 is shot 1, frame 2 is shot 2. With the add-on, `timeline.on_frame` calls `stage.show`. Without it the same states are in the file as keyframes, so the arrow keys still switch everything
 except the shape of the frame: Blender cannot animate that, a 9:16 shot then shows inside 16:9. While the add-on drives, the keyframes are asleep, otherwise a lamp you dim would jump back at the next render.
@@ -60,7 +62,19 @@ The rule is that of a phone: half the weight on the face, half on the whole fram
 The live view is EEVEE. It is fast because it does not follow light from wall to wall. `make.py` therefore measures that bounced light once per light set-up on a 25 cm grid (a "light probe volume") and stores it in the file.
 EEVEE catches only part of it, so each volume gets a strength that is fitted to the tiny Cycles picture. A light set-up made later in the panel has no volume; it gets an even glow of the right average, as before.
 
-LIVE_NUMBERS
+Measured with `tests/blend/live_view.py` on an M1 Pro, live view against Cycles, mean of four shots each. "Spread" is how far single pixels are off in stops, the last number is the difference in the finished picture (0 to 255):
+
+| | demo, before | demo, now | room of 201 things, before | now |
+|---|---|---|---|---|
+| spread | 0.43 stop | 0.29 stop | 0.44 stop | 0.40 stop |
+| difference | 15.9 | 10.6 | 13.2 | 11.1 |
+| redraws per second at 960 x 540 | | 26 | | 15 |
+| at 1280 x 720 | | 18 | | 9 (18 and 14 in two shots without a mirror, 7 in one with the mirror) |
+
+- Not every view gains: one wide shot of the demo is slightly further off than before (14.8 against 13.6). Soft shadows are a little stronger than in Cycles and leave some grain on the walls until the picture has stood still for a moment.
+- Building pays for it: 1.5 to 1.7 s per light set-up for the grid, 1.7 to 3.4 s for metering and fitting. 22 set-ups in the demo: 74 s in all; 24 set-ups in the big room: 131 s. A grid adds about 0.2 MB to the file.
+- A mirror draws the room a second time. `stage.mirrors` therefore switches it off in shots that do not look into it; flying past a mirror by hand can then show it blurred.
+- Tried and left out because the picture did not get closer: full-resolution screen tracing, more rays for the fast bounce, a finer grid (17 cm).
 
 "Honest light" in the panel and `finals.py` use Cycles. For judging light on a face, trust those.
 
@@ -73,6 +87,6 @@ And it does not remember a sidebar tab that it has never drawn: the add-on opens
 ## Good to know
 
 - Colours are developed with Filmic, Medium High Contrast: the closest of seven curves to this project's phone photos (table in the research doc). room.json can choose another one: `"look": {"view_transform": .., "look": ..}`.
-- A real room with 178 objects (391 000 faces) builds in 6 s and makes a 23 MB .blend. On an M1 Pro the live view needs about 54 ms per sample at 960 x 720, 82 ms with a wardrobe mirror. The mirror's cost is there even when it is out of view; untick the collection "Mirrors in the live view" to save it. Cycles, 96 samples, 1280 x 720: 43 s.
+- A real room with 201 things (541 000 faces) builds in 7 s. With 24 light set-ups and 11 shots the .blend has 46 MB and opens in 0.4 s; the demo with 3 of each has 12 MB. Final picture, Cycles, 64 samples, 1920 x 1080: 48 s in the demo.
 - Lines that start with `BLEND` in the output are worth reading: unknown options, missing mesh files, one thing described twice.
-- Change something? `pytest tests/blend` (30 s, no rendering) and then look: `tests/blend/gallery.py`, `python -m roomtwin.blend.compare`.
+- Change something? `pytest tests/blend` (about 65 s, only tiny pictures) and then look: `tests/blend/gallery.py`, `python -m roomtwin.blend.compare`.
