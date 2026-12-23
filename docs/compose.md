@@ -117,8 +117,11 @@ strong reference, not a proof of the best possible. Average score of the chosen 
 |---|---|---|---|---|---|
 | demo | 95.1 (90.0) | 94.0 (89.0) | 94.8 (91.2) | 92.3 (85.7) | 3.6 M / 71 k |
 | random 0 | 96.8 (92.9) | 96.2 (94.1) | 96.9 (93.0) | 96.3 (94.1) | 3.5 M / 72 k |
+| random 1 | 97.5 (95.0) | 97.4 (94.7) | 97.6 (95.9) | 96.9 (94.6) | 3.6 M / 67 k |
+| random 2 | 92.1 (87.9) | 92.0 (89.6) | 90.6 (88.7) | 88.5 (81.3) | 1.6 M / 66 k |
+| random 3 | 97.9 (95.2) | 96.9 (95.1) | 97.7 (95.2) | 96.4 (94.2) | 1.3 M / 59 k |
 
-`find_shots` is at most 0.3 points below the reference (at most 0.0 in the average under errors); with `budget_s=2` at most 2.8 (4.3).
+`find_shots` is at most 1.5 points below the reference (at most 0.0 in the average under errors); with `budget_s=2` at most 3.6 (6.6).
 Small differences either way come from which different pictures were kept.
 
 ## What it does not know
