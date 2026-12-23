@@ -19,6 +19,11 @@ from pathlib import Path
 from ..views import load_views, scene_paths
 
 
+def say(msg=""):
+    """Print, with paths below the present folder made short."""
+    print(str(msg).replace(f"{Path.cwd()}/", ""), flush=True)
+
+
 class Room:
     def __init__(self, scene):
         self.paths = scene_paths(scene)

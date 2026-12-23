@@ -21,16 +21,12 @@ from ..recon_format import load_recon
 from ..views import ROOT
 from . import photos as ph, scale as sc
 from .frame import find_frame, to_metric
-from .rooms import Room
+from .rooms import Room, say
 
 STEPS = ("photos", "cameras", "mono", "frame", "depth", "shell")
 MODEL_PY = ROOT / "envs/mast3r/bin/python"
 LOCK = [sys.executable, str(ROOT / "roomtwin/gpulock.py"), "--"]
 SEC_PER_PAIR, SEC_PER_PHOTO = 9, 13             # measured on a busy M1 Pro
-
-
-def say(msg):
-    print(msg, flush=True)
 
 
 def run(cmd, log, ok=(0,)):
@@ -77,19 +73,12 @@ def new(folder, out, known=(), known_file=None, gap_min=ph.GAP_MIN, redo=None):
     room.note(seconds={**room.report().get("seconds", {}), **took})
     say(summary(room))
     say(f"\n{_minutes(time.time() - t0)} in all. Look at {room.root / 'private/checks'}: plan.png, and the green wall lines on the photos.\n"
-        f"Next, the furniture:  roomtwin objects {_rel(room.root)} --tasks")
+        f"Next, the furniture:  roomtwin objects {room.root} --tasks")
     return room
 
 
 def _minutes(s):
     return f"{s:.0f} s" if s < 90 else f"{s / 60:.0f} min"
-
-
-def _rel(p):
-    try:
-        return Path(p).resolve().relative_to(Path.cwd())
-    except ValueError:
-        return p
 
 
 def _photos(room, folder, gap_min):

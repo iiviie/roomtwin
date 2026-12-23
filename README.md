@@ -21,12 +21,27 @@ No LiDAR, no depth sensor: just images + EXIF + a known object.
 
 Status: work in progress. See `docs/` for the method log and A/B results.
 
-Room photos are not committed (see `.gitignore`); put your own in `data/<scene>/images/`.
-
-## Quick start
+## Your own room
 
 ```bash
 uv venv --python 3.12 .venv && uv pip install --python .venv -e . pytest
+.venv/bin/roomtwin doctor                                    # what is installed, what is missing, how to get it
+.venv/bin/roomtwin new ~/Desktop/photos --out rooms/x        # cameras, scale, walls: 20 to 30 minutes, nearly all waiting
+.venv/bin/roomtwin objects rooms/x --tasks                   # the furniture: somebody with eyes names corners, the program checks them
+.venv/bin/roomtwin status rooms/x                            # what is done and what comes next
+```
+
+In Claude Code, "turn the photos in ~/Desktop/photos into my room" does the same, reading included. No ruler is needed, but one known length
+(`--known "ceiling=2.60"`) makes all sizes much more certain. How it works and how exact it is: [docs/capture.md](docs/capture.md).
+Photos, crops and renders of the room stay in `rooms/x/private` and `rooms/x/work`, which git ignores.
+
+Room photos are not committed (see `.gitignore`); put your own in `data/<scene>/images/`.
+
+## The first room (room1), step by step
+
+This is the older, manual way with a known object as the ruler and a browser viewer.
+
+```bash
 # 1. a reconstruction back-end (each has its own env under envs/, see methods/<name>/run.py)
 python3 roomtwin/gpulock.py -- envs/mast3r/bin/python methods/mast3r/run.py
 # 2. annotate the reference object's lid corners once (data/<scene>/annotations/macbook.json), then
