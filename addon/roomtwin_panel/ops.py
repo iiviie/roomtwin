@@ -175,7 +175,7 @@ class ROOM_OT_better(Room, Operator):
     def execute(self, ctx):
         r = live.better.get("answer")
         if not r or not r["shots"]: return {"CANCELLED"}
-        sc = ctx.scene; s = {**r["shots"][0], "by": "me", "name": free_name(re.sub(r"(, better)+( \d+)?$", "", live.better["of"]) + ", better")}; P = {s["name"]: {**r["light_presets"][r["shots"][0]["preset"]], "by": "me"}}; s["preset"] = s["name"]
+        sc = ctx.scene; s = {**r["shots"][0], "by": "me", "name": free_name(re.sub(r"( \(better\)( \d+)?)+$", "", live.better["of"]) + " (better)")}; P = {s["name"]: {**r["light_presets"][r["shots"][0]["preset"]], "by": "me"}}; s["preset"] = s["name"]
         o = adopt(sc, {**r, "shots": [s], "light_presets": P, "aspect": "", "group": "none"})[0]; live.better.clear(); sc.rt_kind = "all"; sc.rt_when = s["when"]; show(ctx, o); return {"FINISHED"}
 
 

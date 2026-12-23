@@ -124,7 +124,7 @@ def working(ctx, layout, *what):
 
 def short(name):
     """A planned name without what the buttons above the list say already."""
-    t = re.sub(r"( behind)?(, upright)?(, by day)?(?=$| \(\d+\)$)", "", re.sub(r"^(\d+ |Detail: (the )?)", "", name), count=1).replace(" standing by ", " by ").strip(); t = t[:1].upper() + t[1:]; return re.sub(r" and [^,]*$", "", t) if len(t) > 34 else t      # what does not fit would be cut out of the middle
+    t = re.sub(r"( behind)?(, upright)?(, by day)?(?=$| \([^)]*\)( \d+)?$)", "", re.sub(r"^(\d+ |Detail: (the )?)", "", name), count=1).replace(" standing by ", " by ").strip(); t = t[:1].upper() + t[1:]; return re.sub(r",[^,(]*(?= \(better)| and [^,(]*$", "", t) if len(t) > 34 else t      # what does not fit would be cut out of the middle
 
 
 class ROOM_UL_shots(UIList):
@@ -192,7 +192,7 @@ class ROOM_PT_frame(P_, Panel):
                 say(ctx, b, f"From {a['now']['score']} to {a['shots'][0]['score']} points:", less=1.)
                 for x in a["changes"]: say(ctx, b, f"{x['say']} (+{x['gain']})", "DOT", 1.)
                 b.operator("room.better", icon="HIDE_OFF")
-        if not live.changed(): l.operator("room.keep", icon="ADD")
+        if not live.changed() and not B: say(ctx, l, "Move the phone and the points follow: turn the view with the mouse, or see “Camera”.")
 
 
 class ROOM_PT_steps(P_, Panel):
@@ -312,7 +312,7 @@ def draw_over():
     if not sc.rt_points or sc.camera.get("rt_role") == "photo" or ctx.screen.is_animation_playing: return
     if not live.changed() and q.get("scores"): r = {"score": q["score"], "scores": q["scores"]}
     if not r: return
-    x, y = R[0] + 12 * k, R[3] - 58 * k; overlay.draw([("rect", (0, 0, 1, 1), (0, 0, 0, .55))], lambda u, v: (x + u * 128 * k, y + v * 46 * k)); w = text(x + 9 * k, y + 13 * k, f"{r['score']:.0f}", 30 * k, colour(r["score"]))
+    x, y = R[0] + 12 * k, R[3] - 58 * k; overlay.draw([("rect", (0, 0, 1, 1), (0, 0, 0, .86))], lambda u, v: (x + u * 128 * k, y + v * 46 * k)); w = text(x + 9 * k, y + 13 * k, f"{r['score']:.0f}", 30 * k, colour(r["score"]))
     for j, n in enumerate(("frame", "light")): text(x + 18 * k + w, y + (26 - 15 * j) * k, f"{n} {r['scores'][n]:.0f}", 11 * k, colour(r["scores"][n]))
 
 
