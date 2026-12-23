@@ -56,7 +56,7 @@
    "plank_w": 0.185,
    "plank_l": 1.205,
    "rough": 0.3,
-   "contrast": 0.6
+   "contrast": 0.3
   },
   "floor_dir_deg": 1.85,
   "skirting": 0.09,
@@ -626,7 +626,7 @@
    },
    "edge_mat": {
     "kind": "laminate",
-    "color": "#5a4029",
+    "color": "#2a1f17",
     "contrast": 0.2
    },
    "leg_mat": {
@@ -894,9 +894,9 @@
     }
    },
    "mat": {
-    "kind": "paint",
-    "color": "#a0a3a8",
-    "rough": 0.4
+    "kind": "brushed_metal",
+    "color": "#a2a4a9",
+    "rough": 0.42
    }
   },
   {
@@ -946,8 +946,8 @@
    },
    "mat": {
     "kind": "plastic",
-    "color": "#2a5f70",
-    "rough": 0.36
+    "color": "#295a69",
+    "rough": 0.38
    },
    "inside": {
     "kind": "fabric",
@@ -1044,7 +1044,7 @@
       1.5
      ],
      [
-      "#35517f",
+      "#2f4a76",
       1.05
      ],
      [
@@ -1062,17 +1062,17 @@
    "kind": "pillow",
    "on": "mattress",
    "pos": [
-    1.8,
+    1.775,
     0.055,
-    -1.585
+    -1.6
    ],
    "yaw_deg": -1.85,
    "size": [
-    0.54,
+    0.48,
     0.15,
     0.42
    ],
-   "stand_deg": 78,
+   "stand_deg": 76,
    "movable": true,
    "source": "fit",
    "tidy": "keep",
@@ -1088,7 +1088,7 @@
    },
    "mat": {
     "kind": "fabric",
-    "color": "#cbc5b6",
+    "color": "#c6bda9",
     "thread_mm": 1.6
    }
   },
@@ -1100,7 +1100,7 @@
    "pos": [
     1.955,
     0.155,
-    -1.525
+    -1.475
    ],
    "yaw_deg": 3,
    "size": [
@@ -1195,7 +1195,7 @@
     "kind": "quilt",
     "color": "#dcb1aa",
     "motif": "#7f98a8",
-    "motif_m": 0.1,
+    "motif_m": 0.2,
     "stitch_m": 0.6,
     "sheen": 0.15
    },
@@ -1314,7 +1314,7 @@
    },
    "mat": {
     "kind": "paint",
-    "color": "#8fa1b7",
+    "color": "#8195ae",
     "rough": 0.5
    },
    "mat2": {
@@ -1504,7 +1504,7 @@
    "id": "bottle",
    "name": "Amber bottle",
    "kind": "clutter",
-   "proxy": "flask",
+   "proxy": "jar",
    "pos": [
     0.692,
     0,
@@ -1535,8 +1535,8 @@
    },
    "mat": {
     "kind": "plastic",
-    "color": "#5e3016",
-    "rough": 0.14
+    "color": "#6b3a1c",
+    "rough": 0.16
    },
    "mat2": {
     "kind": "plastic",
