@@ -259,13 +259,14 @@ class ROOM_OT_here(Room, Operator):
 
 # ------------------------------------------------------------------------------------------------ light
 
-def expose(sc): sc.view_settings.exposure = RR.meter(sc)
+def expose(sc): sc.view_settings.exposure = max(-8., min(8., RR.meter(sc)))      # in a dark room a phone gives up as well
 
 
 def today(sc):
-    """The lamps as they are in the room today, at the time of day this shot is for."""
-    P = json.loads(sc.get("rt_presets", "{}")); p = P.get(json.loads(sc["rt_json"]).get("start_preset")) or {"lights": {o["id"]: {"on": spec.lit(o)} for o in json.loads(sc["rt_lights"])}, "wb": 4500}; day = full(sc.camera).get("when") == "day"; L = json.loads(sc["rt_lights"])
-    return {**{k: v for k, v in p.items() if k in ("lights", "wb", "add")}, "lights": {**p["lights"], **{o["id"]: {"on": day} for o in L if o["kind"] == "window"}}}
+    """The lamps as they are in the room today, at the time of day this shot is for: the set-up the room starts with, or, when that leaves you in the dark, every lamp as room.json has it."""
+    L = json.loads(sc["rt_lights"]); day = full(sc.camera).get("when") == "day"; p = json.loads(sc.get("rt_presets", "{}")).get(json.loads(sc["rt_json"]).get("start_preset")) or {}
+    if not any(p.get("lights", {}).get(l["id"], {}).get("on") for l in L if l["kind"] != "window"): p = {"wb": 4500, "lights": {l["id"]: {"on": spec.lit(l)} for l in L}}
+    return {**{k: v for k, v in p.items() if k in ("wb", "add")}, "lights": {**p["lights"], **{l["id"]: {"on": day} for l in L if l["kind"] == "window"}}}
 
 
 class ROOM_OT_setup(Room, Operator):

@@ -24,6 +24,7 @@ def outside():
 def inside():
     import bpy
     out, *scenes = sys.argv[sys.argv.index("--") + 1:]; born = time.time(); home = bpy.types.ROOM_PT_shots.__module__.rsplit(".", 1)[0]; M = lambda n: sys.modules[f"{home}.{n}"]; n = [0, 0]; dog = threading.Timer(LONGEST + 5, os._exit, (4,)); dog.daemon = True; dog.start()      # the window closes, whatever goes wrong
+    os.environ["ROOMTWIN_GPU_LOCK"] = out + "/lock"      # this window holds the real place in the queue already: a picture taken from here must not wait for it
     win = lambda: bpy.context.window_manager.windows[0]; area = lambda: next(a for a in win().screen.areas if a.type == "VIEW_3D"); region = lambda t="WINDOW": next(r for r in area().regions if r.type == t)
 
     def ctx(): return bpy.context.temp_override(window=win(), screen=win().screen, area=area(), region=region())
@@ -45,8 +46,9 @@ def inside():
             if hasattr(bpy.types, c.__name__): bpy.utils.unregister_class(c)
         clean(); n[1] += 1
         for c in real:
-            if c.bl_idname[8:] in names: q = type(f"{c.__name__}_{n[1]}", c.__bases__, {k: v for k, v in c.__dict__.items() if k not in ("bl_rna", "bl_options", "__dict__", "__weakref__")} | {"bl_idname": f"{c.bl_idname}_{n[1]}"}); bpy.utils.register_class(q); open_.append(q)
-        area().tag_redraw()
+            if c.bl_idname[8:] in names:
+                q = type(f"{c.__name__}_{n[1]}", c.__bases__, {k: v for k, v in c.__dict__.items() if k not in ("bl_rna", "bl_options", "__dict__", "__weakref__")} | {"bl_idname": f"{c.bl_idname}_{n[1]}"}); bpy.utils.register_class(q); open_.append(q)
+        s = area().spaces[0]; s.show_region_ui = False; s.show_region_ui = True; area().tag_redraw()
 
     def everything():
         clean()
