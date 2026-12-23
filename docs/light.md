@@ -49,6 +49,8 @@ Rules:
 - A floor stand needs free floor (15 cm around the pole, and not between the person's feet), may not stand in furniture, and neither lamp nor pole may be in the
   picture. It goes from 0.8 to 1.6 m unless `height_range` says otherwise, and the advice says that this is an assumption. A lamp less than 60 cm high that is not
   on a floor stand belongs on furniture and stays at its own height.
+- **Your own shadow.** A lamp beside the phone throws your shadow onto the wall next to you. It costs points (14 at most) when it has a clear edge in the picture and falls on something light. A lamp close to the phone hides the shadow behind
+  you; a step away from the wall makes it soft. It is worked out from five balls that stand for the head and the body, so its outline is rough.
 - Lamps that already stand in the picture are pointed out under `watch_out`, like reflections in a mirror, a black screen, a laptop lid (which leans back) or the
   dark window, and glare in glasses.
 - **How sure.** Nobody measured the lamps, so every step is scored 300 times with outputs drawn from their likely range. `sure.good` is the share of draws that
