@@ -136,7 +136,7 @@ its curtains.
 ![Top: three of the 14 photos of the invented room. Bottom: the room rebuilt from the photos, seen from the same places](images/capture_demo.jpg)
 
 Top: three of the 14 "photos". Bottom: what came out, built by `roomtwin/blend` and seen from the same camera places, with the light the advice for shot 1 suggests (night, ring light on). Place, size and kind of everything come from the photos. Colours
-do not yet: the mug is white instead of red, the green wall is beige, and the prints and books are the builder's own. It looks so similar partly because the invented room was drawn with earlier versions of the same furniture builders.
+did not when this picture was made: the mug is white instead of red, the green wall is beige. Now they are measured too (see "Colours" below); books are still the builder's own. It looks so similar partly because the invented room was drawn with earlier versions of the same furniture builders.
 
 Time for 14 photos on an M1 Pro: photos 1 s, cameras 9 min, single depth 2.5 min, size 3 s, metric depth 2.5 min, walls 0.5 min: about 15 minutes, plus waiting when other heavy jobs hold the
 queue. Correcting the size: 10 s.
@@ -160,6 +160,57 @@ The checker caught one real mistake (left and right of the bed in a photo taken 
 the chair (17 cm off along the line of sight): two photos from similar directions agree on a wrong point. Comparing such points with the depth maps does not help (tried: the depth agrees to 1 % with the wrong points too).
 
 `--auto` lets the `claude` command do the reading. It is off by default because it sends the sheets, photos of a private home, to Anthropic.
+
+## Colours
+
+`roomtwin objects` ends by measuring the own colour of every wall, the floor, the ceiling, closed doors and all furniture (`roomtwin/fit/colours.py`, 6 to 10 s for 14 photos). "Own colour" is what `room.json` needs: the paint, not the pixel. A white
+wall in lamp light is orange in the photo and still white.
+
+How: (1) The boxes of the fitted room say which pixels show which part of which thing. A pixel counts only if the depth map agrees, everything around it shows the same thing, and it is neither burnt out nor black. (2) The light model of `roomtwin/light` says
+how windows, lamps and pale walls would light every place. (3) A pixel = own colour x light x what the phone did with this photo (one gain and one white balance per photo), plus what the surface mirrors. All photos are solved together, each visit with its own lamps.
+A typical phone contrast curve is taken back first. EXIF exposure is not used: the gain is solved, so missing EXIF does no harm.
+
+**One thing no photo can tell**: a white room in dim light and a grey room in bright light give the same picture. So it is *assumed* that the ceiling is white, and that walls are bright unless they are colourful.
+
+**What the reader says matters.** The order of trust, best first:
+| in `answers.json` (or `room.json`) | what happens |
+|---|---|
+| `"mat": {"color": "#c9a77a", "sure": true}` | stays exactly so |
+| `"mat": {"color": "#c9a77a"}`, a guess by eye of the thing's *own* colour | weighed against the measurement; if that is poor (confidence under .45) it only corrects the brightness, under .15 nothing |
+| only `"look": "oak top, black metal legs"` | colour words count as a rough guess |
+| nothing | the photos alone |
+
+For walls and floor write the same into `room.json`: `"wall_mat"`, `"wall_mats": {"2": ..}`, `"floor_mat"`, `"ceiling_mat"`. The result carries `"source": "photo"`, a `"confidence"` and, if there was one, the guess as `"reader"`; a second run starts from that guess
+again and gives the same answer. If you correct a measured colour by hand, add `"sure": true`, else the next run overwrites it.
+A blanket with a clear check gets both colours (`color`, `stripe`); other cloth and seats with two get the other one as `second` and its `share` (a note, the builders do not draw it); a seat in clearly another colour than the chair becomes `seat_mat`. Pictures get three colours for the abstract print.
+
+**Measured** as distance in CIELAB (about 2 = barely visible side by side, 10 = clearly another shade, 50 = another colour). Five photo sets of invented rooms, 81 surfaces: furniture and walls painted by dice, other lamps, five different contrast curves, cameras *as found* by the program.
+Median / mean:
+| | surfaces | program's usual colours | average of the pixels | photos alone | + colour words | reader's guess alone | reader + photos |
+|---|---|---|---|---|---|---|---|
+| everything | 81 | 26 / 27 | 19 / 19 | 11 / 11 | 8 / 9 | 7 / 8 | **7 / 8** |
+| walls | 22 | 27 / 25 | 20 / 21 | 10 / 10 | 10 / 10 | 7 / 6 | 6 / 6 |
+| ceilings | 5 | 3 / 4 | 29 / 30 | 2 / 2 | 2 / 2 | 3 / 4 | 5 / 5 |
+| floors | 5 | 26 / 20 | 15 / 13 | 12 / 12 | 12 / 10 | 5 / 6 | 5 / 6 |
+| doors | 5 | 44 / 36 | 15 / 18 | 14 / 13 | 16 / 14 | 6 / 8 | 5 / 7 |
+| wardrobes, cabinets, shelves | 9 | 17 / 26 | 22 / 20 | 15 / 14 | 11 / 11 | 6 / 8 | 6 / 8 |
+| desks, tables | 12 | 36 / 34 | 15 / 16 | 6 / 9 | 5 / 7 | 8 / 11 | 7 / 9 |
+| beds: cloth | 6 | 21 / 24 | 22 / 22 | 5 / 6 | 5 / 7 | 8 / 9 | 7 / 7 |
+| glossy *and* dark (all kinds) | 10 | 19 / 28 | 8 / 11 | 15 / 12 | 6 / 9 | 5 / 5 | 5 / 6 |
+
+How to read this honestly:
+- The gain is large where nobody named a colour (27 to 11), and small on top of a careful guess by eye (8.0 to 7.5; large misses over 20 fall from 4 % to 1 %). So let the reader name colours.
+- The reader was a Claude session that also wrote this code; it wrote its guesses down before the true colours were opened. Colour words existed for two of the five sets only.
+- Three of the five sets were looked at while the method was built. Two were scored first with a finished method: photos alone 15 / 14, with words 9 / 11, reader 7 / 9, reader + photos 7 / 8. Small changes after that made it 15 / 13, 8 / 9 and 7 / 8.
+- **Dark glossy things** come out too bright from the photos alone, no better than plain pixels: they mostly show the room mirrored in them, and phones lift shadows by an unknown amount. Here the reader is needed.
+- Brightness is the weaker half (7 off on average, all tints together also 7).
+- `confidence` is meant as the chance to be within 10. With a reader it said .88 and .85 were; without one .51 and .60, and there it sorts good from bad only roughly.
+- In five more rooms, whose things have the builders' usual colours, those usual colours are right by construction (1 / 5); measuring gives 7 / 8, with a guess 4 / 5.
+
+In the real room1 (13 photos, two visits) there is no truth, only colours tuned by eye against renders. With those hidden, large things are 9 away in the median: wardrobe 1, side table 2, desk 9, floor 13; all walls together 10, greyer than the tuned cream (single walls came out up to 19 off, some greenish, some pink, from the mix of window and lamp light; walls that differ by less than 18 therefore get one paint).
+Small things on the desk (cans, tubes, pens) are often plainly wrong, 30 to 70 away: cameras and places are a centimetre or more off, so the pixels show the neighbour. Their confidence says so (mostly under .2).
+
+Limits: a second wall colour close to the first (pale green next to white) is taken for a trick of the light and painted over, unless the reader names it. Patterns other than checks, books and screens are not measured. A thing standing where the fit is more than 30 cm unsure is left out.
 
 ## Limits
 

@@ -1,12 +1,13 @@
 """What colour are the walls, the floor and the things themselves, without the light that falls on them? Measured in the photos.
 
     measure(J, views)      -> {key: Colour}, key = "wall 2", "floor", "ceiling", "door 0" or (object id, field), field = where the colour goes: "mat", "wood", ...
-    paint(J, found)        writes the sure ones into room.json; unsure ones only correct the brightness, or nothing
+    paint(J, found)        writes them into room.json. What the reader is sure of stays; a poor measurement only corrects the brightness of a guess, or nothing
     colour(J, views)       both
 
 1. look():   which pixels of a photo really show which part of which thing (boxes of room.json, checked against the depth map)
-2. light():  how much light falls where, from windows, lamps and what the walls send back (roomtwin.light), fitted to the photos
-3. measure(): pixel = the thing's own colour x light x what the camera did with this photo. Solved for all photos together.
+2. Light:    how much light falls where, from windows, lamps and what the walls send back (roomtwin.light), fitted to the photos
+3. solve():  pixel = the thing's own colour x light x what the camera did with this photo. Solved for all photos together.
+4. measure(): weighs the result against what the reader said. How good all this is: docs/capture.md, "Colours".
 """
 from __future__ import annotations
 from dataclasses import dataclass, field
@@ -479,10 +480,13 @@ def measure(J, views, log=None, pixels=None, light=True, **kw):
         check = n is not None and (key[1] == "blanket" or P.what[k] == "mattress"); main = np.ones(len(x), bool) if check else first; raw = _median(x[main], w[main])          # what a reader calls the colour of a checked blanket is all of it
         each = [_median(x[u], w[u]) for p in np.unique(i) if (u := main & (i == p)).sum() > 40]; apart = np.std(np.log(each) @ T3.T, 0) if len(each) > 1 else np.array([.3, .1, .1])
         s = _doubt(key, slot(J, key)[0] if isinstance(key, tuple) else None, P.what[k], raw, 1 - float(np.average(share[m])), apart)
-        # weighed mean of the photos and the reader. Without a reader only the ceiling has something to lean on: it is white (tried for walls and things too: made them worse)
-        a = T3 @ np.log(raw); mean, sig = expected(key, say.get(key)) if key in say or key == "ceiling" else (a, s * 9); g = sig ** 2 / (sig ** 2 + s ** 2); b = mean + g * (a - mean); s = np.sqrt(g) * s; rgb = np.exp(T3i @ b)
+        # weighed mean of the photos and the reader. Without a reader the ceiling leans on "white", a wall on "bright, unless it is colourful" (the same for things made them worse)
+        a = T3 @ np.log(raw); mean, sig = expected(key, say.get(key)) if key in say or key == "ceiling" else (a, s * 9)
+        if P.what[k] == "wall" and key not in say: q = USUAL["wall"]; mean = np.r_[np.log(q[0]) - DYE * np.hypot(*a[1:]), a[1:]]; sig[0] = q[1] * np.hypot(1, (a[0] - mean[0]) / np.hypot(q[1], s[0]) / 1.5)
+        g = sig ** 2 / (sig ** 2 + s ** 2); b = mean + g * (a - mean); s = np.sqrt(g) * s; rgb = np.exp(T3i @ b)
         off = np.sqrt(sum(((lab(np.exp(T3i @ (b + s * e))) - lab(rgb)) ** 2).sum() for e in np.eye(3))); part = lambda u: np.clip(_median(x[u], w[u]) * rgb / raw, .003, .95)
-        out[key] = Colour(part(first), float(1 - np.exp(-(10 / max(off, 1.)) ** 2)), len(np.unique(i)), int(m.sum()), [(part(n == j), float(w[n == j].sum() / w.sum())) for j in range(1, 3) if (n == j).any()] if n is not None else [], float(w[first].sum() / w.sum()), raw)
+        sure = float(1 - np.exp(-(10 / max(off, 1.)) ** 2)); sure = min(sure, .7) if key == "ceiling" and key not in say else sure          # that it is white was assumed, not seen
+        out[key] = Colour(part(first), sure, len(np.unique(i)), int(m.sum()), [(part(n == j), float(w[n == j].sum() / w.sum())) for j in range(1, 3) if (n == j).any()] if n is not None else [], float(w[first].sum() / w.sum()), raw)
     return out
 
 
