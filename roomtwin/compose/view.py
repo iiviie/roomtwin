@@ -187,7 +187,8 @@ def measure(buf, ext, col, raw):
         side = bg & (np.abs(X - cx) < 1.3 * hw) & (Y > ext[VE] - .1 * hh) & (Y < ext[VNECK] + .1 * hh); share = (horz & side).sum(1) / np.maximum(side.sum(1), 1)
         m_h = max(np.convolve(share, np.ones(max(1, int(H / 60 + .5))), "valid").max(), 0.); raw[MERGER] = max(min(1, 1.2 * m_v), .8 * min(1, 1.3 * m_h))
         X_.update(merge_top=1.2 * m_v, merge_side=.8 * 1.3 * m_h); hit_ = (top & vert) if 1.2 * m_v >= 1.04 * m_h else (horz & side)
-        if hit_.any(): yy, xx = np.nonzero(hit_); X_["behind_groups"] = np.concatenate([group[r, c][bg[r, c]] for r, c in ((yy, xx), (np.minimum(yy + 1, H - 1), xx), (yy, np.minimum(xx + 1, W - 1)))])
+        if hit_.any():                                                       # an edge belongs to the nearer of its two sides
+            yy, xx = np.nonzero(hit_); y2, x2 = (yy, np.minimum(xx + 1, W - 1)) if 1.2 * m_v >= 1.04 * m_h else (np.minimum(yy + 1, H - 1), xx); near = Z[yy, xx] <= Z[y2, x2]; X_["behind_groups"] = np.where(near, group[yy, xx], group[y2, x2])
         near_head = (q > 1.1) & (q < 2.6) & bg; raw[CLUTTER_RING] = dens[near_head].mean() if near_head.any() else 0.
     else:
         raw[MERGER] = raw[CLUTTER_RING] = 0.
@@ -313,6 +314,10 @@ def result(T, raw, words, bits, col, impossible, name, ext):
     if "nice_group" in words: r["nice"] = name(words["nice_group"])
     if "frame_group" in words: r["frame_name"] = name(words["frame_group"])
     why, fix = terms.explain(T, raw, r, col); reasons = [t.format(**({"the face": "it", "the head": "it"} if hero else {"the face": "your face", "the head": "your head"})) for b, t in terms.REASONS.items() if bits & b]
+    if not hero:                                                             # these two can say what to do
+        for b, k in ((terms.STEEP, "elevation"), (terms.WRONG_SIZE, "size")):
+            if bits & b: reasons.remove(terms.REASONS[b].format(**{"the head": "your head"})); reasons.insert(0 if b == terms.STEEP else len(reasons), terms.BAD[k](r))
+        fix = [f for f in fix if f not in reasons]
     if impossible: reasons.insert(0, impossible)
     used = [i for i in range(NT) if terms.WEIGHTS[col, i] > 0 and not (i == LOOKROOM and raw[LOOKROOM] < 0)]
     return dict(total=0. if reasons else round(float(terms.total(T, raw, col, False)), 1), terms={terms.NAMES[i]: round(float(T[i]), 3) for i in used}, why=why, fix=reasons + fix[:3 - min(2, len(reasons))], rejected=reasons[0] if reasons else None)
