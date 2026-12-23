@@ -18,7 +18,7 @@ REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 
 def arguments(argv):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); ap.add_argument("room"); ap.add_argument("cams"); ap.add_argument("--photos", required=True); ap.add_argument("--views", help="parts of photo names, comma separated; default all"); ap.add_argument("--out", required=True)
-    ap.add_argument("--session", help="A or B: the photo session the views are from"); ap.add_argument("--preset"); ap.add_argument("--engine", default="CYCLES"); ap.add_argument("--samples", type=int, default=16); ap.add_argument("--long", type=int, default=640); ap.add_argument("--subject", action="store_true", help="leave the person in"); ap.add_argument("--no-queue", action="store_true", help="already inside a gpulock job"); ap.add_argument("--blend", help="also save the .blend here"); ap.add_argument("--shots", nargs="?", const="", metavar="TEXT", help="also render the shots of room.json (whose name contains TEXT) into <out>/<shot>.jpg, exposed like a phone would")
+    ap.add_argument("--session", help="A or B: the photo session the views are from"); ap.add_argument("--preset"); ap.add_argument("--engine", default="CYCLES"); ap.add_argument("--samples", type=int, default=16); ap.add_argument("--long", type=int, default=640); ap.add_argument("--subject", action="store_true", help="leave the person in"); ap.add_argument("--no-queue", action="store_true", help="already inside a gpulock job"); ap.add_argument("--exr", action="store_true", help="keep the linear renders, to try other film curves on them"); ap.add_argument("--blend", help="also save the .blend here"); ap.add_argument("--shots", nargs="?", const="", metavar="TEXT", help="also render the shots of room.json (whose name contains TEXT) into <out>/<shot>.jpg, exposed like a phone would")
     return ap.parse_args(argv)
 
 
@@ -45,7 +45,7 @@ def in_blender(a):
             i.save_render(out, scene=sc); q = bpy.data.images.load(out, check_existing=False); q.colorspace_settings.name = "Non-Color"; px = np.empty(len(q.pixels), np.float32); q.pixels.foreach_get(px); now = np.median(lin(px.reshape(-1, q.channels)[:, :3]) @ [.2126, .7152, .0722]); bpy.data.images.remove(q); step = math.log2(float(target) / max(now, 1e-4))
             if abs(step) < .03: break
             v.exposure += 1.2 * step
-        bpy.data.images.remove(i); os.remove(f); print(f"COMPARE {c['name']} exposure {v.exposure:.2f}", flush=True)
+        bpy.data.images.remove(i); a.exr or os.remove(f); print(f"COMPARE {c['name']} exposure {v.exposure:.2f}", flush=True)
     for o in shots:
         sc.camera = o; RR.phone.apply_aspect(sc, o.data["rt_aspect"], a.long); p and setattr(p, "hide_render", not a.subject); v.exposure = RR.meter(sc, engine=a.engine, samples=8, face_weight=.5 if a.subject else 0); RR.settings(sc, a.engine, a.samples); RR.still(sc, os.path.join(a.out, o.name.replace(" ", "_") + ".jpg")); print(f"COMPARE {o.name} exposure {v.exposure:.2f}", flush=True)
 
@@ -61,7 +61,7 @@ def main(argv=None):
         np.save(os.path.join(a.out, c["name"] + "_target.npy"), np.median(lin(np.asarray(im) / 255.) @ [.2126, .7152, .0722]))
     cmd = [BLENDER, "-b", "--factory-startup", "--python-exit-code", "3", "--python", os.path.abspath(__file__), "--", a.room, a.cams, "--photos", a.photos, "--out", a.out, "--engine", a.engine, "--samples", str(a.samples), "--long", str(a.long)]
     for k in ("views", "session", "preset", "blend", "shots"): cmd += [f"--{k}", getattr(a, k)] if getattr(a, k) is not None else []
-    if a.subject: cmd.append("--subject")
+    cmd += [f"--{k}" for k in ("subject", "exr") if getattr(a, k)]
     q = subprocess.run(([] if a.no_queue else [sys.executable, os.path.join(REPO, "roomtwin/gpulock.py"), "--"]) + cmd, capture_output=True, text=True); log = q.stdout + q.stderr; print("\n".join(l for l in log.splitlines() if l.startswith(("COMPARE", "BLEND", "Error", "Traceback")) or "Error" in l))
     if q.returncode: raise SystemExit(log[-2000:])
     for n, P in photos.items():

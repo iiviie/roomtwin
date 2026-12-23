@@ -135,9 +135,9 @@ def _wavy(g, v, seed, light, contrast=1.0):
     w = g.math("ADD", y, g.math("ADD", off(g.noise(at(2.2, 7), 1.0, 2), .042), off(g.noise(at(7, 22), 1.0, 2), .011)))      # the streaks swing sideways by a few cm
     broad, mid, fine = g.noise(at(1.1, 11, w), 1.0, 2), g.noise(at(2.6, 48, w), 1.0, 4, .62), g.noise(at(7, 230, w), 1.0, 2, .55)
     line = g.math("MULTIPLY", g.range(g.math("ABSOLUTE", g.math("SUBTRACT", g.math("FRACT", g.math("MULTIPLY", mid, 4.2)), .5)), 0, .13, 1, 0), g.math("MULTIPLY", g.range(broad, .4, .62, 1, .15), g.range(g.noise(at(5, 30, w), 1.0, 1), .44, .58, 0, 1)))
-    t = g.math("SUBTRACT", g.math("ADD", .5, g.math("ADD", off(broad, .75 * contrast), g.math("ADD", off(mid, 1.1 * contrast), off(fine, .5 * contrast)))), g.math("MULTIPLY", line, .2 * contrast))
+    t = g.math("SUBTRACT", g.math("ADD", .5, g.math("ADD", off(broad, .75 * contrast), g.math("ADD", off(mid, 1.1 * contrast), off(fine, .7 * contrast)))), g.math("MULTIPLY", line, .2 * contrast))
     r = g.node("ValToRGB", {0: t}); e = r.color_ramp
-    for i, (p, k) in enumerate(((.16, (.36, .27, .21)), (.38, (.72, .64, .59)), (.56, (1.02, 1.0, .96)), (.8, (1.45, 1.6, 1.75)))): q = e.elements[i] if i < 2 else e.elements.new(p); q.position = p; q.color = (*(min(1, a * b) for a, b in zip(light, k)), 1)
+    for i, (p, k) in enumerate(((.16, (.36, .27, .21)), (.38, (.72, .64, .59)), (.56, (1.02, 1.0, .96)), (.8, (1.3, 1.36, 1.38)))): q = e.elements[i] if i < 2 else e.elements.new(p); q.position = p; q.color = (*(min(1, a * b) for a, b in zip(light, k)), 1)
     return r.outputs[0], g.math("SUBTRACT", 1.0, t)
 
 
@@ -239,7 +239,8 @@ def fabric_check(g, color="#e9e4da", stripe="#33485f", check_m=0.055, bands=None
     """Woven check: warp and weft carry the same row of stripes and mix where they cross, so two colours give three tones.
     bands [["#hex", width], ...] with check_m = metres per width 1; without bands: `color` and `stripe` in equal squares."""
     bands = bands or [[color, 1], [stripe, 1]]; x, y, _z = g.xyz(g.uv); w = _weave(g, thread_mm)
-    col = g.mix(0.5, _bands(g, x, bands, check_m), _bands(g, y, bands, check_m))
+    root = lambda c, p: g.node("Gamma", {"Color": c, "Gamma": p}).outputs[0]      # crossing threads: the dark one wins, black on white looks dark grey, not half way
+    col = root(g.mix(0.5, root(_bands(g, x, bands, check_m), .25), root(_bands(g, y, bands, check_m), .25)), 4.0)
     col = g.node("HueSaturation", {"Color": g.dust(col, .05), "Value": g.range(w, 0, 1, .84, 1.06)}).outputs[0]
     n = g.bump(w, 0.0003); n = g.bump(g.noise(g.uv, 6, 3, .5), wrinkle_mm / 1000, normal=n)
     g.principled(color=col, rough=rough, sheen=0.2, sheen_rough=0.5, normal=n, spec=0.2)
@@ -375,20 +376,21 @@ def outside(g, look="dusk", nits=6.0, horizon_deg=0.0, seed=1, side_deg=None, si
     something far away when the camera moves. look: dusk, night, day, white. side_deg: from that direction on to the right a plain wall (the side of a balcony) stands in the way. The object's local y axis must point into the room."""
     inc = g.node("NewGeometry").outputs["Incoming"]; d = g.xyz(g.node("VectorTransform", {0: inc}, vector_type="VECTOR", convert_from="WORLD", convert_to="OBJECT").outputs[0])
     x = g.math("MULTIPLY", g.math("ARCTAN2", d[0], d[1]), 2.4); y = g.math("SUBTRACT", g.math("MULTIPLY", g.math("ARCSINE", g.math("MULTIPLY", d[2], -1.0)), 2.4), math.radians(horizon_deg) * 2.4)      # 1 unit = 24 degrees
-    sky = {"dusk": (("#8d8090", 0.0), ("#a596a8", .12), ("#8c82a0", .45), ("#66628a", 1.0)), "night": (("#20222f", 0.0), ("#171923", .3), ("#0d0f18", 1.0)), "day": (("#e4e9ec", 0.0), ("#cfdde8", .3), ("#8fb3d6", 1.0)), "white": (("#ffffff", 0.0), ("#ffffff", 1.0))}[look]
+    sky = {"dusk": (("#8a7672", 0.0), ("#a08a88", .12), ("#8c7880", .45), ("#6a5a68", 1.0)), "night": (("#20222f", 0.0), ("#171923", .3), ("#0d0f18", 1.0)), "day": (("#e4e9ec", 0.0), ("#cfdde8", .3), ("#8fb3d6", 1.0)), "white": (("#ffffff", 0.0), ("#ffffff", 1.0))}[look]
     r = g.node("ValToRGB", {0: g.range(y, 0.0, 1.8, 0, 1)}); e = r.color_ramp
     for i, (c, p) in enumerate(sky): q = e.elements[i] if i < 2 else e.elements.new(p); q.position = p; q.color = (*srgb(c), 1)
     col = r.outputs[0]; uv = g.vec(x, y, 0.0)
     if look != "white":
-        dark, lit = {"dusk": ("#4a4352", "#ffc983"), "night": ("#0b0c11", "#ffbe70"), "day": ("#98a4aa", "#98a4aa")}[look]
+        dark, lit = {"dusk": ("#4a4040", "#ffc983"), "night": ("#0b0c11", "#ffbe70"), "day": ("#98a4aa", "#98a4aa")}[look]
         for k, (step, low, high, shade, win) in enumerate(((.17, .02, .34, .55, .011), (.30, -.12, .20, 1.0, .017))):      # two rows of blocks, the far one paler
             cell = g.math("FLOOR", g.math("DIVIDE", x, step)); wn = g.node("TexWhiteNoise", noise_dimensions="1D"); g.set(wn.inputs["W"], g.math("ADD", cell, 13.0 * k + seed)); top = g.range(g.math("POWER", wn.outputs[0], 2.0), 0, 1, low, high)
             body = g.mix(shade, col, srgb(dark)); cx, cy = g.math("DIVIDE", x, win), g.math("DIVIDE", y, win * .8); wn = g.node("TexWhiteNoise", noise_dimensions="2D"); g.set(wn.inputs["Vector"], g.vec(g.math("FLOOR", cx), g.math("FLOOR", cy)))
             dx, dy = (g.math("ABSOLUTE", g.math("SUBTRACT", g.math("FRACT", t), .5)) for t in (cx, cy)); on = g.math("GREATER_THAN", wn.outputs[0], .955)
             glow = g.math("MULTIPLY", g.math("MULTIPLY", on, g.range(g.math("SQRT", g.math("ADD", g.math("MULTIPLY", dx, dx), g.math("MULTIPLY", dy, dy))), .08, .5, 1, 0)), 0.0 if look == "day" else 1.0)
             body = g.mix(glow, body, tuple(1.6 * t for t in srgb(lit))); col = g.mix(g.range(g.math("SUBTRACT", top, y), -.008, .008, 0, 1), col, body)
-        trees = g.math("ADD", -.30, g.math("MULTIPLY", g.noise(g.vec(g.math("MULTIPLY", x, 3.0), 0.0, 3.0 + seed), 1.0, 5, .62), .45)); col = g.mix(g.range(g.math("SUBTRACT", trees, y), -.03, .03, 0, .93), col, srgb({"day": "#66745a"}.get(look, "#14141c")))
-    if side_deg is not None: col = g.mix(g.range(g.math("SUBTRACT", x, math.radians(side_deg) * 2.4), -.01, .01, 0, 1), col, tuple(t * .55 for t in srgb(side)))
+        trees = g.math("ADD", -.30, g.math("MULTIPLY", g.noise(g.vec(g.math("MULTIPLY", x, 3.0), 0.0, 3.0 + seed), 1.0, 5, .62), .45)); col = g.mix(g.range(g.math("SUBTRACT", trees, y), -.03, .03, 0, .93), col, srgb({"day": "#66745a"}.get(look, "#17140f")))
+    if side_deg is not None:                                        # its front edge catches more light than the rest
+        for k, off in ((.62, 0), (.36, 4.5)): col = g.mix(g.range(g.math("SUBTRACT", x, math.radians(side_deg + off) * 2.4), -.01, .01, 0, 1), col, tuple(t * k for t in srgb(side)))
     g.principled(color=(0, 0, 0), rough=1.0, spec=0.0, emit=col, emit_strength=units.radiance(nits))
 
 

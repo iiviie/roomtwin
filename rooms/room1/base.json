@@ -43,7 +43,7 @@
   },
   "wall_mat": {
    "kind": "plaster",
-   "color": "#e8d8bd",
+   "color": "#e8dac5",
    "rough": 0.8
   },
   "wall_mats": {},
@@ -122,7 +122,7 @@
    ],
    "mat": {
     "kind": "plaster",
-    "color": "#e8d8bd",
+    "color": "#e8dac5",
     "rough": 0.8
    },
    "source": "user",
@@ -145,7 +145,7 @@
    ],
    "mat": {
     "kind": "plaster",
-    "color": "#e8d8bd",
+    "color": "#e8dac5",
     "rough": 0.8
    },
    "source": "user",
@@ -164,7 +164,7 @@
    ],
    "yaw_deg": -1.85,
    "length": 1.08,
-   "to_wall": 0.17,
+   "to_wall": 0.11,
    "lumens": 1700,
    "sigma_lumens": 600,
    "cct": 5500,

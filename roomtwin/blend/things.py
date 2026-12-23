@@ -153,7 +153,7 @@ def plant(name, size=(.45, .9, .45), seed=5, leaves=26, mat=None, pot_mat=None, 
 
 def _bottle(m, w, h, d, c, c2, R):
     r = min(w, d) / 2; n = h * .72; m.lathe([(0, 0), (r * .9, 0), (r, r * .12), (r, n * .82), (r * .85, n * .93), (r * .42, n * 1.04), (r * .38, h * .86), (0, h * .86)], mat=c); m.lathe([(0, h * .83), (r * .46, h * .83), (r * .46, h - .002), (r * .4, h), (0, h)], mat=c2, seg=28)
-    m.lathe([(r * 1.006, n * .25), (r * 1.006, n * .7)], mat={"kind": "paper", "color": "#e9e4d8"})
+    if R.label: m.lathe([(r * 1.006, n * .25), (r * 1.006, n * .7)], mat={"kind": "paper", "color": R.label})
 
 
 def _flask(m, w, h, d, c, c2, R):
@@ -208,11 +208,17 @@ def _pens(m, w, h, d, c, c2, R):
 
 
 def _headphones(m, w, h, d, c, c2, R):
-    """Lying on a table: two ear cups on their rims, the band arched flat behind them."""
-    r = min(w * .24, d * .3, h * 1.1); y = -d / 2 + r + .004
+    """Lying on a table: two big ear cups on their rims, facing each other, and the padded band on its edge in an arch behind them."""
+    r = min(h / 2, d * .3); y = -d / 2 + r + .002; x0 = w / 2 - .034
     for s in (-1, 1):
-        x = s * (w / 2 - r * .55); T = Matrix.Translation((x, y, r * .98)) @ Matrix.Rotation(math.radians(90 * s), 4, "Y") @ Matrix.Rotation(math.radians(-12 * s), 4, "X"); q = Mesh("_"); q.lathe([(0, .0), (r * .8, .0), (r * .97, .008), (r * .97, .022), (r * .6, .034), (0, .036)], mat=c); q.tube([(r * .68 * math.cos(a), r * .74 * math.sin(a), -.008) for a in (2 * math.pi * k / 32 for k in range(32))], r * .26, c2, seg=14, closed=True); m.join(q, T)
-    band = curve([(-w / 2 + r * .4, y, r * 1.5), (-w * .46, y + d * .22, r * 1.25), (-w * .30, y + d * .52, h * .55), (0, d / 2 - .012, h * .42), (w * .30, y + d * .52, h * .55), (w * .46, y + d * .22, r * 1.25), (w / 2 - r * .4, y, r * 1.5)], 8); m.tube(band, .0085, c, seg=12); m.tube([p + Vector((0, -.006, 0)) for p in band[12:-12]], .010, c2, seg=12)
+        q = Mesh("_"); q.lathe([(0, .0), (r * .9, .0), (r * .96, .006), (r * .93, .016), (r * .70, .026), (0, .028)], mat=c); q.tube([(r * .66 * math.cos(a), r * .70 * math.sin(a), -.010) for a in (2 * math.pi * k / 40 for k in range(40))], r * .29, c2, seg=16, closed=True); q.lathe([(0, -.004), (r * .7, -.004)], mat=c2)
+        m.join(q, Matrix.Translation((s * x0, y, r)) @ Matrix.Rotation(math.radians(8 * s), 4, "Z") @ Matrix.Rotation(math.radians(90 * s), 4, "Y"))
+        m.tube(curve([(s * (x0 + .026), y, r), (s * (x0 + .030), y + r * .6, r * .9), (s * (x0 + .024), y + r * 1.25, r * .55)], 6), .006, c, seg=10)      # fork that carries the cup
+    P = curve([(-x0 - .022, y + r * .9, r * .62), (-x0 - .012, y + (d - r) * .55, .020), (-x0 * .6, d / 2 - .022, .017), (0, d / 2 - .008, .017), (x0 * .6, d / 2 - .022, .017), (x0 + .012, y + (d - r) * .55, .020), (x0 + .022, y + r * .9, r * .62)], 10); n = len(P) - 1
+
+    def fn(a, b):
+        i = min(n - 1, int(a * n)); u = P[i + 1] - P[i]; out = Vector((u.y, -u.x, 0)).normalized(); t = 2 * math.pi * b; e = min(1, 7 * min(a, 1 - a) + .3); return P[i].lerp(P[i + 1], a * n - i) + out * .0065 * math.cos(t) + Vector((0, 0, .0165 * e * math.sin(t)))
+    m.grid(fn, n * 2, 20, c2, size_uv=(.4, .08))
 
 
 def _vase(m, w, h, d, c, c2, R): r = min(w, d) / 2; m.lathe([(0, 0), (r * .55, 0), (r * .62, .004), (r * .95, h * .28), (r, h * .42), (r * .8, h * .62), (r * .42, h * .80), (r * .40, h * .90), (r * .58, h - .002), (r * .55, h), (r * .5, h - .003), (r * .33, h * .88), (0, h * .8)], mat=c, seg=48)
@@ -285,9 +291,9 @@ SHAPES = {"cylinder": "jar", "round": "jar", "bag": "bag", "sheet": "papers", "p
 PROXIES["pen_holder"] = PROXIES["pens"]; PROXY_LOOK["pen_holder"] = PROXY_LOOK["pens"]
 
 
-def clutter(name, size=(.1, .12, .1), proxy=None, shape="box", mat=None, mat2=None, seed=1, **_):
-    """One small thing. shape = the plain word of whoever read the photo, used when there is no proxy; proxy = one of PROXIES; mat = main colour, mat2 = lid, cap, cushion or label."""
-    m = Mesh(name); proxy = proxy if proxy in PROXIES else SHAPES.get(proxy or shape, shape if shape in PROXIES else "box"); a, b = PROXY_LOOK[proxy]; w, h, d = size; PROXIES[proxy](m, w, h, d, M(mat, a), M(mat2, b), random.Random(seed)); return m.finish(weighted=proxy not in ("papers", "coil"))
+def clutter(name, size=(.1, .12, .1), proxy=None, shape="box", mat=None, mat2=None, seed=1, label="#e9e4d8", **_):
+    """label: colour of the paper round a bottle, null = none. One small thing. shape = the plain word of whoever read the photo, used when there is no proxy; proxy = one of PROXIES; mat = main colour, mat2 = lid, cap, cushion or label."""
+    m = Mesh(name); proxy = proxy if proxy in PROXIES else SHAPES.get(proxy or shape, shape if shape in PROXIES else "box"); a, b = PROXY_LOOK[proxy]; w, h, d = size; R = random.Random(seed); R.label = label; PROXIES[proxy](m, w, h, d, M(mat, a), M(mat2, b), R); return m.finish(weighted=proxy not in ("papers", "coil"))
 
 
 # ------------------------------------------------------------------------------------------------ on the wall

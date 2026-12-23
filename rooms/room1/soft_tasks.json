@@ -62,7 +62,7 @@
     },
     "cushion": {
      "kind": "fabric",
-     "color": "#4a565b",
+     "color": "#3e494d",
      "thread_mm": 0.7,
      "bump_mm": 0.12,
      "rough": 0.9,
@@ -439,7 +439,7 @@
    "centre": null,
    "mat": {
     "kind": "leatherette",
-    "color": "#2f2b29",
+    "color": "#1f1c1a",
     "rough": 0.62
    },
    "faces": 12000,

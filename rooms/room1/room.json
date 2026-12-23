@@ -43,7 +43,7 @@
   },
   "wall_mat": {
    "kind": "plaster",
-   "color": "#e8d8bd",
+   "color": "#e8dac5",
    "rough": 0.8
   },
   "wall_mats": {},
@@ -54,11 +54,11 @@
   "floor_mat": {
    "kind": "wood_planks",
    "grain": "wavy",
-   "color": "#8d6644",
+   "color": "#90663f",
    "plank_w": 0.1827,
    "plank_l": 1.2035,
    "rough": 0.3,
-   "contrast": 1.0,
+   "contrast": 1.15,
    "variation": 0.07,
    "gap_mm": 1.2,
    "joints": {
@@ -132,8 +132,8 @@
     "sill": false,
     "outside": {
      "look": "dusk",
-     "nits": 9,
-     "side_deg": 9,
+     "nits": 7,
+     "side_deg": -3.2,
      "side": "#8d857b"
     },
     "desc": "cream painted metal frame: fixed panes above, a window with a fixed pane below on the left, a glass door on the right",
@@ -284,7 +284,7 @@
    ],
    "mat": {
     "kind": "plaster",
-    "color": "#e8d8bd",
+    "color": "#e8dac5",
     "rough": 0.8
    },
    "source": "user",
@@ -307,7 +307,7 @@
    ],
    "mat": {
     "kind": "plaster",
-    "color": "#e8d8bd",
+    "color": "#e8dac5",
     "rough": 0.8
    },
    "source": "user",
@@ -371,7 +371,7 @@
    },
    "mat": {
     "kind": "laminate",
-    "color": "#1a1614",
+    "color": "#15110f",
     "grain": "v",
     "contrast": 0.12,
     "figure": 0.3,
@@ -394,35 +394,35 @@
      "kind": "patchwork",
      "pieces": "mosaic",
      "color": "#1b1715",
-     "contrast": 0.12,
+     "contrast": 0.07,
      "gloss": 0.16,
      "rough": 0.44,
      "bump_mm": 0.25,
      "lean": 0.01,
-     "spec": 0.3
+     "spec": 0.2
     },
     "1": {
      "kind": "patchwork",
      "pieces": "mosaic",
      "color": "#1e1a18",
-     "contrast": 0.12,
+     "contrast": 0.07,
      "gloss": 0.16,
      "rough": 0.44,
      "bump_mm": 0.25,
      "lean": 0.01,
-     "spec": 0.5
+     "spec": 0.36
     }
    },
    "drawer_mat": {
     "kind": "patchwork",
     "pieces": "mosaic",
     "color": "#1b1715",
-    "contrast": 0.12,
+    "contrast": 0.07,
     "gloss": 0.16,
     "rough": 0.44,
     "bump_mm": 0.25,
     "lean": 0.01,
-    "spec": 0.3
+    "spec": 0.24
    },
    "ajar": {
     "0": 5.5,
@@ -663,7 +663,7 @@
    "grille": "front",
    "mat": {
     "kind": "plastic",
-    "color": "#ebe7df",
+    "color": "#f3efe6",
     "rough": 0.42
    },
    "label": true
@@ -2244,9 +2244,8 @@
    "shape": "bottle",
    "proxy": "bottle",
    "mat": {
-    "kind": "plastic",
-    "color": "#cbb3a8",
-    "rough": 0.15
+    "kind": "glass",
+    "tint": "#e6d8d0"
    },
    "mat2": {
     "kind": "plastic",
@@ -2263,7 +2262,8 @@
      0.01,
      0.01
     ]
-   }
+   },
+   "label": "#b3232b"
   },
   {
    "id": "soda_label",
@@ -5229,7 +5229,7 @@
    },
    "mat": {
     "kind": "plastic",
-    "color": "#24616d",
+    "color": "#335f6c",
     "rough": 0.42
    },
    "inside": {
@@ -5328,19 +5328,20 @@
     "kind": "fabric_check",
     "bands": [
      [
-      "#1b2024",
-      1.4
+      "#15181c",
+      1.3
      ],
      [
-      "#33589c",
-      1.1
+      "#2c5296",
+      1.25
      ],
      [
-      "#e6dfd3",
-      1.35
+      "#e9e3d8",
+      1.25
      ]
     ],
-    "check_m": 0.0098
+    "check_m": 0.0098,
+    "wrinkle_mm": 7
    },
    "desc": "blue, black and white check, 3.8 cm repeat (measured on the straight-down view)"
   },
@@ -5687,11 +5688,12 @@
     "kind": "fabric",
     "color": "#8ba3bd",
     "print": [
-     "#c3cfdb",
-     "#6d86a5"
+     "#b9c8d8",
+     "#7490b0",
+     "#a7bad0"
     ],
-    "print_m": 0.02,
-    "print_size": 0.34,
+    "print_m": 0.006,
+    "print_size": 0.48,
     "thread_mm": 0.8,
     "sheen": 0,
     "rough": 0.5
@@ -5715,9 +5717,9 @@
    ],
    "yaw_deg": 169,
    "size": [
-    0.19,
-    0.09,
-    0.22
+    0.185,
+    0.098,
+    0.2
    ],
    "movable": true,
    "source": "fit",
@@ -5733,8 +5735,8 @@
    },
    "mat": {
     "kind": "plastic",
-    "color": "#121215",
-    "rough": 0.35
+    "color": "#0d0d10",
+    "rough": 0.38
    },
    "mat2": {
     "kind": "leatherette",
@@ -5912,7 +5914,8 @@
     "kind": "plastic",
     "color": "#5a2d1c",
     "rough": 0.35
-   }
+   },
+   "label": null
   },
   {
    "id": "mug_floor",
@@ -6112,60 +6115,6 @@
     "kind": "plastic",
     "color": "#dde5ea",
     "rough": 0.35
-   }
-  },
-  {
-   "id": "backpack",
-   "name": "Backpack, lying",
-   "kind": "blob",
-   "pos": [
-    1.095,
-    0,
-    -1.265
-   ],
-   "yaw_deg": -6,
-   "size": [
-    0.35,
-    0.075,
-    0.41
-   ],
-   "wrinkle": 0.012,
-   "flat": 0.6,
-   "movable": true,
-   "source": "fit",
-   "tidy": "remove",
-   "sessions": {
-    "B": {
-     "pos": [
-      1.1,
-      0,
-      -1.42
-     ]
-    }
-   },
-   "sigma": {
-    "pos": 0.03,
-    "size": [
-     0.02,
-     0.015,
-     0.03
-    ]
-   },
-   "evidence": {
-    "photos": [
-     "7281",
-     "7284",
-     "7287",
-     "7290"
-    ],
-    "notes": [
-     "nearly empty, 5 to 7 cm thick (depth maps); in session B only its strap and the bare floor in front of it are seen, so that pose is good to about 6 cm"
-    ]
-   },
-   "mat": {
-    "kind": "fabric",
-    "color": "#232b38",
-    "thread_mm": 1.6
    }
   },
   {
@@ -6945,6 +6894,64 @@
    }
   },
   {
+   "id": "backpack",
+   "name": "Backpack, lying",
+   "pos": [
+    1.095,
+    0,
+    -1.265
+   ],
+   "yaw_deg": -6,
+   "size": [
+    0.33,
+    0.09,
+    0.43
+   ],
+   "movable": true,
+   "source": "fit",
+   "tidy": "remove",
+   "sessions": {
+    "B": {
+     "pos": [
+      1.1,
+      0,
+      -1.42
+     ]
+    }
+   },
+   "sigma": {
+    "pos": 0.03,
+    "size": [
+     0.02,
+     0.015,
+     0.03
+    ]
+   },
+   "evidence": {
+    "photos": [
+     "7281",
+     "7284",
+     "7287",
+     "7290"
+    ],
+    "notes": [
+     "nearly empty, 5 to 7 cm thick (depth maps); in session B only its strap and the bare floor in front of it are seen, so that pose is good to about 6 cm"
+    ]
+   },
+   "mat": {
+    "kind": "fabric",
+    "color": "#222b38",
+    "thread_mm": 1.6
+   },
+   "kind": "clutter",
+   "proxy": "bag",
+   "mat2": {
+    "kind": "fabric",
+    "color": "#1b222c",
+    "thread_mm": 1.2
+   }
+  },
+  {
    "id": "chair",
    "kind": "mesh",
    "pos": [
@@ -7352,7 +7359,7 @@
      "name": "cover",
      "mat": {
       "kind": "leatherette",
-      "color": "#2f2b29",
+      "color": "#1f1c1a",
       "rough": 0.62
      }
     }
@@ -7623,7 +7630,7 @@
      "name": "cushion",
      "mat": {
       "kind": "fabric",
-      "color": "#4a565b",
+      "color": "#3e494d",
       "thread_mm": 0.7,
       "bump_mm": 0.12,
       "rough": 0.9,
@@ -7633,7 +7640,7 @@
    ],
    "mat": {
     "kind": "fabric",
-    "color": "#4a565b",
+    "color": "#3e494d",
     "thread_mm": 0.7,
     "bump_mm": 0.12,
     "rough": 0.9,
@@ -7693,7 +7700,7 @@
    ],
    "yaw_deg": -1.85,
    "length": 1.08,
-   "to_wall": 0.17,
+   "to_wall": 0.11,
    "lumens": 1700,
    "sigma_lumens": 600,
    "cct": 5500,
@@ -7720,7 +7727,7 @@
    ],
    "lumens": 70,
    "sigma_lumens": 60,
-   "cct": 2150,
+   "cct": 1900,
    "on": true,
    "movable": true,
    "source": "fit",
@@ -7916,42 +7923,42 @@
      -0.518
     ],
     [
-     -1.1902,
+     -1.1541,
      0.37,
      -0.468
     ],
     [
-     -1.191,
+     -1.1451,
      0.487,
      -0.423
     ],
     [
-     -1.1926,
+     -1.1549,
      0.75,
      -0.338
     ],
     [
-     -1.1937,
+     -1.1617,
      0.995,
      -0.278
     ],
     [
-     -1.1948,
+     -1.1681,
      1.24,
      -0.2231
     ],
     [
-     -1.1958,
+     -1.1743,
      1.49,
      -0.1681
     ],
     [
-     -1.1962,
+     -1.177,
      1.735,
      -0.1451
     ],
     [
-     -1.1965,
+     -1.1784,
      1.85,
      -0.1331
     ],
@@ -8416,6 +8423,7 @@
   }
  ],
  "layout_notes": [
+  "backpack and tissue_pack overlap by 2.0 cm in height",
   "cable_heap and jar_white overlap by 3.0 cm in height",
   "cable_heap and screen overlap by 1.3 cm in height",
   "cable_heap and screen overlap by 1.7 cm in height",
@@ -8426,6 +8434,7 @@
   "top_keyboard and top_box overlap by 1.9 cm in height",
   "top_keyboard and top_papers overlap by 1.8 cm in height",
   "top_vase and top_papers overlap by 2.0 cm in height",
+  "session A: backpack and tissue_pack overlap by 2.0 cm in height",
   "session A: cable_heap and jar_white overlap by 3.0 cm in height",
   "session A: cable_heap and screen overlap by 1.3 cm in height",
   "session A: cable_heap and screen overlap by 1.7 cm in height",
