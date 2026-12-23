@@ -59,6 +59,6 @@ def merge(A, got):
     for o in got:
         if o["id"] not in have:
             A["objects"].append(o); have[o["id"]] = o
-        elif o.get("points"):
+        elif o.get("points") is not None:                    # {} = looked, nothing readable
             have[o["id"]].setdefault("points", {}).update(o["points"])
     return A

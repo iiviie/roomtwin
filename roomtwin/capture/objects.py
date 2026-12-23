@@ -7,8 +7,7 @@ import json
 import numpy as np
 
 from .. import spec
-from . import scale as sc, sheets, tasks as T
-from .new import apply_known
+from . import scale as sc, sheets, size, tasks as T
 from .rooms import Room, say
 
 WAITING = 2              # exit code: a task sheet waits for answers
@@ -30,16 +29,16 @@ def objects(scene, tasks_only=False, auto=False, model="opus", accept=False, red
                 return _wait(d, f"{len(views)} gridded photos", room)
             _ask(room, d, model, "inventory"); continue
         errors, warnings = T.check(answers, views, need_points=False)
-        if errors:
+        if errors:                                          # also when the points are given: this part has nothing to look at in a photo
             return _problems(room, errors, warnings, "The list of objects has mistakes. Correct them in")
         if stage == "points":
-            missing = [o["id"] for o in answers["objects"] if not o.get("points")]
+            missing = [o["id"] for o in T.unread(answers)]
             d = sheets.points(room, views, answers)
             if not auto:
                 say(f"{len(answers['objects'])} objects listed, {len(missing)} still without points: {', '.join(missing)}")
                 return _wait(d, f"zoomed crops of {len(missing)} objects", room)
             _ask(room, d, model, "points"); continue
-        errors, warnings = T.check(answers, views)
+        errors, warnings = T.check(answers, views, scene=room.scene())
         sheets.answers_overlay(room, views, answers)
         if errors and not accept:
             d = sheets.recheck(room, views, answers, errors)
@@ -53,6 +52,8 @@ def objects(scene, tasks_only=False, auto=False, model="opus", accept=False, red
     for w in warnings:
         say(f"  note: {_line(w)}")
     say(quality(answers, views))
+    if lost := [o["id"] for o in answers["objects"] if not o["points"]]:
+        say(f"  Not placed, because no photo shows a readable corner of it: {', '.join(lost)}.")
     say(f"  Look at {room.overlays / 'all_answers.jpg'} once: every outline must sit on its object.")
     refine_scale(room, answers)
     if tasks_only:
@@ -91,55 +92,38 @@ def _wait(folder, what, room):
 
 # ------------------------------------------------------------------------------------------------ sizes that help the scale
 
-def measured(answers, views, what):
-    """"desk width" -> metres in the present scale from the corner points, or None. Names: id or name + width, height or depth."""
-    who, _, dim = what.rpartition(" ")
-    axis = dict(width=0, wide=0, height=1, depth=2, length=2).get(dim)
-    o = next((o for o in answers["objects"] if who in (o["id"], o["id"].replace("_", " "), o.get("name", "").lower())), None)
-    if axis is None or o is None:
-        return None
-    pts = T.triangulated(answers, views, {o["id"]}).get(o["id"], {})
-    at = {n: T.KINDS[o["kind"]].points[n].at for n in pts if T.KINDS[o["kind"]].points[n].at}
-    full = [n for n in at if None not in at[n]]
-    d = [np.linalg.norm(pts[a]["xyz"] - pts[b]["xyz"]) for a in full for b in full
-         if at[b][axis] - at[a][axis] == 1 and all(at[a][k] == at[b][k] for k in range(3) if k != axis)]
-    if not d and axis == 1 and o.get("on") == "floor":
-        d = [pts[n]["xyz"][1] for n in at if at[n][1] == 1]
-    return float(np.median(d)) if d else None
-
-
 def refine_scale(room, answers):
-    """Doors, desks and objects of known size sharpen a guessed scale; lengths written into answers.json replace it."""
+    """Doors, desks and objects of known size sharpen a guessed size; lengths written into answers.json replace the guess."""
     rep, views = room.report(), room.views()
     if "scale" not in rep:
         return                                          # room1: its scale comes from the annotated MacBook
+    s, look = rep["scale"]["metres_per_unit"], lambda w: size.measured(answers, views, w)
+    known = [(w, m) for w, m in rep.get("known_later", []) if look(w)]
     if answers.get("lengths"):
         from ..recon_format import load_recon
         from .known import marked_lengths
-        rec = load_recon(room.recon); s = rep["scale"]["metres_per_unit"]
-        known = [(n, m, u * s, sig) for n, u, m, sig in marked_lengths(rec, {"units": "sheet", "lengths": answers["lengths"]})]
-        if any(abs(m / now - 1) > .003 for _, m, now, _ in known):
-            now = {n: v for n, _, v, _ in known}
-            apply_known(room, [(n, m, sig) for n, m, _, sig in known], now.get)
+        have = {h["name"]: h["metres_per_unit"] for h in rep["scale"]["hints"]}
+        known += [(n, m, sig, u * s) for n, u, m, sig in marked_lengths(load_recon(room.recon), {"units": "sheet", "lengths": answers["lengths"]})
+                  if abs(have.get(f"known {n}", 0) / (m / u) - 1) > 1e-4]
+    if known:
+        try:
+            size.apply_known(room, known, look)
+        except size.Doubtful as e:
+            say(f"  WARNING: {e}")
+    c = room.report()["scale"]; s = c["metres_per_unit"]
+    if sc.is_known(c):
         return
-    later = [(w, m) for w, m in rep.get("known_later", []) if measured(answers, views, w)]
-    if later:
-        apply_known(room, later, lambda w: measured(answers, views, w))
-        return
-    if rep["scale"]["source"] == "known length":
-        return
-    s = rep["scale"]["metres_per_unit"]
-    hints = [sc.Hint(**h) for h in rep["scale"]["hints"] if h["name"] not in ("door", "desk") and not h["name"].startswith("size of")]
+    hints = [sc.Hint(**h) for h in c["hints"] if h["name"] not in ("door", "desk") and not h["name"].startswith("size of")]
     n = len(hints)
     for o in answers["objects"]:
         if o["kind"] == "door" and (h := _door_height(o, answers, views)):
-            hints.append(sc.height_hint("door", h / s, sc.DOOR_M, sc.SIGMA["door"], f"measured {h:.2f} m before the correction"))
-        if o["kind"] == "desk" and (h := measured(answers, views, f"{o['id']} height")):
-            hints.append(sc.height_hint("desk", h / s, sc.DESK_M, sc.SIGMA["desk"], f"measured {h:.2f} m before the correction"))
+            hints.append(sc.height_hint("door", h / s, sc.DOOR_M, sc.SIGMA["door"], f"it was {h:.2f} m high before this correction"))
+        if o["kind"] == "desk" and (h := look(f"{o['id']} height")):
+            hints.append(sc.height_hint("desk", h / s, sc.DESK_M, sc.SIGMA["desk"], f"it was {h:.2f} m high before this correction"))
         model = o.get("attrs", {}).get("model")
         from ..references import KNOWN_OBJECTS
         if o["kind"] == "laptop" and model in KNOWN_OBJECTS:
-            w, d = (measured(answers, views, f"{o['id']} {k}") for k in ("width", "depth"))
+            w, d = (look(f"{o['id']} {k}") for k in ("width", "depth"))
             if w and d:
                 q = KNOWN_OBJECTS[model]
                 hints.append(sc.height_hint(f"size of {o['id']}", (w + d) / s, q["width_m"] + q["depth_m"], .02, model))
@@ -147,11 +131,11 @@ def refine_scale(room, answers):
         return
     c = sc.combine(hints)
     k = c["metres_per_unit"] / s
-    if abs(k - 1) > .003:
-        from .new import find_walls, rescale, write_empty_room
-        say(f"  What was read off the photos ({', '.join(h.name for h in hints[n:])}) corrects the scale by {100 * (k - 1):+.1f} %.")
-        rescale(room, k); find_walls(room); write_empty_room(room)
-    room.note(scale=c)
+    say(f"  What was read off the photos ({', '.join(h.name for h in hints[n:])}) corrects the size by {100 * (k - 1):+.1f} %.")
+    if abs(k - 1) > 1e-4:
+        size.rescale(room, k, scale=c)
+    else:
+        room.note(scale=c)
     say(sc.describe(c))
 
 
@@ -172,8 +156,11 @@ def fit(room, answers):
             f"so {room.room_json} still holds the empty room.")
         return 3
     J = spec.load(room.room_json) if room.room_json.exists() else {"schema": spec.SCHEMA}
+    gone = set(room.report().get("fitted", [])) - {o["id"] for o in answers["objects"]}          # taken out of the answers since the last fit
+    for k in ("objects", "lights"):
+        J[k] = [o for o in J.get(k, []) if o["id"] not in gone]
     J = run(J, answers, room.views())
-    spec.save(J, room.room_json)
+    spec.save(J, room.room_json); room.note(fitted=[o["id"] for o in answers["objects"]])
     from .overlay import contact, object_overlays
     object_overlays(room, J)
     contact(sorted(room.overlays.glob("objects_*.jpg")), room.overlays / "all_objects.jpg")

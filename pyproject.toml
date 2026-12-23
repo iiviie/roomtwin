@@ -11,3 +11,6 @@ roomtwin = "roomtwin.cli:main"
 
 [tool.setuptools.packages.find]
 include = ["roomtwin*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]          # work/ holds scratch copies of other branches

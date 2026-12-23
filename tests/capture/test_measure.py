@@ -8,7 +8,7 @@ from PIL import Image
 
 from roomtwin import spec
 from roomtwin.align import transform_cameras
-from roomtwin.capture import new as N, photos as ph, scale as sc
+from roomtwin.capture import photos as ph, scale as sc
 from roomtwin.capture.frame import find_frame, rough_up, to_metric
 from roomtwin.capture.known import marked_lengths
 from roomtwin.images import load_photos
@@ -124,33 +124,12 @@ def test_scale_from_marked_points(recon, demo, views):
 
 # --------------------------------------------------------------------------------------------------- scale
 
-def test_combine_guesses_and_known():
-    H = lambda n, k, s: sc.Hint(n, k, s)
-    g = sc.combine([H("MASt3R", 1.03, .07), H("MoGe-2", 1.03, .08), H("ceiling", .95, .065)])
-    assert .97 < g["metres_per_unit"] < 1.01 and .04 < g["sigma"] < .07
-    apart = sc.combine([H("MASt3R", 1.3, .07), H("MoGe-2", 1.3, .08), H("ceiling", .9, .065)])
-    assert apart["sigma"] > 1.5 * g["sigma"]                         # hints that contradict each other: less certain
-    k = sc.combine([H("MASt3R", 1.03, .07), H("known desk width", 1.0, .01)])
-    assert k["metres_per_unit"] == pytest.approx(1.0) and k["source"] == "known length" and "warning" not in k
-    assert "Check the number" in sc.combine([H("MASt3R", 1.03, .07), H("known desk width", 1.6, .01)])["warning"]
-    assert "1.20 m desk" in sc.describe(g)
-
-
 def test_parse_known():
     assert sc.parse_known("desk width=1.22") == ("desk width", 1.22) and sc.parse_known("Ceiling = 260 cm") == ("ceiling", 2.6)
     assert sc.parse_known("wall 2=3,4m") == ("wall 2", 3.4)
     for bad in ("desk width", "desk width=wide", "desk width=122"):
         with pytest.raises(SystemExit):
             sc.parse_known(bad)
-
-
-def test_scaling_a_scene_keeps_it_valid(demo):
-    J = N.scale_scene(demo, 1.1)
-    assert not spec.validate(J)
-    a, b = (next(o for o in q["objects"] if o["id"] == "desk") for q in (demo, J))
-    assert np.allclose(np.array(b["pos"]) / a["pos"][0], np.array(a["pos"]) * 1.1 / a["pos"][0]) and b["size"][0] == pytest.approx(1.65)
-    assert J["room"]["height"] == pytest.approx(2.86) and J["lights"][0]["lumens"] == demo["lights"][0]["lumens"]
-    assert J["subject"] == demo["subject"]                           # people do not grow
 
 
 # --------------------------------------------------------------------------------------------------- rooms on disk

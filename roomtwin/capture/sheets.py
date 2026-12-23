@@ -130,7 +130,7 @@ def points(room, views, answers, ids=None):
     """Zoomed crops for the objects that have no points yet: several photos of one object per sheet while they stay readable."""
     d = _fresh(room.tasks / "2_points")
     todo, panels = [], {}
-    objs = [o for o in answers["objects"] if not o.get("points") and (not ids or o["id"] in ids)]
+    objs = [o for o in T.unread(answers) if not ids or o["id"] in ids]
     want = {o["id"]: best_photos(o, views) for o in objs}
     for n, v in views.items():                      # photo by photo, so that each is opened once
         here = [o for o in objs if n in want[o["id"]]]

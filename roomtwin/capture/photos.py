@@ -84,25 +84,37 @@ def model_crop(w, h):
     return (w, s) if w >= h else (s, h)
 
 
-def ingest(folder, out, gap_min=GAP_MIN, log=print):
-    """Copy the photos of `folder` into `out` and describe them in out/photos.json. Returns the list of descriptions."""
-    folder, out = Path(folder).expanduser(), Path(out)
+def photo_files(folder, log=lambda m: None):
+    """The photos in a folder, one per name."""
+    folder = Path(folder).expanduser()
     if not folder.is_dir():
         raise SystemExit(f"{folder} is not a folder of photos")
-    files, seen = [], {}
+    seen = {}
     for p in sorted(folder.iterdir()):
         if p.suffix.lower() in SUFFIXES and not p.name.startswith("."):
             if p.stem in seen:
-                log(f"  {p.name}: skipped, same name as {seen[p.stem]}")
-                continue
-            seen[p.stem] = p.name
-            files.append(p)
-    if len(files) < 3:
-        raise SystemExit(f"{len(files)} photos in {folder}: at least 3 are needed, 12 or more give a complete room")
+                log(f"  {p.name}: skipped, same name as {seen[p.stem].name}")
+            seen.setdefault(p.stem, p)
+    if len(seen) < 3:
+        raise SystemExit(f"{len(seen)} photos in {folder}: at least 3 are needed, 12 or more give a complete room")
+    return list(seen.values())
+
+
+def changes(folder, items, out):
+    """What is different in the folder since `items` were read from it: names that are (new, gone, changed)."""
+    now, was = {p.name: p.stat().st_size for p in photo_files(folder)}, {i["source"]: i.get("bytes") for i in items}
+    if Path(folder).expanduser().resolve() == Path(out).resolve():         # our own copies: HEIC is JPEG there, some are cropped
+        return [], [], []
+    return sorted(set(now) - set(was)), sorted(set(was) - set(now)), sorted(n for n in set(now) & set(was) if was[n] not in (None, now[n]))
+
+
+def ingest(folder, out, gap_min=GAP_MIN, log=print):
+    """Copy the photos of `folder` into `out` and describe them in out/photos.json. Returns the list of descriptions."""
+    files, out = photo_files(folder, log), Path(out)
     out.mkdir(parents=True, exist_ok=True)
     items = []
     for p in files:
-        dst = out / f"{p.stem}.jpg"
+        dst, size = out / f"{p.stem}.jpg", p.stat().st_size
         if p.suffix.lower() in (".heic", ".heif"):
             to_jpeg(p, dst)
             ex = read_exif(dst)
@@ -123,7 +135,7 @@ def ingest(folder, out, gap_min=GAP_MIN, log=print):
             im = ImageOps.exif_transpose(Image.open(dst)).convert("RGB")
             x, y = (w - cw) // 2, (h - ch) // 2
             im.crop((x, y, x + cw, y + ch)).save(dst, quality=95)
-        items.append(dict(name=p.stem, source=p.name, width=cw, height=ch, f_px=round(f_px, 3), f35=ex["f35"] or DEFAULT_F35,
+        items.append(dict(name=p.stem, source=p.name, bytes=size, width=cw, height=ch, f_px=round(f_px, 3), f35=ex["f35"] or DEFAULT_F35,
                           lens=ex["lens"], time=ex["time"], cropped_from=None if (cw, ch) == (w, h) else [w, h],
                           f35_assumed=ex["f35"] is None))
     for it, s in zip(items, split_sessions([i["time"] for i in items], gap_min)):
@@ -142,10 +154,23 @@ def session_names(items):
     return {s: [i["name"] for i in items if i["session"] == s] for s in sorted({i["session"] for i in items})}
 
 
+BLURRED = 1.75               # below this the camera has moved by 9 px of 1600 or more, or missed the focus
+
+
 def sharpness(path, long_side=1024):
-    """Variance of the Laplacian at 1024 px: far below its neighbours means motion blur."""
+    """How sharp the strongest edges are: 2.3 to 3.1 in 48 sharp photos, below 1.55 for a hand shake of 17 px (of 1600), 1 at worst.
+
+    Compares every edge with itself: its steepness now against its steepness after a blur of 3 px. So it does not matter how much there is to
+    see in a photo. Shake only blurs the edges across its direction, hence the worst of eight directions counts (each with its neighbours: a
+    single soft lampshade is no shake). inf when there are too few edges to tell."""
     import cv2
-    g = np.asarray(ImageOps.exif_transpose(Image.open(path)).convert("L"))
+    g = np.asarray(ImageOps.exif_transpose(Image.open(path)).convert("L"), np.float32)
     s = long_side / max(g.shape)
     g = cv2.resize(g, None, fx=s, fy=s, interpolation=cv2.INTER_AREA) if s < 1 else g
-    return float(cv2.Laplacian(g, cv2.CV_64F).var())
+    grad = lambda sigma: [cv2.Sobel(cv2.GaussianBlur(g, (0, 0), sigma), cv2.CV_32F, *d) for d in ((1, 0), (0, 1))]
+    (fx, fy), (cx, cy) = grad(.8), grad(3.)
+    fine, coarse = np.sqrt(cv2.dilate(fx * fx + fy * fy, np.ones((3, 3)))), np.hypot(cx, cy)
+    top = (coarse > .98 * cv2.dilate(coarse, np.ones((5, 5)))) & (coarse > 12) & (coarse < 400)           # the ridges of the edges
+    ratio, way = fine[top] / coarse[top], np.round(np.arctan2(cy, cx)[top] / np.pi * 8).astype(int) % 8
+    fans = [ratio[np.isin(way, [(i - 1) % 8, i, (i + 1) % 8])] for i in range(8)]
+    return min((float(np.median(q)) for q in fans if len(q) >= max(150, .06 * len(ratio))), default=float("inf"))

@@ -5,7 +5,7 @@ import json
 import numpy as np
 import pytest
 
-from roomtwin.capture import objects as O, tasks as T
+from roomtwin.capture import objects as O, size, tasks as T
 from tests.capture.conftest import HERE, demo_views, perfect_answers, true_at, true_point
 
 
@@ -84,9 +84,9 @@ def test_movable_objects_are_not_mixed_between_sessions(demo):
 
 def test_sizes_from_corners(demo, views):
     A = perfect_answers(demo, views, noise=0.7)
-    assert O.measured(A, views, "desk width") == pytest.approx(1.5, abs=.01)
-    assert O.measured(A, views, "bookshelf height") == pytest.approx(1.75, abs=.02)
-    assert O.measured(A, views, "unicorn width") is None and O.measured(A, views, "desk colour") is None
+    assert size.measured(A, views, "desk width") == pytest.approx(1.5, abs=.01)
+    assert size.measured(A, views, "bookshelf height") == pytest.approx(1.75, abs=.02)
+    assert size.measured(A, views, "unicorn width") is None and size.measured(A, views, "desk colour") is None
 
 
 def test_stage():
@@ -103,7 +103,7 @@ def test_a_real_reading_of_the_demo_photos(views, demo):
     t = T.triangulated(A, views)
     assert np.median([r["worst_px"] for q in t.values() for r in q.values()]) < 1.5
     for what, true in (("desk width", 1.5), ("desk height", .74), ("bookshelf height", 1.75), ("laptop width", .31)):
-        assert O.measured(A, views, what) == pytest.approx(true, abs=.03), what
+        assert size.measured(A, views, what) == pytest.approx(true, abs=.03), what
     truth = {o["id"]: o for o in demo["objects"]} | {"poster_1": next(o for o in demo["objects"] if o["id"] == "poster")}
     d = {(i, n): np.linalg.norm(r["xyz"] - true_point(truth[i], true_at(truth[i]["kind"], n))) for i in ("desk", "shelf", "wardrobe", "laptop", "poster_1")
          for n, r in t[i].items() if not n.startswith("foot_") and true_at(truth[i]["kind"], n)}

@@ -1,16 +1,19 @@
-"""How many metres is one reconstruction unit? Several independent opinions, each with its uncertainty, and their combination.
+"""How many metres is one reconstruction unit? Several opinions, each with its uncertainty, and their combination.
 
 Photos alone never tell the size of a room. The opinions ("hints"), as (metres per unit, relative 1-sigma):
 
   MASt3R     the network that aligns the photos was trained on metres; its raw depth against the aligned depth
   MoGe-2     a second network that guesses metric depth from single photos
-  ceiling    rooms are 2.4 to 3.0 m high
-  door       doors are 2.0 to 2.1 m high (needs the door's top and bottom: from the answers, or an open door)
-  desk       desks are 0.70 to 0.78 m high (the office standard is 0.74 +- 0.02); same source
+  ceiling    most ceilings are 2.5 to 3.0 m high, old buildings have more, attics and cellars less
+  door       most doors are 2.0 to 2.2 m high (needs the door's top and bottom, from the answers)
+  desk       most desks are 0.70 to 0.78 m high; same source. A raised standing desk contradicts the rest and is left out
   known      a length the owner measured, or an object of known size: replaces all guesses and is checked against them
 
-The two networks are wrong in the same direction more often than not (similar training data), so they count as correlated.
-The sigmas are set from two rooms only (room1, the invented demo room): see docs/capture.md for the measured errors.
+Opinions of one kind err together: the two networks learned from similar data, and a room with a high ceiling usually has high doors too.
+So each kind counts as correlated (0.5), and three guesses about ordinary rooms are not three independent measurements.
+
+The sigmas come from what exists in homes (ceiling, door, desk) and from four rooms with a known size (the networks): docs/capture.md. That is
+little, so the printed range is two sigmas wide, meant to hold 9 times out of 10 (Student's t for four rooms, not 1.64 as for many).
 """
 from __future__ import annotations
 import json
@@ -19,11 +22,13 @@ from dataclasses import asdict, dataclass
 import cv2
 import numpy as np
 
-SIGMA = {"MASt3R": 0.07, "MoGe-2": 0.08, "ceiling": 0.065, "door": 0.02, "desk": 0.04}
-SAME_ORIGIN = 0.5                 # correlation of the two networks' errors
-CEILING_M, DOOR_M, DESK_M = 2.70, 2.04, 0.74
+SIGMA = {"MASt3R": 0.08, "MoGe-2": 0.07, "ceiling": 0.10, "door": 0.05, "desk": 0.05}
+KINDS = ({"MASt3R", "MoGe-2"}, {"ceiling", "door", "desk"})      # opinions that err together
+SAME_ORIGIN = 0.5                 # and how much: correlation of their errors
+CEILING_M, DOOR_M, DESK_M = 2.75, 2.08, 0.74
 KNOWN_SIGMA = 0.01                # an object of known size, all its corners marked
 END_CM = 2.0                      # how well we find the same two ends in the photos that the owner held the tape to
+RANGE = 2.0                       # sigmas in the range we print
 
 
 def known_sigma(metres):
@@ -75,53 +80,84 @@ def height_hint(name, units, metres, sigma, note=""):
     return Hint(name, metres / units, sigma, note)
 
 
-def combine(hints):
-    """-> dict(metres_per_unit, sigma, hints). Weighted mean of the logs with correlated network errors; when the hints
-    disagree by more than their sigmas say, the uncertainty grows accordingly. A known length decides alone."""
-    known = [h for h in hints if h.name.startswith("known")]
-    guess = [h for h in hints if not h.name.startswith("known")]
+def _mean(hs):
+    """Weighted mean of the logs with correlated errors, its sigma (larger when the hints contradict each other), and how much they do."""
+    x = np.log([h.metres_per_unit for h in hs]); s = np.array([h.sigma for h in hs])
+    rho = np.array([[1. if i is j else SAME_ORIGIN if any({i.name, j.name} <= k for k in KINDS) else 0. for j in hs] for i in hs])
+    W = np.linalg.inv(rho * np.outer(s, s))
+    var = 1 / W.sum(); m = var * (W @ x).sum()
+    chi = np.sqrt((x - m) @ W @ (x - m) / max(len(hs) - 1, 1))
+    return float(np.exp(m)), float(np.sqrt(var) * max(1, chi))
 
-    def mean(hs):
-        x = np.log([h.metres_per_unit for h in hs]); s = np.array([h.sigma for h in hs])
-        rho = np.array([[1. if i is j else SAME_ORIGIN if {i.name, j.name} == {"MASt3R", "MoGe-2"} else 0. for j in hs] for i in hs])
-        W = np.linalg.inv(rho * np.outer(s, s))
-        var = 1 / W.sum(); m = var * (W @ x).sum()
-        chi = np.sqrt((x - m) @ W @ (x - m) / max(len(hs) - 1, 1))
-        return float(np.exp(m)), float(np.sqrt(var) * max(1, chi))
-    out = dict(hints=[asdict(h) for h in hints])
-    if guess:
-        k, s = mean(guess)
-        out["guess"] = dict(metres_per_unit=k, sigma=s)
-    if known:
-        k, s = mean(known)
-        out["known_vs_guess_pct"] = (k / out["guess"]["metres_per_unit"] - 1) * 100 if guess else None
-        if guess and abs(np.log(k / out["guess"]["metres_per_unit"])) > 3 * out["guess"]["sigma"]:
-            out["warning"] = (f"the known length says {100 * (k / out['guess']['metres_per_unit'] - 1):+.0f} % against all other hints. "
-                              "Check the number, its unit, and that the right two points were measured.")
+
+def _stranger(hs):
+    """The guess that fits the others least, when it is over 2.5 sigmas off: a standing desk, a loft. Needs three others to outvote it."""
+    if len(hs) < 4:
+        return None
+    off = []
+    for h in hs:
+        m, s = _mean([o for o in hs if o is not h]); off.append(abs(np.log(h.metres_per_unit / m)) / np.hypot(s, h.sigma))
+    return hs[int(np.argmax(off))] if max(off) > 2.5 else None
+
+
+def combine(hints):
+    """-> dict(metres_per_unit, sigma, hints, source, guess, warning). A known length decides alone, the guesses only check it."""
     if not hints:
         raise ValueError("no scale hint at all")
-    out.update(metres_per_unit=k, sigma=s, source="known length" if known else "guessed from " + ", ".join(h.name for h in guess))
+    known, guess = ([h for h in hints if h.name.startswith("known") == k] for k in (True, False))
+    out, warn = dict(hints=[asdict(h) for h in hints]), []
+    while odd := _stranger(guess):
+        guess = [h for h in guess if h is not odd]; out.setdefault("left_out", []).append(odd.name)
+    if guess:
+        k, s = _mean(guess)
+        out["guess"] = dict(metres_per_unit=k, sigma=s)
+    if known:
+        if guess and abs(np.log(_mean(known)[0] / k)) > 3 * s:
+            warn.append(f"the known length says {100 * (_mean(known)[0] / k - 1):+.0f} % against all other hints. Check the number, its unit, and that the right two points were measured.")
+        k, s = _mean(known)
+        out["known_vs_guess_pct"] = (k / out["guess"]["metres_per_unit"] - 1) * 100 if guess else None
+        for i, a in enumerate(known):
+            for b in known[i + 1:]:
+                d = a.metres_per_unit / b.metres_per_unit - 1
+                if abs(d) > 2.5 * np.hypot(a.sigma, b.sigma):
+                    warn.append(f"the known lengths \"{a.name[6:]}\" and \"{b.name[6:]}\" contradict each other by {abs(100 * d):.0f} %: one of them is wrong. "
+                                f"Measure again, or take one back:  roomtwin scale <room> --forget \"{b.name[6:]}\"")
+    out.update(metres_per_unit=k, sigma=s, source=("measured: " if known else "guessed from ") + ", ".join(h.name.removeprefix("known ") for h in known or guess))
+    if warn:
+        out["warning"] = " ".join(warn)
     return out
+
+
+def is_known(c):
+    return any(h["name"].startswith("known") for h in c["hints"])
 
 
 def percent(e):
     return f"{100 * e:.0f} %" if e >= .02 else f"{100 * e:.1f} %"
 
 
-def describe(c):
-    """The result in plain words."""
+def expected(c):
+    """The honest error in one sentence."""
+    e = RANGE * c["sigma"]
+    return (f"within +-{percent(e)}, 9 times out of 10: what measures 1.20 m here is really {1.2 * (1 - e):.2f} to {1.2 * (1 + e):.2f} m. "
+            "Proportions are much better than that")
+
+
+def describe(c, ask=True):
+    """The result in plain words. ask: say how a measured length would help."""
     lines = []
     for h in c["hints"]:
         lines.append(f"  {h['name']:<22} {100 * (h['metres_per_unit'] / c['metres_per_unit'] - 1):+5.1f} % against the result, "
-                     f"trusted to {100 * h['sigma']:.0f} %   {h['note']}")
-    e = c["sigma"]
-    lines.append(f"  -> sizes are {c['source']}, expected error about {percent(e)} (a 1.20 m desk could really be "
-                 f"{1.2 * (1 - e):.2f} to {1.2 * (1 + e):.2f} m; proportions are much better than that)")
+                     f"trusted to {100 * h['sigma']:.0f} %   {h['note']}" + ("   LEFT OUT, contradicts all others" if h["name"] in c.get("left_out", []) else ""))
+    lines.append(f"  -> sizes are {c['source']}; {expected(c)}.")
     if c.get("warning"):
         lines.append("  WARNING: " + c["warning"])
-    elif not c["source"].startswith("known"):
-        lines.append("  One measured length removes most of it:  roomtwin scale <room> --known \"ceiling=2.60\"  (or \"desk width=1.20\")")
+    elif ask and not is_known(c):
+        lines.append("  One length measured with a tape makes this 5 times better:  roomtwin scale <room> --known \"ceiling=2.60\"  (or \"desk width=1.20\")")
     return "\n".join(lines)
+
+
+SAME_NAME = {"ceiling height": "ceiling", "room height": "ceiling", "height": "ceiling", "longest wall": "room length", "length": "room length", "width": "room width"}
 
 
 def parse_known(text):
@@ -141,4 +177,5 @@ def parse_known(text):
         raise SystemExit(f"--known {text!r}: {v!r} is not a number")
     if not 0.02 < m < 30:
         raise SystemExit(f"--known {text!r}: {m} m is not a length inside a room. Metres are expected (or write cm).")
-    return " ".join(what.lower().replace("_", " ").split()), m
+    what = " ".join(what.lower().replace("_", " ").split())
+    return SAME_NAME.get(what, what), m

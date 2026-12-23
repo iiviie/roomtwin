@@ -100,6 +100,7 @@ def detect_structure(scene, photo_refine=True, nonmanhattan_deg=3.0, assume_heig
                 outv.append([v])
         return [float(np.mean(g)) for g in outv]
 
+    unseen = []
     if assume_height is not None:                # a side of the room without any wall: close it where the seen things end
         low = P[(P[:, 1] > -.1) & (P[:, 1] < 2.0)]
         for ax, (e, o) in enumerate(((ea, eb), (eb, ea))):
@@ -109,7 +110,7 @@ def detect_structure(scene, photo_refine=True, nonmanhattan_deg=3.0, assume_heig
                     continue
                 at = float(np.percentile(c, 1 if side > 0 else 99)) - .05 * side
                 struct.append(dict(axis=ax, side=side, coord=at))
-                out["assumed"].append(f"wall at {'ab'[ax]} = {at:.2f}")
+                out["assumed"].append(f"wall at the {'low' if side > 0 else 'high'} end of {'ab'[ax]}"); unseen.append((ax, at))
                 log(f"no wall seen at the {'low' if side > 0 else 'high'} end of axis {'ab'[ax]}: closed at {at:.2f} m where the seen things end")
     A = merged([c["coord"] for c in struct if c["axis"] == 0])
     B = merged([c["coord"] for c in struct if c["axis"] == 1])
@@ -250,6 +251,9 @@ def detect_structure(scene, photo_refine=True, nonmanhattan_deg=3.0, assume_heig
         w.update(A3=A3.tolist(), B3=B3.tolist(), n3=n3.tolist(), d3=float(-n3 @ A3),
                  length_m=float(np.linalg.norm(B3 - A3)), height_m=H,
                  plane=dict(n=n3.tolist(), d=float(-n3 @ A3), note="n.x + d = 0, n points into the room"))
+        ax = int(abs(L["n2"][1]) > .7)
+        if any(a == ax and abs(V[k][ax] - at) < .1 for a, at in unseen):
+            w["assumed"] = True                  # no photo shows it: lengths that end here mean nothing
     out["walls"] = walls
     out["polygon_xz"] = [[float(to3(p, 0)[0]), float(to3(p, 0)[2])] for p in V2]
     out["polygon_ab"] = V2.tolist()
