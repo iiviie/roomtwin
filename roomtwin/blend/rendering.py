@@ -2,7 +2,7 @@
 import json, math, os, tempfile, time
 import bpy
 import numpy as np
-from . import bounce, phone, scene as S, stage, timeline, units
+from . import bounce, phone, scene as S, stage, timeline, units, window
 
 
 def gpu_cycles():
@@ -27,7 +27,7 @@ def settings(sc, engine="EEVEE", samples=None):
 
 def goto(sc, shot, long_side=None):
     """Make `shot` the live view, exactly as it was planned (stage.show), and move the timeline to it."""
-    stage.show(sc, shot, long_side); timeline.jump(sc, shot); bpy.context.view_layer.update()
+    stage.show(sc, shot, long_side); timeline.jump(sc, shot); bpy.context.view_layer.update(); window.fit(sc)
 
 
 def render(sc):
@@ -112,11 +112,8 @@ def meter_shots(sc, only=None):
 
 
 def default_view(sc):
-    """What the owner sees when the file opens: through the camera, rendered, sidebar open (its tab cannot be preset)."""
-    settings(sc, "EEVEE")
-    for scr in bpy.data.screens:
-        for ar in scr.areas:
-            if ar.type != "VIEW_3D": continue
-            sp = ar.spaces[0]; sp.region_3d.view_perspective = "CAMERA"; sp.shading.type = "RENDERED"; sp.shading.use_scene_lights_render = sp.shading.use_scene_world_render = True
-            sp.show_region_ui = True; sp.lock_camera = False; sp.overlay.show_floor = sp.overlay.show_axis_x = sp.overlay.show_axis_y = False; sp.lens = 30; sp.clip_start = .02
-            sp.overlay.show_relationship_lines = False; sp.overlay.show_extras = True
+    """What the owner sees when the file opens: shot 1 through the phone, rendered, no guides or outlines over it, nothing else in the window but the sidebar (window.py)."""
+    L = [o for o in sc.objects if o.get("rt_role") == "shot"]; settings(sc, "EEVEE"); first = next((m.camera for m in sorted(sc.timeline_markers, key=lambda m: m.frame) if m.camera), None)
+    if first in L: goto(sc, first)
+    for o in bpy.context.selected_objects: o.select_set(False)
+    window.layout(sc)

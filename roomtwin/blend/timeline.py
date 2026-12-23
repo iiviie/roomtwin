@@ -5,7 +5,7 @@ Without it the same states are in the file as keyframes (write), so the arrow ke
 our own code drives the scene (sleep / wake): an animated value jumps back at every render, and a lamp moved by hand would too.
 What Blender cannot keyframe is the shape of the frame: without the add-on a 9:16 shot shows in the 16:9 frame of the first shot."""
 import bpy
-from . import scene as S, stage
+from . import scene as S, stage, window
 
 STAND_INS = "Without the Room add-on"      # Blender cannot keyframe a mesh: copies of what changes its shape (the person's pose, a lamp's stand) that show in their own frames
 _at = {}      # scene -> the frame that was handled last
@@ -26,12 +26,13 @@ def on_frame(sc, _dg=None):
     """Blender calls this before it draws a new frame, and also when a render of the same frame starts: then nothing may change."""
     if _at.get(sc.name) == sc.frame_current: return
     _at[sc.name] = sc.frame_current; cam = shot_at(sc, sc.frame_current)
-    if cam and cam.name != sc.get("rt_shown"): stage.show(sc, cam)
+    if cam and cam.name != sc.get("rt_shown"): stage.show(sc, cam); window.fit(sc)
 
 
 @bpy.app.handlers.persistent
 def on_load(_=None):
     for sc in bpy.data.scenes: sleep(sc); _at[sc.name] = sc.frame_current
+    if any("rt_room" in sc for sc in bpy.data.scenes): window.room_tab()
 
 
 @bpy.app.handlers.persistent
