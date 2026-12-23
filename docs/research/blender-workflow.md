@@ -195,7 +195,7 @@ Cycles: 4 diffuse bounces, caustics off, clamp indirect 4, OpenImageDenoise on t
 
 | as Blender ships it | shadows off | **transparent shadows off** | + ray tracing and GI back on |
 |---|---|---|---|
-| 384 | 22 | **38** | about 40 (from the table above) |
+| 384 | 22 | **38** | **39** (re-measured on the final scene) |
 
 `material.use_transparent_shadow` is on by default for every material and makes EEVEE re-shade every surface into every shadow map. `materials.py` turns it off for all but sheer cloth: 23-88 s per frame became 1.5-1.9 s.
 40-50 ms per sample suggests roughly 20 frames per second while moving at that size; the real viewport was **not measured** (no window).
