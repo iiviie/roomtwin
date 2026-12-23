@@ -10,6 +10,7 @@ from . import furniture, lamps, materials, phone, shell, subject, things, units
 from .. import spec as spec_
 
 SCHEMA = spec_.SCHEMA
+MIRRORS = "Mirrors in the live view (untick for speed)"
 CLUTTER = "Clutter (untick to tidy up)"
 
 
@@ -63,7 +64,7 @@ def build_object(spec, C, by_id, root=".", wall_mat=None):
     o = fn(spec.get("name", spec["id"]), **kw)
     move_to(o, C); place(o, spec, by_id); o["rt_id"] = spec["id"]; o["rt_kind"] = kind; o["rt_role"] = "object"
     if kind in ("office_chair", "chair") or "chair" in spec["id"].lower() or "seat" in spec.get("tags", []): o["rt_seat"] = True
-    mirror_probe(o, C)
+    mirror_probe(o)
     by_id[spec["id"]] = o; return o
 
 
@@ -100,16 +101,16 @@ def set_light(fix, lumens=None, cct=None, on=None):
             e = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"); e.inputs["Emission Color"].default_value = (*materials.cct(fix["rt_cct"]), 1); e.inputs["Emission Strength"].default_value = units.radiance(nits) if lm else 0
 
 
-def mirror_probe(o, C):
+def mirror_probe(o):
     """EEVEE only reflects what the camera sees anyway, so a mirror stays blank in the live view. A plane probe on the glass renders the room once more from behind it.
-    Cycles does not need it and ignores it."""
+    Cycles does not need it and ignores it. The probe must stand at least its clip distance (1 cm) in front of the glass, closer it silently does nothing."""
     slots = {i for i, m in enumerate(o.data.materials) if m and m.get("rt_spec", "").startswith('{"kind": "mirror"')}; P = [p for p in o.data.polygons if p.material_index in slots]
     if not P: return
     big = max(P, key=lambda p: (round(p.area, 4), -p.normal.y)); n = big.normal.copy()      # front and back of the glass are equally big: take the front
     if big.area < .02: return      # hand mirrors are not worth another render of the room
     V = [o.data.vertices[i].co for p in P if p.normal.dot(n) > .99 for i in p.vertices]; R = n.to_track_quat("Z", "Y").to_matrix(); Q = [R.transposed() @ v for v in V]; lo, hi = ([f(q[i] for q in Q) for i in range(3)] for f in (min, max))
-    d = bpy.data.lightprobes.new(o.name + " reflection", "PLANE"); d.influence_distance = .05; d.clip_start = .01; q = bpy.data.objects.new(d.name, d); C.objects.link(q); q.parent = o
-    q.matrix_local = Matrix.Translation(R @ Vector(((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, hi[2] + .002))) @ R.to_4x4() @ Matrix.Diagonal(((hi[0] - lo[0]) / 2, (hi[1] - lo[1]) / 2, 1, 1)); q["rt_role"] = "helper"; q.hide_select = True
+    C = coll(MIRRORS); d = bpy.data.lightprobes.new(o.name + " reflection", "PLANE"); d.influence_distance = .05; d.clip_start = .01; q = bpy.data.objects.new(d.name, d); C.objects.link(q); q.parent = o
+    q.matrix_local = Matrix.Translation(R @ Vector(((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, hi[2] + .012))) @ R.to_4x4() @ Matrix.Diagonal(((hi[0] - lo[0]) / 2, (hi[1] - lo[1]) / 2, 1, 1)); q["rt_role"] = "helper"; q.hide_select = True
 
 
 def twins(specs):
@@ -189,6 +190,12 @@ def build_shot(spec, C, i):
     return o
 
 
+def overview(J):
+    """A first view for rooms that have no shots yet: from the farthest corner across the room."""
+    P = J["room"]["polygon_xz"]; c = [sum(p[i] for p in P) / len(P) for i in (0, 1)]; v = max(P, key=lambda p: math.dist(p, c)); at = lambda k, y: [c[0] + k * (v[0] - c[0]), y, c[1] + k * (v[1] - c[1])]
+    return {"name": "Overview", "pos": at(.8, 1.6), "look_at": at(-.4, .8), "lens": "0.5x", "aspect": "16:9"}
+
+
 def build_photo_cameras(cams, C):
     """The calibrated phone photos as cameras (cams.json: OpenCV, metric, y up; X_cam = R X + t), to lay a render over each photo."""
     for q in json.load(open(cams)) if isinstance(cams, str) else cams:
@@ -252,9 +259,10 @@ def build(J, session=None, tidy=False, cams=None, root=None):
         todo = [q for q in todo if q["id"] not in done]
     if J.get("subject"):
         q = J["subject"]; o = subject.add_subject(q.get("height", 1.75), q.get("pose", "talking"), q.get("seat_h", .47), subj); place(o, q, {}); ids["subject"] = o
-    for i, q in enumerate(J.get("shots", [])): ids["shot:" + q["name"]] = build_shot({"subject": J.get("subject"), **q}, shots, i)
+    J["shots"] = J.get("shots") or [overview(J)]
+    for i, q in enumerate(J["shots"]): ids["shot:" + q["name"]] = build_shot({"subject": J.get("subject"), **q}, shots, i)
     if cams: c = coll("Photo cameras"); build_photo_cameras(cams, c); find_layer(bpy.context.view_layer.layer_collection, c.name).hide_viewport = True
-    s.frame_start = 1; s.frame_end = max(1, len(J.get("shots", []))); s["rt_presets"] = json.dumps(J.get("light_presets", {})); s["rt_schema"] = SCHEMA; s["rt_room"] = json.dumps(J["room"])
+    s.frame_start = 1; s.frame_end = len(J["shots"]); s["rt_presets"] = json.dumps(J.get("light_presets", {})); s["rt_schema"] = SCHEMA; s["rt_room"] = json.dumps(J["room"])
     k = 0
     for o in s.objects:                      # one stable id per real thing for the object-index pass
         if o.type == "MESH": k += 1; o.pass_index = k

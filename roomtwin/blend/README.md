@@ -22,5 +22,13 @@ $B -b work/demo.blend --python roomtwin/blend/export_web.py -- work/room.glb --b
 | `quickscore.py`, `overlay.py` | placeholder score, extra framing guides |
 | `make.py`, `export_web.py` | command-line tools, run by Blender. `make.py --session B --tidy --cams cams.json` |
 | `compare.py` | renders from the photo cameras next to, over and blinking with the photos (run with .venv python) |
+| `../../docs/objects.md` | what may stand in room.json: every kind, option and material |
 | `../../addon/` | the "Room" panel as a Blender extension |
 | `../../tests/blend/` | `check_*.py` run inside Blender (start them all with `pytest tests/blend`), `gallery.py` (every kind on a studio floor), `bench.py`, `profile_eevee.py` |
+
+## Good to know
+
+- Colours are developed with Filmic, Medium High Contrast: the closest of seven curves to this project's phone photos (table in the research doc). room.json can choose another one: `"look": {"view_transform": .., "look": ..}`.
+- A real room with 178 objects (391 000 faces) builds in 6 s and makes a 23 MB .blend. On an M1 Pro the live view needs about 54 ms per sample at 960 x 720, 82 ms with a wardrobe mirror. The mirror's cost is there even when it is out of view; untick the collection "Mirrors in the live view" to save it. Cycles, 96 samples, 1280 x 720: 43 s.
+- Lines that start with `BLEND` in the output are worth reading: unknown options, missing mesh files, one thing described twice.
+- Change something? `pytest tests/blend` (30 s, no rendering) and then look: `tests/blend/gallery.py`, `python -m roomtwin.blend.compare`.

@@ -74,8 +74,8 @@ def meter(sc, w=96, engine="EEVEE", samples=4, target=.27, face_weight=.5):
             if v: v.sort(); face = v[len(v) // 2]
     e = units.auto_exposure(mean, target)
     if face: e = (1 - face_weight) * e + face_weight * units.auto_exposure(face, .26)
-    hi = sorted(Y)[int(.98 * len(Y))]
-    return min(e, units.auto_exposure(hi, 4.0)) if hi > 0 else e     # do not blow more than 2 % of the frame past 4x white
+    Y.sort(); caps = [units.auto_exposure(Y[int(q * len(Y))], top) for q, top in ((.98, 4.0), (.90, .95)) if Y[int(q * len(Y))] > 0]
+    return min(e, *caps) if caps else e     # at most 2 % of the frame beyond 4x white; the brightest tenth (pale walls) stays below white: .57 to .83 in the phone photos
 
 
 def meter_presets(sc, engine="CYCLES", samples=8):
