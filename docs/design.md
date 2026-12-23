@@ -1,0 +1,90 @@
+# roomtwin design: photos → clean room → good shots
+
+**Goal, in the owner's words:** "I just take images and it turns everything into a 3D model which I can simulate in Blender to go through
+angles and composition", and it should know what a good frame is, find good angles fast, and say what lighting would work.
+
+The scan (points, fused mesh, splats) is no longer the product. It is the measuring tape. The product is a room of **clean,
+separate, correctly sized objects** with real materials and real lights, plus an engine that finds and explains shots in it.
+
+Research behind each choice: [`research/`](research/). This page is the contract between the parts.
+
+```
+photos ─► measure ─► room.json ─┬─► blend ───► room.blend (open it, "Room" tab), room.glb (web)
+        cameras, shell, depth   ├─► compose ─► shots[] + reasons  ┐ written back
+        objects, colours        └─► light ───► light_presets{} + advice ┘ into room.json
+```
+
+## 1. One file: `room.json` (`roomtwin.scene/1`)
+
+`roomtwin/spec.py` is the definition: load, validate, sessions, tidy, walls, boxes. Every part reads and writes this file and nothing else
+crosses between parts. Add a kind or a field there first, with a test.
+
+| field | content |
+|---|---|
+| `room` | `polygon_xz`, `height`, `openings[] {wall, kind, s0, s1, y0, y1, ...}`, `wall_mat`, `wall_mats{"i"}`, `floor_mat`, `ceiling_mat`, `floor_dir_deg`, `skirting` |
+| `objects[]` | `id, kind, pos, yaw_deg, size [w,h,d], mat, on` + options of the kind. Optional: `sessions {"A": {pos, yaw_deg}}`, `movable`, `tidy: "remove"` (clothes, clutter), `tags`, `boxes`, `mesh` (path relative to room.json, kind `mesh`), `source`, `sigma`, `evidence` |
+| `tags` | what the frame score must know: `text`, `screen_on`, `face`, `laundry`, `unmade_bed`, `open_wardrobe`, `plant`, `books`, `mirror`, `frame` (door, window, alcove, picture) |
+| `lights[]` | `id, kind, pos, yaw_deg, lumens, cct, on, movable, owned` + options. `sigma_lumens` when known |
+| `light_presets{}` | `name: {lights: {id: {on, lumens, cct, pos?, yaw_deg?}}, wb, exposure?, score, why[]}` |
+| `subject` | `pos, yaw_deg, pose (standing, seated, talking), height, seat_h` |
+| `shots[]` | `name, pos, look_at, lens, aspect, preset, subject, shot (CU, MCU, MS, WS), score, why[] , fix[], terms{}` |
+| `phone` | `lenses {"1x": mm_eq}`, `video_crop` |
+
+Conventions: metres, y up, yaw 0 faces +z, `pos` = centre of the footprint at the underside (exceptions: `spec.MOUNTED`), all `points` in room
+coordinates, colours `#rrggbb` in sRGB. Blender is `(x, -z, y)` and only `roomtwin/blend` knows that.
+
+## 2. Parts and who owns which files
+
+| part | files | runs in |
+|---|---|---|
+| spec | `roomtwin/spec.py`, `tests/test_spec.py` | both |
+| blend: builders, materials, lights, renders, export | `roomtwin/blend/`, `tests/blend/` | Blender 5.2 |
+| measure: keypoints, fit, layout, colours | `roomtwin/fit/`, `rooms/room1/` | `.venv` |
+| soft meshes: masks, image-to-3D, clean, place | `roomtwin/softmesh/`, `methods/midi/` | `envs/` |
+| compose: framing, score, search, reasons | `roomtwin/compose/` | `.venv`; the scorer also in Blender (numpy only) |
+| light: features, score, advice | `roomtwin/light/` | `.venv` and Blender (numpy only) |
+| panel | `addon/roomtwin_panel/` | Blender |
+| pipeline and command | `roomtwin/cli.py`, `roomtwin/capture/`, `.claude/skills/roomtwin/` | `.venv` |
+| web viewer | `viewer/` | browser |
+
+A part never edits another part's files. It asks for a change by writing it in its report.
+
+## 3. Interfaces
+
+```python
+# compose
+find_shots(J, k=6, shots=("MCU","MS","WS"), aspect="16:9", subject=None, budget_s=10) -> [shot dict]       # ready for J["shots"]
+score_view(J, view) -> {"total": 0..100, "terms": {name: 0..1}, "why": [str], "fix": [str], "rejected": str|None}
+    # view = {pos, look_at | yaw/pitch, lens, aspect, subject, preset}. The same function ranks, explains and drives the panel.
+# light
+advise(J, view) -> {"now": {...}, "ladder": [{"step", "score", "lux", "why": [str], "preset": {...}}]}
+score_light(J, view, preset) -> {"total", "terms", "why", "fix"}
+# blend (inside Blender)
+blend.build(J) -> {id: object};  blend.render(...);  blend.export_glb(path)
+```
+
+`score_view` works on small buffers (object id, depth, luminance) drawn from `spec.boxes`; Blender-side checks may feed it real id and depth
+passes. Search and explanation must use the same terms, so that a shot is never recommended for one reason and praised for another.
+
+## 4. Commands
+
+```
+roomtwin new photos/ --out rooms/x        cameras, scale, shell, depth
+roomtwin objects rooms/x                  keypoint tasks → answers → fit → room.json      (a Claude session answers the tasks, or a click page)
+roomtwin blend rooms/x                    room.blend + room.glb
+roomtwin shots rooms/x                    finds shots, writes them into room.json and the .blend, prints reasons
+roomtwin light rooms/x                    light advice
+roomtwin build photos/ --out rooms/x      all of the above
+```
+
+Private things (photos, crops, textures, meshes made from photos, renders of the real room, .blend, .glb) stay in git-ignored folders. In git:
+code, geometry numbers, generic object names, and pictures of invented rooms only.
+
+## 5. Done means
+
+1. A stranger opening `room.blend` recognises the room next to the photo, and nothing looks melted, floating or cut through.
+2. Placed furniture agrees with the photos: outline within 6 px at 1536 px, sizes within 2 cm where they can be checked.
+3. The found shots beat random ones and hand-planted bad ones, look different from each other, and each says why in plain words.
+4. The light advice starts from the lamps the owner has and shows the gain of each step.
+5. Each of these runs from one command, on a second room too.
+6. Judged by eye on rendered pictures, by someone who did not build it.

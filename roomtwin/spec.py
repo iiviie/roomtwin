@@ -1,0 +1,236 @@
+"""room.json ("roomtwin.scene/1"): the one file every part of roomtwin reads and writes. See docs/design.md.
+
+Metric frame: metres, y up, floor y = 0. An object with yaw 0 faces +z; yaw turns it about +y, so its front looks along
+(sin yaw, 0, cos yaw). `pos` is the centre of the footprint at the underside, except for kinds in MOUNTED (see there).
+`size` is [width, height, depth] in the object's own axes: always the true outer size.
+
+Only numpy and the standard library: Blender's Python imports this file too.
+"""
+import copy, json, math
+import numpy as np
+
+SCHEMA = "roomtwin.scene/1"
+
+# kind: (default size w h d, how noticeable it is in a picture 0..1)
+KINDS = {
+    "box": ((.4, .4, .4), .3), "rounded_box": ((.3, .5, .3), .3), "clutter": ((.1, .12, .1), .3), "blob": ((.8, .5, .8), .4),
+    "mesh": ((.6, .85, .6), .5),
+    "wardrobe": ((1., 2., .5), .3), "cabinet": ((.8, .8, .4), .3), "shelf": ((.8, 1.75, .28), .6), "desk": ((1.2, .75, .6), .3),
+    "table": ((.6, .5, .4), .3), "bed": ((1.05, .95, 2.), .5), "mattress": ((.95, .12, 1.95), .5), "sofa": ((1.8, .8, .85), .4),
+    "pillow": ((.65, .16, .42), .3), "blanket": ((1., .25, .8), .4), "rug": ((1.6, .012, 1.1), .3),
+    "office_chair": ((.62, 1.05, .62), .4), "chair": ((.55, .87, .55), .4), "stool": ((.4, .45, .4), .3),
+    "monitor": ((.61, .46, .2), .6), "laptop": ((.31, .22, .22), .5), "mug": ((.085, .095, .085), .2), "cable": ((.1, .1, .1), .1),
+    "suitcase": ((.7, .28, .5), .4), "purifier": ((.24, .47, .24), .3), "plant": ((.45, .9, .45), .6), "fan": ((1.1, .4, 1.1), .5),
+    "frame": ((.45, .6, .025), .7), "note_grid": ((.5, .5, .003), .5), "curtain": ((1.4, 2.4, .1), .3),
+    "beam": ((3., .35, .06), .1), "column": ((.3, 2.6, .3), .1), "wall_plate": ((.15, .1, .012), .15),
+    "string_lights": ((1., .1, .02), .6),
+}
+LIGHTS = ("tube", "ring", "lamp", "pendant", "panel", "window", "fairy")
+# pos is not the underside: tube = centre of the lamp on the wall; pendant and fan = the ceiling point they hang from;
+# window and panel lights = centre of the glowing face. `points` (cable, string_lights, fairy) are room coordinates.
+MOUNTED = {"tube": "centre", "window": "centre", "panel": "centre", "pendant": "top", "fan": "top"}
+SOURCES = ("fit", "generated", "library", "prior", "user")      # "prior" = size guessed from the kind: show it as a guess
+
+
+def load(path):
+    J = json.load(open(path))
+    bad = validate(J)
+    if bad:
+        raise ValueError(f"{path}: " + "; ".join(bad[:8]))
+    return J
+
+
+def save(J, path):
+    bad = validate(J)
+    if bad:
+        raise ValueError("; ".join(bad[:8]))
+    with open(path, "w") as f:
+        f.write(json.dumps(J, indent=1) + "\n")
+
+
+def size_of(o):
+    if "size" in o:
+        return ([float(v) for v in o["size"]] + [.02])[:3]      # flat lights (window, panel) may give only width and height
+    return list(KINDS.get(o["kind"], KINDS["box"])[0])
+
+
+def validate(J):
+    """List of problems in plain words; empty when the scene is usable."""
+    bad = []
+    if J.get("schema") != SCHEMA:
+        return [f"schema is {J.get('schema')!r}, expected {SCHEMA!r}"]
+    P = J.get("room", {}).get("polygon_xz") or []
+    if len(P) < 3 or not J["room"].get("height", 0) > 1.5:
+        return ["room needs polygon_xz with at least 3 corners and a height over 1.5 m"]
+    ids = set()
+    finite = lambda v: all(isinstance(x, (int, float)) and math.isfinite(x) for x in v)
+    for i, op in enumerate(J["room"].get("openings", [])):
+        L = math.dist(P[op["wall"]], P[(op["wall"] + 1) % len(P)]) if 0 <= op["wall"] < len(P) else -1
+        if not (0 <= op["s0"] < op["s1"] <= L + .02 and 0 <= op["y0"] < op["y1"] <= J["room"]["height"] + .02):
+            bad.append(f"opening {i} does not fit in wall {op['wall']}")
+    for o in J.get("objects", []) + J.get("lights", []):
+        n = o.get("id", "?")
+        if n in ids or n == "?":
+            bad.append(f"id {n!r} is missing or used twice")
+        ids.add(n)
+        light = "lumens" in o
+        if o.get("kind") not in (LIGHTS if light else KINDS):
+            bad.append(f"{n}: unknown kind {o.get('kind')!r}")
+        elif len(o.get("pos", ())) != 3 or not finite(o["pos"]):
+            bad.append(f"{n}: pos must be 3 finite numbers")
+        elif not light and (len(size_of(o)) != 3 or not finite(size_of(o)) or min(size_of(o)) <= 0):
+            bad.append(f"{n}: size must be 3 positive numbers")
+        if o.get("source", "fit") not in SOURCES:
+            bad.append(f"{n}: unknown source {o['source']!r}")
+    for o in J.get("objects", []) + J.get("lights", []):
+        if o.get("on") and o["on"] not in ids:
+            bad.append(f"{o['id']}: stands on {o['on']!r}, which does not exist")
+    for name, p in J.get("light_presets", {}).items():
+        for k in p.get("lights", {}):
+            if k not in ids:
+                bad.append(f"light preset {name!r} names unknown light {k!r}")
+    return bad
+
+
+# ------------------------------------------------------------------------------------------------ variants of the scene
+
+def for_session(J, session=None, tidy=False):
+    """Copy with movable objects at their place in one photo session, and (tidy) without objects marked "tidy": "remove"."""
+    J = copy.deepcopy(J)
+    keep = []
+    for o in J.get("objects", []) + J.get("lights", []):
+        o.update(o.get("sessions", {}).get(session, {}) if session else {})
+        if not (tidy and o.get("tidy") == "remove") and not o.get("absent"):
+            keep.append(o["id"])
+    for k in ("objects", "lights"):
+        J[k] = [o for o in J.get(k, []) if o["id"] in keep and (o.get("on") is None or o["on"] in keep)]
+    return J
+
+
+# ------------------------------------------------------------------------------------------------ geometry for search and light
+
+def yaw_xz(yaw_deg, lx, lz):
+    c, s = math.cos(math.radians(yaw_deg)), math.sin(math.radians(yaw_deg))
+    return c * lx + s * lz, -s * lx + c * lz
+
+
+def parts(o):
+    """The object as a few boxes in its own frame: [(x, y0, z, w, h, d)], y0 = underside. `boxes` in the object overrides it."""
+    if "boxes" in o:
+        return [tuple(b) for b in o["boxes"]]
+    w, h, d = size_of(o); k = o["kind"]
+    if k == "desk":
+        t = o.get("top", .03); p = o.get("pedestal")            # pedestal: {"side": "left"|"right", "w": .4}, as seen from the front
+        out = [(0, h - t, 0, w, t, d), (0, h - t - .3, -d / 2 + .06, w - .1, .3, .02)]
+        legs = [-1, 1]
+        if p:
+            sx = -1 if p.get("side", "right") == "left" else 1
+            out.append((sx * (w - p["w"]) / 2, 0, 0, p["w"], h - t, d - .02)); legs = [-sx]
+        return out + [(sx * (w / 2 - .03), 0, 0, .05, h - t, d - .05) for sx in legs]
+    if k == "table":
+        t = o.get("top", .025); return [(0, h - t, 0, w, t, d)] + [(sx * (w / 2 - .03), 0, 0, .03, h - t, d * .8) for sx in (-1, 1)]
+    if k in ("chair", "office_chair"):
+        s = o.get("seat_h", .45); return [(0, s - .06, 0, w * .85, .06, d * .85), (0, s, -d * .4, w * .8, h - s, .07), (0, 0, 0, w * .6, s - .06, d * .6)]
+    if k == "sofa":
+        s = o.get("seat_h", .43); return [(0, 0, 0, w, s, d), (0, s, -d * .36, w, h - s, d * .28)]
+    if k == "bed":
+        return [(0, 0, 0, w, min(h, .52), d), (0, 0, -d / 2, w, h, .04)]
+    if k == "monitor":
+        sh = o.get("panel_h", w * 9 / 16); return [(0, h - sh, 0, w, sh, .04), (0, 0, -.02, .24, h - sh, min(d, .1))]
+    if k == "plant":
+        return [(0, 0, 0, w * .54, h * .26, d * .54), (0, h * .26, 0, w * .75, h * .74, d * .75)]
+    if k == "fan":
+        return [(0, -h, 0, w, .06, d), (0, -h, 0, .12, h, .12)]
+    if k in ("cable", "string_lights"):
+        return []
+    if k == "ring":
+        return [(0, h - w / 2, 0, w, w, .05), (0, 0, 0, .05, h - w / 2, .05)]
+    if k == "lamp":
+        return [(0, h - .05, d * .32, w, .05, w), (0, 0, -d * .3, w * .5, h, .04)]
+    if k == "tube":
+        return [(0, -.02, 0, o.get("length", 1.2), .04, .05)]
+    if k == "pendant":
+        return [(0, -h, 0, w, w, d)]
+    if k in ("window", "panel", "fairy"):
+        return []
+    return [(0, 0, 0, w, h, d)]
+
+
+LIGHT_SIZE = {"ring": (.32, 1.6, .32), "lamp": (.16, .42, .3), "pendant": (.3, .9, .3), "tube": (1.2, .04, .05)}
+
+
+def boxes(J):
+    """All furniture and lamp bodies as oriented boxes.
+
+    -> (B, owner): B is (n, 8) float: centre x y z, half size x y z, cos yaw, sin yaw; owner[i] = id of the object.
+    World point of local (lx, ly, lz): x = cx + c*lx + s*lz, y = cy + ly, z = cz - s*lx + c*lz.
+    """
+    B, owner = [], []
+    for o in J.get("objects", []) + J.get("lights", []):
+        if "size" not in o and o["kind"] in LIGHT_SIZE:
+            o = {**o, "size": LIGHT_SIZE[o["kind"]]}
+        yaw = o.get("yaw_deg", 0.); c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+        for x, y0, z, w, h, d in parts(o):
+            dx, dz = yaw_xz(yaw, x, z)
+            B.append([o["pos"][0] + dx, o["pos"][1] + y0 + h / 2, o["pos"][2] + dz, w / 2, h / 2, d / 2, c, s]); owner.append(o["id"])
+    return np.array(B, float).reshape(-1, 8), owner
+
+
+def walls(J):
+    """One dict per wall i, from corner i to corner i + 1: A, B (x, z), u = direction along it, n = unit normal into the room, L."""
+    P = np.array(J["room"]["polygon_xz"], float); Q = np.roll(P, -1, 0)
+    area = np.sum(P[:, 0] * Q[:, 1] - Q[:, 0] * P[:, 1]) / 2
+    out = []
+    for i, (A, B) in enumerate(zip(P, Q)):
+        L = float(np.linalg.norm(B - A)); u = (B - A) / L
+        out.append({"i": i, "A": A, "B": B, "u": u, "n": np.array([-u[1], u[0]]) * np.sign(area), "L": L})
+    return out
+
+
+def on_wall(J, wall, s, y=0., off=0.):
+    """Room point s metres along a wall, y up, `off` metres into the room; and the yaw that faces into the room."""
+    w = walls(J)[wall]; p = w["A"] + w["u"] * s + w["n"] * off
+    return [float(p[0]), float(y), float(p[1])], math.degrees(math.atan2(w["n"][0], w["n"][1]))
+
+
+def inside(J, x, z, margin=0.):
+    """Is (x, z) on the floor, at least `margin` from every wall? Works on arrays."""
+    x, z = np.asarray(x, float), np.asarray(z, float); hit = np.zeros(np.broadcast(x, z).shape, bool); near = np.full(hit.shape, np.inf)
+    for w in walls(J):
+        (ax, az), (bx, bz) = w["A"], w["B"]
+        if az != bz:
+            hit ^= ((az > z) != (bz > z)) & (x < (bx - ax) * (z - az) / (bz - az) + ax)
+        t = np.clip((x - ax) * w["u"][0] + (z - az) * w["u"][1], 0, w["L"])
+        near = np.minimum(near, np.hypot(x - ax - t * w["u"][0], z - az - t * w["u"][1]))
+    return hit & (near >= margin)
+
+
+def main_yaw(J):
+    """Angle (deg, -45..45) that turns the room frame onto the wall directions."""
+    a = sum(w["L"] * np.exp(4j * math.atan2(-w["u"][1], w["u"][0])) for w in walls(J))
+    return math.degrees(np.angle(a)) / 4
+
+
+def aligned(J):
+    """(copy turned so that walls run along x and z, back) where back(x, z) and back.yaw(deg) return to the original frame."""
+    a = main_yaw(J); K = copy.deepcopy(J)
+    turn = lambda x, z: yaw_xz(-a, x, z)
+    K["room"]["polygon_xz"] = [list(turn(*p)) for p in J["room"]["polygon_xz"]]
+
+    def move(q):
+        for f in ("pos", "look_at"):
+            if f in q:
+                x, z = turn(q[f][0], q[f][2]); q[f] = [x, q[f][1], z]
+        if "points" in q:
+            q["points"] = [[turn(p[0], p[2])[0], p[1], turn(p[0], p[2])[1]] for p in q["points"]]
+        if "pos" in q:
+            q["yaw_deg"] = q.get("yaw_deg", 0.) - a
+        for v in q.get("sessions", {}).values():
+            move(v)
+    for q in K.get("objects", []) + K.get("lights", []) + ([K["subject"]] if K.get("subject") else []):
+        move(q)
+
+    def back(x, z):
+        return yaw_xz(a, x, z)
+    back.yaw = lambda deg: deg + a
+    return K, back
