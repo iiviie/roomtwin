@@ -57,7 +57,7 @@ def show(o): R.step(d=0) if sc.camera == o else core.RR.goto(sc, o)
 live.scene = lambda: sc; t = draw_all(); print("TEST draws", len(Fake.texts), "texts"); assert all(len(v) > 15 for v in Fake.tips.values()), {k: v for k, v in Fake.tips.items() if len(v) <= 15}
 jargon = ("preset", "MCU", "BROLL", "cct", "lumens", "EEVEE", "Cycles", "subject"); assert not [w for w in jargon if w in t + " ".join(Fake.tips.values())], [w for w in jargon if w in t + " ".join(Fake.tips.values())]
 
-L = ops.listed(sc); assert len(L) >= 4 and [ops.full(o)["score"] for o in L] == sorted((ops.full(o)["score"] for o in L), reverse=True) and all(ops.full(o)["when"] == "night" and ops.full(o)["aspect"] == "16:9" for o in L); assert sc.camera == L[0], "opens on the best planned shot"
+L = ops.listed(sc); assert len(L) >= 4 and [o.name for o in L] == [s["name"] for s in core.direct().spec.in_order([ops.full(o) for o in core.shots()]) if s.get("by") == "direct" and s["when"] == "night" and s["aspect"] == "16:9"] and all(ops.full(o)["when"] == "night" and ops.full(o)["aspect"] == "16:9" for o in L); assert sc.camera == L[0], "opens on the first planned shot"
 R.step(d=1); assert sc.camera == L[1]; R.step(d=-1); assert sc.camera == L[0]; sc.rt_shape = "9:16"; assert sc.camera == ops.listed(sc)[0] and sc.render.resolution_y > sc.render.resolution_x; sc.rt_when = "day"; assert ops.full(sc.camera)["when"] == "day"; sc.rt_kind = "look"; assert ops.listed(sc) and not ops.full(sc.camera).get("by"); print("TEST the lists: evening and day, sideways and upright, looking around")
 sc.rt_kind = "all"; sc.rt_when, sc.rt_shape = "night", "16:9"; draw_all()
 

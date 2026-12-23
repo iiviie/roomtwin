@@ -57,7 +57,7 @@ A normal shot of `room.json` ([design.md](design.md)) and:
 - **Chores** (`clear.py`) are what one person does in a few minutes: clear a desk, put the washing away, fold a blanket, carry a stool or a suitcase to where the picture does not show it. They come from `tidy: "remove"` and
   `movable` in `room.json`. Small things on one desk are one chore, not twenty.
 - **Seats.** Everything with a seat height is a seat (`spec.is_seat`): an armchair scanned from photos as well. You sit on it where it stands, or the steps say where to move it.
-- **The ring light** goes on its stand, outside the picture, and not where a black screen or a mirror would show it as a white circle (15 points off). A mirror on a wardrobe door turns with the door.
+- **The ring light** goes on its stand, outside the picture, and not where a black screen or a mirror would show it as a white circle (30 points off the light, and it is the drawback the shot names). A mirror on a wardrobe door turns with the door.
 - **A glowing small lamp behind you** may cost up to 15 points when mixes of lamps are compared. The numbers for "wall tube on" and "wall tube off, desk lamp glowing" were within 2 points of each other in six pairs, less than
   anybody knows about the lamps. Rendered side by side, the darker room with the glowing lamp was the better picture each time.
 - **An idea counts when faultless frames compete.** Up to 10 points between a picture that an idea carries and a correct but empty one decide which gets a place in the plan. They are not in the score.
@@ -97,6 +97,7 @@ Every round: render the plan in Blender (Cycles, 640 pixels, person in place, la
 | 5 | the ring light in the wardrobe mirror; standing people marked down because the stand ends at eye height | the mirror turns with its door; light at eye height is as good as above it, as the study in the light note found |
 | 6 | three pictures of somebody standing before the same wall; "a frame in a frame" for a white door in a white wall | a second picture of the same kind has to be 5 points better; most of what is round a frame has to be lighter or darker than the frame |
 | 7 | the ring light throws a dark, sharp shadow of the person onto the wall beside them, and the number did not know it | your own shadow costs up to 14 points of the light when it has an edge in the picture and falls on something light; the drawback under the shot says so |
+| 8 | the ring light big and white in the mirror behind somebody at the desk, 15 points off were not enough; a passport picture before a plain wall on top of the list; "open door behind" for the edge of a door | 30 points off, and the drawback says so; the list is in the order of the plan, where an idea counts; a door gives a picture its name only when it fills a seventh of it |
 
 **Against two baselines**, scored and rendered the same way, in the evening and sideways. "The obvious set-up" is what most people do: sit down where the chair stands, put the phone on a few books on the desk, leave the lamps as they
 are. The random views are the first three of all views that are possible at all (you in the picture, nothing in front of your face).

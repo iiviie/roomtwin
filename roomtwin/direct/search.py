@@ -156,8 +156,8 @@ class Director:
             D = sorted((f for f in done if f["group"] == g), key=lambda f: -f["rank"]); chosen += self.differ(D, share[g], chosen)
         left = sorted((f for f in done if not any(f is c for c in chosen)), key=lambda f: -f["rank"]); chosen += self.differ(left, k - len(chosen), chosen)
         for f in chosen:                           # the light was searched in the room as it is; its number is that of the room as it will be, with the chores done
-            if f["shot"]["dress"]: f["light"] = light_of(f["J"], f["shot"])[0]; f["total"] = float(worth(f["frame"], f["light"]))
-        return sorted(chosen, key=lambda f: -f["total"])
+            if f["shot"]["dress"]: was = f["total"]; f["light"] = light_of(f["J"], f["shot"])[0]; f["total"] = float(worth(f["frame"], f["light"])); f["rank"] += f["total"] - was
+        return sorted(chosen, key=lambda f: -f["rank"])      # as they were chosen: a picture with an idea before a correct but empty one with two points more
 
     def differ(self, D, n, have):
         """The n best of the finalists D that are different pictures from each other and from `have`. One more person standing before the same wall has to be better by a few points than somebody on a chair or before another wall."""

@@ -160,6 +160,7 @@ def reasons(D, f):
     dark = b.faults(); bad += [(1.1 * (1 - b.total / 100), low(t)) for t in dark[:1] if b.total < 85]; bad += [(.3 if "glasses" in t else .6, low(t.rstrip("."))) for t in watch_out(b) if "glasses" in t or ("in the picture. Cover" in t or "in the picture. Close" in t) and not only_small(D, t)][:1]
     cast = float(np.ravel(b.m.get("cast", 0))[0])
     if cast > .04: bad.append((2.5 * cast, "your shadow shows on the wall behind you: one step further away from the wall makes it softer"))
+    if D.lights.mirrored(b): bad.append((2., "the ring light shows as a white circle in a mirror or a dark screen: move it sideways, or cover the mirror"))      # the first thing anybody sees
     top = max(bad, default=(0, "")); return why[:3], cap(top[1].rstrip(".")) + "." if top[0] > .12 else ""
 
 

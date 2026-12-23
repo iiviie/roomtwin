@@ -135,7 +135,7 @@ class ROOM_UL_shots(UIList):
     def draw_filter(self, ctx, layout): pass
 
     def filter_items(self, ctx, data, prop):
-        L = list(getattr(data, prop)); sc = ctx.scene; order = sorted(range(len(L)), key=lambda i: (L[i].type != "CAMERA", -(full(L[i]).get("score") or -1), i)) if sc.rt_kind != "look" else list(range(len(L))); at = [0] * len(L)
+        L = list(getattr(data, prop)); sc = ctx.scene; order = sorted(range(len(L)), key=lambda i: ops.place(L[i], i)); at = [0] * len(L)
         for new, i in enumerate(order): at[i] = new
         return [self.bitflag_filter_item if o.type == "CAMERA" and ops.fits(o, sc) else 0 for o in L], at
 

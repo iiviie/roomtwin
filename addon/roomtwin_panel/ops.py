@@ -24,7 +24,12 @@ def fits(o, sc):
     return (g == k if k != "all" else g != "look") and (q.get("when") in (None, sc.rt_when)) and (g == "look" or q.get("aspect", "16:9") == sc.rt_shape or q.get("aspect") not in ("16:9", "9:16"))
 
 
-def listed(sc): return sorted((o for o in core.shots() if fits(o, sc)), key=lambda o: (-full(o).get("score", -1) if kind_of(full(o)) != "look" else 0))
+def place(o, i):
+    """Where a shot stands in the list: what you kept, then the plan in its own order (best first; an idea counts there, so the points may go up and down by a few)."""
+    return o.type != "CAMERA", full(o).get("by") != "me", i
+
+
+def listed(sc): return [o for i, o in sorted(enumerate(core.shots()), key=lambda q: place(q[1], q[0])) if fits(o, sc)]
 
 
 def show(ctx, o):

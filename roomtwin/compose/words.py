@@ -59,6 +59,7 @@ def seen_behind(S, buf, V):
     if V[HERO] >= 0: own[[g[1] for g in S.groups].index(S.heroes[int(V[HERO])].replace("on:", ""))] = True
     for i in np.argsort(-w):
         if w[i] < .004: break
+        if "door" in S.name(i) and np.mean(ok & (g == i)) < .15: continue      # the edge of a door at the border of the picture: whoever looks at it sees a wall
         if S.groups[i][0] not in QUIET and not own[i] and S.gid.get(S.seat) != i: best = int(i); break
     return best
 

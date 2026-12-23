@@ -11,7 +11,7 @@ from ..light.score import join, mirrored, score, stack
 DIMS = (.25, .5, 1.)
 WORK = 1.                                          # points of the total that one unit of effort (light/advise.py: a switch .3, moving a lamp about .8) has to bring
 
-MIRRORED = 15.                                     # points off the light for a ring that shows in a black screen or a mirror of the picture
+MIRRORED = 30.                                     # points off the light for a ring that shows in a black screen or a mirror of the picture
 
 
 def glass(lab, lit):
