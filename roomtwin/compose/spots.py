@@ -174,6 +174,11 @@ def wall_behind(poly, x, z, dx, dz):
 
 # ------------------------------------------------------------------------------------------------ the lists
 
+def at_front(o, x, z):
+    """Are hips at (x, z), numbers or arrays, sitting at the front of this desk?"""
+    lx, lz = spec.yaw_xz(-o.get("yaw_deg", 0.), x - o["pos"][0], z - o["pos"][2]); w, _, d = spec.size_of(o); return (abs(lx) < w / 2 + .2) & (lz > d / 2) & (lz < d / 2 + NEAR)
+
+
 class Spots:
     """Places for the person and the phone in one Scene. S = rows (x, z, t); labels[t] = dict(what, id, seat_h, pose)."""
 
@@ -194,7 +199,7 @@ class Spots:
             if ok("standing", "stand", "floor"):
                 t = kind("standing", None, "standing", 0., 2 if seat and seat.get("movable", True) else 0); spots += [(x, z, t) for x, z in grid if inside(A.poly, x, z, .25) and clear(A.boxes, A.chair0 if seat and seat.get("movable", True) else len(A.boxes), x, z, .26, .1, 1.8)]
             desks = [o for o in J["objects"] if o["kind"] in ("desk", "table") and .55 < o["pos"][1] + spec.size_of(o)[1] < .9 and spec.size_of(o)[0] > .7]
-            near_desk = lambda x, z: any(abs(lx) < spec.size_of(o)[0] / 2 + .2 and 0 < lz - spec.size_of(o)[2] / 2 < NEAR for o in desks for lx, lz in [spec.yaw_xz(-o.get("yaw_deg", 0.), x - o["pos"][0], z - o["pos"][2])])
+            near_desk = lambda x, z: any(at_front(o, x, z) for o in desks)
             if seat and seat.get("movable", True) and ok("chair", S.seat, seat["kind"], "desk"):
                 t = kind("chair", S.seat, "talking", seat_h, 1, rule_=1); here = [(float(A.chair_home[0]), float(A.chair_home[1]))]
                 here += [(x, z) for x, z in grid if inside(A.poly, x, z, .32) and clear(A.boxes, A.chair0, x, z, .30, .1, 1.2)]; spots += [(x, z, t) for x, z in here if wish is None or wish != "desk" or near_desk(x, z)]

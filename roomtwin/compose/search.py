@@ -23,6 +23,7 @@ SMALL = 54                                         # rows of the pictures the se
 AZ = 36                                            # directions round a person
 # how far the body may turn away from the phone: someone who talks to the camera faces it; at the desk, or in a wide shot, they may be busy
 TURNS = {"CU": (0.,), "MCU": (0.,), "MS": (-.7, -.35, 0., .35, .7), "WS": (-.6, -.3, 0., .3, .6)}
+WISHED = .04                                       # share of the picture a wished background must fill (for a thing as noticeable as a shelf)
 MAX_TURN = {"CU": .2, "MCU": .2, "MS": .2, "WS": .8, "BROLL": 1.}
 ABOVE = {"wide": (-3., 2.), "normal": (2.,)}       # degrees the camera looks down on the eyes; a wide lens a little lower keeps walls upright
 
@@ -146,7 +147,7 @@ class Search:
         self.S = S = Scene({**K, "subject": {k: v for k, v in own.items() if k in ("height", "colors")}}, preset or wish.get("preset"), height=own.get("height"))
         lens, self.crop = framing.lenses(J); want = wish.get("lens"); self.lens = [k for k in lens if want is None or k in np.atleast_1d(want)] or list(lens)
         self.tans = np.array([framing.half_tans(lens[k], aspect, self.crop) for k in self.lens]); self.mm = np.array([lens[k] for k in self.lens])
-        self.places = spots.Spots(S, fixed, wish.get("seat")); self.A, self.G, self.stands = S.A, self.places.G, self.places.stands; self.L = self._limits(wish); self.unmet = []
+        self.places = spots.Spots(S, fixed, wish.get("seat")); self.A, self.G, self.stands = S.A, self.places.G, self.places.stands; self.L = self._limits(wish)
         self.must = self._groups(wish["background"]) if wish.get("background") is not None else None
         W, H = view.frame_size(*self.tans[0], SMALL); self.small, self.big = (W, H), view.frame_size(*self.tans[0], view.HEIGHT)
 
@@ -174,12 +175,16 @@ class Search:
 
     def at_desk(self, Q):
         """Sitting at a desk?"""
-        return np.array([q[QT] >= 0 and self.places.labels[int(q[QT])]["what"] in ("chair", "desk", "fixed") and self.places.near_desk(q[QX], q[QZ]) for q in Q], bool)
+        sits = np.array([l["what"] in ("chair", "desk", "fixed") for l in self.places.labels] + [False]); t = Q[:, QT].astype(int); near = np.zeros(len(Q), bool)
+        for o in self.S.J["objects"]:
+            if o["kind"] in ("desk", "table"): near |= spots.at_front(o, Q[:, QX], Q[:, QZ])
+        return near & (t >= 0) & sits[np.maximum(t, -1)]
 
-    def score(self, Q, size=None, allowed=None):
+    def score(self, Q, size=None, wished=True):
         Q = np.ascontiguousarray(Q, np.float64); P, ok = spots.to_views(self.A, self.G, self.tans, Q); W, H = size or self.small
-        out, sig = evaluate(self.A, P, self.allowed if allowed is None else allowed, W, H); out[~ok, 0] = 0; self.renders += len(Q)
-        if self.must is not None: out[(sig[:, self.must].sum(1) < .3 * .02) & (Q[:, QT] >= 0), 0] = 0        # the wished thing must be visible
+        out, sig = evaluate(self.A, P, self.allowed, W, H); out[~ok, 0] = 0; self.renders += len(Q)
+        if wished and self.must is not None: out[(sig[:, self.must].sum(1) < .3 * WISHED) & (Q[:, QT] >= 0), 0] = 0        # the wished thing must be visible
+        if wished and self.wish.get("seat") == "desk": out[~self.at_desk(Q), 0] = 0                                    # the polish may roll the chair away from it
         wall = np.array([spots.wall_behind(self.A.poly, p[CX], p[CZ], math.sin(p[view.YAW] + a), math.cos(p[view.YAW] + a)) for p, a in zip(P, np.arctan((1 - 2 * Q[:, QU]) * P[:, TU]))]) if len(P) else np.zeros(0, int)
         return Pool(Q, P, out, sig, wall)
 
@@ -220,7 +225,7 @@ class Search:
     def steady(self, a, n, size=None, seed=0):
         """Average score when phone and person end up slightly off (the same errors for every shot)."""
         d = SLOPPY * np.random.default_rng(seed).standard_normal((1, n, NQ)); Q = (a.Q[:, None] + d).reshape(-1, NQ); Q[:, [QT, QLENS]] = np.repeat(a.Q[:, [QT, QLENS]], n, 0)
-        return self.score(Q, size).score.reshape(len(a), n).mean(1)
+        return self.score(Q, size, False).score.reshape(len(a), n).mean(1)
 
 
 #            first look per kind, polish (seeds, difference, rounds, shakes), then candidates for the last two rankings
@@ -265,7 +270,7 @@ def choose(F, a, k, shots, plan, per_wall=2):
         if p and len(chosen) < k and b.score[i[p[0]]] > b.score.max() - 25: j = i[p[0]]; chosen.append(j); start.append((b.sig[j], b.x[j], b.wall[j]))
     cap = math.ceil(k / max(len(shots), 1)) + 1
     while len(chosen) < k:
-        c = b[np.arange(len(b))]; full = [SHOTS.index(s) for s in shots if sum(b.col[j] == SHOTS.index(s) for j in chosen) >= cap]; c.score[np.isin(c.col, full)] = 0
+        c = b[np.arange(len(b))]; full = [SHOTS.index(s) for s in shots if sum(b.col[j] == SHOTS.index(s) for j in chosen) >= cap]; c.score = np.maximum(0, c.score - 12 * np.isin(c.col, full))      # variety is worth 12 points, not more
         p = pick(c, 1, 1., None, per_wall, start)
         if not p: break
         chosen.append(p[0]); start.append((b.sig[p[0]], b.x[p[0]], b.wall[p[0]]))
@@ -292,7 +297,9 @@ def find_shots(J, k=6, shots=("MCU", "MS", "WS"), aspect="16:9", subject=None, w
     info: a dict that receives timings and counts."""
     t0 = time.perf_counter(); shots = tuple(shots); plan = PLANS["quick" if budget_s < 3 else "normal" if budget_s < 15 else "slow"]
     F = Search(J, aspect, subject, wish, preset, threads); F.warm(); t1 = time.perf_counter(); a = candidates(F, shots, plan, seed, budget_s); t2 = time.perf_counter()
-    if a is None or not len(a): return []
+    if a is None or not len(a):
+        if info is not None: info["note"] = "nothing works" + (f" with {wish}: ask for less" if wish else ": there is no free place for both you and the phone")
+        return []
     b, steady = choose(F, a, k, shots, plan); t3 = time.perf_counter(); out = [words.shot(F, b.Q[i], b.P[i], SHOTS[b.col[i]], float(steady[i])) for i in range(len(b))]
     names = {}; out.sort(key=lambda s: -s["score"])
     for s in out: n = names[s["name"]] = names.get(s["name"], 0) + 1; s["name"] += f" ({n})" if n > 1 else ""

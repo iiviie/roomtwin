@@ -22,8 +22,8 @@ SHOT = np.array([(.36, .42, .58, .72), (.21, .26, .36, .44), (.13, .165, .235, .
 EYES = np.array([(.22, .34, .42, .62), (.13, .28, .39, .62), (.10, .27, .39, .62), (.08, .24, .38, .62), (.22, .42, .62, .80)])
 WEIGHTS = np.array([     # size eye  plcx look dist elev strc vert crop clr  sep  gap  merg ring clut rivl layr line fram bal  sett
     (.08, .12, .10, .05, .12, .09, .03, .01, .00, .05, .12, .03, .10, .08, .02, .03, .00, .00, .00, .02, .04),
-    (.08, .12, .10, .05, .10, .08, .03, .03, .00, .06, .11, .06, .09, .07, .04, .04, .01, .01, .01, .02, .10),
-    (.08, .10, .08, .04, .04, .05, .03, .05, .05, .06, .10, .07, .07, .05, .07, .06, .04, .03, .03, .03, .10),
+    (.08, .12, .10, .05, .10, .08, .03, .04, .00, .06, .11, .06, .09, .07, .04, .04, .01, .01, .01, .02, .10),
+    (.08, .10, .08, .04, .04, .05, .03, .07, .05, .06, .10, .07, .07, .05, .07, .06, .04, .03, .03, .03, .10),
     (.08, .05, .06, .03, .04, .02, .02, .08, .07, .05, .10, .05, .05, .03, .09, .06, .10, .08, .06, .05, .10),
     (.12, .08, .12, .00, .00, .08, .04, .10, .00, .16, .10, .00, .00, .00, .08, .10, .08, .04, .00, .04, .00)])
 CRITICAL = np.array([1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1, 0, 1, 0, 0, 0, 0, 0], bool)       # one of these being bad sinks the shot
@@ -72,7 +72,9 @@ def grade(raw, col, tall, T, n):
     T[SIZE] = trap(raw[SIZE], SHOT[col, 0], SHOT[col, 1], SHOT[col, 2], SHOT[col, 3])
     T[EYELINE] = trap(raw[EYELINE] - (.02 if tall and col < BROLL else 0.), EYES[col, 0], EYES[col, 1], EYES[col, 2], EYES[col, 3])
     off = abs(raw[PLACE_X] - .5)
-    T[PLACE_X] = trap(off, -2., -1., .10, .22) if tall else trap(off, -2., -1., .17, .31)
+    if not tall: T[PLACE_X] = trap(off, -2., -1., .17, .31)
+    elif col < 2: T[PLACE_X] = trap(off, -2., -1., .05, .18)                   # chest-up and closer: off centre by more than this and one shoulder is cut much more than the other
+    else: T[PLACE_X] = trap(off, -2., -1., .10, .22)
     T[LOOKROOM] = trap(raw[LOOKROOM], .18, .52, .66, .84) if raw[LOOKROOM] >= 0 else 1.
     T[DISTANCE] = trap(raw[DISTANCE], .45, 1.15, 98., 99.)
     T[ELEVATION] = bell(raw[ELEVATION], -4., 10., 9.) if col < BROLL else bell(raw[ELEVATION], -3., 28., 12.)

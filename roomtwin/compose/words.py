@@ -75,7 +75,7 @@ def shot(F, q, V, kind, steady):
     dist = math.dist(pos, mid); out = {"name": "", "pos": r3(turn(*pos)), "look_at": r3(turn(*framing.look_at(pos, V[YAW], V[PITCH], dist))), "lens": F.lens[int(q[9])], "aspect": F.aspect, "preset": S.preset, "subject": subj, "shot": kind}
     if hero: out["hero"] = hero
     if V[CHAIR] == 2: out["moves"] = {S.seat: {"absent": True}}                 # rolled out of the picture
-    R = view.score_view(J, out, parts=True); buf = R["buffers"]; behind = seen_behind(S, buf, V); back = S.name(behind) if behind is not None else "plain wall"
+    R = view.score_view(J, out, parts=True); buf = R["buffers"]; behind = seen_behind(S, buf, V) if F.must is None or hero else F.must[0]; back = S.name(behind) if behind is not None else "plain wall"
     if hero:
         name = f"{SIZE_WORD[kind]} of {S.hero_name(hero)}" + (f", {back} behind" if behind is not None else "")
     else: place, seat = person_place(F, lab, V); name = f"{SIZE_WORD[kind]} {place}, {back} behind"
@@ -94,11 +94,8 @@ def support_of(F, V):
 
 
 def desk_near(S, x, z):
-    from .spots import NEAR
-    for o in S.J["objects"]:
-        d, s = side_of(o, x, z)
-        if o["kind"] in ("desk", "table") and s == "in front of" and d < NEAR: return o
-    return None
+    from .spots import at_front
+    return next((o for o in S.J["objects"] if o["kind"] in ("desk", "table") and at_front(o, x, z)), None)
 
 
 def person_place(F, lab, V):
