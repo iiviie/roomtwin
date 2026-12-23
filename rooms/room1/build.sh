@@ -10,7 +10,7 @@ PY=.venv/bin/python; BLENDER=${BLENDER:-/Applications/Blender.app/Contents/MacOS
 B=$OUT/room.blend; [ $S = A ] || B=$OUT/room_$S.blend
 [ -f $OUT/meshes/chair.npz ] || $PY -m roomtwin.softmesh rooms/room1/soft_tasks.json rooms/room1/parts/soft.json
 $PY -m roomtwin.fit rooms/room1 --no-overlays | tail -1
-$PY roomtwin/gpulock.py -- $BLENDER -b --factory-startup --python-exit-code 3 --python roomtwin/blend/make.py -- $J $B --session $S --cams $CAMS 2>&1 | grep -E "^(BUILD|SAVED|METER|BLEND)|Error"
+$PY roomtwin/gpulock.py -- $BLENDER -b --factory-startup --python-exit-code 3 --python roomtwin/blend/make.py -- $J $B --session $S --cams $CAMS 2>&1 | grep -E "^(BUILD|SAVED|METER|BLEND)|Error" | grep -v "Not freed"
 [ "$1" = --looks ] || exit 0
 C="$PY -m roomtwin.blend.compare $J $CAMS --photos data/room1/images --session $S --samples 48 --out $OUT/compare_$S"
 if [ $S = B ]; then $C --long 1100 --views 7287,7289,7291,7292,7293
