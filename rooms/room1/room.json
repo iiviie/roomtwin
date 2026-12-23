@@ -8251,7 +8251,7 @@
    },
    "wb": 5800
   },
-  "Chest-up on the chair, sticky notes and desk lamp behind": {
+  "Chest-up standing by the folding floor table, sticky notes and desk lamp behind": {
    "lights": {
     "tube": {
      "on": false
@@ -8271,57 +8271,11 @@
      "lumens": 1000.0,
      "cct": 4800,
      "pos": [
-      0.13,
+      1.35,
       0.0,
-      0.39
+      0.62
      ],
-     "yaw_deg": 146,
-     "tilt_deg": 14,
-     "size": [
-      0.307,
-      1.6,
-      0.307
-     ]
-    },
-    "lamp_brass": {
-     "on": true,
-     "lumens": 200.0,
-     "cct": 3000
-    }
-   },
-   "wb": 4800,
-   "score": 95,
-   "why": [
-    "The ring light lights your face from in front, a little to your right, about 250 lux, which gives it shape."
-   ],
-   "by": "direct",
-   "name": "Chest-up on the chair, sticky notes and desk lamp behind"
-  },
-  "Chest-up standing by the desk, sticky notes and fairy lights behind": {
-   "lights": {
-    "tube": {
-     "on": false
-    },
-    "lamp": {
-     "on": true,
-     "lumens": 70.0,
-     "cct": 2000
-    },
-    "fairy": {
-     "on": true,
-     "lumens": 40.0,
-     "cct": 2700
-    },
-    "ring": {
-     "on": true,
-     "lumens": 1000.0,
-     "cct": 4800,
-     "pos": [
-      0.85,
-      0.0,
-      -0.14
-     ],
-     "yaw_deg": -126,
+     "yaw_deg": -154,
      "tilt_deg": -2,
      "size": [
       0.307,
@@ -8338,10 +8292,10 @@
    "wb": 4800,
    "score": 94,
    "why": [
-    "The ring light lights your face from in front, a little to your left, about 260 lux, which gives it shape."
+    "The ring light lights your face from in front, a little to your left, about 280 lux, which gives it shape."
    ],
    "by": "direct",
-   "name": "Chest-up standing by the desk, sticky notes and fairy lights behind"
+   "name": "Chest-up standing by the folding floor table, sticky notes and desk lamp behind"
   },
   "Waist-up at the desk, sticky notes and desk lamp behind": {
    "lights": {
@@ -8363,15 +8317,15 @@
      "lumens": 1000.0,
      "cct": 4800,
      "pos": [
-      0.59,
+      0.56,
       0.0,
-      0.41
+      0.3
      ],
      "yaw_deg": -167,
-     "tilt_deg": 0,
+     "tilt_deg": 14,
      "size": [
       0.307,
-      1.32,
+      1.6,
       0.307
      ]
     },
@@ -8384,12 +8338,12 @@
    "wb": 4700,
    "score": 92,
    "why": [
-    "The ring light lights your face from in front, a little to your left, about 230 lux, which gives it shape."
+    "The ring light lights your face from in front, a little to your left, about 240 lux, which gives it shape."
    ],
    "by": "direct",
    "name": "Waist-up at the desk, sticky notes and desk lamp behind"
   },
-  "Wide standing by the desk, sticky notes and desk lamp behind": {
+  "Chest-up standing by the side table, sticky notes and desk lamp behind": {
    "lights": {
     "tube": {
      "on": false
@@ -8409,11 +8363,11 @@
      "lumens": 1000.0,
      "cct": 4800,
      "pos": [
-      0.02,
+      -0.37,
       0.0,
-      0.36
+      0.39
      ],
-     "yaw_deg": 176,
+     "yaw_deg": -166,
      "tilt_deg": -2,
      "size": [
       0.307,
@@ -8422,18 +8376,22 @@
      ]
     },
     "lamp_brass": {
+     "on": false
+    },
+    "screen": {
      "on": true,
-     "lumens": 200.0,
-     "cct": 3000
+     "lumens": 230.0,
+     "cct": 6500,
+     "nits": 250
     }
    },
-   "wb": 4800,
-   "score": 92,
+   "wb": 4900,
+   "score": 91,
    "why": [
-    "The ring light lights your face from in front, a little to your right, about 230 lux, which gives it shape."
+    "1.2 m of air behind you, enough to stand free of the background."
    ],
    "by": "direct",
-   "name": "Wide standing by the desk, sticky notes and desk lamp behind"
+   "name": "Chest-up standing by the side table, sticky notes and desk lamp behind"
   },
   "Detail: the things on the desk, sticky notes and desk lamp behind": {
    "lights": {
@@ -8483,7 +8441,7 @@
    "by": "direct",
    "name": "Detail: the things on the desk, sticky notes and desk lamp behind"
   },
-  "Waist-up standing by the folding floor table, plain wall behind": {
+  "Wide standing by the desk, sticky notes and desk lamp behind": {
    "lights": {
     "tube": {
      "on": false
@@ -8503,61 +8461,11 @@
      "lumens": 1000.0,
      "cct": 4800,
      "pos": [
-      -1.03,
+      0.02,
       0.0,
-      -0.7
+      0.36
      ],
-     "yaw_deg": 69,
-     "tilt_deg": -1,
-     "size": [
-      0.307,
-      1.6,
-      0.307
-     ]
-    },
-    "lamp_brass": {
-     "on": false
-    },
-    "screen": {
-     "on": true,
-     "lumens": 230.0,
-     "cct": 6500,
-     "nits": 250
-    }
-   },
-   "wb": 4900,
-   "score": 71,
-   "why": [
-    "1.5 m of air behind you, enough to stand free of the background."
-   ],
-   "by": "direct",
-   "name": "Waist-up standing by the folding floor table, plain wall behind"
-  },
-  "Waist-up standing by the desk, sticky notes and desk lamp behind, upright": {
-   "lights": {
-    "tube": {
-     "on": false
-    },
-    "lamp": {
-     "on": true,
-     "lumens": 70.0,
-     "cct": 2000
-    },
-    "fairy": {
-     "on": true,
-     "lumens": 40.0,
-     "cct": 2700
-    },
-    "ring": {
-     "on": true,
-     "lumens": 1000.0,
-     "cct": 4800,
-     "pos": [
-      0.91,
-      0.0,
-      -0.08
-     ],
-     "yaw_deg": -133,
+     "yaw_deg": 176,
      "tilt_deg": -2,
      "size": [
       0.307,
@@ -8572,12 +8480,64 @@
     }
    },
    "wb": 4800,
-   "score": 96,
+   "score": 86,
    "why": [
-    "The ring light lights your face from in front, a little to your left, about 300 lux."
+    "The ring light lights your face from in front, a little to your right, about 230 lux, which gives it shape."
    ],
    "by": "direct",
-   "name": "Waist-up standing by the desk, sticky notes and desk lamp behind, upright"
+   "name": "Wide standing by the desk, sticky notes and desk lamp behind"
+  },
+  "Chest-up on the chair, plain wall behind": {
+   "lights": {
+    "tube": {
+     "on": true,
+     "lumens": 1700.0,
+     "cct": 5500
+    },
+    "lamp": {
+     "on": true,
+     "lumens": 70.0,
+     "cct": 2000
+    },
+    "fairy": {
+     "on": true,
+     "lumens": 40.0,
+     "cct": 2700
+    },
+    "ring": {
+     "on": true,
+     "lumens": 1000.0,
+     "cct": 4800,
+     "pos": [
+      -0.08,
+      0.0,
+      -0.92
+     ],
+     "yaw_deg": -27,
+     "tilt_deg": 0,
+     "size": [
+      0.307,
+      1.32,
+      0.307
+     ]
+    },
+    "lamp_brass": {
+     "on": false
+    },
+    "screen": {
+     "on": true,
+     "lumens": 230.0,
+     "cct": 6500,
+     "nits": 250
+    }
+   },
+   "wb": 5000,
+   "score": 83,
+   "why": [
+    "1.3 m of air behind you, enough to stand free of the background."
+   ],
+   "by": "direct",
+   "name": "Chest-up on the chair, plain wall behind"
   },
   "Chest-up standing by the bean bag, glazed balcony door behind, upright": {
    "lights": {
@@ -8647,11 +8607,11 @@
      "lumens": 1000.0,
      "cct": 4800,
      "pos": [
-      -0.63,
+      -0.64,
       0.0,
-      -0.24
+      -0.21
      ],
-     "yaw_deg": 115,
+     "yaw_deg": 118,
      "tilt_deg": 0,
      "size": [
       0.307,
@@ -8666,56 +8626,10 @@
    "wb": 4900,
    "score": 97,
    "why": [
-    "2.2 m of air behind you, so the room falls away and you stand free."
+    "2.3 m of air behind you, so the room falls away and you stand free."
    ],
    "by": "direct",
    "name": "Chest-up at the desk, open door behind, upright"
-  },
-  "Wide standing by the desk, sticky notes and desk lamp behind, upright": {
-   "lights": {
-    "tube": {
-     "on": false
-    },
-    "lamp": {
-     "on": true,
-     "lumens": 70.0,
-     "cct": 2000
-    },
-    "fairy": {
-     "on": true,
-     "lumens": 40.0,
-     "cct": 2700
-    },
-    "ring": {
-     "on": true,
-     "lumens": 1000.0,
-     "cct": 4800,
-     "pos": [
-      -0.05,
-      0.0,
-      0.32
-     ],
-     "yaw_deg": 171,
-     "tilt_deg": -2,
-     "size": [
-      0.307,
-      1.6,
-      0.307
-     ]
-    },
-    "lamp_brass": {
-     "on": true,
-     "lumens": 200.0,
-     "cct": 3000
-    }
-   },
-   "wb": 4800,
-   "score": 93,
-   "why": [
-    "The ring light lights your face from in front, a little to your right, about 250 lux, which gives it shape."
-   ],
-   "by": "direct",
-   "name": "Wide standing by the desk, sticky notes and desk lamp behind, upright"
   },
   "Waist-up at the desk, sticky notes and brass table lamp behind, upright": {
    "lights": {
@@ -8760,12 +8674,104 @@
     }
    },
    "wb": 5000,
-   "score": 99,
+   "score": 98,
    "why": [
     "The ring light lights your face from in front and to your right, about 300 lux, which gives it shape."
    ],
    "by": "direct",
    "name": "Waist-up at the desk, sticky notes and brass table lamp behind, upright"
+  },
+  "Waist-up standing by the desk, sticky notes and desk lamp behind, upright": {
+   "lights": {
+    "tube": {
+     "on": false
+    },
+    "lamp": {
+     "on": true,
+     "lumens": 70.0,
+     "cct": 2000
+    },
+    "fairy": {
+     "on": true,
+     "lumens": 40.0,
+     "cct": 2700
+    },
+    "ring": {
+     "on": true,
+     "lumens": 1000.0,
+     "cct": 4800,
+     "pos": [
+      1.01,
+      0.0,
+      -0.1
+     ],
+     "yaw_deg": -130,
+     "tilt_deg": -2,
+     "size": [
+      0.307,
+      1.6,
+      0.307
+     ]
+    },
+    "lamp_brass": {
+     "on": true,
+     "lumens": 200.0,
+     "cct": 3000
+    }
+   },
+   "wb": 4800,
+   "score": 87,
+   "why": [
+    "The ring light lights your face from in front, a little to your left, about 280 lux, which gives it shape."
+   ],
+   "by": "direct",
+   "name": "Waist-up standing by the desk, sticky notes and desk lamp behind, upright"
+  },
+  "Wide standing by the desk, sticky notes and desk lamp behind, upright": {
+   "lights": {
+    "tube": {
+     "on": false
+    },
+    "lamp": {
+     "on": true,
+     "lumens": 70.0,
+     "cct": 2000
+    },
+    "fairy": {
+     "on": true,
+     "lumens": 40.0,
+     "cct": 2700
+    },
+    "ring": {
+     "on": true,
+     "lumens": 1000.0,
+     "cct": 4800,
+     "pos": [
+      -0.05,
+      0.0,
+      0.32
+     ],
+     "yaw_deg": 171,
+     "tilt_deg": -2,
+     "size": [
+      0.307,
+      1.6,
+      0.307
+     ]
+    },
+    "lamp_brass": {
+     "on": true,
+     "lumens": 200.0,
+     "cct": 3000
+    }
+   },
+   "wb": 4800,
+   "score": 85,
+   "why": [
+    "The ring light lights your face from in front, a little to your right, about 250 lux, which gives it shape."
+   ],
+   "by": "direct",
+   "name": "Wide standing by the desk, sticky notes and desk lamp behind, upright"
   },
   "Detail: the things on the desk, upright": {
    "lights": {
@@ -9156,6 +9162,57 @@
    "by": "direct",
    "name": "Chest-up standing by the bean bag, plain wall behind, upright, by day"
   },
+  "Waist-up standing by the desk, sticky notes and desk lamp behind, upright, by day": {
+   "lights": {
+    "tube": {
+     "on": false
+    },
+    "lamp": {
+     "on": true,
+     "lumens": 70.0,
+     "cct": 2000
+    },
+    "fairy": {
+     "on": true,
+     "lumens": 40.0,
+     "cct": 2700
+    },
+    "ring": {
+     "on": true,
+     "lumens": 1000.0,
+     "cct": 4800,
+     "pos": [
+      0.07,
+      0.0,
+      0.31
+     ],
+     "yaw_deg": 173,
+     "tilt_deg": -2,
+     "size": [
+      0.307,
+      1.6,
+      0.307
+     ]
+    },
+    "window_light": {
+     "on": true,
+     "lumens": 6000.0,
+     "cct": 6500
+    },
+    "lamp_brass": {
+     "on": true,
+     "lumens": 200.0,
+     "cct": 3000
+    }
+   },
+   "wb": 5000,
+   "score": 96,
+   "why": [
+    "1.2 m of air behind you, enough to stand free of the background."
+   ],
+   "by": "direct",
+   "name": "Waist-up standing by the desk, sticky notes and desk lamp behind, upright, by day"
+  },
   "Wide standing by the desk, sticky notes and fairy lights behind, upright, by day": {
    "lights": {
     "tube": {
@@ -9207,55 +9264,6 @@
    "by": "direct",
    "name": "Wide standing by the desk, sticky notes and fairy lights behind, upright, by day"
   },
-  "Waist-up standing by the desk, sticky notes and fairy lights behind, upright, by day": {
-   "lights": {
-    "tube": {
-     "on": false
-    },
-    "lamp": {
-     "on": false
-    },
-    "fairy": {
-     "on": true,
-     "lumens": 40.0,
-     "cct": 2700
-    },
-    "ring": {
-     "on": true,
-     "lumens": 1000.0,
-     "cct": 4800,
-     "pos": [
-      0.25,
-      0.0,
-      0.3
-     ],
-     "yaw_deg": -176,
-     "tilt_deg": -2,
-     "size": [
-      0.307,
-      1.6,
-      0.307
-     ]
-    },
-    "window_light": {
-     "on": true,
-     "lumens": 6000.0,
-     "cct": 6500
-    },
-    "lamp_brass": {
-     "on": true,
-     "lumens": 200.0,
-     "cct": 3000
-    }
-   },
-   "wb": 5000,
-   "score": 97,
-   "why": [
-    "The ring light lights your face from in front, a little to your right, about 360 lux, which gives it shape."
-   ],
-   "by": "direct",
-   "name": "Waist-up standing by the desk, sticky notes and fairy lights behind, upright, by day"
-  },
   "Chest-up standing by the desk, sticky notes behind, upright, by day": {
    "lights": {
     "tube": {
@@ -9272,11 +9280,11 @@
      "lumens": 1000.0,
      "cct": 4800,
      "pos": [
-      0.03,
+      0.96,
       0.0,
-      0.33
+      -0.17
      ],
-     "yaw_deg": -179,
+     "yaw_deg": -125,
      "tilt_deg": -2,
      "size": [
       0.307,
@@ -9293,10 +9301,10 @@
      "on": false
     }
    },
-   "wb": 5000,
-   "score": 95,
+   "wb": 5100,
+   "score": 94,
    "why": [
-    "The ring light lights your face from in front, a little to your right, about 360 lux, which gives it shape."
+    "The ring light lights your face from in front, a little to your left, about 300 lux, which gives it shape."
    ],
    "by": "direct",
    "name": "Chest-up standing by the desk, sticky notes behind, upright, by day"
@@ -9317,11 +9325,11 @@
      "lumens": 1000.0,
      "cct": 4800,
      "pos": [
-      0.23,
+      0.22,
       0.0,
-      0.29
+      0.32
      ],
-     "yaw_deg": -161,
+     "yaw_deg": -162,
      "tilt_deg": 14,
      "size": [
       0.307,
@@ -9537,64 +9545,57 @@
    "aspect": "16:9"
   },
   {
-   "name": "Chest-up on the chair, sticky notes and desk lamp behind",
+   "name": "Chest-up standing by the folding floor table, sticky notes and desk lamp behind",
    "pos": [
-    0.731,
-    1.303,
-    0.781
+    0.921,
+    1.554,
+    0.94
    ],
    "look_at": [
-    0.503,
-    1.206,
-    -0.404
+    0.65,
+    1.494,
+    -0.241
    ],
    "lens": "1x",
    "aspect": "16:9",
    "subject": {
     "pos": [
-     0.724,
+     0.87,
      0.0,
-     -0.46
+     -0.377
     ],
-    "yaw_deg": -3.6,
-    "pose": "talking",
-    "height": 1.75,
-    "seat_h": 0.511,
-    "seat": "chair"
+    "yaw_deg": -4.0,
+    "pose": "standing",
+    "height": 1.75
    },
    "shot": "MCU",
    "moves": {
     "chair": {
-     "pos": [
-      0.724,
-      0.0,
-      -0.46
-     ],
-     "yaw_deg": -3.6
+     "absent": true
     }
    },
    "phone": {
-    "height_cm": 130,
+    "height_cm": 155,
     "distance_m": 1.21,
-    "tilt_deg": -4.6,
+    "tilt_deg": -2.8,
     "support": "tripod"
    },
-   "preset": "Chest-up on the chair, sticky notes and desk lamp behind",
-   "exposure": -1.62,
-   "score": 96,
+   "preset": "Chest-up standing by the folding floor table, sticky notes and desk lamp behind",
+   "exposure": -1.81,
+   "score": 95,
    "scores": {
     "frame": 96,
-    "light": 95
+    "light": 94
    },
-   "steady": 93.5,
+   "steady": 93.6,
    "dress": [
     {
      "id": "floor_table",
      "do": "move",
      "pos": [
-      0.02,
+      0.17,
       0.0,
-      -0.94
+      -0.79
      ],
      "why": "Move the folding floor table"
     },
@@ -9602,9 +9603,9 @@
      "id": "suitcase",
      "do": "move",
      "pos": [
-      1.59,
+      0.24,
       0,
-      0.93
+      0.48
      ],
      "why": "Move the suitcase with the dark clothes hanging out"
     },
@@ -9612,9 +9613,9 @@
      "id": "suitcase_clothes",
      "do": "move",
      "pos": [
-      1.57,
+      0.22,
       0.05,
-      0.62
+      0.17
      ],
      "why": "Move the suitcase with the dark clothes hanging out"
     },
@@ -9773,19 +9774,19 @@
       "xy": [
        [
         0.0,
-        0.061
+        0.256
        ],
        [
-        0.134,
-        0.061
+        0.15,
+        0.256
        ],
        [
-        0.134,
-        0.511
+        0.15,
+        0.7
        ],
        [
         0.0,
-        0.511
+        0.7
        ]
       ],
       "label": "sticky notes"
@@ -9795,11 +9796,11 @@
       "xy": [
        [
         0.0,
-        0.36
+        0.321
        ],
        [
         1.0,
-        0.36
+        0.321
        ]
       ],
       "label": "your eyes"
@@ -9807,133 +9808,25 @@
     ]
    },
    "steps": [
-    "Move the folding floor table to where the picture does not show it, for example 25 cm in front of the desk.",
-    "Move the suitcase with the dark clothes hanging out to where the picture does not show it, for example 25 cm from the open door.",
+    "Move the folding floor table to where the picture does not show it, for example 40 cm in front of the desk.",
+    "Move the suitcase with the dark clothes hanging out to where the picture does not show it, for example 35 cm from the air purifier.",
     "Clear the small things off the desk (a box is enough).",
-    "Move the plastic armchair: 45 cm beside the floor mattress, 70 cm from the air purifier, and turn it towards the phone.",
-    "Put the tripod 70 cm from the foot of the floor mattress, 90 cm from the air purifier: lens 130 cm above the floor, 1.2 m from your face.",
-    "Use the 1x lens, phone sideways, tilted 5 degrees down.",
+    "Put the plastic armchair out of the picture, behind the phone.",
+    "Put the tripod 75 cm from the foot of the floor mattress, 90 cm from the open door: lens 155 cm above the floor, 1.2 m from your face.",
+    "Use the 1x lens, phone sideways, tilted 3 degrees down.",
     "Turn the tube light off.",
     "Turn the brass table lamp on.",
-    "Put the ring light 1.1 m from your face, 30 degrees to your right (1 o'clock if you face 12). Middle of the ring 1.60 m above the floor, tilted down so that it points at your face. Full power.",
-    "Sit down on the plastic armchair, facing the phone.",
+    "Put the ring light 1.1 m from your face, 30 degrees to your left (11 o'clock if you face 12). Middle of the ring 1.60 m above the floor, pointing at your face. Full power.",
+    "Stand 30 cm beside the floor mattress, 85 cm from the air purifier, facing the phone. Put a strip of tape on the floor where your feet are.",
     "Film three seconds, look at them, and turn the phone until your eyes are a third from the top and right of the middle, at 65 % of the width.",
     "Tap and hold on your face on the phone's screen until it says that focus and exposure are locked; else the brightness jumps while you film."
    ],
    "why": [
     "The sticky notes behind you give the picture some character before you say a word.",
     "The desk lamp, the fairy lights and the brass table lamp are on in the background: a warm bright spot in a darker room gives depth and a mood.",
-    "The ring light lights your face from in front, a little to your right, about 250 lux, which gives it shape."
+    "The ring light lights your face from in front, a little to your left, about 280 lux, which gives it shape."
    ],
    "but": "",
-   "group": "talk",
-   "when": "night",
-   "by": "direct"
-  },
-  {
-   "name": "Chest-up standing by the desk, sticky notes and fairy lights behind",
-   "pos": [
-    0.464,
-    1.497,
-    0.183
-   ],
-   "look_at": [
-    -0.226,
-    1.535,
-    -0.644
-   ],
-   "lens": "1x",
-   "aspect": "16:9",
-   "subject": {
-    "pos": [
-     -0.114,
-     0.0,
-     -0.841
-    ],
-    "yaw_deg": 34.0,
-    "pose": "standing",
-    "height": 1.75
-   },
-   "shot": "MCU",
-   "moves": {
-    "chair": {
-     "absent": true
-    }
-   },
-   "phone": {
-    "height_cm": 150,
-    "distance_m": 1.08,
-    "tilt_deg": 2.0,
-    "support": "tripod"
-   },
-   "preset": "Chest-up standing by the desk, sticky notes and fairy lights behind",
-   "exposure": -1.69,
-   "score": 93,
-   "scores": {
-    "frame": 93,
-    "light": 94
-   },
-   "steady": 83.0,
-   "dress": [],
-   "idea": {
-    "name": "a background that tells something",
-    "why": "The sticky notes behind you give the picture some character before you say a word.",
-    "guides": [
-     {
-      "kind": "rect",
-      "xy": [
-       [
-        0.256,
-        0.317
-       ],
-       [
-        0.531,
-        0.317
-       ],
-       [
-        0.531,
-        0.878
-       ],
-       [
-        0.256,
-        0.878
-       ]
-      ],
-      "label": "sticky notes"
-     },
-     {
-      "kind": "line",
-      "xy": [
-       [
-        0.0,
-        0.352
-       ],
-       [
-        1.0,
-        0.352
-       ]
-      ],
-      "label": "your eyes"
-     }
-    ]
-   },
-   "steps": [
-    "Put the plastic armchair out of the picture, behind the phone.",
-    "Put the tripod 40 cm from the air purifier, 50 cm right of the folding floor table: lens 150 cm above the floor, 1.1 m from your face.",
-    "Use the 1x lens, phone sideways, tilted 2 degrees up.",
-    "Turn the tube light off.",
-    "Turn the brass table lamp on.",
-    "Put the ring light 1.2 m from your face, 20 degrees to your left (between 11 and 12 o'clock if you face 12). Middle of the ring 1.60 m above the floor, pointing at your face. Full power.",
-    "Stand 35 cm in front of the desk, 70 cm from the air purifier, facing the phone. Put a strip of tape on the floor where your feet are.",
-    "Film three seconds, look at them, and turn the phone until your eyes are a third from the top and right of the middle, at 66 % of the width.",
-    "Tap and hold on your face on the phone's screen until it says that focus and exposure are locked; else the brightness jumps while you film."
-   ],
-   "why": [
-    "The sticky notes behind you give the picture some character before you say a word.",
-    "The fairy lights and the brass table lamp are on in the background: a warm bright spot in a darker room gives depth and a mood.",
-    "The ring light lights your face from in front, a little to your left, about 260 lux, which gives it shape."
-   ],
-   "but": "Set it up with care: a few centimetres off cost about 10 points.",
    "group": "talk",
    "when": "night",
    "by": "direct"
@@ -9982,7 +9875,7 @@
     "support": "tripod"
    },
    "preset": "Waist-up at the desk, sticky notes and desk lamp behind",
-   "exposure": -1.5,
+   "exposure": -1.59,
    "score": 93,
    "scores": {
     "frame": 94,
@@ -10202,7 +10095,7 @@
     "Use the 0.5x lens, phone sideways, level.",
     "Turn the tube light off.",
     "Turn the brass table lamp on.",
-    "Put the ring light 1.2 m from your face, 30 degrees to your left (11 o'clock if you face 12). Middle of the ring 1.32 m above the floor, pointing at your face. Full power. (I assume its stand goes from 0.8 to 1.6 m.)",
+    "Put the ring light 1.1 m from your face, 30 degrees to your left (11 o'clock if you face 12). Middle of the ring 1.60 m above the floor, tilted down so that it points at your face. Full power.",
     "Sit down on the plastic armchair, facing the phone.",
     "Film three seconds, look at them, and turn the phone until your eyes are a third from the top and right of the middle, at 64 % of the width.",
     "Tap and hold on your face on the phone's screen until it says that focus and exposure are locked; else the brightness jumps while you film."
@@ -10210,7 +10103,7 @@
    "why": [
     "The sticky notes behind you give the picture some character before you say a word.",
     "The desk lamp, the fairy lights and the brass table lamp are on in the background: a warm bright spot in a darker room gives depth and a mood.",
-    "The ring light lights your face from in front, a little to your left, about 230 lux, which gives it shape."
+    "The ring light lights your face from in front, a little to your left, about 240 lux, which gives it shape."
    ],
    "but": "Set it up with care: a few centimetres off cost about 9 points.",
    "group": "desk",
@@ -10218,94 +10111,86 @@
    "by": "direct"
   },
   {
-   "name": "Wide standing by the desk, sticky notes and desk lamp behind",
+   "name": "Chest-up standing by the side table, sticky notes and desk lamp behind",
    "pos": [
-    0.602,
-    1.389,
-    0.345
+    1.227,
+    1.671,
+    0.616
    ],
    "look_at": [
-    0.153,
-    1.39,
-    -0.783
+    -0.607,
+    1.538,
+    -0.655
    ],
-   "lens": "0.5x",
+   "lens": "2x",
    "aspect": "16:9",
    "subject": {
     "pos": [
-     0.1,
+     -0.674,
      0.0,
-     -0.849
+     -0.754
     ],
-    "yaw_deg": 25.6,
+    "yaw_deg": 54.2,
     "pose": "standing",
     "height": 1.75
    },
-   "shot": "WS",
+   "shot": "MCU",
    "moves": {
     "chair": {
      "absent": true
     }
    },
    "phone": {
-    "height_cm": 139,
-    "distance_m": 1.21,
-    "tilt_deg": 0.0,
+    "height_cm": 167,
+    "distance_m": 2.23,
+    "tilt_deg": -3.4,
     "support": "tripod"
    },
-   "preset": "Wide standing by the desk, sticky notes and desk lamp behind",
-   "exposure": -1.54,
-   "score": 91,
+   "preset": "Chest-up standing by the side table, sticky notes and desk lamp behind",
+   "exposure": -1.51,
+   "score": 93,
    "scores": {
-    "frame": 91,
-    "light": 92
+    "frame": 94,
+    "light": 91
    },
-   "steady": 84.9,
+   "steady": 86.3,
    "dress": [],
    "idea": {
-    "name": "small lamps glow behind you",
-    "why": "The desk lamp, the fairy lights and the brass table lamp are on in the background: a warm bright spot in a darker room gives depth and a mood.",
+    "name": "a background that tells something",
+    "why": "The sticky notes behind you give the picture some character before you say a word.",
     "guides": [
      {
-      "kind": "point",
+      "kind": "rect",
       "xy": [
        [
-        0.38,
-        0.62
-       ]
-      ],
-      "label": "desk lamp"
-     },
-     {
-      "kind": "point",
-      "xy": [
+        0.438,
+        0.111
+       ],
        [
-        0.364,
-        0.602
-       ]
-      ],
-      "label": "fairy lights"
-     },
-     {
-      "kind": "point",
-      "xy": [
+        0.85,
+        0.111
+       ],
        [
-        0.336,
-        0.686
+        0.85,
+        0.828
+       ],
+       [
+        0.438,
+        0.828
        ]
       ],
-      "label": "brass table lamp"
+      "label": "sticky notes"
      },
      {
       "kind": "line",
       "xy": [
        [
         0.0,
-        0.333
+        0.366
        ],
        [
         1.0,
-        0.333
+        0.366
        ]
       ],
       "label": "your eyes"
@@ -10314,22 +10199,22 @@
    },
    "steps": [
     "Put the plastic armchair out of the picture, behind the phone.",
-    "Put the tripod 40 cm from the suitcase, 55 cm beside the floor mattress: lens 139 cm above the floor, 1.2 m from your face.",
-    "Use the 0.5x lens, phone sideways, level.",
+    "Put the tripod 40 cm from the foot of the floor mattress, 55 cm from the open door: lens 167 cm above the floor, 2.2 m from your face.",
+    "Use the 2x lens, phone sideways, tilted 3 degrees down.",
     "Turn the tube light off.",
-    "Turn the brass table lamp on.",
-    "Put the ring light 1.2 m from your face, 30 degrees to your right (1 o'clock if you face 12). Middle of the ring 1.60 m above the floor, pointing at your face. Full power.",
-    "Stand 30 cm in front of the desk, 50 cm in front of the folding floor table, facing the phone. Put a strip of tape on the floor where your feet are.",
+    "Show an empty white page on the screen, full screen, brightness all the way up.",
+    "Put the ring light 1.2 m from your face, 40 degrees to your right (between 1 and 2 o'clock if you face 12). Middle of the ring 1.60 m above the floor, pointing at your face. Full power.",
+    "Stand 40 cm in front of the side table, 45 cm in front of the desk, facing the phone. Put a strip of tape on the floor where your feet are.",
     "Film three seconds, look at them, and turn the phone until your eyes are a third from the top and in the middle.",
     "Tap and hold on your face on the phone's screen until it says that focus and exposure are locked; else the brightness jumps while you film."
    ],
    "why": [
-    "The desk lamp, the fairy lights and the brass table lamp are on in the background: a warm bright spot in a darker room gives depth and a mood.",
     "The sticky notes behind you give the picture some character before you say a word.",
-    "The ring light lights your face from in front, a little to your right, about 230 lux, which gives it shape."
+    "The ring light lights your face from in front and to your right, about 230 lux, which gives it shape.",
+    "1.2 m of air behind you, enough to stand free of the background."
    ],
-   "but": "One side of the picture is much heavier than the other.",
-   "group": "wide",
+   "but": "Set it up with care: a few centimetres off cost about 8 points.",
+   "group": "talk",
    "when": "night",
    "by": "direct"
   },
@@ -10668,49 +10553,172 @@
    "by": "direct"
   },
   {
-   "name": "Waist-up standing by the folding floor table, plain wall behind",
+   "name": "Wide standing by the desk, sticky notes and desk lamp behind",
    "pos": [
-    -2.163,
-    1.67,
-    0.478
+    0.602,
+    1.389,
+    0.345
    ],
    "look_at": [
-    0.691,
-    1.456,
-    -0.029
+    0.153,
+    1.39,
+    -0.783
    ],
-   "lens": "2x",
+   "lens": "0.5x",
    "aspect": "16:9",
    "subject": {
     "pos": [
-     0.814,
+     0.1,
      0.0,
-     0.001
+     -0.849
     ],
-    "yaw_deg": -81.2,
+    "yaw_deg": 25.6,
     "pose": "standing",
     "height": 1.75
    },
-   "shot": "MS",
+   "shot": "WS",
    "moves": {
     "chair": {
      "absent": true
     }
    },
    "phone": {
-    "height_cm": 167,
-    "distance_m": 2.91,
-    "tilt_deg": -4.2,
+    "height_cm": 139,
+    "distance_m": 1.21,
+    "tilt_deg": 0.0,
     "support": "tripod"
    },
-   "preset": "Waist-up standing by the folding floor table, plain wall behind",
-   "exposure": -0.47,
-   "score": 80,
+   "preset": "Wide standing by the desk, sticky notes and desk lamp behind",
+   "exposure": -1.54,
+   "score": 89,
    "scores": {
-    "frame": 89,
-    "light": 71
+    "frame": 91,
+    "light": 86
    },
-   "steady": 76.1,
+   "steady": 84.9,
+   "dress": [],
+   "idea": {
+    "name": "small lamps glow behind you",
+    "why": "The desk lamp, the fairy lights and the brass table lamp are on in the background: a warm bright spot in a darker room gives depth and a mood.",
+    "guides": [
+     {
+      "kind": "point",
+      "xy": [
+       [
+        0.38,
+        0.62
+       ]
+      ],
+      "label": "desk lamp"
+     },
+     {
+      "kind": "point",
+      "xy": [
+       [
+        0.364,
+        0.602
+       ]
+      ],
+      "label": "fairy lights"
+     },
+     {
+      "kind": "point",
+      "xy": [
+       [
+        0.336,
+        0.686
+       ]
+      ],
+      "label": "brass table lamp"
+     },
+     {
+      "kind": "line",
+      "xy": [
+       [
+        0.0,
+        0.333
+       ],
+       [
+        1.0,
+        0.333
+       ]
+      ],
+      "label": "your eyes"
+     }
+    ]
+   },
+   "steps": [
+    "Put the plastic armchair out of the picture, behind the phone.",
+    "Put the tripod 40 cm from the suitcase, 55 cm beside the floor mattress: lens 139 cm above the floor, 1.2 m from your face.",
+    "Use the 0.5x lens, phone sideways, level.",
+    "Turn the tube light off.",
+    "Turn the brass table lamp on.",
+    "Put the ring light 1.2 m from your face, 30 degrees to your right (1 o'clock if you face 12). Middle of the ring 1.60 m above the floor, pointing at your face. Full power.",
+    "Stand 30 cm in front of the desk, 50 cm in front of the folding floor table, facing the phone. Put a strip of tape on the floor where your feet are.",
+    "Film three seconds, look at them, and turn the phone until your eyes are a third from the top and in the middle.",
+    "Tap and hold on your face on the phone's screen until it says that focus and exposure are locked; else the brightness jumps while you film."
+   ],
+   "why": [
+    "The desk lamp, the fairy lights and the brass table lamp are on in the background: a warm bright spot in a darker room gives depth and a mood.",
+    "The sticky notes behind you give the picture some character before you say a word.",
+    "The ring light lights your face from in front, a little to your right, about 230 lux, which gives it shape."
+   ],
+   "but": "One side of the picture is much heavier than the other.",
+   "group": "wide",
+   "when": "night",
+   "by": "direct"
+  },
+  {
+   "name": "Chest-up on the chair, plain wall behind",
+   "pos": [
+    -0.788,
+    1.235,
+    -1.704
+   ],
+   "look_at": [
+    -0.642,
+    1.224,
+    0.059
+   ],
+   "lens": "2x",
+   "aspect": "16:9",
+   "subject": {
+    "pos": [
+     -0.646,
+     0.0,
+     0.087
+    ],
+    "yaw_deg": -167.4,
+    "pose": "talking",
+    "height": 1.75,
+    "seat_h": 0.511,
+    "seat": "chair"
+   },
+   "shot": "MCU",
+   "moves": {
+    "chair": {
+     "pos": [
+      -0.646,
+      0.0,
+      0.087
+     ],
+     "yaw_deg": -167.4
+    }
+   },
+   "phone": {
+    "height_cm": 124,
+    "distance_m": 1.77,
+    "tilt_deg": -0.4,
+    "support": "desk"
+   },
+   "preset": "Chest-up on the chair, plain wall behind",
+   "exposure": -1.88,
+   "score": 85,
+   "scores": {
+    "frame": 88,
+    "light": 83
+   },
+   "steady": 86.8,
    "dress": [],
    "idea": {
     "name": "centred and calm",
@@ -10735,11 +10743,11 @@
       "xy": [
        [
         0.0,
-        0.314
+        0.339
        ],
        [
         1.0,
-        0.314
+        0.339
        ]
       ],
       "label": "your eyes"
@@ -10747,130 +10755,21 @@
     ]
    },
    "steps": [
-    "Put the plastic armchair out of the picture, behind the phone.",
-    "Put the tripod 40 cm from the dark storage box, 45 cm from the bean bag: lens 167 cm above the floor, 2.9 m from your face.",
-    "Use the 2x lens, phone sideways, tilted 4 degrees down.",
-    "Turn the tube light off.",
+    "Move the plastic armchair: 30 cm from the bean bag, 55 cm from the air purifier, and turn it towards the phone.",
+    "Stand the phone on the desk, raised 40 cm with books or a table tripod: lens 124 cm above the floor, 1.8 m from your face.",
+    "Use the 2x lens, phone sideways, level.",
     "Show an empty white page on the screen, full screen, brightness all the way up.",
-    "Put the ring light 2.0 m from your face, 30 degrees to your right (1 o'clock if you face 12). Middle of the ring 1.60 m above the floor, pointing at your face. Full power.",
-    "Stand 30 cm right of the folding floor table, 35 cm beside the floor mattress, facing the phone. Put a strip of tape on the floor where your feet are.",
+    "Put the ring light 1.2 m from your face, 40 degrees to your right (between 1 and 2 o'clock if you face 12). Middle of the ring 1.32 m above the floor, pointing at your face. Full power. (I assume its stand goes from 0.8 to 1.6 m.)",
+    "Sit down on the plastic armchair, body turned about 10 degrees to your left, eyes to the phone.",
     "Film three seconds, look at them, and turn the phone until your eyes are a third from the top and in the middle.",
     "Tap and hold on your face on the phone's screen until it says that focus and exposure are locked; else the brightness jumps while you film."
    ],
    "why": [
     "You are in the middle of a quiet background: nothing pulls the eye away.",
-    "The ring light lights your face from in front, a little to your right, about 110 lux, which gives it shape.",
-    "1.5 m of air behind you, enough to stand free of the background."
+    "The ring light lights your face from in front and to your right, about 290 lux, which gives it shape.",
+    "1.3 m of air behind you, enough to stand free of the background."
    ],
-   "but": "Set it up with care: a few centimetres off cost about 13 points.",
-   "group": "talk",
-   "when": "night",
-   "by": "direct"
-  },
-  {
-   "name": "Waist-up standing by the desk, sticky notes and desk lamp behind, upright",
-   "pos": [
-    0.631,
-    1.514,
-    0.29
-   ],
-   "look_at": [
-    0.105,
-    1.418,
-    -0.714
-   ],
-   "lens": "1x",
-   "aspect": "9:16",
-   "subject": {
-    "pos": [
-     0.108,
-     0.0,
-     -0.832
-    ],
-    "yaw_deg": 27.2,
-    "pose": "standing",
-    "height": 1.75
-   },
-   "shot": "MS",
-   "moves": {
-    "chair": {
-     "absent": true
-    }
-   },
-   "phone": {
-    "height_cm": 151,
-    "distance_m": 1.14,
-    "tilt_deg": -4.8,
-    "support": "tripod"
-   },
-   "preset": "Waist-up standing by the desk, sticky notes and desk lamp behind, upright",
-   "exposure": -1.93,
-   "score": 95,
-   "scores": {
-    "frame": 93,
-    "light": 96
-   },
-   "steady": 88.4,
-   "dress": [],
-   "idea": {
-    "name": "a background that tells something",
-    "why": "The sticky notes behind you give the picture some character before you say a word.",
-    "guides": [
-     {
-      "kind": "rect",
-      "xy": [
-       [
-        0.0,
-        0.303
-       ],
-       [
-        0.211,
-        0.303
-       ],
-       [
-        0.211,
-        0.566
-       ],
-       [
-        0.0,
-        0.566
-       ]
-      ],
-      "label": "sticky notes"
-     },
-     {
-      "kind": "line",
-      "xy": [
-       [
-        0.0,
-        0.336
-       ],
-       [
-        1.0,
-        0.336
-       ]
-      ],
-      "label": "your eyes"
-     }
-    ]
-   },
-   "steps": [
-    "Put the plastic armchair out of the picture, behind the phone.",
-    "Put the tripod 45 cm from the suitcase, 50 cm beside the floor mattress: lens 151 cm above the floor, 1.1 m from your face.",
-    "Use the 1x lens, phone upright, tilted 5 degrees down.",
-    "Turn the tube light off.",
-    "Turn the brass table lamp on.",
-    "Put the ring light 1.1 m from your face, 20 degrees to your left (between 11 and 12 o'clock if you face 12). Middle of the ring 1.60 m above the floor, pointing at your face. Full power.",
-    "Stand 35 cm in front of the desk, 50 cm in front of the folding floor table, facing the phone. Put a strip of tape on the floor where your feet are.",
-    "Film three seconds, look at them, and turn the phone until your eyes are a third from the top and right of the middle, at 57 % of the width.",
-    "Tap and hold on your face on the phone's screen until it says that focus and exposure are locked; else the brightness jumps while you film."
-   ],
-   "why": [
-    "The sticky notes behind you give the picture some character before you say a word.",
-    "The desk lamp, the fairy lights and the brass table lamp are on in the background: a warm bright spot in a darker room gives depth and a mood.",
-    "The ring light lights your face from in front, a little to your left, about 300 lux."
-   ],
-   "but": "If you wear glasses, the ring light will show in them. Raise the lamp or move it further to the side until it is gone.",
+   "but": "One side of your face is 5.8 times darker than the other.",
    "group": "talk",
    "when": "night",
    "by": "direct"
@@ -10999,24 +10898,24 @@
   {
    "name": "Chest-up at the desk, open door behind, upright",
    "pos": [
-    -1.223,
-    1.211,
-    -1.276
+    -1.267,
+    1.197,
+    -1.177
    ],
    "look_at": [
-    0.099,
-    1.199,
-    -0.657
+    0.065,
+    1.208,
+    -0.643
    ],
    "lens": "2x",
    "aspect": "9:16",
    "subject": {
     "pos": [
-     0.121,
+     0.093,
      0.0,
-     -0.646
+     -0.648
     ],
-    "yaw_deg": -104.6,
+    "yaw_deg": -101.7,
     "pose": "talking",
     "height": 1.75,
     "seat_h": 0.511,
@@ -11026,27 +10925,27 @@
    "moves": {
     "chair": {
      "pos": [
-      0.121,
+      0.093,
       0.0,
-      -0.646
+      -0.648
      ],
-     "yaw_deg": -104.6
+     "yaw_deg": -101.7
     }
    },
    "phone": {
-    "height_cm": 121,
-    "distance_m": 1.46,
-    "tilt_deg": -0.5,
+    "height_cm": 120,
+    "distance_m": 1.44,
+    "tilt_deg": 0.4,
     "support": "side_table"
    },
    "preset": "Chest-up at the desk, open door behind, upright",
-   "exposure": -2.36,
+   "exposure": -2.35,
    "score": 93,
    "scores": {
     "frame": 90,
     "light": 97
    },
-   "steady": 82.0,
+   "steady": 86.9,
    "dress": [],
    "idea": {
     "name": "centred and calm",
@@ -11071,11 +10970,11 @@
       "xy": [
        [
         0.0,
-        0.361
+        0.369
        ],
        [
         1.0,
-        0.361
+        0.369
        ]
       ],
       "label": "your eyes"
@@ -11083,8 +10982,8 @@
     ]
    },
    "steps": [
-    "Move the plastic armchair: 50 cm from the air purifier, 50 cm in front of the folding floor table, and turn it towards the phone.",
-    "Stand the phone on the side table, raised 40 cm with books or a table tripod: lens 121 cm above the floor, 1.5 m from your face.",
+    "Move the plastic armchair: 50 cm from the air purifier, 50 cm in front of the desk, and turn it towards the phone.",
+    "Stand the phone on the side table, raised 35 cm with books or a table tripod: lens 120 cm above the floor, 1.4 m from your face.",
     "Use the 2x lens, phone upright, level.",
     "Put the ring light 0.9 m from your face, 40 degrees to your left (between 10 and 11 o'clock if you face 12). Middle of the ring 1.32 m above the floor, pointing at your face. Full power. (I assume its stand goes from 0.8 to 1.6 m.)",
     "Sit down on the plastic armchair, body turned about 10 degrees to your left, eyes to the phone.",
@@ -11094,145 +10993,10 @@
    "why": [
     "You are in the middle of a quiet background: nothing pulls the eye away.",
     "The ring light lights your face from in front and to your left, about 410 lux, which gives it shape.",
-    "2.2 m of air behind you, so the room falls away and you stand free."
-   ],
-   "but": "Set it up with care: a few centimetres off cost about 8 points.",
-   "group": "talk",
-   "when": "night",
-   "by": "direct"
-  },
-  {
-   "name": "Wide standing by the desk, sticky notes and desk lamp behind, upright",
-   "pos": [
-    1.358,
-    1.398,
-    0.933
-   ],
-   "look_at": [
-    0.062,
-    1.15,
-    -0.681
-   ],
-   "lens": "1x",
-   "aspect": "9:16",
-   "subject": {
-    "pos": [
-     0.131,
-     0.0,
-     -0.857
-    ],
-    "yaw_deg": 11.0,
-    "pose": "standing",
-    "height": 1.75
-   },
-   "shot": "WS",
-   "moves": {
-    "chair": {
-     "absent": true
-    }
-   },
-   "phone": {
-    "height_cm": 140,
-    "distance_m": 2.08,
-    "tilt_deg": -6.8,
-    "support": "tripod"
-   },
-   "preset": "Wide standing by the desk, sticky notes and desk lamp behind, upright",
-   "exposure": -1.66,
-   "score": 93,
-   "scores": {
-    "frame": 93,
-    "light": 93
-   },
-   "steady": 90.7,
-   "dress": [
-    {
-     "id": "flask",
-     "do": "take_away",
-     "why": "Pick up the small things from the floor."
-    },
-    {
-     "id": "bottle",
-     "do": "take_away",
-     "why": "Pick up the small things from the floor."
-    },
-    {
-     "id": "bowl_1",
-     "do": "take_away",
-     "why": "Pick up the small things from the floor."
-    },
-    {
-     "id": "plastic_bag",
-     "do": "take_away",
-     "why": "Pick up the small things from the floor."
-    },
-    {
-     "id": "cable_black",
-     "do": "take_away",
-     "why": "Pick up the small things from the floor."
-    }
-   ],
-   "idea": {
-    "name": "a background that tells something",
-    "why": "The sticky notes behind you give the picture some character before you say a word.",
-    "guides": [
-     {
-      "kind": "rect",
-      "xy": [
-       [
-        0.1,
-        0.284
-       ],
-       [
-        0.428,
-        0.284
-       ],
-       [
-        0.428,
-        0.503
-       ],
-       [
-        0.1,
-        0.503
-       ]
-      ],
-      "label": "sticky notes"
-     },
-     {
-      "kind": "line",
-      "xy": [
-       [
-        0.0,
-        0.302
-       ],
-       [
-        1.0,
-        0.302
-       ]
-      ],
-      "label": "your eyes"
-     }
-    ]
-   },
-   "steps": [
-    "Pick up the small things from the floor.",
-    "Put the plastic armchair out of the picture, behind the phone.",
-    "Put the tripod 45 cm from the open door, 70 cm from the suitcase: lens 140 cm above the floor, 2.1 m from your face.",
-    "Use the 1x lens, phone upright, tilted 7 degrees down.",
-    "Turn the tube light off.",
-    "Turn the brass table lamp on.",
-    "Put the ring light 1.2 m from your face, 20 degrees to your right (between 12 and 1 o'clock if you face 12). Middle of the ring 1.60 m above the floor, pointing at your face. Full power.",
-    "Stand 30 cm in front of the desk, 45 cm in front of the folding floor table, body turned about 25 degrees to your right, eyes to the phone. Put a strip of tape on the floor where your feet are.",
-    "Film three seconds, look at them, and turn the phone until your eyes are a third from the top and right of the middle, at 58 % of the width.",
-    "Tap and hold on your face on the phone's screen until it says that focus and exposure are locked; else the brightness jumps while you film."
-   ],
-   "why": [
-    "The sticky notes behind you give the picture some character before you say a word.",
-    "The desk lamp, the fairy lights and the brass table lamp are on in the background: a warm bright spot in a darker room gives depth and a mood.",
-    "The ring light lights your face from in front, a little to your right, about 250 lux, which gives it shape."
+    "2.3 m of air behind you, so the room falls away and you stand free."
    ],
    "but": "If you wear glasses, the ring light will show in them. Raise the lamp or move it further to the side until it is gone.",
-   "group": "wide",
+   "group": "talk",
    "when": "night",
    "by": "direct"
   },
@@ -11284,7 +11048,7 @@
    "score": 91,
    "scores": {
     "frame": 85,
-    "light": 99
+    "light": 98
    },
    "steady": 80.3,
    "dress": [
@@ -11478,6 +11242,249 @@
    ],
    "but": "Your outline comes close to the colours behind you.",
    "group": "desk",
+   "when": "night",
+   "by": "direct"
+  },
+  {
+   "name": "Waist-up standing by the desk, sticky notes and desk lamp behind, upright",
+   "pos": [
+    0.724,
+    1.518,
+    0.283
+   ],
+   "look_at": [
+    0.161,
+    1.41,
+    -0.699
+   ],
+   "lens": "1x",
+   "aspect": "9:16",
+   "subject": {
+    "pos": [
+     0.171,
+     0.0,
+     -0.824
+    ],
+    "yaw_deg": 19.6,
+    "pose": "standing",
+    "height": 1.75
+   },
+   "shot": "MS",
+   "moves": {
+    "chair": {
+     "absent": true
+    }
+   },
+   "phone": {
+    "height_cm": 152,
+    "distance_m": 1.14,
+    "tilt_deg": -5.5,
+    "support": "tripod"
+   },
+   "preset": "Waist-up standing by the desk, sticky notes and desk lamp behind, upright",
+   "exposure": -1.79,
+   "score": 90,
+   "scores": {
+    "frame": 93,
+    "light": 87
+   },
+   "steady": 88.0,
+   "dress": [],
+   "idea": {
+    "name": "a background that tells something",
+    "why": "The sticky notes behind you give the picture some character before you say a word.",
+    "guides": [
+     {
+      "kind": "rect",
+      "xy": [
+       [
+        0.0,
+        0.3
+       ],
+       [
+        0.222,
+        0.3
+       ],
+       [
+        0.222,
+        0.562
+       ],
+       [
+        0.0,
+        0.562
+       ]
+      ],
+      "label": "sticky notes"
+     },
+     {
+      "kind": "line",
+      "xy": [
+       [
+        0.0,
+        0.33
+       ],
+       [
+        1.0,
+        0.33
+       ]
+      ],
+      "label": "your eyes"
+     }
+    ]
+   },
+   "steps": [
+    "Put the plastic armchair out of the picture, behind the phone.",
+    "Put the tripod 45 cm beside the floor mattress, 50 cm from the suitcase: lens 152 cm above the floor, 1.1 m from your face.",
+    "Use the 1x lens, phone upright, tilted 5 degrees down.",
+    "Turn the tube light off.",
+    "Turn the brass table lamp on.",
+    "Put the ring light 1.1 m from your face, 30 degrees to your left (11 o'clock if you face 12). Middle of the ring 1.60 m above the floor, pointing at your face. Full power.",
+    "Stand 35 cm in front of the desk, 45 cm in front of the folding floor table, facing the phone. Put a strip of tape on the floor where your feet are.",
+    "Film three seconds, look at them, and turn the phone until your eyes are a third from the top and right of the middle, at 57 % of the width.",
+    "Tap and hold on your face on the phone's screen until it says that focus and exposure are locked; else the brightness jumps while you film."
+   ],
+   "why": [
+    "The sticky notes behind you give the picture some character before you say a word.",
+    "The desk lamp, the fairy lights and the brass table lamp are on in the background: a warm bright spot in a darker room gives depth and a mood.",
+    "The ring light lights your face from in front, a little to your left, about 280 lux, which gives it shape."
+   ],
+   "but": "",
+   "group": "talk",
+   "when": "night",
+   "by": "direct"
+  },
+  {
+   "name": "Wide standing by the desk, sticky notes and desk lamp behind, upright",
+   "pos": [
+    1.358,
+    1.398,
+    0.933
+   ],
+   "look_at": [
+    0.062,
+    1.15,
+    -0.681
+   ],
+   "lens": "1x",
+   "aspect": "9:16",
+   "subject": {
+    "pos": [
+     0.131,
+     0.0,
+     -0.857
+    ],
+    "yaw_deg": 11.0,
+    "pose": "standing",
+    "height": 1.75
+   },
+   "shot": "WS",
+   "moves": {
+    "chair": {
+     "absent": true
+    }
+   },
+   "phone": {
+    "height_cm": 140,
+    "distance_m": 2.08,
+    "tilt_deg": -6.8,
+    "support": "tripod"
+   },
+   "preset": "Wide standing by the desk, sticky notes and desk lamp behind, upright",
+   "exposure": -1.66,
+   "score": 89,
+   "scores": {
+    "frame": 93,
+    "light": 85
+   },
+   "steady": 90.7,
+   "dress": [
+    {
+     "id": "flask",
+     "do": "take_away",
+     "why": "Pick up the small things from the floor."
+    },
+    {
+     "id": "bottle",
+     "do": "take_away",
+     "why": "Pick up the small things from the floor."
+    },
+    {
+     "id": "bowl_1",
+     "do": "take_away",
+     "why": "Pick up the small things from the floor."
+    },
+    {
+     "id": "plastic_bag",
+     "do": "take_away",
+     "why": "Pick up the small things from the floor."
+    },
+    {
+     "id": "cable_black",
+     "do": "take_away",
+     "why": "Pick up the small things from the floor."
+    }
+   ],
+   "idea": {
+    "name": "a background that tells something",
+    "why": "The sticky notes behind you give the picture some character before you say a word.",
+    "guides": [
+     {
+      "kind": "rect",
+      "xy": [
+       [
+        0.1,
+        0.284
+       ],
+       [
+        0.428,
+        0.284
+       ],
+       [
+        0.428,
+        0.503
+       ],
+       [
+        0.1,
+        0.503
+       ]
+      ],
+      "label": "sticky notes"
+     },
+     {
+      "kind": "line",
+      "xy": [
+       [
+        0.0,
+        0.302
+       ],
+       [
+        1.0,
+        0.302
+       ]
+      ],
+      "label": "your eyes"
+     }
+    ]
+   },
+   "steps": [
+    "Pick up the small things from the floor.",
+    "Put the plastic armchair out of the picture, behind the phone.",
+    "Put the tripod 45 cm from the open door, 70 cm from the suitcase: lens 140 cm above the floor, 2.1 m from your face.",
+    "Use the 1x lens, phone upright, tilted 7 degrees down.",
+    "Turn the tube light off.",
+    "Turn the brass table lamp on.",
+    "Put the ring light 1.2 m from your face, 20 degrees to your right (between 12 and 1 o'clock if you face 12). Middle of the ring 1.60 m above the floor, pointing at your face. Full power.",
+    "Stand 30 cm in front of the desk, 45 cm in front of the folding floor table, body turned about 25 degrees to your right, eyes to the phone. Put a strip of tape on the floor where your feet are.",
+    "Film three seconds, look at them, and turn the phone until your eyes are a third from the top and right of the middle, at 58 % of the width.",
+    "Tap and hold on your face on the phone's screen until it says that focus and exposure are locked; else the brightness jumps while you film."
+   ],
+   "why": [
+    "The sticky notes behind you give the picture some character before you say a word.",
+    "The desk lamp, the fairy lights and the brass table lamp are on in the background: a warm bright spot in a darker room gives depth and a mood.",
+    "The ring light lights your face from in front, a little to your right, about 250 lux, which gives it shape."
+   ],
+   "but": "If you wear glasses, the ring light will show in them. Raise the lamp or move it further to the side until it is gone.",
+   "group": "wide",
    "when": "night",
    "by": "direct"
   },
@@ -13054,6 +13061,113 @@
    "by": "direct"
   },
   {
+   "name": "Waist-up standing by the desk, sticky notes and desk lamp behind, upright, by day",
+   "pos": [
+    0.74,
+    1.51,
+    0.254
+   ],
+   "look_at": [
+    0.179,
+    1.435,
+    -0.663
+   ],
+   "lens": "1x",
+   "aspect": "9:16",
+   "subject": {
+    "pos": [
+     0.188,
+     0.0,
+     -0.786
+    ],
+    "yaw_deg": 23.4,
+    "pose": "standing",
+    "height": 1.75
+   },
+   "shot": "MS",
+   "moves": {
+    "chair": {
+     "absent": true
+    }
+   },
+   "phone": {
+    "height_cm": 151,
+    "distance_m": 1.08,
+    "tilt_deg": -4.0,
+    "support": "tripod"
+   },
+   "preset": "Waist-up standing by the desk, sticky notes and desk lamp behind, upright, by day",
+   "exposure": -2.07,
+   "score": 94,
+   "scores": {
+    "frame": 92,
+    "light": 96
+   },
+   "steady": 86.5,
+   "dress": [],
+   "idea": {
+    "name": "a background that tells something",
+    "why": "The sticky notes behind you give the picture some character before you say a word.",
+    "guides": [
+     {
+      "kind": "rect",
+      "xy": [
+       [
+        0.0,
+        0.319
+       ],
+       [
+        0.25,
+        0.319
+       ],
+       [
+        0.25,
+        0.594
+       ],
+       [
+        0.0,
+        0.594
+       ]
+      ],
+      "label": "sticky notes"
+     },
+     {
+      "kind": "line",
+      "xy": [
+       [
+        0.0,
+        0.34
+       ],
+       [
+        1.0,
+        0.34
+       ]
+      ],
+      "label": "your eyes"
+     }
+    ]
+   },
+   "steps": [
+    "Put the plastic armchair out of the picture, behind the phone.",
+    "Put the tripod 40 cm beside the floor mattress, 50 cm from the suitcase: lens 151 cm above the floor, 1.1 m from your face.",
+    "Use the 1x lens, phone upright, tilted 4 degrees down.",
+    "Turn the desk lamp, the fairy lights and the brass table lamp on.",
+    "Put the ring light 1.1 m from your face, 30 degrees to your right (1 o'clock if you face 12). Middle of the ring 1.60 m above the floor, pointing at your face. Full power.",
+    "Stand 40 cm in front of the desk, 40 cm in front of the folding floor table, facing the phone. Put a strip of tape on the floor where your feet are.",
+    "Film three seconds, look at them, and turn the phone until your eyes are a third from the top and right of the middle, at 58 % of the width.",
+    "Tap and hold on your face on the phone's screen until it says that focus and exposure are locked; else the brightness jumps while you film."
+   ],
+   "why": [
+    "The sticky notes behind you give the picture some character before you say a word.",
+    "The ring light lights your face from in front, a little to your right, about 340 lux, which gives it shape.",
+    "1.2 m of air behind you, enough to stand free of the background."
+   ],
+   "but": "If you wear glasses, the ring light will show in them. Raise the lamp or move it further to the side until it is gone.",
+   "group": "talk",
+   "when": "day",
+   "by": "direct"
+  },
+  {
    "name": "Wide standing by the desk, sticky notes and fairy lights behind, upright, by day",
    "pos": [
     1.409,
@@ -13173,133 +13287,26 @@
    "by": "direct"
   },
   {
-   "name": "Waist-up standing by the desk, sticky notes and fairy lights behind, upright, by day",
-   "pos": [
-    0.72,
-    1.51,
-    0.213
-   ],
-   "look_at": [
-    0.146,
-    1.431,
-    -0.676
-   ],
-   "lens": "1x",
-   "aspect": "9:16",
-   "subject": {
-    "pos": [
-     0.161,
-     0.0,
-     -0.804
-    ],
-    "yaw_deg": 24.5,
-    "pose": "standing",
-    "height": 1.75
-   },
-   "shot": "MS",
-   "moves": {
-    "chair": {
-     "absent": true
-    }
-   },
-   "phone": {
-    "height_cm": 151,
-    "distance_m": 1.06,
-    "tilt_deg": -4.2,
-    "support": "tripod"
-   },
-   "preset": "Waist-up standing by the desk, sticky notes and fairy lights behind, upright, by day",
-   "exposure": -2.17,
-   "score": 94,
-   "scores": {
-    "frame": 91,
-    "light": 97
-   },
-   "steady": 85.9,
-   "dress": [],
-   "idea": {
-    "name": "a background that tells something",
-    "why": "The sticky notes behind you give the picture some character before you say a word.",
-    "guides": [
-     {
-      "kind": "rect",
-      "xy": [
-       [
-        0.0,
-        0.316
-       ],
-       [
-        0.278,
-        0.316
-       ],
-       [
-        0.278,
-        0.597
-       ],
-       [
-        0.0,
-        0.597
-       ]
-      ],
-      "label": "sticky notes"
-     },
-     {
-      "kind": "line",
-      "xy": [
-       [
-        0.0,
-        0.335
-       ],
-       [
-        1.0,
-        0.335
-       ]
-      ],
-      "label": "your eyes"
-     }
-    ]
-   },
-   "steps": [
-    "Put the plastic armchair out of the picture, behind the phone.",
-    "Put the tripod 45 cm beside the floor mattress, 50 cm right of the folding floor table: lens 151 cm above the floor, 1.1 m from your face.",
-    "Use the 1x lens, phone upright, tilted 4 degrees down.",
-    "Turn the fairy lights and the brass table lamp on.",
-    "Put the ring light 1.1 m from your face, 20 degrees to your right (between 12 and 1 o'clock if you face 12). Middle of the ring 1.60 m above the floor, pointing at your face. Full power.",
-    "Stand 35 cm in front of the desk, 45 cm in front of the folding floor table, facing the phone. Put a strip of tape on the floor where your feet are.",
-    "Film three seconds, look at them, and turn the phone until your eyes are a third from the top and right of the middle, at 59 % of the width.",
-    "Tap and hold on your face on the phone's screen until it says that focus and exposure are locked; else the brightness jumps while you film."
-   ],
-   "why": [
-    "The sticky notes behind you give the picture some character before you say a word.",
-    "You are a third from the side and the sticky notes fill the other side, so both parts of the picture have something to look at.",
-    "The ring light lights your face from in front, a little to your right, about 360 lux, which gives it shape."
-   ],
-   "but": "If you wear glasses, the ring light will show in them. Raise the lamp or move it further to the side until it is gone.",
-   "group": "talk",
-   "when": "day",
-   "by": "direct"
-  },
-  {
    "name": "Chest-up standing by the desk, sticky notes behind, upright, by day",
    "pos": [
-    0.625,
-    1.607,
-    0.347
+    0.682,
+    1.608,
+    0.289
    ],
    "look_at": [
-    0.038,
-    1.534,
-    -0.673
+    0.031,
+    1.532,
+    -0.76
    ],
    "lens": "2x",
    "aspect": "9:16",
    "subject": {
     "pos": [
-     -0.001,
+     -0.005,
      0.0,
-     -0.776
+     -0.866
     ],
-    "yaw_deg": 21.5,
+    "yaw_deg": 24.8,
     "pose": "standing",
     "height": 1.75
    },
@@ -13311,47 +13318,55 @@
    },
    "phone": {
     "height_cm": 161,
-    "distance_m": 1.18,
+    "distance_m": 1.24,
     "tilt_deg": -3.5,
     "support": "tripod"
    },
    "preset": "Chest-up standing by the desk, sticky notes behind, upright, by day",
-   "exposure": -2.18,
+   "exposure": -1.89,
    "score": 93,
    "scores": {
     "frame": 92,
-    "light": 95
+    "light": 94
    },
-   "steady": 83.9,
+   "steady": 84.2,
    "dress": [],
    "idea": {
-    "name": "centred and calm",
-    "why": "You are in the middle of a quiet background: nothing pulls the eye away.",
+    "name": "a background that tells something",
+    "why": "The sticky notes behind you give the picture some character before you say a word.",
     "guides": [
      {
-      "kind": "line",
+      "kind": "rect",
       "xy": [
        [
-        0.5,
-        0.0
+        0.0,
+        0.203
        ],
        [
-        0.5,
-        1.0
+        0.1,
+        0.203
+       ],
+       [
+        0.1,
+        0.716
+       ],
+       [
+        0.0,
+        0.716
        ]
       ],
-      "label": "middle"
+      "label": "sticky notes"
      },
      {
       "kind": "line",
       "xy": [
        [
         0.0,
-        0.351
+        0.355
        ],
        [
         1.0,
-        0.351
+        0.355
        ]
       ],
       "label": "your eyes"
@@ -13360,17 +13375,17 @@
    },
    "steps": [
     "Put the plastic armchair out of the picture, behind the phone.",
-    "Put the tripod 40 cm from the suitcase, 55 cm beside the floor mattress: lens 161 cm above the floor, 1.2 m from your face.",
+    "Put the tripod 45 cm beside the floor mattress, 45 cm from the suitcase: lens 161 cm above the floor, 1.2 m from your face.",
     "Use the 2x lens, phone upright, tilted 4 degrees down.",
-    "Put the ring light 1.1 m from your face, 20 degrees to your right (between 12 and 1 o'clock if you face 12). Middle of the ring 1.60 m above the floor, pointing at your face. Full power.",
-    "Stand 40 cm in front of the desk, 60 cm in front of the folding floor table, facing the phone. Put a strip of tape on the floor where your feet are.",
+    "Put the ring light 1.2 m from your face, 30 degrees to your left (11 o'clock if you face 12). Middle of the ring 1.60 m above the floor, pointing at your face. Full power.",
+    "Stand 30 cm in front of the desk, 60 cm in front of the folding floor table, facing the phone. Put a strip of tape on the floor where your feet are.",
     "Film three seconds, look at them, and turn the phone until your eyes are a third from the top and in the middle.",
     "Tap and hold on your face on the phone's screen until it says that focus and exposure are locked; else the brightness jumps while you film."
    ],
    "why": [
-    "You are in the middle of a quiet background: nothing pulls the eye away.",
     "The sticky notes behind you give the picture some character before you say a word.",
-    "The ring light lights your face from in front, a little to your right, about 360 lux, which gives it shape."
+    "You are in the middle of a quiet background: nothing pulls the eye away.",
+    "The ring light lights your face from in front, a little to your left, about 300 lux, which gives it shape."
    ],
    "but": "Set it up with care: a few centimetres off cost about 8 points.",
    "group": "talk",
@@ -13380,24 +13395,24 @@
   {
    "name": "Waist-up at the desk, sticky notes behind, upright, by day",
    "pos": [
-    1.219,
-    1.236,
-    0.783
+    1.069,
+    1.197,
+    0.706
    ],
    "look_at": [
-    -0.022,
-    1.173,
-    -0.703
+    -0.097,
+    1.198,
+    -0.617
    ],
    "lens": "2x",
    "aspect": "9:16",
    "subject": {
     "pos": [
-     -0.077,
+     -0.074,
      0.0,
-     -0.693
+     -0.67
     ],
-    "yaw_deg": 38.6,
+    "yaw_deg": 37.6,
     "pose": "talking",
     "height": 1.75,
     "seat_h": 0.511,
@@ -13407,27 +13422,27 @@
    "moves": {
     "chair": {
      "pos": [
-      -0.077,
+      -0.074,
       0.0,
-      -0.693
+      -0.67
      ],
-     "yaw_deg": 38.6
+     "yaw_deg": 37.6
     }
    },
    "phone": {
-    "height_cm": 124,
-    "distance_m": 1.94,
-    "tilt_deg": -1.9,
+    "height_cm": 120,
+    "distance_m": 1.76,
+    "tilt_deg": 0.0,
     "support": "tripod"
    },
    "preset": "Waist-up at the desk, sticky notes behind, upright, by day",
    "exposure": -1.97,
    "score": 88,
    "scores": {
-    "frame": 80,
+    "frame": 79,
     "light": 98
    },
-   "steady": 74.8,
+   "steady": 75.3,
    "dress": [],
    "idea": {
     "name": "a background that tells something",
@@ -13438,19 +13453,19 @@
       "xy": [
        [
         0.006,
-        0.131
+        0.156
        ],
        [
-        0.417,
-        0.131
+        0.539,
+        0.156
        ],
        [
-        0.417,
-        0.569
+        0.539,
+        0.622
        ],
        [
         0.006,
-        0.569
+        0.622
        ]
       ],
       "label": "sticky notes"
@@ -13460,11 +13475,11 @@
       "xy": [
        [
         0.0,
-        0.373
+        0.384
        ],
        [
         1.0,
-        0.373
+        0.384
        ]
       ],
       "label": "your eyes"
@@ -13472,17 +13487,17 @@
     ]
    },
    "steps": [
-    "Move the plastic armchair: 50 cm in front of the desk, 55 cm from the air purifier, and turn it towards the phone.",
-    "Put the tripod 55 cm from the suitcase, 55 cm from the foot of the floor mattress: lens 124 cm above the floor, 1.9 m from your face.",
-    "Use the 2x lens, phone upright, tilted 2 degrees down.",
+    "Move the plastic armchair: 50 cm in front of the desk, 50 cm from the air purifier, and turn it towards the phone.",
+    "Put the tripod 40 cm from the suitcase, 50 cm from the foot of the floor mattress: lens 120 cm above the floor, 1.8 m from your face.",
+    "Use the 2x lens, phone upright, level.",
     "Put the ring light 1.1 m from your face, 20 degrees to your right (between 12 and 1 o'clock if you face 12). Middle of the ring 1.60 m above the floor, tilted down so that it points at your face. Full power.",
     "Sit down on the plastic armchair, facing the phone.",
-    "Film three seconds, look at them, and turn the phone until your eyes are a third from the top and left of the middle, at 43 % of the width.",
+    "Film three seconds, look at them, and turn the phone until your eyes are a third from the top and right of the middle, at 58 % of the width.",
     "Tap and hold on your face on the phone's screen until it says that focus and exposure are locked; else the brightness jumps while you film."
    ],
    "why": [
     "The sticky notes behind you give the picture some character before you say a word.",
-    "The ring light lights your face from in front, a little to your right, about 310 lux, which gives it shape.",
+    "The ring light lights your face from in front, a little to your right, about 310 lux.",
     "1.5 m of air behind you, enough to stand free of the background."
    ],
    "but": "A corner of the walls seem to grow out of your head.",

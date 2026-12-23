@@ -548,48 +548,6 @@
    "by": "direct",
    "name": "Chest-up on the chair, bookshelf behind"
   },
-  "Waist-up standing by the wardrobe, bookshelf behind": {
-   "lights": {
-    "tube": {
-     "on": false
-    },
-    "lamp": {
-     "on": true,
-     "lumens": 350.0,
-     "cct": 2700
-    },
-    "ring": {
-     "on": true,
-     "lumens": 1000.0,
-     "cct": 4800,
-     "pos": [
-      1.31,
-      0.0,
-      0.58
-     ],
-     "yaw_deg": -176,
-     "tilt_deg": -2,
-     "size": [
-      0.32,
-      1.6,
-      0.32
-     ]
-    },
-    "monitor": {
-     "on": true,
-     "lumens": 73.1,
-     "cct": 6500,
-     "nits": 120
-    }
-   },
-   "wb": 4800,
-   "score": 95,
-   "why": [
-    "The ring light lights your face from in front, a little to your left, about 250 lux, which gives it shape."
-   ],
-   "by": "direct",
-   "name": "Waist-up standing by the wardrobe, bookshelf behind"
-  },
   "Detail: the things on the desk, bookshelf and desk lamp behind": {
    "lights": {
     "tube": {
@@ -675,6 +633,48 @@
    "by": "direct",
    "name": "Waist-up at the desk, bookshelf behind"
   },
+  "Waist-up standing by the wardrobe, bookshelf behind": {
+   "lights": {
+    "tube": {
+     "on": false
+    },
+    "lamp": {
+     "on": true,
+     "lumens": 350.0,
+     "cct": 2700
+    },
+    "ring": {
+     "on": true,
+     "lumens": 1000.0,
+     "cct": 4800,
+     "pos": [
+      0.18,
+      0.0,
+      0.22
+     ],
+     "yaw_deg": 124,
+     "tilt_deg": -2,
+     "size": [
+      0.32,
+      1.6,
+      0.32
+     ]
+    },
+    "monitor": {
+     "on": true,
+     "lumens": 73.1,
+     "cct": 6500,
+     "nits": 120
+    }
+   },
+   "wb": 4800,
+   "score": 96,
+   "why": [
+    "The ring light lights your face from in front, a little to your right, about 250 lux, which gives it shape."
+   ],
+   "by": "direct",
+   "name": "Waist-up standing by the wardrobe, bookshelf behind"
+  },
   "Wide standing by the desk, bookshelf and desk lamp behind": {
    "lights": {
     "tube": {
@@ -710,7 +710,7 @@
     }
    },
    "wb": 4800,
-   "score": 97,
+   "score": 96,
    "why": [
     "The ring light lights your face from in front, a little to your left, about 310 lux, which gives it shape."
    ],
@@ -932,56 +932,12 @@
     }
    },
    "wb": 5100,
-   "score": 95,
+   "score": 94,
    "why": [
     "The ring light lights your face from in front, a little to your left, about 300 lux."
    ],
    "by": "direct",
    "name": "Waist-up at the desk, plant behind, upright"
-  },
-  "Waist-up standing by the desk, bookshelf behind, upright": {
-   "lights": {
-    "tube": {
-     "on": true,
-     "lumens": 1800.0,
-     "cct": 5500
-    },
-    "lamp": {
-     "on": true,
-     "lumens": 350.0,
-     "cct": 2700
-    },
-    "ring": {
-     "on": true,
-     "lumens": 1000.0,
-     "cct": 4800,
-     "pos": [
-      0.36,
-      0.0,
-      -0.3
-     ],
-     "yaw_deg": 136,
-     "tilt_deg": -3,
-     "size": [
-      0.32,
-      1.6,
-      0.32
-     ]
-    },
-    "monitor": {
-     "on": true,
-     "lumens": 73.1,
-     "cct": 6500,
-     "nits": 120
-    }
-   },
-   "wb": 5000,
-   "score": 99,
-   "why": [
-    "The ring light lights your face from in front and to your left, about 690 lux, which gives it shape."
-   ],
-   "by": "direct",
-   "name": "Waist-up standing by the desk, bookshelf behind, upright"
   },
   "Wide standing by the desk, plant and desk lamp behind, upright": {
    "lights": {
@@ -1020,12 +976,56 @@
     }
    },
    "wb": 5100,
-   "score": 87,
+   "score": 86,
    "why": [
     "The tube light lights your face from in front, a little to your left, about 290 lux, which gives it shape."
    ],
    "by": "direct",
    "name": "Wide standing by the desk, plant and desk lamp behind, upright"
+  },
+  "Waist-up standing by the desk, bookshelf behind, upright": {
+   "lights": {
+    "tube": {
+     "on": true,
+     "lumens": 1800.0,
+     "cct": 5500
+    },
+    "lamp": {
+     "on": true,
+     "lumens": 350.0,
+     "cct": 2700
+    },
+    "ring": {
+     "on": true,
+     "lumens": 1000.0,
+     "cct": 4800,
+     "pos": [
+      -0.22,
+      0.0,
+      0.01
+     ],
+     "yaw_deg": 141,
+     "tilt_deg": -3,
+     "size": [
+      0.32,
+      1.6,
+      0.32
+     ]
+    },
+    "monitor": {
+     "on": true,
+     "lumens": 73.1,
+     "cct": 6500,
+     "nits": 120
+    }
+   },
+   "wb": 4900,
+   "score": 98,
+   "why": [
+    "The ring light lights your face from in front and to your left, about 680 lux, which gives it shape."
+   ],
+   "by": "direct",
+   "name": "Waist-up standing by the desk, bookshelf behind, upright"
   },
   "Detail: the things on the desk, bookshelf behind, by day": {
    "lights": {
@@ -1460,21 +1460,7 @@
      "on": false
     },
     "ring": {
-     "on": true,
-     "lumens": 1000.0,
-     "cct": 4800,
-     "pos": [
-      0.05,
-      0.0,
-      -0.01
-     ],
-     "yaw_deg": 139,
-     "tilt_deg": -2,
-     "size": [
-      0.32,
-      1.6,
-      0.32
-     ]
+     "on": false
     },
     "window": {
      "on": true,
@@ -1488,10 +1474,10 @@
      "nits": 120
     }
    },
-   "wb": 6000,
-   "score": 84,
+   "wb": 6500,
+   "score": 83,
    "why": [
-    "The window lights your face from in front and to your left, about 670 lux, which gives it shape."
+    "The window lights your face from in front and to your left, about 490 lux, which gives it shape."
    ],
    "by": "direct",
    "name": "Wide standing by the desk, bookshelf behind, upright, by day"
@@ -1724,113 +1710,6 @@
    "by": "direct"
   },
   {
-   "name": "Waist-up standing by the wardrobe, bookshelf behind",
-   "pos": [
-    0.406,
-    1.565,
-    1.066
-   ],
-   "look_at": [
-    1.019,
-    1.443,
-    -0.581
-   ],
-   "lens": "1x",
-   "aspect": "16:9",
-   "subject": {
-    "pos": [
-     1.243,
-     0.0,
-     -0.604
-    ],
-    "yaw_deg": -26.4,
-    "pose": "standing",
-    "height": 1.75
-   },
-   "shot": "MS",
-   "moves": {
-    "chair": {
-     "absent": true
-    }
-   },
-   "phone": {
-    "height_cm": 156,
-    "distance_m": 1.76,
-    "tilt_deg": -4.0,
-    "support": "tripod"
-   },
-   "preset": "Waist-up standing by the wardrobe, bookshelf behind",
-   "exposure": -1.62,
-   "score": 95,
-   "scores": {
-    "frame": 94,
-    "light": 95
-   },
-   "steady": 82.4,
-   "dress": [],
-   "idea": {
-    "name": "a background that tells something",
-    "why": "The bookshelf behind you gives the picture some character before you say a word.",
-    "guides": [
-     {
-      "kind": "rect",
-      "xy": [
-       [
-        0.269,
-        0.3
-       ],
-       [
-        0.519,
-        0.3
-       ],
-       [
-        0.519,
-        0.989
-       ],
-       [
-        0.269,
-        0.989
-       ]
-      ],
-      "label": "bookshelf"
-     },
-     {
-      "kind": "line",
-      "xy": [
-       [
-        0.0,
-        0.335
-       ],
-       [
-        1.0,
-        0.335
-       ]
-      ],
-      "label": "your eyes"
-     }
-    ]
-   },
-   "steps": [
-    "Put the chair out of the picture, behind the phone.",
-    "Put the tripod 45 cm from the foot of the bed, 1.1 m in front of the wardrobe: lens 156 cm above the floor, 1.8 m from your face.",
-    "Use the 1x lens, phone sideways, tilted 4 degrees down.",
-    "Turn the tube light off.",
-    "Put the ring light 1.2 m from your face, 30 degrees to your left (11 o'clock if you face 12). Middle of the ring 1.60 m above the floor, pointing at your face. Full power. (I assume its stand goes from 0.8 to 1.6 m.)",
-    "Stand 30 cm in front of the wardrobe, 80 cm in front of the bookshelf, facing the phone. Put a strip of tape on the floor where your feet are.",
-    "Film three seconds, look at them, and turn the phone until your eyes are a third from the top and right of the middle, at 59 % of the width.",
-    "Tap and hold on your face on the phone's screen until it says that focus and exposure are locked; else the brightness jumps while you film."
-   ],
-   "why": [
-    "The bookshelf behind you gives the picture some character before you say a word.",
-    "Something is near the lens, you in the middle and the room behind: three distances make a flat picture look deep.",
-    "The ring light lights your face from in front, a little to your left, about 250 lux, which gives it shape."
-   ],
-   "but": "Set it up with care: a few centimetres off cost about 12 points.",
-   "group": "talk",
-   "when": "night",
-   "by": "direct"
-  },
-  {
    "name": "Detail: the things on the desk, bookshelf and desk lamp behind",
    "pos": [
     -0.675,
@@ -2027,6 +1906,113 @@
    "by": "direct"
   },
   {
+   "name": "Waist-up standing by the wardrobe, bookshelf behind",
+   "pos": [
+    0.402,
+    1.579,
+    1.101
+   ],
+   "look_at": [
+    1.2,
+    1.445,
+    -0.307
+   ],
+   "lens": "1x",
+   "aspect": "16:9",
+   "subject": {
+    "pos": [
+     1.166,
+     0.0,
+     -0.452
+    ],
+    "yaw_deg": -26.3,
+    "pose": "standing",
+    "height": 1.75
+   },
+   "shot": "MS",
+   "moves": {
+    "chair": {
+     "absent": true
+    }
+   },
+   "phone": {
+    "height_cm": 158,
+    "distance_m": 1.62,
+    "tilt_deg": -4.7,
+    "support": "tripod"
+   },
+   "preset": "Waist-up standing by the wardrobe, bookshelf behind",
+   "exposure": -1.62,
+   "score": 93,
+   "scores": {
+    "frame": 91,
+    "light": 96
+   },
+   "steady": 77.7,
+   "dress": [],
+   "idea": {
+    "name": "a background that tells something",
+    "why": "The bookshelf behind you gives the picture some character before you say a word.",
+    "guides": [
+     {
+      "kind": "rect",
+      "xy": [
+       [
+        0.122,
+        0.283
+       ],
+       [
+        0.378,
+        0.283
+       ],
+       [
+        0.378,
+        0.989
+       ],
+       [
+        0.122,
+        0.989
+       ]
+      ],
+      "label": "bookshelf"
+     },
+     {
+      "kind": "line",
+      "xy": [
+       [
+        0.0,
+        0.323
+       ],
+       [
+        1.0,
+        0.323
+       ]
+      ],
+      "label": "your eyes"
+     }
+    ]
+   },
+   "steps": [
+    "Put the chair out of the picture, behind the phone.",
+    "Put the tripod 45 cm from the foot of the bed, 1.1 m in front of the wardrobe: lens 158 cm above the floor, 1.6 m from your face.",
+    "Use the 1x lens, phone sideways, tilted 5 degrees down.",
+    "Turn the tube light off.",
+    "Put the ring light 1.2 m from your face, 30 degrees to your right (1 o'clock if you face 12). Middle of the ring 1.60 m above the floor, pointing at your face. Full power. (I assume its stand goes from 0.8 to 1.6 m.)",
+    "Stand 35 cm in front of the wardrobe, 95 cm right of the desk, facing the phone. Put a strip of tape on the floor where your feet are.",
+    "Film three seconds, look at them, and turn the phone until your eyes are a third from the top and left of the middle, at 45 % of the width.",
+    "Tap and hold on your face on the phone's screen until it says that focus and exposure are locked; else the brightness jumps while you film."
+   ],
+   "why": [
+    "The bookshelf behind you gives the picture some character before you say a word.",
+    "Something is near the lens, you in the middle and the room behind: three distances make a flat picture look deep.",
+    "The ring light lights your face from in front, a little to your right, about 250 lux, which gives it shape."
+   ],
+   "but": "Set it up with care: a few centimetres off cost about 13 points.",
+   "group": "talk",
+   "when": "night",
+   "by": "direct"
+  },
+  {
    "name": "Wide standing by the desk, bookshelf and desk lamp behind",
    "pos": [
     0.807,
@@ -2064,10 +2050,10 @@
    },
    "preset": "Wide standing by the desk, bookshelf and desk lamp behind",
    "exposure": -1.93,
-   "score": 93,
+   "score": 92,
    "scores": {
     "frame": 89,
-    "light": 97
+    "light": 96
    },
    "steady": 74.2,
    "dress": [],
@@ -2618,7 +2604,7 @@
    "score": 93,
    "scores": {
     "frame": 91,
-    "light": 95
+    "light": 94
    },
    "steady": 85.1,
    "dress": [],
@@ -2686,112 +2672,6 @@
    "by": "direct"
   },
   {
-   "name": "Waist-up standing by the desk, bookshelf behind, upright",
-   "pos": [
-    -0.404,
-    1.615,
-    -0.763
-   ],
-   "look_at": [
-    0.736,
-    1.446,
-    -0.884
-   ],
-   "lens": "1x",
-   "aspect": "9:16",
-   "subject": {
-    "pos": [
-     0.861,
-     0.0,
-     -0.808
-    ],
-    "yaw_deg": -93.8,
-    "pose": "standing",
-    "height": 1.75
-   },
-   "shot": "MS",
-   "moves": {
-    "chair": {
-     "absent": true
-    }
-   },
-   "phone": {
-    "height_cm": 162,
-    "distance_m": 1.16,
-    "tilt_deg": -8.4,
-    "support": "tripod"
-   },
-   "preset": "Waist-up standing by the desk, bookshelf behind, upright",
-   "exposure": -3.11,
-   "score": 92,
-   "scores": {
-    "frame": 86,
-    "light": 99
-   },
-   "steady": 80.2,
-   "dress": [],
-   "idea": {
-    "name": "a background that tells something",
-    "why": "The bookshelf behind you gives the picture some character before you say a word.",
-    "guides": [
-     {
-      "kind": "rect",
-      "xy": [
-       [
-        0.0,
-        0.322
-       ],
-       [
-        0.167,
-        0.322
-       ],
-       [
-        0.167,
-        0.991
-       ],
-       [
-        0.0,
-        0.991
-       ]
-      ],
-      "label": "bookshelf"
-     },
-     {
-      "kind": "line",
-      "xy": [
-       [
-        0.0,
-        0.36
-       ],
-       [
-        1.0,
-        0.36
-       ]
-      ],
-      "label": "your eyes"
-     }
-    ]
-   },
-   "steps": [
-    "Put the chair out of the picture, behind the phone.",
-    "Put the tripod 25 cm in front of the desk, 1.0 m from the plant: lens 162 cm above the floor, 1.2 m from your face.",
-    "Use the 1x lens, phone upright, tilted 8 degrees down.",
-    "Put the ring light 0.7 m from your face, 50 degrees to your left (between 10 and 11 o'clock if you face 12). Middle of the ring 1.60 m above the floor, pointing at your face. Full power. (I assume its stand goes from 0.8 to 1.6 m.)",
-    "Stand 50 cm right of the desk, 60 cm in front of the bookshelf, facing the phone. Put a strip of tape on the floor where your feet are.",
-    "Film three seconds, look at them, and turn the phone until your eyes are a third from the top and right of the middle, at 59 % of the width.",
-    "Tap and hold on your face on the phone's screen until it says that focus and exposure are locked; else the brightness jumps while you film."
-   ],
-   "why": [
-    "The bookshelf behind you gives the picture some character before you say a word.",
-    "You are a third from the side and the bookshelf fills the other side, so both parts of the picture have something to look at.",
-    "The ring light lights your face from in front and to your left, about 690 lux, which gives it shape."
-   ],
-   "but": "The mirror touches the outline of your head.",
-   "group": "talk",
-   "when": "night",
-   "by": "direct"
-  },
-  {
    "name": "Wide standing by the desk, plant and desk lamp behind, upright",
    "pos": [
     1.447,
@@ -2832,7 +2712,7 @@
    "score": 92,
    "scores": {
     "frame": 98,
-    "light": 87
+    "light": 86
    },
    "steady": 94.5,
    "dress": [],
@@ -2917,6 +2797,112 @@
    ],
    "but": "If you wear glasses, the ring light will show in them. Raise the lamp or move it further to the side until it is gone.",
    "group": "wide",
+   "when": "night",
+   "by": "direct"
+  },
+  {
+   "name": "Waist-up standing by the desk, bookshelf behind, upright",
+   "pos": [
+    -0.962,
+    1.687,
+    -0.294
+   ],
+   "look_at": [
+    0.092,
+    1.472,
+    -0.598
+   ],
+   "lens": "1x",
+   "aspect": "9:16",
+   "subject": {
+    "pos": [
+     0.238,
+     0.0,
+     -0.54
+    ],
+    "yaw_deg": -78.8,
+    "pose": "standing",
+    "height": 1.75
+   },
+   "shot": "MS",
+   "moves": {
+    "chair": {
+     "absent": true
+    }
+   },
+   "phone": {
+    "height_cm": 169,
+    "distance_m": 1.12,
+    "tilt_deg": -11.1,
+    "support": "tripod"
+   },
+   "preset": "Waist-up standing by the desk, bookshelf behind, upright",
+   "exposure": -3.08,
+   "score": 92,
+   "scores": {
+    "frame": 86,
+    "light": 98
+   },
+   "steady": 76.6,
+   "dress": [],
+   "idea": {
+    "name": "a background that tells something",
+    "why": "The bookshelf behind you gives the picture some character before you say a word.",
+    "guides": [
+     {
+      "kind": "rect",
+      "xy": [
+       [
+        0.006,
+        0.322
+       ],
+       [
+        0.276,
+        0.322
+       ],
+       [
+        0.276,
+        0.819
+       ],
+       [
+        0.006,
+        0.819
+       ]
+      ],
+      "label": "bookshelf"
+     },
+     {
+      "kind": "line",
+      "xy": [
+       [
+        0.0,
+        0.374
+       ],
+       [
+        1.0,
+        0.374
+       ]
+      ],
+      "label": "your eyes"
+     }
+    ]
+   },
+   "steps": [
+    "Put the chair out of the picture, behind the phone.",
+    "Put the tripod 70 cm in front of the desk, 85 cm from the plant: lens 169 cm above the floor, 1.1 m from your face.",
+    "Use the 1x lens, phone upright, tilted 11 degrees down.",
+    "Put the ring light 0.7 m from your face, 40 degrees to your left (between 10 and 11 o'clock if you face 12). Middle of the ring 1.60 m above the floor, pointing at your face. Full power. (I assume its stand goes from 0.8 to 1.6 m.)",
+    "Stand 45 cm in front of the desk, 1.0 m in front of the bookshelf, facing the phone. Put a strip of tape on the floor where your feet are.",
+    "Film three seconds, look at them, and turn the phone until your eyes are a third from the top and right of the middle, at 62 % of the width.",
+    "Tap and hold on your face on the phone's screen until it says that focus and exposure are locked; else the brightness jumps while you film."
+   ],
+   "why": [
+    "The bookshelf behind you gives the picture some character before you say a word.",
+    "You are a third from the side and the bookshelf fills the other side, so both parts of the picture have something to look at.",
+    "The ring light lights your face from in front and to your left, about 680 lux, which gives it shape."
+   ],
+   "but": "The mirror touches the outline of your head.",
+   "group": "talk",
    "when": "night",
    "by": "direct"
   },
@@ -4054,11 +4040,11 @@
     "support": "tripod"
    },
    "preset": "Wide standing by the desk, bookshelf behind, upright, by day",
-   "exposure": -3.07,
-   "score": 89,
+   "exposure": -2.62,
+   "score": 88,
    "scores": {
     "frame": 94,
-    "light": 84
+    "light": 83
    },
    "steady": 87.5,
    "dress": [],
@@ -4130,7 +4116,6 @@
     "Put the chair out of the picture, behind the phone.",
     "Put the tripod 80 cm from the plant, 80 cm in front of the desk: lens 144 cm above the floor, 2.2 m from your face.",
     "Use the 1x lens, phone upright, tilted 9 degrees down.",
-    "Put the ring light 1.2 m from your face, 70 degrees to your left (between 9 and 10 o'clock if you face 12). Middle of the ring 1.60 m above the floor, pointing at your face. Full power. (I assume its stand goes from 0.8 to 1.6 m.)",
     "Stand 45 cm right of the desk, 50 cm in front of the bookshelf, body turned about 40 degrees to your right, eyes to the phone. Put a strip of tape on the floor where your feet are.",
     "Film three seconds, look at them, and turn the phone until your eyes are a third from the top and right of the middle, at 60 % of the width.",
     "Tap and hold on your face on the phone's screen until it says that focus and exposure are locked; else the brightness jumps while you film."
@@ -4138,9 +4123,9 @@
    "why": [
     "Something is near the lens, you in the middle and the room behind: three distances make a flat picture look deep.",
     "The bookshelf behind you gives the picture some character before you say a word.",
-    "The window lights your face from in front and to your left, about 670 lux, which gives it shape."
+    "The window lights your face from in front and to your left, about 490 lux, which gives it shape."
    ],
-   "but": "Set it up with care: a few centimetres off cost about 7 points.",
+   "but": "Set it up with care: a few centimetres off cost about 6 points.",
    "group": "wide",
    "when": "day",
    "by": "direct"
