@@ -5,6 +5,7 @@ import numpy as np
 from mathutils import Matrix, Vector
 from .mesh import Mesh, curve, fbm, mat as M, rounded_rect, rx, ry, rz
 from .furniture import BLACK, DARK, STEEL, WHITE, blob
+from . import small
 
 
 def face_quad(m, w, h, y, z0, mat, M4=None):
@@ -176,7 +177,7 @@ def _tube(m, w, h, d, c, c2, R):
 
     def fn(s, t): a = 2 * math.pi * s; k = t ** 1.5; return (r * math.cos(a) * (1 + .25 * k), r * math.sin(a) * (1 - .96 * k), cap + (h - cap) * t)
     m.grid(fn, 28, 12, c, size_uv=(2 * math.pi * r, h))
-    if R.label: m.grid(lambda s, t: Vector(fn(.75 + (s - .5) * .34, .25 + .5 * t)) + Vector((0, -.0004, 0)), 10, 6, {"kind": "plastic", "color": R.label, "rough": .4})
+    if R.label: m.grid(lambda s, t: Vector(fn(.75 + (s - .5) * .34, .25 + .5 * t)) + Vector((0, -.0004, 0)), 10, 6, {"kind": "label", "color": R.label, "ink": R.ink or "#33343a", "band": R.band, "w": round(2 * r * .95, 4), "h": round((h - cap) * .5, 4), "seed": R.seed}, size_uv=(2 * r * .95, (h - cap) * .5))
 
 
 def _box(m, w, h, d, c, c2, R): m.box((w, d, h), mat=c, bevel=min(.002, h * .1)); m.box((w * .5, .0006, h * .5), (0, -d / 2 - .0001, h * .25), c2, bevel=0) if h > .02 else m.box((w * .5, d * .4, .0006), (0, 0, h), c2, bevel=0)
@@ -290,12 +291,18 @@ PROXY_LOOK = {                                                      # default co
     "mouse": ({"kind": "plastic", "color": "#eceae5", "rough": .35}, {"kind": "plastic", "color": "#8b8d92"}), "phone": ({"kind": "plastic", "color": "#1b1c1f", "rough": .25}, BLACK), "tape": ({"kind": "plastic", "color": "#dcc79a", "rough": .3}, {"kind": "paint", "color": "#c7a878"}), "toy": ({"kind": "plastic", "color": "#f4f3ef", "rough": .4}, BLACK), "clock": ({"kind": "brushed_metal", "color": "#a9826a"}, BLACK),
     "bag": ({"kind": "fabric", "color": "#2e3b52", "thread_mm": 1.8}, {"kind": "fabric", "color": "#252c3a"}), "glass": (WHITE, WHITE), "keyboard": ({"kind": "plastic", "color": "#26272a"}, {"kind": "plastic", "color": "#34363a"}), "speaker": ({"kind": "plastic", "color": "#232427"}, BLACK), "strip": (WHITE, {"kind": "plastic", "color": "#cfcdc7"}), "coil": ({"kind": "plastic", "color": "#e8e6e0", "rough": .4}, BLACK), "shoes": ({"kind": "fabric", "color": "#3c4048"}, {"kind": "plastic", "color": "#e4e2dc"})}
 SHAPES = {"cylinder": "jar", "round": "jar", "bag": "bag", "sheet": "papers", "pen_holder": "pens"}      # plain words -> proxy
-PROXIES["pen_holder"] = PROXIES["pens"]; PROXY_LOOK["pen_holder"] = PROXY_LOOK["pens"]
+PROXIES.update(small.SMALL); PROXY_LOOK.update(small.LOOK); PROXIES["pen_holder"] = PROXIES["pens"]; PROXY_LOOK["pen_holder"] = PROXY_LOOK["pens"]
 
 
-def clutter(name, size=(.1, .12, .1), proxy=None, shape="box", mat=None, mat2=None, seed=1, label="auto", **_):
-    """label: colour of the label on a bottle, jar or tube, null = none; "auto" = only bottles have one. One small thing. shape = the plain word of whoever read the photo, used when there is no proxy; proxy = one of PROXIES; mat = main colour, mat2 = lid, cap, cushion or label."""
-    m = Mesh(name); proxy = proxy if proxy in PROXIES else SHAPES.get(proxy or shape, shape if shape in PROXIES else "box"); a, b = PROXY_LOOK[proxy]; w, h, d = size; R = random.Random(seed); R.label = label if label != "auto" else "#e9e4d8" if proxy == "bottle" else None; PROXIES[proxy](m, w, h, d, M(mat, a), M(mat2, b), R); return m.finish(weighted=proxy not in ("papers", "coil"))
+def clutter(name, size=(.1, .12, .1), proxy=None, shape="box", mat=None, mat2=None, seed=1, label="auto", ink=None, band=None, lie=False, fill=0, drink=None, count=None, ribs=14, soil=True, open_deg=70, tilt_deg=28, art=None, bind="left", crumbs=26, top=None, label_turn=0, pitch=.0048, r_mm=1.7, **_):
+    """One small thing. shape = the plain word of whoever read the photo, used when there is no proxy; proxy = one of PROXIES; mat = main colour, mat2 = lid, cap, cushion or label.
+    label: colour of the paper label, null = none, "auto" = only bottles have one; ink, band = colours printed on it. lie = tipped over: the top points to the front and the thing rests on its side (size stays that of the standing thing).
+    The rest belongs to single proxies, see docs/objects.md."""
+    m = Mesh(name); proxy = proxy if proxy in PROXIES else SHAPES.get(proxy or shape, shape if shape in PROXIES else "box"); a, b = PROXY_LOOK[proxy]; w, h, d = size; R = random.Random(seed); R.label = label if label != "auto" else "#e9e4d8" if proxy in ("bottle", "dropper", "spray") else None; R.ink, R.band, R.seed = ink, band, seed
+    R.opt = {k: v for k, v in dict(fill=fill, drink=drink, count=count, ribs=ribs, soil=soil, open_deg=open_deg, tilt_deg=tilt_deg, art=art, bind=bind, crumbs=crumbs, top=top, label_turn=label_turn, pitch=pitch, r_mm=r_mm).items() if v is not None}; PROXIES[proxy](m, w, h, d, M(mat, a), M(mat2, b), R)
+    if proxy in small.FIT: m.fit(w, h, d)
+    if lie: m.turn(Matrix.Translation((0, h / 2, d / 2)) @ Matrix.Rotation(math.radians(90), 4, "X")); lo = min(v.co.z for v in m.bm.verts); m.turn(Matrix.Translation((0, 0, -lo)))
+    return m.finish(weighted=proxy not in ("papers", "coil", "bundle", "spring", "lanyard", "crumple", "tulips", "sheet", "strap"))
 
 
 # ------------------------------------------------------------------------------------------------ on the wall
@@ -381,8 +388,11 @@ def wall_plate(name, size=(.15, .1, .012), mat=None, type="switch", n=None, **_)
 
 # ------------------------------------------------------------------------------------------------ lines and loaded meshes
 
-def cable(name, points, r=.003, mat=None, sag=True, **_):
-    m = Mesh(name); m.tube(curve(points, 10, tight=True) if sag else points, r, M(mat, DARK), seg=16 if r > .006 else 8); return m.finish(weighted=False)
+def cable(name, points, r=.003, mat=None, sag=True, flat=0, **_):
+    """flat = width of a ribbon or strap instead of a round cable."""
+    m = Mesh(name)
+    if flat: small.ribbon(m, [Vector(p) for p in points], flat, M(mat, DARK)); return m.finish(weighted=False)
+    m.tube(curve(points, 10, tight=True) if sag else points, r, M(mat, DARK), seg=16 if r > .006 else 8); return m.finish(weighted=False)
 
 
 def light_wire(m, pts, spacing, bulb, wire, heaps=(), seed=1, r=.0011, heap_bulb=None):

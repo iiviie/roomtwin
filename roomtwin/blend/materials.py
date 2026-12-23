@@ -65,6 +65,9 @@ class Graph:
     def scale(self, v, s):
         return self.node("VectorMath", {0: v, 1: s}, operation="MULTIPLY").outputs[0]
 
+    def shift(self, v, by):
+        return self.node("VectorMath", {0: v, 1: by}, operation="ADD").outputs[0]
+
     def noise(self, v, scale, detail=3.0, rough=0.5, distortion=0.0, w=None):
         i = {"Vector": v, "Scale": scale, "Detail": detail, "Roughness": rough, "Distortion": distortion}
         n = self.node("TexNoise", noise_dimensions="3D" if w is None else "4D")
@@ -103,15 +106,48 @@ class Graph:
 
 # ------------------------------------------------------------------------------------------------ materials
 
-def plaster(g, color="#e4dfd3", rough=0.85, mottling=0.025, bump_mm=0.25, waves_mm=2.5, **_):
-    """Painted wall: roller stipple (~6 mm), trowel waviness (~30 cm, visible in raking light), +-2.5 % patchy tone, slight sheen spread."""
-    c = srgb(color)
-    big = g.noise(g.uv, 1.7, 4, 0.55); mid = g.noise(g.uv, 9, 3, 0.6)
+def _times(c, k): return tuple(a * b for a, b in zip(c, k))
+
+
+def _wander(g, v, by, scale, seed=0.0, detail=4):
+    """v pushed sideways by noise, `by` metres at most: straight lines become the wandering lines of cracks and stains."""
+    n = g.node("TexNoise", noise_dimensions="3D"); [g.set(n.inputs[k], x) for k, x in {"Vector": g.shift(v, (seed, seed * .37, 0)), "Scale": scale, "Detail": detail, "Roughness": .62}.items()]
+    d = g.node("VectorMath", {0: n.outputs["Color"], 1: (.5, .5, .5)}, operation="SUBTRACT").outputs[0]; return g.node("VectorMath", {0: v, 1: g.scale(d, (2 * by, 2 * by, 0))}, operation="ADD").outputs[0]
+
+
+def _marks(g, col, marks, seed=0.0):
+    """Soft-edged dirty patches at given places: [u, v, radius, "#colour", strength] or [u, v, [radius u, radius v], ..] in metres on the surface's own UV (for a wall: along it, height)."""
+    if not marks: return col
+    P = _wander(g, g.uv, .035, 11, seed + 3.1, 4); x, y, _z = g.xyz(P); fine = g.range(g.noise(g.uv, 46, 3, .65), .3, .62, .35, 1)
+    for u, v, r, c, k in marks:
+        rx, ry = r if isinstance(r, (list, tuple)) else (r, r); dx, dy = g.math("DIVIDE", g.math("SUBTRACT", x, u), rx), g.math("DIVIDE", g.math("SUBTRACT", y, v), ry)
+        d = g.math("ADD", g.math("MULTIPLY", dx, dx), g.math("MULTIPLY", dy, dy)); col = g.mix(g.math("MULTIPLY", g.math("MULTIPLY", g.range(d, .05, 1, 1, 0), k), fine), col, srgb(c))
+    return col
+
+
+def plaster(g, color="#e4dfd3", rough=0.85, mottling=0.025, bump_mm=0.25, waves_mm=2.5, trowel_mm=0, stains=0, grime=0, cracks=0, scuffs=0, marks=(), seed=0, **_):
+    """Painted wall: roller stipple (~6 mm), trowel waviness (~30 cm, visible in raking light), +-2.5 % patchy tone, slight sheen spread.
+    A wall somebody lives with, all 0 = new, 1 = badly kept: stains (yellowish clouds and faint runs), grime (grey just above the skirting), cracks (hairlines), scuffs (short grey strokes, nail holes);
+    trowel_mm = height of hard-edged smears of filler, visible only when light grazes the wall; marks = dirt at known places, see _marks."""
+    c = srgb(color); uv = g.shift(g.uv, (seed * 3.7, seed * 1.9, 0)) if seed else g.uv
+    big = g.noise(uv, 1.7, 4, 0.55); mid = g.noise(uv, 9, 3, 0.6)
     tone = g.math("ADD", g.range(big, .3, .7, -mottling, mottling), g.range(mid, .3, .7, -mottling / 2, mottling / 2))
     col = g.node("HueSaturation", {"Color": c, "Value": g.math("ADD", 1.0, tone)}).outputs[0]
-    n = g.bump(g.noise(g.uv, 3.0, 2, 0.5), waves_mm / 1000)
-    n = g.bump(g.noise(g.uv, 160, 4, 0.65), bump_mm / 1000, normal=n)
-    g.principled(color=col, rough=g.range(big, .3, .7, rough - .05, rough + .05), normal=n, spec=0.35)
+    n = g.bump(g.noise(uv, 3.0, 2, 0.5), waves_mm / 1000)
+    if trowel_mm: t = g.noise(g.scale(_wander(g, uv, .05, 5, 1.3, 2), (1.5, 3.4, 1)), 1.0, 5, .58); n = g.bump(g.math("ADD", g.range(t, .44, .50, 0, .6), g.range(t, .56, .585, 0, .4)), trowel_mm / 1000, normal=n)
+    if stains:
+        cloud = g.range(g.noise(g.shift(uv, (4.1, 2.2, 0)), 1.35, 5, .62), .50, .74, 0, 1); runs = g.math("MULTIPLY", g.range(g.noise(g.scale(uv, (16, .9, 1)), 1.0, 3, .55), .58, .74, 0, 1), g.range(big, .42, .6, 0, 1))
+        col = g.mix(g.math("MULTIPLY", g.math("MAXIMUM", cloud, g.math("MULTIPLY", runs, .7)), .55 * stains), col, _times(c, (.80, .68, .50)))
+    if grime: v = g.xyz(g.uv)[1]; col = g.mix(g.math("MULTIPLY", g.math("POWER", g.range(v, .06, .62, 1, 0), 2.2), g.range(mid, .34, .66, .15, .75 * grime)), col, _times(c, (.42, .34, .26)))
+    if scuffs:
+        st = g.math("MAXIMUM", g.range(g.noise(g.scale(_wander(g, uv, .03, 4, 5.5, 2), (4.5, 95, 1)), 1.0, 2, .5), .69, .74, 0, 1), g.range(g.noise(g.scale(_wander(g, uv, .03, 4, 8.5, 2), (70, 6, 1)), 1.0, 2, .5), .71, .76, 0, 1)); st = g.math("MULTIPLY", st, g.range(g.noise(uv, 1.9, 3, .6), .52, .64, 0, 1))
+        vo = g.node("TexVoronoi", {"Vector": uv, "Scale": 3.2, "Randomness": 1.0}); dot = g.math("MULTIPLY", g.range(vo.outputs["Distance"], .008, .014, 1, 0), g.math("GREATER_THAN", g.xyz(vo.outputs["Color"])[0], .62))
+        col = g.mix(g.math("MULTIPLY", g.math("MAXIMUM", g.math("MULTIPLY", st, .5), dot), min(1, .8 * scuffs)), col, _times(c, (.22, .19, .17))); n = g.bump(g.math("SUBTRACT", 1.0, dot), .0012, normal=n)
+    if cracks:
+        w = _wander(g, _wander(g, uv, .055, 3.2, 2.7, 6), .006, 30, 6.1, 2); e = g.node("TexVoronoi", {"Vector": g.scale(w, (1.15, .55, 1)), "Scale": 1.0, "Randomness": .9}, feature="DISTANCE_TO_EDGE").outputs["Distance"]
+        line = g.math("MULTIPLY", g.range(e, .0004, .0022, 1, 0), g.range(g.noise(g.shift(uv, (7.7, 3.3, 0)), 1.25, 3, .55), .60 - .16 * min(1, cracks), .66 - .16 * min(1, cracks), 0, 1)); col = g.mix(g.math("MULTIPLY", line, .62), col, _times(c, (.30, .24, .19))); n = g.bump(g.math("SUBTRACT", 1.0, line), .0008, normal=n)
+    n = g.bump(g.noise(uv, 160, 4, 0.65), bump_mm / 1000, normal=n)
+    g.principled(color=_marks(g, col, marks), rough=g.range(big, .3, .7, rough - .05, rough + .05), normal=n, spec=0.35)
 
 
 def _grain(g, v, seed, light, dark, figure=1.0, punch=1.0):
@@ -143,11 +179,12 @@ def _wavy(g, v, seed, light, contrast=1.0):
     return r.outputs[0], g.math("SUBTRACT", 1.0, t)
 
 
-def wood_planks(g, color="#b58f63", dark=None, plank_w=0.19, plank_l=1.28, rough=0.34, gap_mm=1.0, variation=0.09, contrast=0.56, figure=1.0, grain="straight", joints=None, end_gap_mm=1.6, **_):
+def wood_planks(g, color="#b58f63", dark=None, plank_w=0.19, plank_l=1.28, rough=0.34, gap_mm=1.0, variation=0.09, contrast=0.56, figure=1.0, grain="straight", joints=None, end_gap_mm=1.6, wear=0, chips=(), **_):
     """Laminate / parquet floor. u runs along the planks. Every plank gets its own tone and its own piece of grain.
     contrast = how much darker the grain lines are, variation = difference between planks, figure = strength of the arches.
     grain "wavy" = acacia, walnut or mango with wandering dark streaks (contrast 1 = as strong as in the floor it was tuned on).
-    joints {"y0": edge of the first row, "x": [where a plank ends, one per row]} in metres on the floor's own axes = the real boards instead of random ones."""
+    joints {"y0": edge of the first row, "x": [where a plank ends, one per row]} in metres on the floor's own axes = the real boards instead of random ones.
+    wear 0..1 = years of use: dull paths and shinier islands, fine scratches, dirt along the joints. chips [[u, v, length, width], ..] = places where the printed layer broke off at a board's edge."""
     li = srgb(color); da = srgb(dark) if dark else tuple(x * (1 - k * contrast) for x, k in zip(li, (1.0, 1.2, 1.4)))
     x, y, _z = g.xyz(g.uv)       # every row starts at a random place, so the end joints never line up
     if joints:
@@ -170,8 +207,15 @@ def wood_planks(g, color="#b58f63", dark=None, plank_w=0.19, plank_l=1.28, rough
     n = g.bump(g.math("SUBTRACT", 1.0, gap), 0.0008)
     n = g.bump(g.math("SUBTRACT", 1.0, f), 0.00004, normal=n)
     n = g.bump(g.noise(g.uv, 1.4, 2, .5), .0006, normal=n)       # boards are never one flat mirror
-    smudge = g.noise(g.uv, 2.3, 4, 0.6)
-    g.principled(color=col, rough=g.math("ADD", g.range(smudge, .3, .7, rough - .07, rough + .07), g.math("MULTIPLY", f, .06)), normal=n, spec=0.45)
+    smudge = g.noise(g.uv, 2.3, 4, 0.6); ro = g.math("ADD", g.range(smudge, .3, .7, rough - .07, rough + .07), g.math("MULTIPLY", f, .06))
+    if wear:
+        path = g.range(g.noise(g.uv, .95, 5, .65), .36, .66, 0, 1); fine = g.noise(g.uv, 24, 4, .7); col = g.mix(g.math("MULTIPLY", g.range(fine, .42, .7, 0, 1), g.math("MULTIPLY", path, .13 * wear)), col, (.42, .36, .29))      # a thin grey film where people walk
+        cut = g.math("MAXIMUM", g.range(g.noise(g.scale(_wander(g, g.uv, .02, 3, 1.7, 2), (1.6, 210, 1)), 1.0, 1, .5), .735, .755, 0, 1), g.range(g.noise(g.scale(g.node("VectorRotate", {"Vector": g.uv, "Angle": .9}, rotation_type="Z_AXIS").outputs[0], (2.2, 190, 1)), 1.0, 1, .5), .75, .77, 0, 1)); cut = g.math("MULTIPLY", cut, g.range(smudge, .45, .6, 0, 1)); col = g.mix(g.math("MULTIPLY", cut, .30 * wear), col, (.55, .45, .33))
+        side = g.math("PINGPONG", g.math("SUBTRACT", y, 0.0), plank_w / 2); col = g.mix(g.math("MULTIPLY", g.range(side, .0006, .007, 1, 0), g.range(fine, .3, .65, 0, .5 * wear)), col, tuple(x * .22 for x in da)); ro = g.math("ADD", ro, g.math("ADD", g.math("MULTIPLY", g.math("SUBTRACT", path, .45), .30 * wear), g.math("MULTIPLY", g.range(fine, .3, .7, -.05, .07), wear)))
+    if chips:
+        P = _wander(g, g.uv, .012, 26, 4.4, 4); px, py, _z = g.xyz(P)
+        for u, v, L, W in chips: d = g.math("MAXIMUM", g.math("DIVIDE", g.math("ABSOLUTE", g.math("SUBTRACT", px, u)), L / 2), g.math("DIVIDE", g.math("ABSOLUTE", g.math("SUBTRACT", py, v)), W / 2)); on = g.range(d, .9, 1, 1, 0); col = g.mix(g.math("MULTIPLY", on, .9), col, (.30, .25, .20)); n = g.bump(g.math("SUBTRACT", 1.0, on), .0012, normal=n); ro = g.math("ADD", ro, g.math("MULTIPLY", on, .3))
+    g.principled(color=col, rough=ro, normal=n, spec=0.45)
 
 
 def laminate(g, color="#3a2a21", dark=None, rough=0.38, grain="v", figure=1.0, seed=1.7, contrast=0.42, spec=0.45, style="plain", scale=1.0, **_):
@@ -205,8 +249,17 @@ def metal(g, color="#8a8a8d", rough=0.34, **_):
     g.principled(color=srgb(color), metal=1.0, rough=g.range(g.noise(g.uv, 4, 3, .5), .3, .7, rough - .02, rough + .02), normal=g.bump(g.noise(g.uv, 1400, 2, .5), .000008))
 
 
-def paint(g, color="#ffffff", rough=0.45, spec=0.5, **_):
-    g.principled(color=srgb(color), rough=rough, spec=spec, normal=g.bump(g.noise(g.uv, 60, 3, 0.5), 0.00008))
+def paint(g, color="#ffffff", rough=0.45, spec=0.5, worn=0, under="#6b5b47", marks=(), **_):
+    """worn 0..1 = an old door or frame: dull clouds, brown hand dirt towards the edges, runs in the paint, chips along the edges that show `under`. marks = dirt at known places, see _marks."""
+    n = g.bump(g.noise(g.uv, 60, 3, 0.5), 0.00008); col = c = srgb(color); ro = rough
+    if worn:
+        q = g.xyz(g.node("TexCoord").outputs["Generated"]); big = g.noise(g.uv, 3.1, 5, .62); fine = g.noise(g.uv, 38, 4, .7)
+        col = g.mix(g.range(big, .42, .72, 0, .42 * worn), col, _times(c, (.80, .70, .55)))
+        low = g.math("MULTIPLY", g.math("POWER", g.range(q[2], 0, .17, 1, 0), 2.0), g.range(fine, .3, .6, .2, 1)); col = g.mix(g.math("MULTIPLY", low, .7 * worn), col, _times(c, (.30, .22, .15)))
+        side = g.math("MINIMUM", g.math("PINGPONG", q[0], .5), .5); hand = g.math("MULTIPLY", g.range(side, 0, .10, 1, 0), g.range(g.noise(g.uv, 6, 4, .6), .42, .66, 0, .5 * worn)); col = g.mix(hand, col, _times(c, (.45, .34, .24)))
+        chip = g.math("MULTIPLY", g.range(fine, .60, .63, 0, 1), g.math("MAXIMUM", g.range(side, .004, .035, 1, 0), g.range(q[2], .002, .03, 1, 0))); col = g.mix(g.math("MULTIPLY", chip, min(1, 1.1 * worn)), col, srgb(under)); n = g.bump(g.math("SUBTRACT", 1.0, chip), .0004, normal=n)
+        run = g.range(g.noise(g.scale(g.uv, (42, 6.5, 1)), 1.0, 2, .4), .66, .76, 0, 1); n = g.bump(run, .0011 * worn, normal=n); ro = g.math("ADD", g.range(big, .3, .7, rough - .06, rough + .12 * worn), g.math("MULTIPLY", chip, .3))
+    g.principled(color=_marks(g, col, marks), rough=ro, spec=spec, normal=n)
 
 
 def _weave(g, thread_mm):
@@ -296,6 +349,23 @@ def paper(g, color="#f5e27a", rough=.8, ink=None, line_mm=8.5, **_):
         end = g.node("TexWhiteNoise", noise_dimensions="1D"); g.set(end.inputs["W"], g.math("ADD", no, 3.7)); on = g.math("MULTIPLY", g.math("MULTIPLY", g.math("GREATER_THAN", x, .008), g.math("LESS_THAN", x, g.range(end.outputs[0], 0, 1, .035, .070))), g.math("GREATER_THAN", gaps, .40))
         d = g.math("ABSOLUTE", g.math("SUBTRACT", v, g.range(wave, .3, .7, -.3, .3))); col = g.mix(g.math("MULTIPLY", g.math("MULTIPLY", g.range(d, .05, .12, 1, 0), on), .75), col, srgb(ink))
     g.principled(color=col, rough=rough, spec=.25, normal=g.bump(g.noise(g.uv, 180, 3, .6), .00004), sss=.0)
+
+
+def label(g, color="#eeeae2", ink="#33343a", band=None, w=.08, h=.05, seed=1, rough=.4, **_):
+    """Printed label or box side: a coloured band, one or two big words and rows of small ones. Only blocks the size of words, nothing to read. UV: metres from its lower left corner, w x h = its size."""
+    x, y, _z = g.xyz(g.uv); col = srgb(color); mul, sub = (lambda a, b: g.math("MULTIPLY", a, b)), (lambda a, b: g.math("SUBTRACT", a, b)); X = sub(x, w / 2)
+
+    def rows(y0, y1, step, size, half, share, thick):
+        t = g.math("DIVIDE", sub(y, y0), step); no = g.math("FLOOR", t); a = g.node("TexWhiteNoise", noise_dimensions="1D"); g.set(a.inputs["W"], g.math("ADD", no, seed * 3.7 + step * 999)); reach = g.range(a.outputs[0], 0, 1, half * .45, half); q = g.math("ADD", g.math("DIVIDE", X, size), mul(a.outputs[0], 7.0)); b = g.node("TexWhiteNoise", noise_dimensions="2D"); g.set(b.inputs["Vector"], g.vec(g.math("FLOOR", q), no))
+        on = mul(mul(g.math("LESS_THAN", g.math("ABSOLUTE", X), reach), g.math("LESS_THAN", b.outputs[0], share)), mul(g.math("LESS_THAN", g.math("ABSOLUTE", sub(g.math("FRACT", t), .5)), thick / 2), g.math("LESS_THAN", g.math("FRACT", q), .84))); return mul(on, mul(g.math("GREATER_THAN", y, y0), g.math("LESS_THAN", y, y1)))
+    if band: col = g.mix(g.math("GREATER_THAN", y, h * .70), col, srgb(band)) if seed % 3 else g.mix(g.math("LESS_THAN", y, h * .26), col, srgb(band))
+    s = min(w, h); col = g.mix(mul(rows(h * .48, h * .66, h * .09, s * .13, w * .38, .85, .62), .9), col, srgb(ink)); col = g.mix(mul(rows(h * .10, h * .42, max(.0021, h * .05), max(.0024, s * .035), w * .40, .8, .45), .65), col, srgb(ink)); g.principled(color=col, rough=rough, spec=.4)
+
+
+def wiremesh(g, color="#1a1b1d", cell_mm=3.4, wire=.24, rough=.45, **_):
+    """Woven steel mesh one can look through."""
+    x, y, _z = g.xyz(g.uv); k = 1000 / cell_mm; a = [g.math("LESS_THAN", g.math("FRACT", g.math("MULTIPLY", t, k)), wire) for t in (g.math("ADD", x, y), g.math("SUBTRACT", x, y))]; b = g.node("BsdfPrincipled", {"Base Color": srgb(color), "Roughness": rough, "Metallic": .6}).outputs[0]
+    g.surface(g.node("MixShader", {0: g.math("MAXIMUM", *a), 1: g.node("BsdfTransparent").outputs[0], 2: b}).outputs[0])
 
 
 def wicker(g, color="#7fa05a", hole="#1c2416", cell_mm=9.0, rough=.45, **_):
@@ -466,17 +536,20 @@ def leaf(g, color="#3f6b35", **_):
     g.principled(color=g.mix(g.range(v, .3, .7, 0, 1), srgb(color), tuple(x * .55 for x in srgb(color))), rough=.45, spec=.45)
 
 
-def art(g, w=0.4, h=0.55, a="#d9c7a8", b="#b1512f", c="#27424c", **_):
+def art(g, w=0.4, h=0.55, a="#d9c7a8", b="#b1512f", c="#27424c", rough=.6, blocks=0, **_):
     """Abstract poster: a few flat shapes, so frames read as pictures without using any real image."""
     x, y, _z = g.xyz(g.uv)
     r = g.math("SQRT", g.math("ADD", g.math("POWER", g.math("SUBTRACT", x, w * .08), 2.0), g.math("POWER", g.math("SUBTRACT", y, h * .13), 2.0)))
     col = g.mix(g.math("LESS_THAN", r, w * .24), srgb(a), srgb(b))
     hill = g.math("ADD", g.math("MULTIPLY", g.math("SINE", g.math("MULTIPLY", x, 11.0)), h * .06), -h * .14)
     col = g.mix(g.math("LESS_THAN", y, hill), col, srgb(c))
-    g.principled(color=col, rough=.6)
+    if blocks:                                                      # flat coloured rectangles and a disc instead of a landscape: the cover of a school notebook
+        col = srgb(a); box = lambda x0, y0, x1, y1: g.math("MULTIPLY", g.math("LESS_THAN", g.math("ABSOLUTE", g.math("SUBTRACT", x, w * (x0 + x1) / 2)), w * (x1 - x0) / 2), g.math("LESS_THAN", g.math("ABSOLUTE", g.math("SUBTRACT", y, h * (y0 + y1) / 2)), h * (y1 - y0) / 2))
+        for k, q in ((g.math("GREATER_THAN", g.math("ADD", y, g.math("MULTIPLY", x, .8)), h * .10), srgb(b)), (box(-.5, -.5, .5, -.40), srgb(c)), (box(-.28, -.34, .30, -.02), (.02, .22, .62)), (box(-.22, -.34, .10, -.20), (.75, .52, .03)), (box(-.04, .10, .34, .40), (.75, .50, .03)), (box(.06, .24, .24, .40), (.03, .16, .20)), (g.math("LESS_THAN", g.math("SQRT", g.math("ADD", g.math("POWER", g.math("SUBTRACT", x, w * .04), 2.0), g.math("POWER", y, 2.0))), w * .16), (.62, .06, .03))): col = g.mix(k, col, q)
+    g.principled(color=col, rough=rough)
 
 
-KINDS = {f.__name__: f for f in (plaster, wood_planks, laminate, brushed_metal, metal, plastic, paint, fabric, fabric_check, stripes, quilt, leatherette, paper,
+KINDS = {f.__name__: f for f in (plaster, wood_planks, laminate, brushed_metal, metal, plastic, paint, fabric, fabric_check, stripes, quilt, leatherette, paper, label, wiremesh,
                                  wicker, perforated, speckle, tiles, patchwork, outside, sheer, glass, mirror, screen, emitter, skin, hair, leaf, art)}
 PREVIEW = {"glass": (0.8, .9, .9, .25), "sheer": (.95, .95, .92, .6), "emitter": (1, .95, .8, 1), "mirror": (.8, .85, .9, 1)}
 
@@ -493,7 +566,7 @@ def make(spec, name=None):
     m = g.mat
     m["rt_spec"] = key
     if kind == "glass": m.surface_render_method = "BLENDED"      # EEVEE: the default dithers, a window pane then looks like static
-    m.use_transparent_shadow = kind == "sheer"      # on by default and 10x slower in EEVEE (352 -> 38 ms per sample, measured)
+    m.use_transparent_shadow = kind in ("sheer", "wiremesh")      # on by default and 10x slower in EEVEE (352 -> 38 ms per sample, measured)
     dflt = inspect.signature(KINDS[kind]).parameters; bands = spec.get("bands"); c = spec.get("color") or (bands[0][0] if bands else dflt["color"].default if "color" in dflt else "#888888")
     m.diffuse_color = PREVIEW.get(kind) or (*srgb(c), 1)   # solid-mode viewport colour
     m.roughness = float(spec.get("rough", .5)); m.metallic = 1.0 if kind in ("brushed_metal", "metal", "mirror") else 0.0
