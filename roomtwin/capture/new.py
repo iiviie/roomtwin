@@ -299,6 +299,7 @@ def summary(room):
     g, c = room.shell(), room.report()["scale"]
     d = sorted(g["measures"]["parallel_distances"], key=lambda p: -p["distance_m"])
     dist = ", ".join(f"wall {p['walls'][0]} to wall {p['walls'][1]} {p['distance_m']:.2f} m" for p in d[:3])
-    ops = ", ".join(f"{o['kind']} {o['width_m']:.2f} m wide in wall {o['wall']}" for o in g["openings"]) or "none seen from here (closed doors come with the furniture step)"
+    J = json.loads(room.room_json.read_text())                          # its openings also know the answers
+    ops = ", ".join(f"{o['kind']} {o['s1'] - o['s0']:.2f} m wide in wall {o['wall']}" for o in J["room"]["openings"]) or "none seen from here (closed doors come with the furniture step)"
     return (f"\nThe room: {g['floor_area_m2']:.1f} m2, {len(g['walls'])} walls, ceiling {g['H']:.2f} m; {dist}.\nOpenings: {ops}.\n"
             f"Scale: {c['source']}, expected error about {sc.percent(c['sigma'])}.")

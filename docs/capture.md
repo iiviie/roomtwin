@@ -82,6 +82,10 @@ The invented room `rooms/demo` was rendered as 14 phone photos (26 mm lens, 1200
 Independent of the scale: cameras 3.5 mm off (median, worst 5.3 mm) and 0.09° (worst 0.15°); walls 0.6 to 2.2 cm from their true place, exactly square; floor tilted 0.07° and 1 cm too high (a rug
 covers a good part of it); the window found 1.15 m wide instead of 1.30 because the curtains cover its sides; the closed door not found, as expected.
 
+**All the way through.** With the answers of the next section and `roomtwin/fit`, the photos alone, without any ruler, gave the furnished room. 16 of 18 things stand within 2.2 cm of their true place
+(median 1.0 cm) and their sizes agree within 2.5 cm. The other two: the bed is 4 cm off and 10 cm too short (its corners are under the blanket), the plant is 8 cm off. The door is right to 1 cm, the window 5 cm too narrow behind
+its curtains.
+
 A real room is harder than a rendering: photos are not perfectly sharp, lenses bend, things move. On room1 (13 real photos) this code finds the same six walls as the older, hand-checked `shell.json`, corners 1 to 7 cm apart,
 ceiling 2.864 against 2.858 m; there is no tape measurement of that room.
 
