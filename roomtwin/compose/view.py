@@ -10,10 +10,11 @@ from .. import spec
 from . import framing, person, terms
 from ._jit import jit
 from .scene import DARK_FACE, GLARE, HIGHLIGHT, NPART, Scene, expose, lit_side, person_light, to_lab
-from .terms import (BALANCE, BROLL, CLEAR, CLUTTER, CLUTTER_RING, CROP, DISTANCE, ELEVATION, EYELINE, FACING, FRAME_IN, FRONT, GAP, LAYERS, LIGHT, LINES, LOOKROOM, MERGER, NT,
-                    PLACE_X, RIVALS, SEPARATION, SETTING, SIZE, STRETCH, VERTICALS)
+from .terms import (BALANCE, BROLL, CLEAR, CLUTTER, CLUTTER_RING, CROP, DISTANCE, ELEVATION, EYELINE, FACING, FRAME_IN, FRONT, GAP, IDEA, IDEA0, LAMPS, LAYERS, LIGHT, LINES, LOOKROOM, MERGER, NT,
+                    PLACE_X, RIVALS, SEPARATION, SETTING, SIZE, STRETCH, THIRD, TIDY, VERTICALS)
 
 HEIGHT = 180                                       # rows of the picture that decides. The search looks at smaller ones first
+MESSY = .012                                       # share of the picture from which on something untidy is fully noticed
 EDGE = 8.                                          # Delta-E between neighbours that a viewer sees as an edge
 # one view as numbers: person x z yaw pose, chair, camera x y z yaw pitch tu tv, hero, look. pose -1 = nobody, hero -1 = none, look 1 = looking away from the phone is wanted
 # chair: 0 it stands at home, 1 the person sits on it, 2 it is rolled out of the picture
@@ -188,8 +189,8 @@ def dilate(m, r):
 def measure(buf, ext, col, raw):
     """The picture terms. buf: lab (H, W, 3), subj (H, W) bool, z (H, W) depth, group (H, W) int, detail (H, W) edge share of flat-looking things,
     rival[group], frame[group], nice[group], outline[group], cover[group] (see scene.py), face_L, hidden (head, chest, rest), quiet (H, W) bool: the chair the person sits on,
-    stops: how much a bright window made the phone darken the face, lux on the face, mirrors [(0..1, group, metres)] in which the phone shows. Fills raw; returns extras for the
-    sentences. Works on real render passes too."""
+    stops: how much a bright window made the phone darken the face, lux on the face, mirrors [(0..1, group, metres)] in which the phone shows; optional: mess[group], tall[group], lamps
+    [(x, y in picture heights, depth, share, number, worth)] = small lamps that are on. Fills raw; returns extras for the sentences. Works on real render passes too."""
     lab, S, Z, group = buf["lab"], buf["subj"], buf["z"], buf["group"]; H, W = S.shape; bg = ~S; n_bg = max(bg.sum(), 1); X_ = {}
     y, x = np.mgrid[:H, :W]; X, Y = (x + .5) / H, (y + .5) / H; hh, cx, cy, ze = ext[HH], ext[HX], ext[HY], ext[ZE]; hw = .72 * hh; hero = col == BROLL; L = lab[..., 0]
     q = np.hypot((X - cx) / (hw / 2), (Y - cy) / (hh / 2))                   # 1 = outline of the head
@@ -236,11 +237,25 @@ def measure(buf, ext, col, raw):
         hot = np.bincount(group.ravel(), lit.ravel(), len(buf["rival"])) * 3 / S.size; X_["rival_group"], X_["rival_bright"] = int((hot + 2 * tag).argmax()), bool(hot.max() > 2 * tag.max())
     seen = np.bincount(group[bg & (Z > ze + .1)], minlength=len(buf["nice"])) / S.size; good = buf["nice"] * np.minimum(1, seen / .06); raw[SETTING] = min(1., good.sum())
     if good.max() > .2: X_["nice_group"] = int(good.argmax())
+    # the side of the picture you are not on: is something worth looking at there?
+    right = raw[PLACE_X] < .5; other = np.bincount(group[bg & (Z > ze + .1) & ((x + .5 > W / 2) == right)], minlength=len(buf["nice"])) / S.size; raw[THIRD] = min(1., (buf["nice"] * np.minimum(1, other / .05)).sum())
+    mess = np.bincount(group[bg], minlength=len(buf["rival"])) / S.size / MESSY; mess = np.minimum(1, mess) * buf.get("mess", np.zeros(len(mess))); raw[TIDY] = min(1., mess.sum()); X_["mess_groups"] = [int(i) for i in np.argsort(-mess) if mess[i] > .08][:4]
+    # small lamps that are on: seen, behind, clear of the head, and in a room darker than the face, or nobody notices that they are on
+    got = {}; dim = .3 + .7 * terms.trap(buf["face_L"] - np.partition(L.ravel(), L.size // 2)[L.size // 2], -22., 6., 98., 99.)
+    for lx, ly, lz, w, k, v in buf.get("lamps", ()):
+        r, c = int(ly * H), int(math.floor(lx * H))
+        if lz < (.4 if hero else .85) * ze or not (0 <= r < H and 0 <= c < W) or (S[r, c] and not hero) or Z[r, c] < lz - .13: continue
+        got[k] = got.get(k, 0.) + w * (1. if hero else terms.trap(math.hypot((lx - cx) / (hw / 2), (ly - cy) / (hh / 2)), 1.25, 1.9, 98., 99.)); X_.setdefault("lamps_at", []).append((float(lx * H / W), float(ly), int(k)))
+        if k not in X_.setdefault("lamps", []): X_["lamps"].append(int(k))
+        raw[THIRD] = max(raw[THIRD], v * min(1., got[k]) * ((lx * H > W / 2) == right))
+    q_ = 1.
+    for k, w in got.items(): q_ *= 1 - next(v for *_, i, v in buf["lamps"] if i == k) * min(1., w)
+    raw[LAMPS] = dim * (1 - q_)
     # near, middle, far
     zb = Z[bg]; fg, mid = (zb < .75 * ze).sum() / n_bg, ((zb >= .75 * ze) & (zb < ze + 1)).sum() / n_bg; far = (zb >= ze + 1).sum() / n_bg
     raw[LAYERS] = (terms.trap(fg, 0, .04, .22, .4) + terms.trap(mid, .02, .10, 98, 99) + terms.trap(far, .05, .2, 98, 99)) / 3
     raw[LINES] = 0.
-    if terms.WEIGHTS[col, LINES] >= .03:                                     # which edges point at the person? slope from a 5 x 5 patch
+    if IDEA[col, LINES - IDEA0] > 0:                                     # which edges point at the person? slope from a 5 x 5 patch
         e = colour.copy(); e[:2] = e[-2:] = False; e[:, :2] = e[:, -2:] = False; yy, xx = np.nonzero(e & (np.hypot(X - cx, Y - cy) > 1.2 * hh))
         if len(yy) > 20:
             k = np.arange(-2, 3); sx = sum((L[yy + j, xx + 1] + L[yy + j, xx + 2] - L[yy + j, xx - 1] - L[yy + j, xx - 2]) for j in k); sy = sum((L[yy + 1, xx + j] + L[yy + 2, xx + j] - L[yy - 1, xx + j] - L[yy - 2, xx + j]) for j in k)
@@ -248,14 +263,29 @@ def measure(buf, ext, col, raw):
     raw[FRAME_IN] = 0.
     for g in np.flatnonzero(buf["frame"]) if not hero else ():
         m = (group == g) & bg
-        if m.sum() < .02 * S.size: continue
+        if m.sum() < .015 * S.size: continue
         r, c = np.flatnonzero(m.any(1)), np.flatnonzero(m.any(0)); x0, x1, y0, y1 = c[0] / H, (c[-1] + 1) / H, r[0] / H, (r[-1] + 1) / H
-        if x0 < cx - .75 * hw and x1 > cx + .75 * hw and y0 < ext[VCROWN] - .12 * hh and x0 > .02 and x1 < W / H - .02:
-            f = terms.trap((x1 - x0) * (y1 - y0) / (W / H), .06, .14, .6, .85)
-            if f > raw[FRAME_IN]: raw[FRAME_IN] = f; X_["frame_group"] = int(g)
+        f = around(x0, x1, y0, y1, cx, hw, ext[VCROWN], hh, W / H)
+        if f > raw[FRAME_IN]: raw[FRAME_IN] = f; X_["frame_group"] = int(g)
+    if not hero and "tall" in buf:                                           # or upright masses at the sides of the picture, near or beside you: the edge of a wardrobe, a door, a curtain
+        t = buf["tall"][group].astype(bool) & bg; sides = [side_mass(q[:, ::s], Z[:, ::s], ze) for q in (t,) for s in (1, -1)]
+        if .45 * max(sides) + .55 * min(sides) > raw[FRAME_IN]: raw[FRAME_IN] = .45 * max(sides) + .55 * min(sides); X_.pop("frame_group", None); X_["frame_sides"] = [int(group[H // 2, c]) if v > .3 else None for v, c in zip(sides, (0, W - 1))]
     M = np.abs(L - np.partition(L.ravel(), L.size // 2)[L.size // 2]) + 25. * S; raw[BALANCE] = (M * (x + .5)).sum() / max(M.sum(), 1e-9) / W - .5
     X_["foreground"] = (zb < .8 * ze).sum() / S.size
     return X_
+
+
+@jit
+def around(x0, x1, y0, y1, cx, hw, crown, hh, asp):
+    """How well a door, window or picture with this outline stands round the head: air on both sides and above, all of it in the picture, neither tiny nor everything."""
+    t = terms.trap; return t((cx - x0) / hw, .55, .95, 98., 99.) * t((x1 - cx) / hw, .55, .95, 98., 99.) * t((crown - y0) / hh, .0, .25, 98., 99.) * t(x0, .0, .04, 98., 99.) * t(asp - x1, .0, .04, 98., 99.) * t((x1 - x0) * (y1 - y0) / asp, .05, .14, .6, .85)
+
+
+def side_mass(t, Z, ze):
+    """How well the marked surfaces that start at the left edge of the picture stand there like the side of a frame: high, not too thin, not too wide."""
+    H, W = t.shape; w = np.where(t.all(1), W, t.argmin(1)); on = w > 0; n = on.sum()
+    if not n: return 0.
+    return terms.trap(n / H, .55, .85, 98., 99.) * terms.trap(w[on].mean() / W, .03, .07, .24, .36) * (1. if np.median(Z[on, 0]) < ze + .3 else .5)
 
 
 def sector(dx, dy, hw, hh):
@@ -273,21 +303,21 @@ def picture_bits(hidden_head, foreground, col):
 _SCENES = {}
 
 
-def scene_for(J, preset=None, seat=None):
-    """Scene of a room, kept while room.json does not change (building one takes about 10 ms)."""
+def scene_for(J, preset=None, seat=None, dress=None):
+    """Scene of a room, kept while room.json does not change (building one takes 30 to 80 ms)."""
     if isinstance(J, Scene): return J
-    key = json.dumps({k: v for k, v in J.items() if k != "shots"}, sort_keys=True), preset, seat
+    key = json.dumps([{k: v for k, v in J.items() if k not in ("shots", "light_presets")}, preset, (J.get("light_presets") or {}).get(preset) if isinstance(preset, str) else [J.get("start_preset"), next(iter((J.get("light_presets") or {}).items()), None)], seat, dress], sort_keys=True)
     if key not in _SCENES:
         if len(_SCENES) > 15: _SCENES.clear()
-        _SCENES[key] = Scene(J, preset, seat=seat)
+        _SCENES[key] = Scene(J, preset, seat=seat, dress=dress)
     return _SCENES[key]
 
 
 def chair_at(J, subject, reach=.35):
     """The chair a seated person sits on: the one named in subject["seat"], else the one that stands there."""
     if subject.get("pose", "standing") == "standing": return None
-    if subject.get("seat"): return subject["seat"] if any(o["id"] == subject["seat"] and o["kind"] in ("office_chair", "chair", "stool") for o in J["objects"]) else None
-    near = [(math.dist([o["pos"][0], o["pos"][2]], [subject["pos"][0], subject["pos"][2]]), o["id"]) for o in J["objects"] if o["kind"] in ("office_chair", "chair", "stool")]
+    if subject.get("seat"): return subject["seat"] if any(o["id"] == subject["seat"] and spec.is_seat(o) for o in J["objects"]) else None
+    near = [(math.dist([o["pos"][0], o["pos"][2]], [subject["pos"][0], subject["pos"][2]]), o["id"]) for o in J["objects"] if spec.is_seat(o)]
     return min(near)[1] if near and min(near)[0] < reach else None
 
 
@@ -324,8 +354,8 @@ def physical(S, V):
 def score_view(J, view, height=HEIGHT, parts=False):
     """How good is this frame, and why? view = {pos, look_at | yaw_deg + pitch_deg, lens, aspect, subject | hero, preset, shot, roll_deg}.
     -> {"total": 0..100, "terms": {name: 0..1}, "why": [...], "fix": [...], "rejected": str | None, "shot": ...}. J may be a Scene (then its preset counts).
-    parts=True adds the buffers under "buffers"."""
-    p = view.get("subject"); S = scene_for(J, view.get("preset"), chair_at(J if isinstance(J, dict) else J.J, p) if p and not view.get("hero") else None)
+    What the view clears away first ("dress") is gone. parts=True adds the buffers under "buffers"."""
+    p = view.get("subject"); S = scene_for(J, view.get("preset"), chair_at(J if isinstance(J, dict) else J.J, p) if p and not view.get("hero") else None, view.get("dress"))
     V = to_numbers(S, view); A = S.A; raw, ext, T = np.zeros(NT), np.zeros(NX), np.zeros(NT)
     if V[POSE] < 0 and V[HERO] < 0: return dict(total=0., terms={}, why=[], fix=["put a person or a thing in the shot"], rejected="nobody and nothing to look at", shot=None)
     want = view.get("shot"); allowed = np.array([want in (None, "BROLL", s) for s in terms.SHOTS[:4]]); col, bits = arithmetic(A, V, allowed, raw, ext)
@@ -347,7 +377,11 @@ def buffers(A, ids, iz, lab, hidden, col, V, notes):
     for j in range(len(A.mirrors)):
         s, u, v, move = mirror_seen(A, V, j)
         if s > 0 and group[int(v * H), int(u * ids.shape[1])] == A.mirrors[j, 7]: mirrors.append((s, int(A.mirrors[j, 7]), move))
-    return dict(stops=notes["stops"], lux=notes["lux"], mirrors=mirrors, outline=A.outline, cover=A.cover, lab=lab[ids], subj=A.member[int(V[HERO])][group] if V[HERO] >= 0 else ids >= room, z=z, group=group, hidden=hidden, rival=A.rival_ms if col == 2 else A.rival, frame=A.frame, nice=A.nice, quiet=(group == A.group[2 + len(A.quads) + 6 * A.chair0]) if V[CHAIR] == 1 else np.zeros(ids.shape, bool),
+    lamps = []
+    for q in A.prac:
+        u, v, d = framing.project(V[CX], V[CY], V[CZ], V[YAW], V[PITCH], V[TU], V[TV], q[0], q[1], q[2])
+        if d > .1 and 0 <= u < 1 and 0 <= v < 1: lamps.append((u * V[TU] / V[TV], v, d, q[3], int(q[4]), q[5]))
+    return dict(stops=notes["stops"], lux=notes["lux"], mirrors=mirrors, mess=A.mess, tall=A.tall, lamps=lamps, outline=A.outline, cover=A.cover, lab=lab[ids], subj=A.member[int(V[HERO])][group] if V[HERO] >= 0 else ids >= room, z=z, group=group, hidden=hidden, rival=A.rival_ms if col == 2 else A.rival, frame=A.frame, nice=A.nice, quiet=(group == A.group[2 + len(A.quads) + 6 * A.chair0]) if V[CHAIR] == 1 else np.zeros(ids.shape, bool),
                 face_L=lab[room, 0] if V[POSE] >= 0 else 60., detail=np.minimum(.10, A.detail[group] * z * 2 * V[TV] / 180))
 
 
@@ -361,7 +395,13 @@ def result(T, raw, words, bits, col, impossible, name, ext):
     for a, b in (("cover_group", "in_front"), ("near_group", "near_lens"), ("mirror_group", "mirror")):
         if a in words and words[a] < len(name.__self__.groups): r[b] = ("" if b == "mirror" else "the ") + name(words[a])
     if "nice_group" in words: r["nice"] = name(words["nice_group"])
+    Q = getattr(name, "__self__", None)
+    if words.get("lamps") and hasattr(Q, "prac_ids"): r["lamp_names"] = " and the ".join(dict.fromkeys(name(Q.gid[Q.prac_ids[k]]) if Q.prac_ids[k] in Q.gid else "small lamp" for k in words["lamps"]))
+    if words.get("mess_groups"):
+        g = [i for i in words["mess_groups"] if i < len(Q.groups)]; n = list(dict.fromkeys(name(i) for i in g)); r["mess"] = " and ".join("the " + t for t in n[:2]) or "the clutter"
+        if n == ["door"] or (n and "door" in n[0]): r["mess"], r["mess_fix"] = f"the open {n[0].removeprefix('open ')} with the dark room behind it", "close it or turn the phone"
     if "frame_group" in words: r["frame_name"] = name(words["frame_group"])
+    elif words.get("frame_sides"): r["frame_name"] = " and the ".join(dict.fromkeys(name(g) for g in words["frame_sides"] if g is not None and g < len(Q.groups))) or "edge"; r["frame_side"] = True
     why, fix = terms.explain(T, raw, r, col); reasons = [t.format(**({"the face": "it", "the head": "it"} if hero else {"the face": "your face", "the head": "your head"})) for b, t in terms.REASONS.items() if bits & b]
     if not hero:                                                             # these two can say what to do
         for b, k in ((terms.STEEP, "elevation"), (terms.WRONG_SIZE, "size"), (terms.BACK, "facing")):
@@ -369,5 +409,5 @@ def result(T, raw, words, bits, col, impossible, name, ext):
         fix = [f for f in fix if f not in reasons]
     if bits & terms.HIDDEN and "blocker" in words: reasons = [t.replace("something", f"the {name(words['blocker'])}") if t.startswith("something blocks") else t for t in reasons]
     if impossible: reasons.insert(0, impossible)
-    used = [i for i in range(NT) if terms.WEIGHTS[col, i] > 0 and not (i == LOOKROOM and raw[LOOKROOM] < 0)]
+    used = [i for i in range(NT) if (terms.WEIGHTS[col, i] > 0 if i < IDEA0 else IDEA[col, i - IDEA0] > 0) and not (i == LOOKROOM and raw[LOOKROOM] < 0)]
     return dict(said=r, total=0. if reasons else round(float(terms.total(T, raw, col, False)), 1), terms={terms.NAMES[i]: round(float(T[i]), 3) for i in used}, why=why, fix=reasons + fix[:3 - min(2, len(reasons))], rejected=reasons[0] if reasons else None)

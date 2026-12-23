@@ -59,6 +59,14 @@ def support(o):
     return o.get("stands_on") or (o["on"] if isinstance(o.get("on"), str) else None)
 
 
+SEATS = ("office_chair", "chair", "stool")
+
+
+def is_seat(o):
+    """A seat somebody can carry around: a chair by its kind, by the tag "seat", or a scanned one (kind "mesh") that says how high one sits on it."""
+    return o["kind"] in SEATS or "seat" in o.get("tags", ()) or (o["kind"] == "mesh" and "seat_h" in o)
+
+
 def lit(lamp):
     """Is the lamp switched on (when no light preset says otherwise)?"""
     return lamp["on"] if isinstance(lamp.get("on"), bool) else True
@@ -120,6 +128,38 @@ def for_session(J, session=None, tidy=False):
             keep.append(o["id"])
     for k in ("objects", "lights"):
         J[k] = [o for o in J.get(k, []) if o["id"] in keep and (support(o) is None or support(o) in keep)]
+    return J
+
+
+def riders(J, i):
+    """Ids of thing i and of everything that stands on it, directly or on something else."""
+    out, more = [i], True
+    while more:
+        more = [o["id"] for o in J.get("objects", []) + J.get("lights", []) if support(o) in out and o["id"] not in out]; out += more
+    return out
+
+
+def shift(J, i, pos, yaw_deg=None):
+    """Put thing i somewhere else (J is changed); what stands on it goes along."""
+    go = set(riders(J, i)); L = [o for o in J.get("objects", []) + J.get("lights", []) if o["id"] in go]; o = next(o for o in L if o["id"] == i); (x, y, z), turn = o["pos"], 0. if yaw_deg is None else yaw_deg - o.get("yaw_deg", 0.)
+    at = lambda p: (lambda q: [pos[0] + q[0], p[1] + pos[1] - y, pos[2] + q[1]])(yaw_xz(turn, p[0] - x, p[2] - z))
+    for q in L:
+        q["pos"] = at(q["pos"]); q["yaw_deg"] = q.get("yaw_deg", 0.) + turn
+        if "points" in q: q["points"] = [at(p) for p in q["points"]]
+        if "heaps" in q: q["heaps"] = [{**h, "pos": at(h["pos"])} for h in q["heaps"]]
+
+
+def with_dress(J, dress):
+    """Copy of J after the clearing up a shot asks for, THE meaning of a shot's "dress": [{"id", "do": "take_away"} or {"id", "do": "move", "pos", "yaw_deg"?}]. A
+    thing takes along what stands on it. A shot's "moves" (the chair) means the same: {id: {"pos", "yaw_deg"} or {"absent": true}}."""
+    J = copy.deepcopy(J); known = {o["id"] for o in J.get("objects", []) + J.get("lights", [])}
+    if isinstance(dress, dict): dress = [{"id": i, "do": "take_away" if m.get("absent") else "move", **m} for i, m in dress.items()]
+    for d in dress or ():
+        if d["id"] not in known: continue
+        if d["do"] == "move": shift(J, d["id"], d["pos"], d.get("yaw_deg"))
+        else:
+            gone = set(riders(J, d["id"]))
+            for k in ("objects", "lights"): J[k] = [o for o in J.get(k, []) if o["id"] not in gone]
     return J
 
 
@@ -281,6 +321,8 @@ def aligned(J):
                 x, z = turn(q[f][0], q[f][2]); q[f] = [x, q[f][1], z]
         if "points" in q:
             q["points"] = [[turn(p[0], p[2])[0], p[1], turn(p[0], p[2])[1]] for p in q["points"]]
+        for h in q.get("heaps", []):
+            x, z = turn(h["pos"][0], h["pos"][2]); h["pos"] = [x, h["pos"][1], z]
         if "pos" in q:
             q["yaw_deg"] = q.get("yaw_deg", 0.) - a
         for v in q.get("sessions", {}).values():

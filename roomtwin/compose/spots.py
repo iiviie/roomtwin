@@ -208,7 +208,7 @@ class Spots:
             pose.append(S.pose(pose_, seat_h)); chair.append(chair_); face.append(face_); turn.append(turn_); edge.append(edge_); rule.append(rule_); busy.append(busy_)
             self.labels.append(dict(what=what, id=id_, pose=pose_, seat_h=seat_h)); return len(pose) - 1
         wish = str(seat_wish).lower() if seat_wish else None; ok = lambda *names: wish is None or any(wish in str(n).lower() for n in names if n)
-        by = S.by_id; seat = by.get(S.seat); seat_h = float(seat.get("seat_h", .47)) + .02 if seat else .47
+        by = S.by_id; seat = by.get(S.seat); seat_h = (float(seat.get("seat_h", .47)) + .02 * (seat["kind"] != "mesh") if seat else .47)      # a scanned chair was measured with what lies on it
         if subject and subject.get("pos"):         # the user sits where they sit: only the phone moves
             p = subject; pp = p.get("pose", "standing"); sit = pp != "standing"; ch = int(sit and seat is not None and (p.get("seat") == S.seat or math.hypot(p["pos"][0] - seat["pos"][0], p["pos"][2] - seat["pos"][2]) < .35))
             t = kind("fixed", None, pp, p.get("seat_h", .47), ch, math.radians(p.get("yaw_deg", 0)), math.radians(8) if "yaw_deg" in p else 9., (p["pos"][0], p["pos"][2], 0, 0), 3); spots.append((p["pos"][0], p["pos"][2], t))

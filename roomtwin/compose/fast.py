@@ -4,12 +4,12 @@ so that boxes partly behind the camera need no clipping (Olano & Greer 1997). te
 import math
 import numpy as np
 import numba as nb
-from . import terms
+from . import framing, terms
 from ._jit import compiled
 from .person import CHEST, HEAD
 from .scene import DARK_FACE, HIGHLIGHT, NPART, expose, glare, lit_side, person_light, to_lab
-from .terms import (BALANCE, BROLL, CLEAR, CLUTTER, CLUTTER_RING, FRAME_IN, FRONT, GAP, LAYERS, LIGHT, LINES, MERGER, NT, RIVALS, SEPARATION, SETTING, WEIGHTS)
-from .view import (CHAIR, CX, CY, CZ, EDGE, HERO, HH, HX, HY, NV, NX, PITCH, POSE, PX, PYAW, PZ, TU, TV, VCHIN, VCROWN, VE, VNECK, YAW, ZE, arithmetic, mirror_seen,
+from .terms import (BALANCE, BROLL, CLEAR, CLUTTER, CLUTTER_RING, FRAME_IN, FRONT, GAP, IDEA, IDEA0, LAMPS, LAYERS, LIGHT, LINES, MERGER, NT, PLACE_X, RIVALS, SEPARATION, SETTING, THIRD, TIDY)
+from .view import (CHAIR, CX, CY, CZ, EDGE, HERO, HH, HX, HY, NV, NX, PITCH, POSE, PX, PYAW, PZ, TU, TV, MESSY, VCHIN, VCROWN, VE, VNECK, YAW, ZE, arithmetic, around, mirror_seen,
                    picture_bits)
 
 F = np.float32
@@ -204,6 +204,33 @@ def shade(A, P, C, cnt, lab, lit, order, lum):
 
 
 @fast
+def _lamps(A, P, ids, iz, subj, Lm, face_L, hero, right, ext, raw):
+    """Small lamps that are on, see view.measure."""
+    H, W = ids.shape; got, worth = np.zeros(16), np.zeros(16); hh = ext[HH]; hw = .72 * hh; asp = P[TU] / P[TV]
+    for i in range(len(A.prac)):
+        q = A.prac[i]; u, v, z = framing.project(P[CX], P[CY], P[CZ], P[YAW], P[PITCH], P[TU], P[TV], q[0], q[1], q[2])
+        if z < (.4 if hero else .85) * ext[ZE] or z < .1 or not (0 <= u < 1 and 0 <= v < 1): continue
+        x = u * asp; r, c = int(v * H), int(math.floor(x * H))
+        if c >= W or (subj[ids[r, c]] and not hero) or iz[r, c] * (z - .13) > 1: continue
+        k = int(q[4]) % 16; worth[k] = q[5]; got[k] += q[3] * (1. if hero else terms.trap(math.hypot((x - ext[HX]) / (hw / 2), (v - ext[HY]) / (hh / 2)), 1.25, 1.9, 98., 99.))
+        if (x * H > .5 * W) == right: raw[THIRD] = max(raw[THIRD], q[5] * min(1., got[k]))
+    t = 1.
+    for k in range(16): t *= 1 - worth[k] * min(1., got[k])
+    raw[LAMPS] = (.3 + .7 * terms.trap(face_L - Lm, -22., 6., 98., 99.)) * (1 - t)
+
+
+@fast
+def _side(A, ids, iz, subj, ze, c0, step):
+    """view.side_mass from column c0 on."""
+    H, W = ids.shape; n = tot = near = 0; lim = F(1 / (ze + .3))
+    for r in range(H):
+        c = c0; w = 0
+        while w < W and A.tall[A.group[ids[r, c]]] and not subj[ids[r, c]]: w += 1; c += step
+        if w: n += 1; tot += w; near += iz[r, c0] > lim
+    return terms.trap(n / H, .55, .85, 98., 99.) * terms.trap(tot / n / W, .03, .07, .24, .36) * (1. if 2 * near >= n else .5) if n else 0.
+
+
+@fast
 def measure(A, P, ids, iz, lab, cnt, order, k, stops, lux, hidden, ext, col, raw, B, sig):
     """view.measure on surface numbers. B: scratch pictures (bool). sig: what the picture is made of, per group. -> foreground share"""
     H, W = ids.shape; ns = len(A.lum); room = ns - NPART; ng = len(A.notice); N = H * W; hero = col == BROLL; hi = int(P[HERO])
@@ -220,12 +247,12 @@ def measure(A, P, ids, iz, lab, cnt, order, k, stops, lux, hidden, ext, col, raw
     for i in range(k):
         a = run; run += cnt[ord2[i]]
         if a <= N // 2 < run: Lm = lab[ord2[i], 0]
-    face_L, bright, tagged = lab[room, 0] if P[POSE] >= 0 else 60., 0., 0.
+    face_L, bright, tagged = lab[room, 0] if P[POSE] >= 0 else 60., 0., 0.; seen = np.zeros(ng)
     for i in range(k):
         s = order[i]
         if subj[s]: nS += cnt[s]; continue
         bright += cnt[s] * glare(lab[s, 0], face_L)
-        tagged += rival[A.group[s]] * cnt[s]
+        tagged += rival[A.group[s]] * cnt[s]; seen[A.group[s]] += cnt[s]
     mirror = 0.
     for j in range(len(A.mirrors)):
         ms, mu, mv, _ = mirror_seen(A, P, j)
@@ -233,10 +260,10 @@ def measure(A, P, ids, iz, lab, cnt, order, k, stops, lux, hidden, ext, col, raw
     raw[RIVALS] = 3 * bright / N + 2 * tagged / N + DARK_FACE * stops + .35 * mirror; n_bg = max(N - nS, 1)
     # one pass: edges between background pixels, depth layers, balance, small detail
     e_scale, m_per_px = H / 180., 2 * P[TV] / 180; dens = 0.; fg = mid = far = near = 0; bal = tot = 0.
-    want_lines = WEIGHTS[col, LINES] >= .03; n_line = n_hit = 0; z75, z100, z80 = F(1 / (.75 * ze)), F(1 / (ze + 1)), F(1 / (.8 * ze))
+    want_lines = IDEA[col, LINES - IDEA0] > 0; n_line = n_hit = 0; z75, z100, z80 = F(1 / (.75 * ze)), F(1 / (ze + 1)), F(1 / (.8 * ze))
     ring_d, ring_n = 0., 0; weight = np.empty(ns); lines_pm = np.empty(ns)
     for i in range(k): s = order[i]; weight[s] = abs(lab[s, 0] - Lm) + (25. if subj[s] else 0.); lines_pm[s] = A.detail[A.group[s]] * m_per_px
-    behind = np.zeros(ng); z_nice, front_, touch = F(1 / (ze + .1)), 0., np.zeros(24)
+    behind, other = np.zeros(ng), np.zeros(ng); right = raw[PLACE_X] < .5; z_nice, front_, touch = F(1 / (ze + .1)), 0., np.zeros(24)
     top_rows = vert_rows = 0; n_side = np.zeros(H); n_horz = np.zeros(H); r0f, r1f = 9999, -1
     for r in range(H):
         Y = (r + .5) * px; in_top = in_vert = False; dy2 = ((Y - cy) / (hh / 2)) ** 2; near_head = not hero and abs(Y - cy) < 1.3 * hh; high = .35 + .65 * min(1., max(0., (.95 - Y) / .35))
@@ -248,7 +275,7 @@ def measure(A, P, ids, iz, lab, cnt, order, k, stops, lux, hidden, ext, col, raw
             elif w > z100: mid += 1
             else: far += 1
             near += w > z80
-            if w < z_nice: behind[A.group[s]] += 1
+            if w < z_nice: behind[A.group[s]] += 1; other[A.group[s]] += (c + .5 > .5 * W) == right
             elif w > z75: front_ += min(1., (.75 - 1 / (w * ze)) / .35) * high * A.cover[A.group[s]]
             if lines_pm[s] > 0: d = min(.10, lines_pm[s] / max(w, F(1e-6)))
             gx = gy = 0.; colour = False
@@ -284,7 +311,9 @@ def measure(A, P, ids, iz, lab, cnt, order, k, stops, lux, hidden, ext, col, raw
     raw[LAYERS] = (terms.trap(fg / n_bg, 0., .04, .22, .4) + terms.trap(mid / n_bg, .02, .10, 98., 99.) + terms.trap(far / n_bg, .05, .2, 98., 99.)) / 3
     raw[CLEAR] = max(hidden[0], ext[VNECK]) if hero else max(hidden[1], (.7 if col == 3 else .8) * hidden[2]); raw[FRONT] = front_ / N; raw[LIGHT] = lux; t = 0.
     for g in range(ng): t += A.nice[g] * min(1., behind[g] / N / .06)
-    raw[SETTING] = min(1., t)
+    raw[SETTING] = min(1., t); t = u = 0.
+    for g in range(ng): t += A.nice[g] * min(1., other[g] / N / .05); u += A.mess[g] * min(1., seen[g] / N / MESSY)
+    raw[THIRD] = min(1., t); raw[TIDY] = min(1., u); _lamps(A, P, ids, iz, subj, Lm, face_L, hero, right, ext, raw)
     raw[MERGER] = 0.
     if not hero:
         w3 = max(1, int(H / 60 + .5)); m_h = 0.
@@ -325,13 +354,13 @@ def measure(A, P, ids, iz, lab, cnt, order, k, stops, lux, hidden, ext, col, raw
     raw[FRAME_IN] = 0.
     if not hero:
         for g in range(ng):
-            if A.frame[g] and area[g] >= .02 * N:
+            if A.frame[g] and area[g] >= .015 * N:
                 a0, a1, b0, b1 = W, 0, H, 0
                 for r in range(H):
                     for c in range(W):
                         if A.group[ids[r, c]] == g: a0, a1, b0, b1 = min(a0, c), max(a1, c + 1), min(b0, r), max(b1, r + 1)
-                if a0 * px < cx - .75 * hw and a1 * px > cx + .75 * hw and b0 * px < ext[VCROWN] - .12 * hh and a0 * px > .02 and a1 * px < W / H - .02:
-                    raw[FRAME_IN] = max(raw[FRAME_IN], terms.trap((a1 - a0) * (b1 - b0) * px * px / (W / H), .06, .14, .6, .85))
+                raw[FRAME_IN] = max(raw[FRAME_IN], around(a0 * px, a1 * px, b0 * px, b1 * px, cx, hw, ext[VCROWN], hh, W / H))
+        a, b = _side(A, ids, iz, subj, ze, 0, 1), _side(A, ids, iz, subj, ze, W - 1, -1); raw[FRAME_IN] = max(raw[FRAME_IN], .45 * max(a, b) + .55 * min(a, b))
     # what the picture is made of: area per group, weighted by how much one notices it; all bare walls count as one thing
     for g in range(ng): sig[g] = 0.
     for g in range(ng - 1):

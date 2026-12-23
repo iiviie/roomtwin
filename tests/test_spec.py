@@ -97,3 +97,16 @@ def test_details_of_furniture_stay_inside_its_outer_size():
     assert len(spec.parts({"kind": "desk", "size": [1.2, .75, .6]})) == 4 and len(spec.parts({"kind": "wardrobe", "size": [1, 2, .5]})) == 1
     body, board = spec.parts({"kind": "wardrobe", "size": [1, 2, .5], "cornice": .02}); assert np.isclose(body[3], .96) and np.isclose(body[2] + body[5] / 2, .23) and np.isclose(body[2] - body[5] / 2, -.25) and board[3] == 1
     up, back = (spec.parts({"kind": "monitor", "size": [.7, .45, .2], "panel_h": .4, "lean_deg": a})[0] for a in (0, 10)); assert up[2] == 0 and up[5] == .04 and np.isclose(back[2], -.4 * math.sin(math.radians(10)) / 2)
+
+
+def test_seats_are_known_by_kind_tag_or_height():
+    assert spec.is_seat({"kind": "stool"}) and spec.is_seat({"kind": "mesh", "seat_h": .5}) and spec.is_seat({"kind": "box", "tags": ["seat"]})
+    assert not spec.is_seat({"kind": "mesh"}) and not spec.is_seat({"kind": "sofa", "seat_h": .43})
+
+
+def test_clearing_up_takes_along_what_stands_on_a_thing():
+    J = {"objects": [{"id": "case", "kind": "suitcase", "pos": [1, 0, 0], "yaw_deg": 0}, {"id": "book", "kind": "clutter", "pos": [1, .3, .2], "on": "case"}, {"id": "cup", "kind": "mug", "pos": [1, .34, .2], "on": "book"}, {"id": "desk", "kind": "desk", "pos": [0, 0, 0]}],
+         "lights": [{"id": "lamp", "kind": "lamp", "pos": [0, .75, 0], "stands_on": "desk", "lumens": 1}]}
+    A = spec.with_dress(J, [{"id": "case", "do": "take_away"}, {"id": "nothing", "do": "take_away"}]); assert [o["id"] for o in A["objects"]] == ["desk"] and len(A["lights"]) == 1 and len(J["objects"]) == 4
+    B = {o["id"]: o for o in spec.with_dress(J, [{"id": "case", "do": "move", "pos": [2, 0, 1], "yaw_deg": 90}])["objects"]}; assert np.allclose(B["cup"]["pos"], [2.2, .34, 1]) and B["cup"]["yaw_deg"] == 90 and np.allclose(B["desk"]["pos"], 0)
+    assert np.allclose(spec.with_dress(J, {"desk": {"pos": [0, 0, 3], "yaw_deg": 0}})["lights"][0]["pos"], [0, .75, 3]) and "desk" not in [o["id"] for o in spec.with_dress(J, {"desk": {"absent": True}})["objects"]]
