@@ -137,6 +137,17 @@
   },
   {
    "id": "box_buds",
+   "sessions": {
+    "A": {
+     "absent": false,
+     "pos": [
+      -0.717,
+      0.7707,
+      -1.4415
+     ],
+     "yaw_deg": -25
+    }
+   },
    "kind": "clutter",
    "shape": "box",
    "proxy": "box",

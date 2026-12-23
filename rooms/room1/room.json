@@ -548,27 +548,25 @@
    "movable": true,
    "desc": "dark grey carton with a blue band",
    "pos": [
-    -0.7281,
+    -0.7294,
     0.7707,
-    -1.4955
+    -1.4814
    ],
-   "yaw_deg": -4.09,
+   "yaw_deg": -4.17,
    "size": [
-    0.1058,
-    0.0324,
-    0.0683
+    0.1035,
+    0.0311,
+    0.099
    ],
    "sessions": {
-    "B": {
-     "pos": [
-      -0.7281,
-      0.7707,
-      -1.4955
-     ],
-     "yaw_deg": -4.09
-    },
     "A": {
-     "absent": true
+     "absent": false,
+     "pos": [
+      -0.717,
+      0.7707,
+      -1.4415
+     ],
+     "yaw_deg": -25
     }
    },
    "source": "fit",
@@ -576,10 +574,10 @@
     "pos": 0.0065,
     "size": [
      0.004,
-     0.0049,
-     0.0055
+     0.005,
+     0.0056
     ],
-    "yaw_deg": 2.35
+    "yaw_deg": 1.95
    },
    "evidence": {
     "photos": [
@@ -587,14 +585,14 @@
      "7291"
     ],
     "points": 9,
-    "px": 1.1,
-    "px_max": 3.6,
+    "px": 1.4,
+    "px_max": 4.2,
     "worst": "IMG_7291 bottom_back_right",
-    "px_without": 3.8,
+    "px_without": 5.1,
     "depth_cm": {
-     "right": 0.3,
-     "left": 0.3,
-     "top": -0.6
+     "right": 0.4,
+     "left": 0.4,
+     "top": -0.4
     }
    },
    "shape": "box",
