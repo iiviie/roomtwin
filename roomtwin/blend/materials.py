@@ -91,10 +91,10 @@ class Graph:
         return self.mix(self.range(self.noise(self.uv, scale, 4, .6), .45, .75, 0, amount), col, (.55, .52, .48))
 
     def image(self, name, rgb, tile):
-        """A generated (never photographed) data picture that repeats every `tile` metres -> its R, G, B outputs."""
+        """A generated (never photographed) data picture that repeats every `tile` metres (one number, or width and height) -> its R, G, B outputs."""
         im = bpy.data.images.get(name)
         if not im: h, w = rgb.shape[:2]; im = bpy.data.images.new(name, w, h, float_buffer=True); im.colorspace_settings.name = "Non-Color"; im.use_half_precision = True; px = np.ones((h, w, 4), np.float32); px[..., :3] = rgb; im.pixels.foreach_set(px.ravel()); im.pack()
-        n = self.node("TexImage", {"Vector": self.scale(self.uv, (1 / tile, 1 / tile, 1))}, image=im)
+        tx, ty = tile if isinstance(tile, (tuple, list)) else (tile, tile); n = self.node("TexImage", {"Vector": self.scale(self.uv, (1 / tx, 1 / ty, 1))}, image=im)
         return self.node("SeparateColor", {0: n.outputs[0]}).outputs
 
     def surface(self, sh):
@@ -128,22 +128,43 @@ def _grain(g, v, seed, light, dark, figure=1.0, punch=1.0):
     return col, f, pores
 
 
-def wood_planks(g, color="#b58f63", dark=None, plank_w=0.19, plank_l=1.28, rough=0.34, gap_mm=1.0, variation=0.09, contrast=0.56, figure=1.0, **_):
+def _wavy(g, v, seed, light, contrast=1.0):
+    """Lively grain of acacia, walnut or mango boards, along v.x: long streaks that wander around each other, dark clusters, fine lines between them.
+    Tuned on straight-down views of a real laminate floor. light = average colour -> colour, darkness 0..1."""
+    x, y, _z = g.xyz(v); at = lambda a, b, w=y: g.vec(g.math("MULTIPLY", x, a), g.math("MULTIPLY", w, b), seed); off = lambda n, k: g.math("MULTIPLY", g.math("SUBTRACT", n, .5), k)
+    w = g.math("ADD", y, g.math("ADD", off(g.noise(at(2.2, 7), 1.0, 2), .042), off(g.noise(at(7, 22), 1.0, 2), .011)))      # the streaks swing sideways by a few cm
+    broad, mid, fine = g.noise(at(1.1, 11, w), 1.0, 2), g.noise(at(2.6, 48, w), 1.0, 4, .62), g.noise(at(7, 230, w), 1.0, 2, .55)
+    line = g.math("MULTIPLY", g.range(g.math("ABSOLUTE", g.math("SUBTRACT", g.math("FRACT", g.math("MULTIPLY", mid, 4.2)), .5)), 0, .13, 1, 0), g.math("MULTIPLY", g.range(broad, .4, .62, 1, .15), g.range(g.noise(at(5, 30, w), 1.0, 1), .44, .58, 0, 1)))
+    t = g.math("SUBTRACT", g.math("ADD", .5, g.math("ADD", off(broad, .75 * contrast), g.math("ADD", off(mid, 1.1 * contrast), off(fine, .5 * contrast)))), g.math("MULTIPLY", line, .2 * contrast))
+    r = g.node("ValToRGB", {0: t}); e = r.color_ramp
+    for i, (p, k) in enumerate(((.16, (.36, .27, .21)), (.38, (.72, .64, .59)), (.56, (1.02, 1.0, .96)), (.8, (1.45, 1.6, 1.75)))): q = e.elements[i] if i < 2 else e.elements.new(p); q.position = p; q.color = (*(min(1, a * b) for a, b in zip(light, k)), 1)
+    return r.outputs[0], g.math("SUBTRACT", 1.0, t)
+
+
+def wood_planks(g, color="#b58f63", dark=None, plank_w=0.19, plank_l=1.28, rough=0.34, gap_mm=1.0, variation=0.09, contrast=0.56, figure=1.0, grain="straight", joints=None, end_gap_mm=1.6, **_):
     """Laminate / parquet floor. u runs along the planks. Every plank gets its own tone and its own piece of grain.
-    contrast = how much darker the grain lines are, variation = difference between planks, figure = strength of the arches."""
+    contrast = how much darker the grain lines are, variation = difference between planks, figure = strength of the arches.
+    grain "wavy" = acacia, walnut or mango with wandering dark streaks (contrast 1 = as strong as in the floor it was tuned on).
+    joints {"y0": edge of the first row, "x": [where a plank ends, one per row]} in metres on the floor's own axes = the real boards instead of random ones."""
     li = srgb(color); da = srgb(dark) if dark else tuple(x * (1 - k * contrast) for x, k in zip(li, (1.0, 1.2, 1.4)))
     x, y, _z = g.xyz(g.uv)       # every row starts at a random place, so the end joints never line up
-    row = g.math("FLOOR", g.math("DIVIDE", y, plank_w)); wn = g.node("TexWhiteNoise", noise_dimensions="1D"); g.set(wn.inputs["W"], row)
-    uv = g.vec(g.math("ADD", x, g.math("MULTIPLY", wn.outputs[0], plank_l)), y, 0.0)
+    if joints:
+        X = joints["x"]; y = g.math("SUBTRACT", y, joints["y0"]); r = g.node("ValToRGB", {0: g.math("DIVIDE", g.math("ADD", g.math("FLOOR", g.math("DIVIDE", y, plank_w)), .5), len(X))}); e = r.color_ramp; e.interpolation = "CONSTANT"
+        for i, q in enumerate(X): c = e.elements[i] if i < 2 else e.elements.new(i / len(X)); c.position = i / len(X); c.color = (*[(-q % plank_l) / plank_l] * 3, 1)
+        x = g.math("ADD", g.math("ADD", x, 10 * plank_l), g.math("MULTIPLY", r.outputs[0], plank_l)); uv = g.vec(x, y, 0.0)
+    else:
+        row = g.math("FLOOR", g.math("DIVIDE", y, plank_w)); wn = g.node("TexWhiteNoise", noise_dimensions="1D"); g.set(wn.inputs["W"], row)
+        uv = g.vec(g.math("ADD", x, g.math("MULTIPLY", wn.outputs[0], plank_l)), y, 0.0)
     b = g.node("TexBrick", {"Vector": uv, "Color1": (0, 0, 0), "Color2": (1, 1, 1), "Mortar": (.5, .5, .5), "Scale": 1.0,
                             "Mortar Size": gap_mm / 1000, "Mortar Smooth": 0.3, "Bias": 0.0, "Brick Width": plank_l,
                             "Row Height": plank_w}, offset=0.0, offset_frequency=1, squash=1.0)
     rnd = g.node("RGBToBW", {0: b.outputs["Color"]}).outputs[0]; gap = b.outputs[1]
     v = g.vec(g.math("ADD", x, g.math("MULTIPLY", rnd, 37.0)), g.math("ADD", y, g.math("MULTIPLY", rnd, 5.3)), 0.0)
-    col, f, pores = _grain(g, v, g.math("MULTIPLY", rnd, 11.0), li, da, figure, 2.0)
+    col, f = _wavy(g, v, g.math("MULTIPLY", rnd, 11.0), li, contrast) if grain == "wavy" else _grain(g, v, g.math("MULTIPLY", rnd, 11.0), li, da, figure, 2.0)[:2]
     col = g.node("HueSaturation", {"Color": col, "Value": g.range(rnd, 0, 1, 1 - variation, 1 + variation),
                                    "Saturation": g.range(rnd, 0, 1, 1.03, .96)}).outputs[0]
-    col = g.mix(g.math("MULTIPLY", gap, .75), g.dust(col, .05), tuple(x * .18 for x in da))
+    end = g.math("PINGPONG", x, plank_l / 2) if joints else None; end = g.range(end, end_gap_mm / 2000, end_gap_mm / 2000 + .0008, 1, 0) if joints else gap      # board ends open up more than their sides
+    col = g.mix(g.math("MAXIMUM", g.math("MULTIPLY", gap, .5 if joints else .75), g.math("MULTIPLY", end, .9)), g.dust(col, .05), tuple(x * .18 for x in da)); gap = g.math("MAXIMUM", gap, end)
     n = g.bump(g.math("SUBTRACT", 1.0, gap), 0.0008)
     n = g.bump(g.math("SUBTRACT", 1.0, f), 0.00004, normal=n)
     n = g.bump(g.noise(g.uv, 1.4, 2, .5), .0006, normal=n)       # boards are never one flat mirror
@@ -151,15 +172,17 @@ def wood_planks(g, color="#b58f63", dark=None, plank_w=0.19, plank_l=1.28, rough
     g.principled(color=col, rough=g.math("ADD", g.range(smudge, .3, .7, rough - .07, rough + .07), g.math("MULTIPLY", f, .06)), normal=n, spec=0.45)
 
 
-def laminate(g, color="#3a2a21", dark=None, rough=0.38, grain="v", figure=1.0, seed=1.7, contrast=0.42, **_):
+def laminate(g, color="#3a2a21", dark=None, rough=0.38, grain="v", figure=1.0, seed=1.7, contrast=0.42, spec=0.45, style="plain", scale=1.0, **_):
     """One continuous wood-look sheet (wardrobe door, desk top). grain 'u' or 'v' = which UV axis the grain follows.
-    figure 0 = straight stripes only, 1 = with arches; contrast 0 = plain colour."""
+    figure 0 = straight stripes only, 1 = with arches; contrast 0 = plain colour. style "wavy" = the lively walnut of _wavy
+    (then contrast 1 is strong, and scale > 1 makes the figure finer)."""
     li = srgb(color); da = srgb(dark) if dark else tuple(x * (1 - contrast) for x in li)
     x, y, _z = g.xyz(g.uv)
     v = g.vec(y, x, 0.0) if grain == "v" else g.uv
-    col, f, pores = _grain(g, v, seed, li, da, figure, 2.0)
+    if style == "wavy": col, f = _wavy(g, g.scale(v, (scale, scale, 1)), seed, li, contrast); pores = f
+    else: col, f, pores = _grain(g, v, seed, li, da, figure, 2.0)
     n = g.bump(g.math("SUBTRACT", 1.0, pores), 0.00004)
-    g.principled(color=col, rough=g.math("ADD", rough, g.math("MULTIPLY", f, .1)), normal=n, spec=0.45)
+    g.principled(color=col, rough=g.math("ADD", rough, g.math("MULTIPLY", f, .1)), normal=n, spec=spec)
 
 
 def brushed_metal(g, color="#c8c9cc", rough=0.28, grain="u", **_):
@@ -169,14 +192,19 @@ def brushed_metal(g, color="#c8c9cc", rough=0.28, grain="u", **_):
                  aniso_rot=0.0 if grain == "u" else .25, normal=g.bump(streak, 0.00002))      # without the UV tangent every flat sheet shows a cone of light like a CD
 
 
-def plastic(g, color="#1b1c1e", rough=0.42, texture=True, coat=0.0, **_):
+def plastic(g, color="#1b1c1e", rough=0.42, texture=True, coat=0.0, spec=0.5, **_):
     kw = {}
     if texture: kw["normal"] = g.bump(g.noise(g.uv, 900, 2, 0.5), 0.00003)
-    g.principled(color=srgb(color), rough=rough, spec=0.5, coat=coat, coat_rough=0.08, **kw)
+    g.principled(color=srgb(color), rough=rough, spec=spec, coat=coat, coat_rough=0.08, **kw)
 
 
-def paint(g, color="#ffffff", rough=0.45, **_):
-    g.principled(color=srgb(color), rough=rough, normal=g.bump(g.noise(g.uv, 60, 3, 0.5), 0.00008))
+def metal(g, color="#8a8a8d", rough=0.34, **_):
+    """Smooth satin metal without brush lines: laptop lids, taps, blasted steel."""
+    g.principled(color=srgb(color), metal=1.0, rough=g.range(g.noise(g.uv, 4, 3, .5), .3, .7, rough - .02, rough + .02), normal=g.bump(g.noise(g.uv, 1400, 2, .5), .000008))
+
+
+def paint(g, color="#ffffff", rough=0.45, spec=0.5, **_):
+    g.principled(color=srgb(color), rough=rough, spec=spec, normal=g.bump(g.noise(g.uv, 60, 3, 0.5), 0.00008))
 
 
 def _weave(g, thread_mm):
@@ -187,10 +215,14 @@ def _weave(g, thread_mm):
     return g.range(a, -1, 1, 0, 1)
 
 
-def fabric(g, color="#6b7684", rough=0.95, thread_mm=1.6, sheen=0.25, mottling=0.06, bump_mm=0.35, **_):
+def fabric(g, color="#6b7684", rough=0.95, thread_mm=1.6, sheen=0.25, mottling=0.06, bump_mm=0.35, print=None, print_m=.025, print_size=.3, **_):
+    """print = colour or colours of small irregular patches scattered over the cloth (dots, flowers), one per print_m metres, print_size = their size as a share of that."""
     c = srgb(color); w = _weave(g, thread_mm)
     n = g.bump(w, bump_mm / 1000); n = g.bump(g.noise(g.uv, 7, 3, .5), 0.003, normal=n)
     v = g.range(g.noise(g.uv, 14, 4, .6), .3, .7, 1 - mottling, 1 + mottling)
+    for k, q in enumerate([print] if isinstance(print, str) else print or []):
+        P = g.node("VectorMath", {0: g.uv, 1: (k * .37, k * .61, 0)}, operation="ADD").outputs[0]; vo = g.node("TexVoronoi", {"Vector": g.scale(P, (1 / print_m, 1 / print_m, 1)), "Scale": 1.0, "Randomness": .75})
+        c = g.mix(g.range(g.math("ADD", vo.outputs["Distance"], g.range(g.noise(P, 1.2 / print_m, 2), .3, .7, -.12, .12)), print_size - .02, print_size + .02, 1, 0), c, srgb(q))
     col = g.node("HueSaturation", {"Color": c, "Value": g.math("MULTIPLY", v, g.range(w, 0, 1, .82, 1.08))}).outputs[0]
     g.principled(color=col, rough=rough, sheen=sheen, sheen_rough=0.5, normal=n, spec=0.2)
 
@@ -242,9 +274,15 @@ def leatherette(g, color="#141416", rough=.42, wrinkle_mm=3.0, **_):
     g.principled(color=g.dust(srgb(color), .035), rough=g.range(g.noise(g.uv, 5, 3, .5), .3, .7, rough - .08, rough + .08), spec=.5, normal=n)
 
 
-def paper(g, color="#f5e27a", rough=.8, **_):
-    """Sticky note or sheet: a little light comes through the lifted part."""
-    g.principled(color=srgb(color), rough=rough, spec=.25, normal=g.bump(g.noise(g.uv, 180, 3, .6), .00004), sss=.0)
+def paper(g, color="#f5e27a", rough=.8, ink=None, line_mm=8.5, **_):
+    """Sticky note or sheet. ink = colour of pretend handwriting: wavy lines of uneven length, nothing to read."""
+    col = srgb(color)
+    if ink:
+        x, y, _z = g.xyz(g.uv); row = g.math("DIVIDE", y, line_mm / 1000); no = g.math("FLOOR", row); v = g.math("SUBTRACT", g.math("FRACT", row), .5); obj = g.node("ObjectInfo").outputs["Random"]
+        wave = g.noise(g.vec(g.math("MULTIPLY", x, 420.0), g.math("MULTIPLY", no, 7.3), obj), 1.0, 2, .6); gaps = g.noise(g.vec(g.math("MULTIPLY", x, 95.0), g.math("MULTIPLY", no, 3.1), 4.0), 1.0, 0)
+        end = g.node("TexWhiteNoise", noise_dimensions="1D"); g.set(end.inputs["W"], g.math("ADD", no, 3.7)); on = g.math("MULTIPLY", g.math("MULTIPLY", g.math("GREATER_THAN", x, .008), g.math("LESS_THAN", x, g.range(end.outputs[0], 0, 1, .035, .070))), g.math("GREATER_THAN", gaps, .40))
+        d = g.math("ABSOLUTE", g.math("SUBTRACT", v, g.range(wave, .3, .7, -.3, .3))); col = g.mix(g.math("MULTIPLY", g.math("MULTIPLY", g.range(d, .05, .12, 1, 0), on), .75), col, srgb(ink))
+    g.principled(color=col, rough=rough, spec=.25, normal=g.bump(g.noise(g.uv, 180, 3, .6), .00004), sss=.0)
 
 
 def wicker(g, color="#7fa05a", hole="#1c2416", cell_mm=9.0, rough=.45, **_):
@@ -299,33 +337,58 @@ def _patch_tile(px, seed, lean):
     cut(0, 0, px, px, 0); A[..., 1:] = A[..., 1:].clip(0, 1); A[..., 2] += T * lean; return A
 
 
-def patchwork(g, color="#1d1819", rough=.36, tile_m=.38, contrast=.42, gloss=.22, bump_mm=.35, seed=4, lean=.014, **_):
+# A common embossed wardrobe laminate, one repeat: [x, y, w, h (mm, y down from the top left corner), finish].
+MOSAIC = (210, 150), [[0, 0, 16, 56, "plain"], [0, 56, 52, 29, "plain"], [16, 0, 36, 18, "sand"], [16, 18, 36, 38, "sand-"], [52, 0, 15, 57, "pale"], [52, 57, 15, 28, "deep"], [67, 0, 37, 30, "sand"], [67, 30, 37, 12, "hatch"],
+    [67, 42, 37, 43, "plain"], [104, 0, 61, 30, "sand"], [165, 0, 45, 30, "plain"], [104, 30, 51, 43, "pale"], [155, 30, 10, 43, "sand-"], [165, 30, 45, 12, "bricks"], [165, 42, 45, 31, "hatch"], [104, 73, 29, 12, "hatch"], [133, 73, 77, 24, "sand"],
+    [0, 85, 33, 34, "pale"], [0, 119, 33, 31, "hatch"], [33, 85, 71, 65, "bricks"], [104, 85, 29, 32, "sand-"], [104, 117, 29, 33, "plain"], [133, 97, 77, 53, "deep"]]
+
+
+def _piece_tile(tile, pieces, seed, lean, k=4):
+    """The same three channels as _patch_tile (R how much the piece shines, 2 = groove; G roughness; B height) for a laminate whose pieces were measured. k = pixels per mm."""
+    W, H = round(tile[0] * k), round(tile[1] * k); A = np.zeros((H, W, 3), np.float32); A[..., 0] = 2; rng = np.random.default_rng(seed); yy, xx = np.mgrid[0:H, 0:W]
+    grain = rng.random((H, W)).astype(np.float32); grain = sum(np.roll(grain, (i, j), (0, 1)) for i in range(5) for j in range(5)) / 25; grain = ((grain - .5) * 5).clip(-1, 1)      # specks of about 1 mm
+    for x, y, w, h, f in pieces:
+        s = np.s_[round(y * k) + 2:round((y + h) * k) - 2, round(x * k) + 2:round((x + w) * k) - 2]; X, Y, n = xx[s] - x * k, yy[s] - y * k, grain[s]; one = np.ones_like(n)
+        if f == "bricks": r = (Y // (4.2 * k)).astype(int); c = ((X + (r % 3) * 4 * k) // (11 * k)).astype(int); v = rng.random((r.max() + 1, c.max() + 1))[r, c].astype(np.float32); A[s] = np.stack([v ** 1.5, .2 + .5 * v, .55 + .4 * v], -1)
+        elif f == "hatch": q = (((X - Y) / k) % 2.2 < 1.1).astype(np.float32); A[s] = np.stack([.12 + .28 * q, .5 * one, .6 + .3 * q], -1)
+        else: tone, rough, rub = {"pale": (.85, .55, .03), "plain": (.42, .5, .04), "deep": (.10, .35, .02), "sand": (.48, .7, .22), "sand-": (.25, .7, .22)}[f]; A[s] = np.stack([tone + rub * n, rough + .3 * rub * n, .8 + 1.2 * rub * n], -1)
+        A[s][..., 2] += lean * 250 * (rng.uniform(-1, 1) * X / k + rng.uniform(-1, 1) * Y / k) / 100
+    return A[::-1]
+
+
+def patchwork(g, color="#1d1819", rough=.36, tile_m=.38, contrast=.42, gloss=.22, bump_mm=.35, seed=4, lean=.014, pieces=None, spec=.5, **_):
     """Embossed wardrobe laminate: small rectangles that differ in shine and texture more than in colour. gloss = spread of the roughness,
-    lean = how much the pieces are tilted against each other (radians)."""
+    lean = how much the pieces are tilted against each other (radians). pieces = "mosaic" (a measured pattern) or your own
+    {"tile": [w, h], "pieces": [[x, y, w, h, finish], ..]} in millimetres with the finishes pale, plain, deep, sand, sand-, hatch, bricks."""
+    if pieces:
+        t, L = MOSAIC if pieces == "mosaic" else (pieces["tile"], pieces["pieces"]); r = g.image(f"mosaic {seed} {lean} {t} {len(L)}", _piece_tile(t, L, seed, lean), (t[0] / 1000, t[1] / 1000)); c = srgb(color); shine = g.range(r[0], 0, 1, 0, 1); groove = g.range(r[0], 1.2, 2, 0, 1)
+        col = g.node("HueSaturation", {"Color": c, "Value": g.range(shine, 0, 1, 1 - contrast, 1 + contrast)}).outputs[0]; col = g.mix(g.math("MULTIPLY", groove, .6), col, tuple(min(1, x * 2.4 + .015) for x in c))
+        return g.principled(color=col, rough=g.range(r[1], 0, 1, max(.08, rough - gloss), rough + gloss), normal=g.bump(r[2], bump_mm / 1000), spec=g.math("MULTIPLY", spec * 2, g.math("ADD", g.range(shine, 0, 1, .12, 1.0), g.math("MULTIPLY", groove, .3))))
     r = g.image(f"patchwork {seed} {lean} {tile_m} {bump_mm}", _patch_tile(768, seed, lean * tile_m / 768 / (bump_mm / 1000)), tile_m); c = srgb(color)
     col = g.node("HueSaturation", {"Color": c, "Value": g.range(r[0], 0, 1, 1 - contrast, 1 + contrast)}).outputs[0]
     col = g.mix(g.range(r[0], 1.2, 2, 0, .5), col, tuple(min(1, x * 2.2 + .012) for x in c))          # the grooves are a touch paler
-    g.principled(color=col, rough=g.range(r[1], 0, 1, rough + gloss * .6, max(.08, rough - gloss * .5)), normal=g.bump(r[2], bump_mm / 1000), spec=.5)
+    g.principled(color=col, rough=g.range(r[1], 0, 1, rough + gloss * .6, max(.08, rough - gloss * .5)), normal=g.bump(r[2], bump_mm / 1000), spec=spec)
 
 
-def outside(g, look="dusk", nits=6.0, horizon_deg=0.0, seed=1, **_):
+def outside(g, look="dusk", nits=6.0, horizon_deg=0.0, seed=1, side_deg=None, side="#8d857b", **_):
     """The view behind a window: invented, slightly blurred, glowing by itself. It is painted on the glass by viewing direction, so it behaves like
-    something far away when the camera moves. look: dusk, night, day, white. The object's local y axis must point into the room."""
+    something far away when the camera moves. look: dusk, night, day, white. side_deg: from that direction on to the right a plain wall (the side of a balcony) stands in the way. The object's local y axis must point into the room."""
     inc = g.node("NewGeometry").outputs["Incoming"]; d = g.xyz(g.node("VectorTransform", {0: inc}, vector_type="VECTOR", convert_from="WORLD", convert_to="OBJECT").outputs[0])
     x = g.math("MULTIPLY", g.math("ARCTAN2", d[0], d[1]), 2.4); y = g.math("SUBTRACT", g.math("MULTIPLY", g.math("ARCSINE", g.math("MULTIPLY", d[2], -1.0)), 2.4), math.radians(horizon_deg) * 2.4)      # 1 unit = 24 degrees
-    sky = {"dusk": (("#6b5f78", 0.0), ("#8f8299", .12), ("#6f6786", .45), ("#4a4a68", 1.0)), "night": (("#20222f", 0.0), ("#171923", .3), ("#0d0f18", 1.0)), "day": (("#e4e9ec", 0.0), ("#cfdde8", .3), ("#8fb3d6", 1.0)), "white": (("#ffffff", 0.0), ("#ffffff", 1.0))}[look]
+    sky = {"dusk": (("#8d8090", 0.0), ("#a596a8", .12), ("#8c82a0", .45), ("#66628a", 1.0)), "night": (("#20222f", 0.0), ("#171923", .3), ("#0d0f18", 1.0)), "day": (("#e4e9ec", 0.0), ("#cfdde8", .3), ("#8fb3d6", 1.0)), "white": (("#ffffff", 0.0), ("#ffffff", 1.0))}[look]
     r = g.node("ValToRGB", {0: g.range(y, 0.0, 1.8, 0, 1)}); e = r.color_ramp
     for i, (c, p) in enumerate(sky): q = e.elements[i] if i < 2 else e.elements.new(p); q.position = p; q.color = (*srgb(c), 1)
     col = r.outputs[0]; uv = g.vec(x, y, 0.0)
     if look != "white":
-        dark, lit = {"dusk": ("#2b2735", "#ffc983"), "night": ("#0b0c11", "#ffbe70"), "day": ("#98a4aa", "#98a4aa")}[look]
-        for k, (step, low, high, shade, win) in enumerate(((.17, .02, .42, .62, .022), (.30, -.12, .22, 1.0, .036))):      # two rows of blocks, the far one paler
+        dark, lit = {"dusk": ("#4a4352", "#ffc983"), "night": ("#0b0c11", "#ffbe70"), "day": ("#98a4aa", "#98a4aa")}[look]
+        for k, (step, low, high, shade, win) in enumerate(((.17, .02, .34, .55, .011), (.30, -.12, .20, 1.0, .017))):      # two rows of blocks, the far one paler
             cell = g.math("FLOOR", g.math("DIVIDE", x, step)); wn = g.node("TexWhiteNoise", noise_dimensions="1D"); g.set(wn.inputs["W"], g.math("ADD", cell, 13.0 * k + seed)); top = g.range(g.math("POWER", wn.outputs[0], 2.0), 0, 1, low, high)
             body = g.mix(shade, col, srgb(dark)); cx, cy = g.math("DIVIDE", x, win), g.math("DIVIDE", y, win * .8); wn = g.node("TexWhiteNoise", noise_dimensions="2D"); g.set(wn.inputs["Vector"], g.vec(g.math("FLOOR", cx), g.math("FLOOR", cy)))
-            dx, dy = (g.math("ABSOLUTE", g.math("SUBTRACT", g.math("FRACT", t), .5)) for t in (cx, cy)); on = g.math("GREATER_THAN", wn.outputs[0], .93)
+            dx, dy = (g.math("ABSOLUTE", g.math("SUBTRACT", g.math("FRACT", t), .5)) for t in (cx, cy)); on = g.math("GREATER_THAN", wn.outputs[0], .955)
             glow = g.math("MULTIPLY", g.math("MULTIPLY", on, g.range(g.math("SQRT", g.math("ADD", g.math("MULTIPLY", dx, dx), g.math("MULTIPLY", dy, dy))), .08, .5, 1, 0)), 0.0 if look == "day" else 1.0)
             body = g.mix(glow, body, tuple(1.6 * t for t in srgb(lit))); col = g.mix(g.range(g.math("SUBTRACT", top, y), -.008, .008, 0, 1), col, body)
         trees = g.math("ADD", -.30, g.math("MULTIPLY", g.noise(g.vec(g.math("MULTIPLY", x, 3.0), 0.0, 3.0 + seed), 1.0, 5, .62), .45)); col = g.mix(g.range(g.math("SUBTRACT", trees, y), -.03, .03, 0, .93), col, srgb({"day": "#66745a"}.get(look, "#14141c")))
+    if side_deg is not None: col = g.mix(g.range(g.math("SUBTRACT", x, math.radians(side_deg) * 2.4), -.01, .01, 0, 1), col, tuple(t * .55 for t in srgb(side)))
     g.principled(color=(0, 0, 0), rough=1.0, spec=0.0, emit=col, emit_strength=units.radiance(nits))
 
 
@@ -399,7 +462,7 @@ def art(g, w=0.4, h=0.55, a="#d9c7a8", b="#b1512f", c="#27424c", **_):
     g.principled(color=col, rough=.6)
 
 
-KINDS = {f.__name__: f for f in (plaster, wood_planks, laminate, brushed_metal, plastic, paint, fabric, fabric_check, stripes, quilt, leatherette, paper,
+KINDS = {f.__name__: f for f in (plaster, wood_planks, laminate, brushed_metal, metal, plastic, paint, fabric, fabric_check, stripes, quilt, leatherette, paper,
                                  wicker, perforated, speckle, tiles, patchwork, outside, sheer, glass, mirror, screen, emitter, skin, hair, leaf, art)}
 PREVIEW = {"glass": (0.8, .9, .9, .25), "sheer": (.95, .95, .92, .6), "emitter": (1, .95, .8, 1), "mirror": (.8, .85, .9, 1)}
 
@@ -419,6 +482,6 @@ def make(spec, name=None):
     m.use_transparent_shadow = kind == "sheer"      # on by default and 10x slower in EEVEE (352 -> 38 ms per sample, measured)
     dflt = inspect.signature(KINDS[kind]).parameters; bands = spec.get("bands"); c = spec.get("color") or (bands[0][0] if bands else dflt["color"].default if "color" in dflt else "#888888")
     m.diffuse_color = PREVIEW.get(kind) or (*srgb(c), 1)   # solid-mode viewport colour
-    m.roughness = float(spec.get("rough", .5)); m.metallic = 1.0 if kind in ("brushed_metal", "mirror") else 0.0
+    m.roughness = float(spec.get("rough", .5)); m.metallic = 1.0 if kind in ("brushed_metal", "metal", "mirror") else 0.0
     _cache[key] = m
     return m

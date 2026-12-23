@@ -98,7 +98,7 @@ def set_light(fix, lumens=None, cct=None, on=None):
         nits = max(lm / (math.pi * fix.get("rt_glow_m2", 1)), .3 if lm else 0)
         for m in fix.data.materials:
             if '"emitter"' not in m.get("rt_spec", "") or '"rt"' in m["rt_spec"]: continue
-            e = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"); e.inputs["Emission Color"].default_value = (*materials.cct(fix["rt_cct"]), 1); e.inputs["Emission Strength"].default_value = units.radiance(nits) if lm else 0
+            e = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"); e.inputs["Emission Color"].default_value = (*materials.cct(fix["rt_cct"]), 1); e.inputs["Emission Strength"].default_value = units.radiance(nits) * json.loads(m["rt_spec"]).get("dim", 1) if lm else 0
 
 
 def mirror_probe(o):

@@ -18,12 +18,12 @@ REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 
 def arguments(argv):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); ap.add_argument("room"); ap.add_argument("cams"); ap.add_argument("--photos", required=True); ap.add_argument("--views", help="parts of photo names, comma separated; default all"); ap.add_argument("--out", required=True)
-    ap.add_argument("--session", help="A or B: the photo session the views are from"); ap.add_argument("--preset"); ap.add_argument("--engine", default="CYCLES"); ap.add_argument("--samples", type=int, default=16); ap.add_argument("--long", type=int, default=640); ap.add_argument("--subject", action="store_true", help="leave the person in"); ap.add_argument("--no-queue", action="store_true", help="already inside a gpulock job"); ap.add_argument("--blend", help="also save the .blend here")
+    ap.add_argument("--session", help="A or B: the photo session the views are from"); ap.add_argument("--preset"); ap.add_argument("--engine", default="CYCLES"); ap.add_argument("--samples", type=int, default=16); ap.add_argument("--long", type=int, default=640); ap.add_argument("--subject", action="store_true", help="leave the person in"); ap.add_argument("--no-queue", action="store_true", help="already inside a gpulock job"); ap.add_argument("--blend", help="also save the .blend here"); ap.add_argument("--shots", nargs="?", const="", metavar="TEXT", help="also render the shots of room.json (whose name contains TEXT) into <out>/<shot>.jpg, exposed like a phone would")
     return ap.parse_args(argv)
 
 
 def pick(a):
-    cams = json.load(open(a.cams)); return [c for c in cams if not a.views or any(v in c["name"] for v in a.views.split(","))]
+    cams = json.load(open(a.cams)); return [c for c in cams if not a.views or any(v in c["name"] for v in a.views.split(","))]      # --views none = only the shots
 
 
 def in_blender(a):
@@ -31,7 +31,7 @@ def in_blender(a):
     import bpy
     sys.path.insert(0, REPO)
     from roomtwin.blend import rendering as RR, scene as S
-    S.build(a.room, session=a.session, cams=pick(a)); sc = bpy.context.scene; r = sc.render; im = r.image_settings
+    S.build(a.room, session=a.session, cams=pick(a)); shots = [o for o in bpy.data.collections["Shots"].objects if a.shots is not None and a.shots.lower() in o.name.lower()]; sc = bpy.context.scene; r = sc.render; im = r.image_settings
     if a.preset or sc.get("rt_preset"): S.apply_preset(sc, a.preset or sc["rt_preset"])
     if a.blend: RR.default_view(sc); bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(a.blend), compress=True)
     p = bpy.data.objects.get("Subject")
@@ -39,13 +39,15 @@ def in_blender(a):
     RR.settings(sc, a.engine, a.samples); v = sc.view_settings; r.film_transparent = False
     for c in pick(a):
         o = bpy.data.objects[c["name"]]; k = a.long / max(c["width"], c["height"]); sc.camera = o; r.resolution_x, r.resolution_y = round(c["width"] * k), round(c["height"] * k); target = np.load(os.path.join(a.out, c["name"] + "_target.npy")); f = os.path.join(a.out, c["name"] + "_linear.exr")
-        im.media_type = "IMAGE"; im.file_format = "OPEN_EXR"; im.color_depth = "16"; r.filepath = f; bpy.ops.render.render(write_still=True); i = bpy.data.images.load(f, check_existing=False); px = np.empty(len(i.pixels), np.float32); i.pixels.foreach_get(px); rgb = px.reshape(-1, i.channels)[:, :3]
+        im.media_type = "IMAGE"; im.file_format = "OPEN_EXR"; im.color_depth = "16"; r.filepath = f; RR.render(sc); i = bpy.data.images.load(f, check_existing=False); px = np.empty(len(i.pixels), np.float32); i.pixels.foreach_get(px); rgb = px.reshape(-1, i.channels)[:, :3]
         out = os.path.join(a.out, c["name"] + "_render.png"); v.exposure = math.log2(float(target) / max(np.median(rgb @ [.2126, .7152, .0722]), 1e-6)); im.file_format = "PNG"; im.color_depth = "8"
         for _ in range(4):      # the film curve is not linear: develop, look, correct
             i.save_render(out, scene=sc); q = bpy.data.images.load(out, check_existing=False); q.colorspace_settings.name = "Non-Color"; px = np.empty(len(q.pixels), np.float32); q.pixels.foreach_get(px); now = np.median(lin(px.reshape(-1, q.channels)[:, :3]) @ [.2126, .7152, .0722]); bpy.data.images.remove(q); step = math.log2(float(target) / max(now, 1e-4))
             if abs(step) < .03: break
             v.exposure += 1.2 * step
         bpy.data.images.remove(i); os.remove(f); print(f"COMPARE {c['name']} exposure {v.exposure:.2f}", flush=True)
+    for o in shots:
+        sc.camera = o; RR.phone.apply_aspect(sc, o.data["rt_aspect"], a.long); p and setattr(p, "hide_render", not a.subject); v.exposure = RR.meter(sc, engine=a.engine, samples=8, face_weight=.5 if a.subject else 0); RR.settings(sc, a.engine, a.samples); RR.still(sc, os.path.join(a.out, o.name.replace(" ", "_") + ".jpg")); print(f"COMPARE {o.name} exposure {v.exposure:.2f}", flush=True)
 
 
 def lin(x): return np.where(x <= .04045, x / 12.92, ((x + .055) / 1.055) ** 2.4)
@@ -58,7 +60,7 @@ def main(argv=None):
         f = next(os.path.join(a.photos, n) for n in sorted(os.listdir(a.photos)) if os.path.splitext(n)[0] == c["name"]); k = a.long / max(c["width"], c["height"]); im = ImageOps.exif_transpose(Image.open(f)).convert("RGB").resize((round(c["width"] * k), round(c["height"] * k)), Image.LANCZOS); photos[c["name"]] = im
         np.save(os.path.join(a.out, c["name"] + "_target.npy"), np.median(lin(np.asarray(im) / 255.) @ [.2126, .7152, .0722]))
     cmd = [BLENDER, "-b", "--factory-startup", "--python-exit-code", "3", "--python", os.path.abspath(__file__), "--", a.room, a.cams, "--photos", a.photos, "--out", a.out, "--engine", a.engine, "--samples", str(a.samples), "--long", str(a.long)]
-    for k in ("views", "session", "preset", "blend"): cmd += [f"--{k}", getattr(a, k)] if getattr(a, k) else []
+    for k in ("views", "session", "preset", "blend", "shots"): cmd += [f"--{k}", getattr(a, k)] if getattr(a, k) is not None else []
     if a.subject: cmd.append("--subject")
     q = subprocess.run(([] if a.no_queue else [sys.executable, os.path.join(REPO, "roomtwin/gpulock.py"), "--"]) + cmd, capture_output=True, text=True); log = q.stdout + q.stderr; print("\n".join(l for l in log.splitlines() if l.startswith(("COMPARE", "BLEND", "Error", "Traceback")) or "Error" in l))
     if q.returncode: raise SystemExit(log[-2000:])

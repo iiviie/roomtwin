@@ -98,10 +98,12 @@ def hinge(op, u, inward):
 def opening(op, F, C, name, white, wall_mat):
     a, c, z0, z1 = op["s0"], op["s1"], op["y0"], op["y1"]; w, h = c - a, z1 - z0; mid = (a + c) / 2; kind = op.get("kind", "window"); out = []; m = Mesh(name); fr = M(op.get("frame_mat"), white); fw = op.get("frame_w", .05)
     if kind == "door" or op.get("casing"):
-        for s in (a - .03, c + .03): m.box((.06, .018, h + .06), (s, .009, z0), fr, bevel=.003)
-        m.box((w, .018, .06), (mid, .009, z1), fr, bevel=.003)
-        for s, k in ((a, 1), (c, -1)): m.box((.03, DEPTH, h), (s + k * .015, -DEPTH / 2, z0), fr, bevel=.002)      # lining of the reveal
-        m.box((w - .06, DEPTH, .03), (mid, -DEPTH / 2, z1 - .03), fr, bevel=.002)
+        if op.get("casing", True):
+            for s in (a - .03, c + .03): m.box((.06, .018, h + .06), (s, .009, z0), fr, bevel=.003)
+            m.box((w, .018, .06), (mid, .009, z1), fr, bevel=.003)
+        b = .004 if op.get("casing", True) else .012      # without casing the frame sits a little inside the plastered reveal
+        for s, k in ((a, 1), (c, -1)): m.box((.03, DEPTH - b, h), (s + k * .015, -(DEPTH + b) / 2, z0), fr, bevel=.002)      # lining of the reveal
+        m.box((w - .06, DEPTH - b, .03), (mid, -(DEPTH + b) / 2, z1 - .03), fr, bevel=.002)
     if kind == "door": out.append(leaf(op, F, C, name + " leaf", w - .066, h - .042, a + .033, c - .033, z0))
     if kind == "window":
         n = op.get("panes", 2); mull = op.get("mullions"); xs = [0, *(sorted(mull) if mull is not None else [w * k / n for k in range(1, n)]), w]; tr = sorted(t for t in op.get("transoms", [z0 + b for b in op.get("bars", [])]) if z0 < t < z1); y = -.055; t = .05
@@ -134,6 +136,8 @@ def leaf(op, F, C, name, w, h, a, c, z0):
     for k, y in ((1, 0), (-1, -t)):                                 # lever on a long plate, both sides
         x = s * (w - .055); m.box((.036, .005, .19), (x, y + k * .0025, hz - .11), hm, bevel=.002); m.tube(curve([(x, y, hz), (x, y + k * .042, hz), (x - s * .012, y + k * .05, hz), (x - s * .115, y + k * .05, hz)], 5), .0075, hm, seg=12); m.cyl(.005, .006, (x, y + k * .004, hz - .07), BLACK, seg=14, rot=rx(90))
     for z in (h * .12, h * .5, h * .88): m.cyl(.007, .09, (0, .006, z), hm, seg=14)
+    if op.get("bolt"):                                              # small tower bolt low on both sides
+        for k, y in ((1, 0), (-1, -t)): x = s * (w - .09); m.box((.028, .003, .10), (x, y + k * .0015, .10), hm, bevel=.001); m.tube([(x, y + k * .008, .045), (x, y + k * .008, .21)], .0045, hm, seg=10); m.blob((.009,) * 3, (x, y + k * .012, .20), hm, seg=12)
     o = m.finish(C); swing = math.radians(op.get("open_deg", 0)) * s; o.matrix_world = F @ Matrix.Translation((a if s > 0 else c, -.004 if swing * s > 0 else -op.get("recess", .03) if swing == 0 else -DEPTH + t, z0)) @ Matrix.Rotation(swing, 4, "Z"); o["rt_role"] = "opening"; o["rt_id"] = name; return o
 
 
@@ -149,5 +153,5 @@ def outside(v, a, c, z0, z1, F, C, name, wall_mat):
         o = add(name + " hall", b, [{**wm, "name": "hall wall"}, M(v.get("floor_mat"), {"kind": "tiles"})], C); o.matrix_world = F; o["rt_role"] = "outside"; [see_through_from_outside(q) for q in o.data.materials]; return [o]
     b = bmesh.new(); lay = b.loops.layers.uv.new("UVMap"); f = b.faces.new([b.verts.new((x, -DEPTH - .001, z)) for x, z in ((a - .01, z0 - .01), (c + .01, z0 - .01), (c + .01, z1 + .01), (a - .01, z1 + .01))]); f.normal_update()
     if f.normal.y < 0: f.normal_flip()
-    base = {"kind": "outside", "look": look, "nits": v.get("nits", {"dusk": 7.0, "night": 1.5}.get(look, 60.0)), "horizon_deg": v.get("horizon_deg", 0), "seed": v.get("seed", 1), "name": name}
+    base = {**{k: v[k] for k in ("side_deg", "side") if k in v}, "kind": "outside", "look": look, "nits": v.get("nits", {"dusk": 7.0, "night": 1.5}.get(look, 60.0)), "horizon_deg": v.get("horizon_deg", 0), "seed": v.get("seed", 1), "name": name}
     o = add(name + " view", b, [base, {**base, "look": "white" if look == "white" else "day", "nits": 100.0}], C); o.matrix_world = F; o["rt_role"] = "outside"; o["rt_view_nits"] = base["nits"]; o["rt_area"] = (c - a) * (z1 - z0); o.visible_diffuse = o.visible_shadow = False; return [o]

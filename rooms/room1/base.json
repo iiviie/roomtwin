@@ -43,13 +43,13 @@
   },
   "wall_mat": {
    "kind": "plaster",
-   "color": "#e7dcc9",
+   "color": "#e8d8bd",
    "rough": 0.8
   },
   "wall_mats": {},
   "ceiling_mat": {
    "kind": "plaster",
-   "color": "#e9e4da"
+   "color": "#e9e2d3"
   },
   "floor_mat": {
    "kind": "wood_planks",
@@ -58,7 +58,7 @@
    "plank_l": 1.2,
    "rough": 0.3
   },
-  "floor_dir_deg": 1.85,
+  "floor_dir_deg": -1.85,
   "skirting": 0.09,
   "skirting_mat": {
    "kind": "paint",
@@ -122,7 +122,7 @@
    ],
    "mat": {
     "kind": "plaster",
-    "color": "#e7dcc9",
+    "color": "#e8d8bd",
     "rough": 0.8
    },
    "source": "user",
@@ -145,7 +145,7 @@
    ],
    "mat": {
     "kind": "plaster",
-    "color": "#e7dcc9",
+    "color": "#e8d8bd",
     "rough": 0.8
    },
    "source": "user",
@@ -164,6 +164,7 @@
    ],
    "yaw_deg": -1.85,
    "length": 1.08,
+   "to_wall": 0.17,
    "lumens": 1700,
    "sigma_lumens": 600,
    "cct": 5500,
@@ -354,39 +355,16 @@
    "note": "photos were taken at dusk and at night: daylight here is a guess"
   }
  ],
- "light_presets": {
-  "Evening, as photographed": {
-   "lights": {
-    "tube": {
-     "on": true
-    },
-    "lamp": {
-     "on": true
-    },
-    "fairy": {
-     "on": true
-    },
-    "ring": {
-     "on": false
-    },
-    "window_light": {
-     "on": false
-    }
-   },
-   "wb": 4900
-  }
- },
- "start_preset": "Evening, as photographed",
  "subject": {
   "pos": [
-   -0.35,
+   -0.42,
    0,
-   -0.95
+   -0.72
   ],
-  "yaw_deg": 0,
+  "yaw_deg": 12,
   "pose": "talking",
   "height": 1.75,
-  "seat_h": 0.45
+  "seat_h": 0.51
  },
  "phone": {
   "lenses": {

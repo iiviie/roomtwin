@@ -29,11 +29,12 @@ def monitor(name, size=(.61, .46, .2), nits=0.0, look="desktop", panel_h=None, s
     return m.finish()
 
 
-def laptop(name, size=(.31, .22, .22), nits=0.0, open_deg=105, mat=None, **_):
-    """size = width, height when open, depth. open_deg 0 = closed (then it is a 16 mm slab), 105 = in use."""
+def laptop(name, size=(.31, .22, .22), nits=0.0, open_deg=105, mat=None, emblem=False, **_):
+    """emblem: a small dark glossy mark in the middle of the lid. size = width, height when open, depth. open_deg 0 = closed (then it is a 16 mm slab), 105 = in use."""
     w, h, d = size; m = Mesh(name); al = M(mat, {"kind": "brushed_metal", "color": "#8d8f93", "rough": .42}); closed = open_deg < 5; b = .0105
     m.slab(w, d, b, (0, 0, .001), al, r=.012, edge=.0025, bottom_edge=.004)
     for sx in (-1, 1): m.box((w * .6, .008, .0012), (0, sx * d * .36, 0), BLACK, bevel=.0004)
+    if closed and emblem: m.slab(d * .13, d * .15, .0002, (0, 0, b + .0066), {"kind": "plastic", "color": "#1b1a1a", "rough": .12}, r=d * .06, edge=0)
     if closed: m.slab(w, d, .0048, (0, 0, b + .0018), al, r=.012, edge=.0016, bottom_edge=.0006); m.slab(w - .006, d - .006, .002, (0, 0, b + .0005), BLACK, r=.010, edge=0); return m.finish()
     m.slab(w * .88, d * .44, .0007, (0, d * .15, b + .0007), BLACK, r=.004, edge=.0003)
     for r in range(5):
@@ -45,8 +46,8 @@ def laptop(name, size=(.31, .22, .22), nits=0.0, open_deg=105, mat=None, **_):
     return m.finish()
 
 
-def suitcase(name, size, mat=None, open_deg=0.0, ribs="diamond", wheels="left", pose=None, lying=None, inside=None, **_):
-    """Hard-shell case. pose "flat": lies on one shell, w = its long side, wheels at the "left" or "right" end, h = both shells;
+def suitcase(name, size, mat=None, open_deg=0.0, ribs="diamond", wheels="left", pose=None, lying=None, inside=None, lid_shift=(0, 0), lid_turn=0, **_):
+    """lid_shift, lid_turn: a case that was only dropped shut: how far the upper shell lies to the right and back, and how many degrees it is turned. Hard-shell case. pose "flat": lies on one shell, w = its long side, wheels at the "left" or "right" end, h = both shells;
     "upright": stands on its wheels (what is lower than wide lies), size = [short side, tall side, thickness]. open_deg lifts the upper shell, opening at the front."""
     w, h, d = size; up = pose == "upright" if pose else not (h < w if lying is None else lying); m = Mesh(name)
     if up: w, h, d = h, d, w                                     # built flat, turned at the end
@@ -59,10 +60,14 @@ def suitcase(name, size, mat=None, open_deg=0.0, ribs="diamond", wheels="left", 
         if ribs == "diamond":
             n = max(2, round(L / .2)); xs = [-k + 2 * k * i / n for i in range(n + 1)]
             for i in range(n): R += [[(xs[i], -e, z), (xs[i + 1], e, z)], [(xs[i], e, z), (xs[i + 1], -e, z)]]
+        elif ribs == "dashes":                                      # short pieces of the same zigzag
+            n = max(2, round(L / .17)); xs = [-k + 2 * k * i / n for i in range(n + 1)]
+            for i in range(n):
+                for (ax, ay), (bx, by) in ((((xs[i], -e)), ((xs[i + 1], e))), (((xs[i], e)), ((xs[i + 1], -e)))): R += [[(ax + (bx - ax) * u, ay + (by - ay) * u, z), (ax + (bx - ax) * v, ay + (by - ay) * v, z)] for u, v in ((.04, .30), (.62, .92))]
         elif ribs == "lines": R = [[(-k, y, z), (k, y, z)] for y in (e * (2 * i / 6 - 1) for i in range(7))]
-        for a0, b0 in R: m.tube([T @ Vector(p) for p in (a0, b0)], .0032, sh, seg=8)
+        for a0, b0 in R: m.tube([T @ Vector(p) for p in (a0, b0)], .0026 if ribs == "dashes" else .0032, sh, seg=8)
     I = Matrix.Translation((x0, 0, 0)); m.loft(out, prof(t, True), (x0, 0, 0), sh); ridges(False, I)
-    hinge = Matrix.Translation((x0, D / 2, t + gap)) @ Matrix.Rotation(-a, 4, "X") @ Matrix.Translation((0, -D / 2, 0)); b = Mesh("_"); b.loft(out, prof(t, False), mat=sh); m.join(b, hinge); ridges(True, hinge)
+    hinge = Matrix.Translation((x0, D / 2, t + gap)) @ Matrix.Rotation(-a, 4, "X") @ Matrix.Translation((lid_shift[0], -D / 2 + lid_shift[1], 0)) @ Matrix.Rotation(math.radians(lid_turn), 4, "Z"); b = Mesh("_"); b.loft(out, prof(t, False), mat=sh); m.join(b, hinge); ridges(True, hinge)
     for T, z in ((I, t - .010), (hinge, -.001)):                    # black rim with the zip on both shells, dark lining inside
         q = Mesh("_"); q.loft(lambda i: rounded_rect(L + .004 - 2 * i, D + .004 - 2 * i, .057 - i, 8), [(0, 0), (-.001, .002), (-.001, .009), (0, .011)], (0, 0, z), BLACK); m.join(q, T)
     if open_deg: q = Mesh("_"); q.pillow(L * .9, D * .86, .05 + D * math.sin(a) * .9, (0, .02, t + .012), lining, seed=4.0); m.join(q, I)
@@ -75,8 +80,8 @@ def suitcase(name, size, mat=None, open_deg=0.0, ribs="diamond", wheels="left", 
     return m.finish()
 
 
-def purifier(name, size, mat=None, radius=.035, grille="front", vents=True, holes_to=.78, **_):
-    """Rounded tower with drilled dots that thin out towards the top. grille: "front", "back", "both", "sides", "none"."""
+def purifier(name, size, mat=None, radius=.035, grille="front", vents=True, holes_to=.78, label=False, **_):
+    """label: a grey rating plate low on the back, and the seam of the removable front. Rounded tower with drilled dots that thin out towards the top. grille: "front", "back", "both", "sides", "none"."""
     w, h, d = size; m = Mesh(name); body = M(mat, {"kind": "plastic", "color": "#ecebe6", "rough": .42}); r = min(radius, w * .3, d * .3)
     m.slab(w - .008, d - .008, .012, (0, 0, 0), BLACK, r=r, edge=.002); m.slab(w, d, h - .006, (0, 0, .006), body, r=r, edge=.012, bottom_edge=.006, edge_seg=5)
     pf = {"kind": "perforated", "color": body.get("color", "#ecebe6"), "y0": h * .35, "y1": h * holes_to}
@@ -86,6 +91,9 @@ def purifier(name, size, mat=None, radius=.035, grille="front", vents=True, hole
         for f in q.bm.faces:                                       # UV y = height above the floor
             for l in f.loops: l[q.uv].uv = (l.vert.co.x, l.vert.co.z)
         m.join(q, Matrix.Rotation(math.radians(R), 4, "Z"))
+    if label:
+        m.box((.052, .0006, .046), (-w / 2 + r + .034, d / 2 + .0001, .035), {"kind": "paint", "color": "#a39a8c", "rough": .5}, bevel=0); g = {"kind": "plastic", "color": "#8d8a82", "rough": .6}
+        for s in (-1, 1): m.box((.0008, .0022, h - .05), (s * (w / 2), -d * .14, .022), g, bevel=0)
     if vents:                                                      # slots along both short edges of the top, panel in the middle
         n = 13; long = w >= d; A = (w if long else d) / 2 - .045; B = (d if long else w)
         for s in (-1, 1):
@@ -149,7 +157,7 @@ def _bottle(m, w, h, d, c, c2, R):
 
 
 def _flask(m, w, h, d, c, c2, R):
-    r = min(w, d) / 2; m.lathe([(0, 0), (r * .96, 0), (r, .004), (r, h * .74), (r * .97, h * .75), (0, h * .75)], mat=c if c.get("kind") == "brushed_metal" else {"kind": "brushed_metal", "color": "#b9b2ab", "grain": "v"})
+    r = min(w, d) / 2; m.lathe([(0, 0), (r * .96, 0), (r, .004), (r, h * .74), (r * .97, h * .75), (0, h * .75)], mat=c if c.get("kind") in ("brushed_metal", "metal", "paint", "plastic") else {"kind": "brushed_metal", "color": "#b9b2ab", "grain": "v"})
     m.lathe([(0, h * .75), (r * .98, h * .75), (r, h * .76), (r * .98, h * .97), (r * .9, h), (0, h)], mat=c2); m.tube(curve([(r * .95, 0, h * .94), (r * 1.7, 0, h * .93), (r * 1.75, 0, h * .83), (r * .95, 0, h * .79)], 6), r * .16, c2, seg=12)
 
 
@@ -287,8 +295,8 @@ def clutter(name, size=(.1, .12, .1), proxy=None, shape="box", mat=None, mat2=No
 NOTES = [["#f3e06c", .55], ["#eef0b4", .30], ["#ef9150", .15]]
 
 
-def note_grid(name, size=(.5, .5, .003), notes=None, colors=None, note=.076, density=.75, dense="center", curl=.012, seed=1, **_):
-    """Sticky notes on a wall, no writing. Either `notes` = [[x, y, "#hex", turn_deg?, size?], ...] with x, y = middle of the note in metres from
+def note_grid(name, size=(.5, .5, .003), notes=None, colors=None, note=.076, density=.75, dense="center", curl=.012, seed=1, written=(), ink="#7b6a3c", **_):
+    """Sticky notes on a wall, never with real writing; notes whose colour is in `written` get illegible scribble. Either `notes` = [[x, y, "#hex", turn_deg?, size?], ...] with x, y = middle of the note in metres from
     the lower left corner (seen from the front), or a random patch: density 0..1, colors [["#hex", share], ...], dense = "center", "left", "right"
     (denser towards that side: two patches that meet in a corner look like one when each is dense on the corner side) or "even"."""
     w, h, d = size; m = Mesh(name); R = random.Random(seed); cols = colors or NOTES; tot = sum(c[1] for c in cols)
@@ -309,7 +317,7 @@ def note_grid(name, size=(.5, .5, .003), notes=None, colors=None, note=.076, den
 
         def fn(i, t, s=s, up=up, tw=tw, base=base):      # the glued strip at the top touches the wall, the bottom edge lifts off
             b = 1 - t; lift = up * max(0, b - .25) ** 1.8 * (1 + tw * (2 * i - 1)); return ((i - .5) * s, -base - lift, (t - .5) * s)
-        g = Mesh("_"); g.grid(fn, 3, 7, {"kind": "paper", "color": c}, size_uv=(s, s)); m.join(g, Matrix.Translation((x - w / 2, d / 2, y)) @ Matrix.Rotation(a, 4, "Y"))
+        g = Mesh("_"); g.grid(fn, 3, 7, {"kind": "paper", "color": c, **({"ink": ink} if c in written else {})}, size_uv=(s, s)); m.join(g, Matrix.Translation((x - w / 2, d / 2, y)) @ Matrix.Rotation(a, 4, "Y"))
     return m.finish(weighted=False)
 
 
@@ -341,12 +349,18 @@ def beam(name, size, mat=None, bevel=.003, **_): w, h, d = size; m = Mesh(name);
 
 
 def wall_plate(name, size=(.15, .1, .012), mat=None, type="switch", n=None, **_):
-    """type: "switch" (n rockers), "socket" (n outlets), "blank", "detector" (round smoke detector: w = diameter, d = how far it sticks out), "hook"."""
+    """type: "switch" (n rockers), "socket" (n outlets), "blank", "detector" (round smoke detector: w = diameter, d = how far it sticks out), "hook",
+    "fitting" (rest of a wall lamp: rosette with loose wires), "stub" (end of a pipe)."""
     w, h, d = size; m = Mesh(name); c = M(mat, {"kind": "plastic", "color": "#f1efe9", "rough": .3}); F = Matrix.Translation((0, d / 2, h / 2)) @ Matrix.Rotation(math.radians(90), 4, "X"); q = Mesh("_")      # q lies on its back
     if type == "detector":
         r = w / 2; q.lathe([(0, 0), (r, 0), (r, d * .3), (r * .97, d * .42), (r * .80, d * .5), (r * .78, d * .8), (r * .62, d * .95), (r * .2, d), (0, d)], mat=c, seg=56)
         for k in range(18): a = 2 * math.pi * k / 18; q.box((.003, r * .16, d * .2), (r * .79 * math.cos(a), r * .79 * math.sin(a), d * .55), BLACK, bevel=0, rot=rz(math.degrees(a)))
         q.blob((.003, .003, .002), (r * .4, 0, d), {"kind": "emitter", "nits": 40, "kelvin": 1800, "rt": "led"}, seg=10)
+    elif type == "fitting":                                         # what is left of a wall lamp: a clear rosette, two wires and their terminal block
+        r = w / 2; q.lathe([(r * .3, 0), (r, 0), (r, d * .12), (r * .86, d * .2), (r * .8, d * .12), (r * .62, d * .2), (r * .3, d * .16)], mat=c, seg=48); q.blob((r * .3, r * .42, d * .3), (0, 0, d * .15), BLACK, seg=16)
+        for k in (-1, 1): q.tube(curve([(0, 0, d * .3), (r * (.4 + .3 * k), -r * .7, d * .9), (r * (.55 + .5 * k), -r * 1.4, d * .7), (r * .6 + k * .006, -r * 1.9, d * .4)], 6), .0016, DARK, seg=8)
+        q.box((.026, .014, .013), (r * .6, -r * 1.98, d * .2), {"kind": "plastic", "color": "#c9c2b4"}, bevel=.002)
+    elif type == "stub": q.lathe([(w * .34, 0), (w / 2, 0), (w / 2, d), (w * .4, d), (w * .36, d * .7), (0, d * .6)], mat=c, seg=24)      # end of a pipe
     elif type == "hook": q.slab(w, h, d * .25, mat=c, r=min(w, h) * .2, edge=.002); q.tube(curve([(0, h * .2, d * .2), (0, h * .1, d * .8), (0, -h * .2, d), (0, -h * .3, d * .7)], 5), .003, STEEL, seg=10)
     else:
         q.slab(w, h, d * .75, mat=c, r=.008, edge=.003); n = n or max(1, round(w / .05)); iw = w - .024; ih = h - .03; dark = {"kind": "plastic", "color": "#2b2c2e"}
@@ -363,27 +377,30 @@ def cable(name, points, r=.003, mat=None, sag=True, **_):
     m = Mesh(name); m.tube(curve(points, 10, tight=True) if sag else points, r, M(mat, DARK), seg=16 if r > .006 else 8); return m.finish(weighted=False)
 
 
-def light_wire(m, pts, spacing, bulb, wire, heaps=(), seed=1, r=.0011):
+def light_wire(m, pts, spacing, bulb, wire, heaps=(), seed=1, r=.0011, heap_bulb=None):
     """Wire with a small bulb every `spacing` metres. heaps = [(centre, (w, h, d), bulbs)]: the rest of the string dropped on the floor. -> bulb positions"""
     out = []; R = random.Random(seed)
 
-    def lay(P, gap):
+    def lay(P, gap, bulb):
         acc = gap * .5
         for a, b in zip(P, P[1:]):
             acc += (b - a).length
             if acc >= gap: acc = 0; q = Vector((R.uniform(-1, 1), R.uniform(-1, 1), R.uniform(-.2, 1))).normalized(); m.tube([b, b + q * .010], .0016, wire, seg=5); m.blob((.0026, .0026, .0042), b + q * .013, bulb, seg=8, rot=q.to_track_quat("Z", "Y").to_matrix()); out.append(b + q * .013)
     if pts:
-        P = curve(pts, 16, tight=True); m.tube(P, r, wire, seg=6); m.tube([p + Vector((.0022 * math.cos(i * 1.1), .0022 * math.sin(i * 1.1), .0006)) for i, p in enumerate(P)], r, wire, seg=6); lay(P, spacing)
+        P = curve(pts, 16, tight=True); m.tube(P, r, wire, seg=6); m.tube([p + Vector((.0022 * math.cos(i * 1.1), .0022 * math.sin(i * 1.1), .0006)) for i, p in enumerate(P)], r, wire, seg=6); lay(P, spacing, bulb)
     for c, (w, h, d), n in heaps:
         c = Vector(c); P = []; loops = max(24, int(n * 1.1))
         for k in range(loops): a = k * 1.05 + R.uniform(-.3, .3); q = (.25 + .75 * R.random() ** .7); P.append(c + Vector((math.cos(a) * w / 2 * q, math.sin(a) * d / 2 * q, .002 + h * R.random() ** 2 * (1.05 - q))))
-        P = curve(P, 9); m.tube(P, r, wire, seg=5); L = sum((b - a).length for a, b in zip(P, P[1:])); lay(P, L / n)
+        P = curve(P, 9); m.tube(P, r, wire, seg=5); L = sum((b - a).length for a, b in zip(P, P[1:])); lay(P, L / n, heap_bulb or bulb)
     return out
 
 
-def string_lights(name, points=(), spacing=.09, heaps=(), mat=None, seed=1, **_):
-    """The same string as the light kind "fairy", switched off (or too weak to matter)."""
-    m = Mesh(name); light_wire(m, points, spacing, {"kind": "plastic", "color": "#efe6cf", "rough": .2}, M(mat, {"kind": "plastic", "color": "#d9d4c6", "rough": .4}), heaps, seed); return m.finish(weighted=False)
+def string_lights(name, points=(), spacing=.09, heaps=(), mat=None, seed=1, wire_r=.0011, tapes=0, tape_mat=None, **_):
+    """The same string as the light kind "fairy", switched off (or too weak to matter). tapes = number of paper tape tabs that hold it to the wall, evenly spread."""
+    m = Mesh(name); R = random.Random(seed)
+    for k in range(tapes):
+        P = curve(points, 16, tight=True); i = min(len(P) - 2, int((k + .5) / tapes * len(P))); u = P[i + 1] - P[i]; a = math.atan2(u.y, u.x); m.box((R.uniform(.018, .026), .0008, R.uniform(.045, .065)), P[i] + Vector((0, 0, -.03 + R.uniform(-.012, .012))), M(tape_mat, {"kind": "paper", "color": "#dccb84"}), bevel=0, rot=rz(math.degrees(a)) @ ry(R.uniform(-12, 12)))
+    light_wire(m, points, spacing, {"kind": "plastic", "color": "#efe6cf", "rough": .2}, M(mat, {"kind": "plastic", "color": "#d9d4c6", "rough": .4}), heaps, seed, wire_r); return m.finish(weighted=False)
 
 
 def load_mesh(path):

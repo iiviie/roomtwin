@@ -13,12 +13,12 @@ DOWN = (0, 0, 0); OUT = (-math.pi / 2, 0, 0)                      # a Blender li
 
 
 def tube(name, s, em):
-    """Batten on a wall: pos = centre of the lamp, back at the wall. length."""
-    L = s.get("length", 1.2); m = Mesh(name); m.box((L + .04, .025, .04), (0, .017, -.02), M(s.get("mat"), {"kind": "paint", "color": "#f2f2f0"}), bevel=.004)
+    """Batten on a wall: pos = centre of the lamp, back at the wall. length; to_wall = share of the light that goes up and down along the wall, each."""
+    L = s.get("length", 1.2); back = s.get("to_wall", .28); m = Mesh(name); m.box((L + .04, .025, .04), (0, .017, -.02), M(s.get("mat"), {"kind": "paint", "color": "#f2f2f0"}), bevel=.004)
     m.tube([(-L / 2, -.012, 0), (L / 2, -.012, 0)], .014, em(), seg=20)
     for k in (-1, 1): m.box((.02, .04, .036), (k * (L / 2 + .01), -.006, -.018), {"kind": "paint", "color": "#e6e6e4"}, bevel=.003)
     # a bare tube lights the wall behind it too: one face into the room, one tilted up, one down
-    return m.finish(), math.pi * .028 * L, [(n, (0, -.03, .012 * (a < 0) - .012 * (a > 0)), (OUT[0] + math.radians(a), 0, 0), k, "AREA", dict(shape="RECTANGLE", size=L, size_y=.026)) for k, a, n in ((.44, 0, "out"), (.28, -72, "up"), (.28, 72, "down"))]
+    return m.finish(), math.pi * .028 * L, [(n, (0, -.03, .012 * (a < 0) - .012 * (a > 0)), (OUT[0] + math.radians(a), 0, 0), k, "AREA", dict(shape="RECTANGLE", size=L, size_y=.026)) for k, a, n in ((1 - 2 * back, 0, "out"), (back, -72, "up"), (back, 72, "down"))]
 
 
 def ring(name, s, em):
@@ -100,9 +100,9 @@ def window(name, s, em):
 
 def fairy(name, s, em):
     """points = the wire in room coordinates (may be empty), spacing between bulbs; heaps = [{"pos": [x, y, z], "size": [w, h, d], "bulbs": n}]
-    = the rest of the string dropped in a pile."""
+    = the rest of the string dropped in a pile. run_dim = how bright the bulbs along the wire look compared with those in the piles (seen from the side they are dimmer)."""
     m = Mesh(name); H = [(q["_at"], (q.get("size") or [.5, .06, .4]), q.get("bulbs", 45)) for q in s.get("heaps", [])]; pts = s["_pts"]
-    B = light_wire(m, pts, s.get("spacing", .09), em(base=.7), M(s.get("mat"), {"kind": "plastic", "color": "#d9d2be", "rough": .4}), [(c, (w, h, d), n) for c, (w, h, d), n in H], s.get("seed", 1)); n = max(1, len(B)); L = []; nh = sum(q[2] for q in H)
+    B = light_wire(m, pts, s.get("spacing", .09), em(base=.7, dim=s.get("run_dim", 1)), M(s.get("mat"), {"kind": "plastic", "color": "#d9d2be", "rough": .4}), [(c, (w, h, d), n) for c, (w, h, d), n in H], s.get("seed", 1), s.get("wire_r", .0011), em(base=.7)); n = max(1, len(B)); L = []; nh = sum(q[2] for q in H)
     line = max(0, n - nh); k = min(6, max(1, line // 8)) if line and len(pts) > 1 else 0
     for i in range(k): p = B[int((i + .5) / k * line)]; q = Vector(s["_middle"]) - Vector(p); q.z = -.03; L.append((f"wire {i}", tuple(Vector(p) + q.normalized() * min(.16, q.length)), DOWN, line / n / k, "POINT", dict(shadow_soft_size=.09)))      # off the wall towards the room: no hot spot
     for i, (c, (w, h, d), q) in enumerate(H): L += [(f"heap {i}.{j}", (c[0] + x * w * .25, c[1] + y * d * .25, c[2] + h * .5 + .03), DOWN, q / n / 3, "POINT", dict(shadow_soft_size=.05)) for j, (x, y) in enumerate(((-1, -.5), (.2, 1), (.9, -.7)))]

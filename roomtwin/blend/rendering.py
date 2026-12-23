@@ -37,11 +37,19 @@ def goto(sc, shot, long_side=None):
     bpy.context.view_layer.update()
 
 
+def render(sc):
+    """Render through the current camera. Blender switches to the camera of the last timeline marker (= a shot) when a render starts, so the markers step
+    aside for a camera that is not a shot: one of the photos', or one the owner made."""
+    cam, keep = sc.camera, [(m.name, m.frame, m.camera) for m in sc.timeline_markers]; sc.timeline_markers.clear(); bpy.ops.render.render(write_still=True)
+    for n, f, c in keep: sc.timeline_markers.new(n, frame=f).camera = c
+    sc.camera = cam      # a new marker switches at once
+
+
 def still(sc, path, quality=92):
     im = sc.render.image_settings
     try: im.media_type = "IMAGE"
     except Exception: pass
-    im.file_format = "PNG" if path.endswith(".png") else "JPEG"; im.quality = quality; sc.render.filepath = path; bpy.ops.render.render(write_still=True); return path
+    im.file_format = "PNG" if path.endswith(".png") else "JPEG"; im.quality = quality; sc.render.filepath = path; render(sc); return path
 
 
 def picture(path, shot=None, engine="EEVEE", samples=None, long_side=1280):
@@ -54,7 +62,7 @@ def linear_pixels(sc, w, engine="EEVEE", samples=4):
     """Tiny scene-linear render of the current camera -> (rgb rows, w, h). Restores the settings it touched."""
     r, im = sc.render, sc.render.image_settings; keep = (r.resolution_x, r.resolution_y, r.filepath, r.engine, im.file_format, sc.eevee.taa_render_samples)
     k = w / max(r.resolution_x, r.resolution_y); r.resolution_x, r.resolution_y = max(8, round(r.resolution_x * k)), max(8, round(r.resolution_y * k))
-    settings(sc, engine, samples); im.file_format = "OPEN_EXR"; r.filepath = os.path.join(tempfile.gettempdir(), f"rt_meter_{os.getpid()}.exr"); bpy.ops.render.render(write_still=True)
+    settings(sc, engine, samples); im.file_format = "OPEN_EXR"; r.filepath = os.path.join(tempfile.gettempdir(), f"rt_meter_{os.getpid()}.exr"); render(sc)
     i = bpy.data.images.load(r.filepath, check_existing=False); px = list(i.pixels); W, H = i.size; bpy.data.images.remove(i); os.remove(r.filepath)
     r.resolution_x, r.resolution_y, r.filepath, r.engine, im.file_format, sc.eevee.taa_render_samples = keep
     return px, W, H

@@ -66,12 +66,12 @@ def blob(name, size, mat=None, wrinkle=.02, seed=0.0, power=2.4, flat=.35, **_):
 
 # ------------------------------------------------------------------------------------------------ cupboards
 
-def wardrobe(name, size, mat=None, doors=3, drawers=0, drawer_h=.16, foot=.05, cornice=.012, cornice_h=.03, frieze=0.0, door_mat=None, door_mats=None,
-             frieze_mat=None, mirror=None, handle="bar", handle_len=.17, handle_y=None, handle_mat=None, key=False, **_):
+def wardrobe(name, size, mat=None, doors=3, drawers=0, drawer_h=.16, foot=.05, cornice=.012, cornice_h=.03, frieze=0.0, door_mat=None, door_mats=None, drawer_mat=None,
+             frieze_mat=None, mirror=None, handle="bar", handle_len=.17, handle_y=None, handle_mat=None, key=False, ajar=None, **_):
     """Hinged doors in front of a carcass, optional full-width drawers below, a frieze strip above, a top board that sticks out by `cornice`.
     foot = height of the body's underside: over 3 cm a set-back plinth, less = four small feet.
     mirror = [x0, y0, x1, y1], the glass on the front, in metres from the middle of the underside (as the fit writes it), or
-    {"rect": [..], "door": k, "frame": .018, "mat": ..}; with "door" the rectangle counts from that door's lower left corner. door_mats = {"1": mat}, 0 = left door."""
+    {"rect": [..], "door": k, "frame": .018, "mat": ..}; ajar = {"0": 5} degrees a door stands open. With "door" the rectangle counts from that door's lower left corner. door_mats = {"1": mat}, 0 = left door."""
     w, h, d = size; m = Mesh(name); lam = M(mat, {"kind": "laminate", "color": "#43301f", "grain": "v"}); hm = M(handle_mat, STEEL); W = w - 2 * cornice; yf = -d / 2 + cornice; t = .019; wood = lam["kind"] == "laminate"
     m.box((W, d - cornice - t, h - foot - cornice_h), (0, (cornice + t) / 2, foot), lam, bevel=.0015)
     if foot > .03: m.box((W - .012, d - cornice - .02, foot), (0, (cornice + .008) / 2, 0), {**lam, "contrast": 0.0} if wood else lam, bevel=.0015)
@@ -82,22 +82,24 @@ def wardrobe(name, size, mat=None, doors=3, drawers=0, drawer_h=.16, foot=.05, c
     if cornice > .005: m.box((W - .002, d - cornice - .002, .010), (0, cornice / 2, h - cornice_h - .010), lam, bevel=.002, uv_rot=True)
     z = foot + .003; g = .002; seed = lambda q, k: {**q, "seed": k} if q["kind"] == "laminate" else q                     # g = half a gap between fronts
     for i in range(drawers):
-        m.box((W - 2 * g, t, drawer_h - 2 * g), (0, yf + t / 2, z + g), seed(grained(lam, "u"), 9.3 + i), bevel=.002)
+        m.box((W - 2 * g, t, drawer_h - 2 * g), (0, yf + t / 2, z + g), M(drawer_mat, seed(grained(lam, "u"), 9.3 + i)), bevel=.002)
         if handle != "none": bar_handle(m, 0, yf, z + drawer_h * .55, .11, hm, along="x", out=.025)
         z += drawer_h
     top = h - cornice_h - .010 - frieze; dh = top - z; dw = W / doors
     if frieze: m.box((W - 2 * g, t, frieze - 2 * g), (0, yf + t / 2, top + g), M(frieze_mat, M(door_mat, lam)), bevel=.002)
+    D = []; side = lambda i: (-1 if i % 2 else 1) if not (doors % 2 and i == doors - 1) else -1      # where the handle is; the hinge is on the other side
     for i in range(doors):
-        x = -W / 2 + dw * (i + .5); m.box((dw - 2 * g, t, dh - 2 * g), (x, yf + t / 2, z + g), seed(M((door_mats or {}).get(str(i)), M(door_mat, lam)), 1.7 + 3.1 * i), bevel=.0018)
-        side = (-1 if i % 2 else 1) if not (doors % 2 and i == doors - 1) else -1; hx = x + side * (dw / 2 - .04); hz = handle_y or z + dh * .5
-        if handle == "bar": bar_handle(m, hx, yf, hz, handle_len, hm)
-        elif handle == "knob": m.lathe([(0, 0), (.006, 0), (.006, .014), (.014, .02), (.014, .027), (0, .03)], (hx, yf, hz), hm, seg=20, rot=rx(90))
-        if key and i == doors - 1: lock_and_key(m, hx + side * .006, yf, hz - handle_len / 2 - .05, hm)
+        x = -W / 2 + dw * (i + .5); D.append(q := Mesh("_")); q.box((dw - 2 * g, t, dh - 2 * g), (x, yf + t / 2, z + g), seed(M((door_mats or {}).get(str(i)), M(door_mat, lam)), 1.7 + 3.1 * i), bevel=.0018)
+        hx = x + side(i) * (dw / 2 - .04); hz = handle_y or z + dh * .5
+        if handle == "bar": bar_handle(q, hx, yf, hz, handle_len, hm)
+        elif handle == "knob": q.lathe([(0, 0), (.006, 0), (.006, .014), (.014, .02), (.014, .027), (0, .03)], (hx, yf, hz), hm, seg=20, rot=rx(90))
+        if key and i == doors - 1: lock_and_key(q, hx + side(i) * .006, yf, hz - handle_len / 2 - .05, hm)
     if mirror:
         q = mirror if isinstance(mirror, dict) else {"rect": mirror}; k = q.get("door"); x0, z0, x1, z1 = q.get("rect") or (dw * .22, dh * .16, dw * .72, dh * .92); k = 0 if k is None and "rect" not in q else k
         if k is not None: x0, x1, z0, z1 = x0 - W / 2 + dw * k, x1 - W / 2 + dw * k, z0 + z, z1 + z
-        mw, mh, cx, fr = x1 - x0, z1 - z0, (x0 + x1) / 2, q.get("frame", .018); m.box((mw, .004, mh), (cx, yf - .001, z0), {"kind": "mirror"}, bevel=0)
-        for s in (-1, 1) if fr else (): m.box((fr, .007, mh + 2 * fr), (cx + s * (mw + fr) / 2, yf - .0025, z0 - fr), M(q.get("mat"), lam), bevel=.0025); m.box((mw, .007, fr), (cx, yf - .0025, z1 if s > 0 else z0 - fr), M(q.get("mat"), lam), bevel=.0025, uv_rot=True)
+        mw, mh, cx, fr = x1 - x0, z1 - z0, (x0 + x1) / 2, q.get("frame", .018); n = D[max(0, min(doors - 1, int((cx + W / 2) / dw)))]; n.box((mw, .004, mh), (cx, yf - .001, z0), {"kind": "mirror"}, bevel=0)
+        for s in (-1, 1) if fr else (): n.box((fr, .007, mh + 2 * fr), (cx + s * (mw + fr) / 2, yf - .0025, z0 - fr), M(q.get("mat"), lam), bevel=.0025); n.box((mw, .007, fr), (cx, yf - .0025, z1 if s > 0 else z0 - fr), M(q.get("mat"), lam), bevel=.0025, uv_rot=True)
+    for i, q in enumerate(D): h0 = Vector((-W / 2 + dw * (i + (side(i) < 0)), yf + t, 0)); m.join(q, Matrix.Translation(h0) @ Matrix.Rotation(math.radians(-side(i) * (ajar or {}).get(str(i), 0)), 4, "Z") @ Matrix.Translation(-h0))      # turned about the back edge at the hinge
     return m.finish()
 
 
@@ -185,12 +187,13 @@ def desk(name, size, mat=None, leg_mat=None, edge_mat=None, top=.03, corner_r=.0
     return m.finish()
 
 
-def table(name, size, mat=None, leg_mat=None, edge_mat=None, legs="4", top=.025, corner_r=.0, round=False, leg_r=.011, splay=.02, **_):
-    """legs: "4" posts, "X" crossed tubes at the front and back (folding table), "U" one tube loop at each end (bed table), "pedestal" one column. round: a round top."""
+def table(name, size, mat=None, leg_mat=None, edge_mat=None, legs="4", top=.025, corner_r=.0, round=False, leg_r=.011, splay=.02, cross="front", **_):
+    """legs: "4" posts, "X" crossed tubes (folding table; cross "front": you see the X from the front, "side": from the ends), "U" one tube loop at each end (bed table), "pedestal" one column. round: a round top."""
     w, h, d = size; m = Mesh(name); board = M(mat, WALNUT); corner_r = min(w, d) / 2 if round else corner_r; lm = M(leg_mat, {"kind": "paint", "color": "#26282b", "rough": .35}); z1 = h - top; r = leg_r; cr = max(corner_r, .003)
     if edge_mat: m.slab(w, d, top - .0015, (0, 0, z1), M(edge_mat, board), r=cr, edge=.0015); m.slab(w - .003, d - .003, .0022, (0, 0, h - .0022), board, r=max(.002, cr - .0015), edge=.0012)
     else: m.slab(w, d, top, (0, 0, z1), board, r=cr, edge=min(.003, top * .3))
     if legs == "X":
+        top_, m = m, Mesh("_"); w0, d0 = w, d; w, d = (d, w) if cross == "side" else (w, d)
         for s in (-1, 1):
             y = s * (d / 2 - .05); e = w / 2 - .035
             for k in (-1, 1): m.tube([(k * e, y - k * r * 1.05, r), (-k * e, y - k * r * 1.05, z1 - r)], r, lm, seg=16)
@@ -198,6 +201,7 @@ def table(name, size, mat=None, leg_mat=None, edge_mat=None, legs="4", top=.025,
         for k in (-1, 1):                                       # feet and top rails tie the two crosses together
             m.tube([(k * e, -d / 2 + .02, r), (k * e, d / 2 - .02, r)], r, lm, seg=16); m.tube([(-k * e, -d / 2 + .04, z1 - r), (-k * e, d / 2 - .04, z1 - r)], r * .8, lm, seg=12)
             for s in (-1, 1): m.blob((r * 1.25, r * 1.1, r * 1.25), (k * e, s * (d / 2 - .02), r * 1.25), BLACK, seg=12)
+        top_.join(m, Matrix.Rotation(math.radians(90 if cross == "side" else 0), 4, "Z")); m, w, d = top_, w0, d0
     elif legs == "U":
         for s in (-1, 1):
             x0, x1 = s * (w / 2 - .06), s * (w / 2 - .06 + splay); y = d / 2 - .035; b = min(.05, z1 * .35)
@@ -247,7 +251,7 @@ def mattress(name, size, mat=None, radius=None, wrinkle=.006, seed=0.0, **_):
 
 def pillow(name, size, mat=None, seed=1.0, stand_deg=0, **_):
     """stand_deg: 0 lies flat, 70 leans on its long edge against something behind it (size stays the size of the pillow itself)."""
-    w, h, d = size; m = Mesh(name); R = rx(-stand_deg); 
+    w, h, d = size; m = Mesh(name); R = rx(stand_deg)      # the top tips back, onto the wall
     m.pillow(w, d, h, (0, 0, 0), M(mat, LINEN), rot=R if stand_deg else None, seed=seed); low = min(v.co.z for v in m.bm.verts); m.turn(Matrix.Translation((0, 0, -low - min(.012, h * .08))))      # it sinks in a little
     for v in m.bm.verts: v.co.z = max(v.co.z, 0)
     return m.finish(weighted=False)

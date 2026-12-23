@@ -3,6 +3,7 @@ which Blender's bundled OpenImageIO reads back into numpy. For interactive scori
 import os, tempfile
 import bpy
 import numpy as np
+from . import rendering as RR
 
 
 def _read(path):
@@ -27,11 +28,10 @@ def render(sc, w=160, engine="CYCLES", cryptomatte=False):
         im.media_type = "IMAGE"; im.file_format = "OPEN_EXR"
     else:
         if engine == "CYCLES":
-            from .rendering import gpu_cycles
-            r.engine = "CYCLES"; gpu_cycles(); sc.cycles.device = "GPU"; sc.cycles.samples = 1; sc.cycles.use_denoising = False
+            r.engine = "CYCLES"; RR.gpu_cycles(); sc.cycles.device = "GPU"; sc.cycles.samples = 1; sc.cycles.use_denoising = False
         else: r.engine = "BLENDER_EEVEE"; sc.eevee.taa_render_samples = 1          # no object-index pass in EEVEE: ask for cryptomatte
         vl.use_pass_z = vl.use_pass_normal = vl.use_pass_object_index = True; vl.use_pass_cryptomatte_object = cryptomatte; im.media_type = "MULTI_LAYER_IMAGE"; im.file_format = "OPEN_EXR_MULTILAYER"
-    f = r.filepath = os.path.join(tempfile.gettempdir(), f"rt_pass_{os.getpid()}.exr"); bpy.ops.render.render(write_still=True); C = _read(f); os.remove(f)
+    f = r.filepath = os.path.join(tempfile.gettempdir(), f"rt_pass_{os.getpid()}.exr"); RR.render(sc); C = _read(f); os.remove(f)
     r.engine, r.resolution_x, r.resolution_y, r.filepath, im.media_type, im.file_format, sc.cycles.samples, sc.cycles.use_denoising, sc.eevee.taa_render_samples, r.filter_size = keep
     find = lambda *ends: next((v for n, v in C.items() if any(n.endswith(e) for e in ends)), None); out = {}
     if engine == "WORKBENCH":
