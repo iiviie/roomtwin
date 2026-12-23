@@ -218,9 +218,9 @@
   {
    "id": "sack",
    "kind": "mesh",
-   "pos": [-0.1907, 0.0027, 0.8457],
+   "pos": [-0.1917, 0.0036, 0.8454],
    "yaw_deg": 0.0,
-   "size": [0.29, 0.3385, 0.3237],
+   "size": [0.2992, 0.3358, 0.3228],
    "mesh": "../../work/room1/meshes/sack.npz",
    "parts": [
     {
@@ -238,35 +238,35 @@
     "color": "#4a4441",
     "rough": 0.42
    },
-   "boxes": [[0.002, 0.0, -0.008, 0.258, 0.113, 0.284], [0.0, 0.113, -0.001, 0.281, 0.113, 0.316], [0.001, 0.226, -0.001, 0.279, 0.113, 0.299]],
+   "boxes": [[0.001, 0.0, -0.005, 0.257, 0.112, 0.288], [0.0, 0.112, -0.0, 0.291, 0.112, 0.316], [0.0, 0.224, -0.001, 0.288, 0.112, 0.295]],
    "source": "fit",
    "name": "Grey sack",
    "movable": true,
    "evidence": {
     "IMG_7283": {
-     "outline_overlap": 0.94,
-     "depth_diff_m": 0.005,
+     "outline_overlap": 0.933,
+     "depth_diff_m": 0.006,
      "depth_bias_m": -0.001
     },
     "IMG_7282": {
-     "outline_overlap": 0.881,
+     "outline_overlap": 0.877,
      "depth_diff_m": 0.005,
      "depth_bias_m": -0.001
     },
     "IMG_7281": {
-     "outline_overlap": 0.837,
+     "outline_overlap": 0.831,
      "depth_diff_m": 0.022,
-     "depth_bias_m": -0.013
+     "depth_bias_m": -0.014
     },
     "IMG_7280": {
      "outline_overlap": 0.908,
      "depth_diff_m": 0.007,
-     "depth_bias_m": -0.002
+     "depth_bias_m": -0.003
     }
    },
    "sessions": {
     "B": {
-     "pos": [-0.3087, 0.0027, 1.031],
+     "pos": [-0.3092, 0.0036, 1.0323],
      "yaw_deg": 0.0
     }
    }

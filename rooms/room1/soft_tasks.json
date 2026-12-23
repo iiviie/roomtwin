@@ -367,7 +367,7 @@
      }
     }
    },
-   "smooth": 25,
+   "smooth": 60,
    "name": "Grey sack",
    "movable": true
   },
