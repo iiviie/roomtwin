@@ -43,7 +43,7 @@
   },
   "wall_mat": {
    "kind": "plaster",
-   "color": "#e8dac5",
+   "color": "#e9dac1",
    "rough": 0.8
   },
   "wall_mats": {},
@@ -122,7 +122,7 @@
    ],
    "mat": {
     "kind": "plaster",
-    "color": "#e8dac5",
+    "color": "#e9dac1",
     "rough": 0.8
    },
    "source": "user",
@@ -145,7 +145,7 @@
    ],
    "mat": {
     "kind": "plaster",
-    "color": "#e8dac5",
+    "color": "#e9dac1",
     "rough": 0.8
    },
    "source": "user",

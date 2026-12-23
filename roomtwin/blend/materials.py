@@ -133,9 +133,9 @@ def _wavy(g, v, seed, light, contrast=1.0):
     Tuned on straight-down views of a real laminate floor. light = average colour -> colour, darkness 0..1."""
     x, y, _z = g.xyz(v); at = lambda a, b, w=y: g.vec(g.math("MULTIPLY", x, a), g.math("MULTIPLY", w, b), seed); off = lambda n, k: g.math("MULTIPLY", g.math("SUBTRACT", n, .5), k)
     w = g.math("ADD", y, g.math("ADD", off(g.noise(at(2.2, 7), 1.0, 2), .042), off(g.noise(at(7, 22), 1.0, 2), .011)))      # the streaks swing sideways by a few cm
-    broad, mid, fine = g.noise(at(1.1, 11, w), 1.0, 2), g.noise(at(2.6, 48, w), 1.0, 4, .62), g.noise(at(7, 230, w), 1.0, 2, .55)
+    broad, mid, fine = g.noise(at(1.1, 11, w), 1.0, 2), g.noise(at(3.2, 62, w), 1.0, 4, .66), g.noise(at(8, 260, w), 1.0, 2, .6)
     line = g.math("MULTIPLY", g.range(g.math("ABSOLUTE", g.math("SUBTRACT", g.math("FRACT", g.math("MULTIPLY", mid, 4.2)), .5)), 0, .13, 1, 0), g.math("MULTIPLY", g.range(broad, .4, .62, 1, .15), g.range(g.noise(at(5, 30, w), 1.0, 1), .44, .58, 0, 1)))
-    t = g.math("SUBTRACT", g.math("ADD", .5, g.math("ADD", off(broad, .75 * contrast), g.math("ADD", off(mid, 1.1 * contrast), off(fine, .7 * contrast)))), g.math("MULTIPLY", line, .2 * contrast))
+    t = g.math("SUBTRACT", g.math("ADD", .5, g.math("ADD", off(broad, .5 * contrast), g.math("ADD", off(mid, 1.1 * contrast), off(fine, .85 * contrast)))), g.math("MULTIPLY", line, .2 * contrast))
     r = g.node("ValToRGB", {0: t}); e = r.color_ramp
     for i, (p, k) in enumerate(((.16, (.36, .27, .21)), (.38, (.72, .64, .59)), (.56, (1.02, 1.0, .96)), (.8, (1.3, 1.36, 1.38)))): q = e.elements[i] if i < 2 else e.elements.new(p); q.position = p; q.color = (*(min(1, a * b) for a, b in zip(light, k)), 1)
     return r.outputs[0], g.math("SUBTRACT", 1.0, t)
@@ -215,10 +215,13 @@ def _weave(g, thread_mm):
     return g.range(a, -1, 1, 0, 1)
 
 
-def fabric(g, color="#6b7684", rough=0.95, thread_mm=1.6, sheen=0.25, mottling=0.06, bump_mm=0.35, print=None, print_m=.025, print_size=.3, **_):
-    """print = colour or colours of small irregular patches scattered over the cloth (dots, flowers), one per print_m metres, print_size = their size as a share of that."""
+def fabric(g, color="#6b7684", rough=0.95, thread_mm=1.6, sheen=0.25, mottling=0.06, bump_mm=0.35, wrinkle_mm=0, print=None, print_m=.025, print_size=.3, **_):
+    """print = colour or colours of small irregular patches scattered over the cloth (dots, flowers), one per print_m metres, print_size = their size as a share of that.
+    wrinkle_mm = height of sharp creases (worn clothes), on top of the folds of the mesh."""
     c = srgb(color); w = _weave(g, thread_mm)
     n = g.bump(w, bump_mm / 1000); n = g.bump(g.noise(g.uv, 7, 3, .5), 0.003, normal=n)
+    if wrinkle_mm:
+        for k, s in ((1.0, 6), (.4, 17)): n = g.bump(g.math("ABSOLUTE", g.math("SUBTRACT", g.noise(g.scale(g.uv, (1, 1.7, 1)), s, 2, .45), .5)), 6 * k * wrinkle_mm / 1000, normal=n)
     v = g.range(g.noise(g.uv, 14, 4, .6), .3, .7, 1 - mottling, 1 + mottling)
     for k, q in enumerate([print] if isinstance(print, str) else print or []):
         P = g.node("VectorMath", {0: g.uv, 1: (k * .37, k * .61, 0)}, operation="ADD").outputs[0]; vo = g.node("TexVoronoi", {"Vector": g.scale(P, (1 / print_m, 1 / print_m, 1)), "Scale": 1.0, "Randomness": .75})
@@ -375,7 +378,7 @@ def outside(g, look="dusk", nits=6.0, horizon_deg=0.0, seed=1, side_deg=None, si
     """The view behind a window: invented, slightly blurred, glowing by itself. It is painted on the glass by viewing direction, so it behaves like
     something far away when the camera moves. look: dusk, night, day, white. side_deg: from that direction on to the right a plain wall (the side of a balcony) stands in the way. The object's local y axis must point into the room."""
     inc = g.node("NewGeometry").outputs["Incoming"]; d = g.xyz(g.node("VectorTransform", {0: inc}, vector_type="VECTOR", convert_from="WORLD", convert_to="OBJECT").outputs[0])
-    x = g.math("MULTIPLY", g.math("ARCTAN2", d[0], d[1]), 2.4); y = g.math("SUBTRACT", g.math("MULTIPLY", g.math("ARCSINE", g.math("MULTIPLY", d[2], -1.0)), 2.4), math.radians(horizon_deg) * 2.4)      # 1 unit = 24 degrees
+    x = g.math("MULTIPLY", g.math("ARCTAN2", g.math("MULTIPLY", d[0], -1.0), d[1]), 2.4); y = g.math("SUBTRACT", g.math("MULTIPLY", g.math("ARCSINE", g.math("MULTIPLY", d[2], -1.0)), 2.4), math.radians(horizon_deg) * 2.4)      # 1 unit = 24 degrees
     sky = {"dusk": (("#8a7672", 0.0), ("#a08a88", .12), ("#8c7880", .45), ("#6a5a68", 1.0)), "night": (("#20222f", 0.0), ("#171923", .3), ("#0d0f18", 1.0)), "day": (("#e4e9ec", 0.0), ("#cfdde8", .3), ("#8fb3d6", 1.0)), "white": (("#ffffff", 0.0), ("#ffffff", 1.0))}[look]
     r = g.node("ValToRGB", {0: g.range(y, 0.0, 1.8, 0, 1)}); e = r.color_ramp
     for i, (c, p) in enumerate(sky): q = e.elements[i] if i < 2 else e.elements.new(p); q.position = p; q.color = (*srgb(c), 1)
@@ -405,7 +408,7 @@ def sheer(g, color="#f2efe8", opacity=0.55, thread_mm=1.0, **_):
 
 def glass(g, tint="#f4faf8", rough=0.0, **_):
     """Window pane / picture glass. Transparent + Fresnel reflection: lets lights shine through without caustic noise."""
-    f = g.node("Fresnel", {"IOR": 1.5}).outputs[0]
+    f = g.node("Fresnel", {"IOR": g.range(g.node("NewGeometry").outputs["Backfacing"], 0, 1, 1.5, 1 / 1.5)}).outputs[0]      # the far wall of a jar must not turn into a mirror (Blender flips the index there)
     g.surface(g.node("MixShader", {0: f, 1: g.node("BsdfTransparent", {"Color": srgb(tint)}).outputs[0],
                                    2: g.node("BsdfAnisotropic", {"Color": (1, 1, 1), "Roughness": rough}).outputs[0]}).outputs[0])
 

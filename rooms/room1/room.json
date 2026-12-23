@@ -43,7 +43,7 @@
   },
   "wall_mat": {
    "kind": "plaster",
-   "color": "#e8dac5",
+   "color": "#e9dac1",
    "rough": 0.8
   },
   "wall_mats": {},
@@ -54,7 +54,7 @@
   "floor_mat": {
    "kind": "wood_planks",
    "grain": "wavy",
-   "color": "#90663f",
+   "color": "#95653c",
    "plank_w": 0.1827,
    "plank_l": 1.2035,
    "rough": 0.3,
@@ -134,7 +134,7 @@
      "look": "dusk",
      "nits": 7,
      "side_deg": -3.2,
-     "side": "#8d857b"
+     "side": "#a0745f"
     },
     "desc": "cream painted metal frame: fixed panes above, a window with a fixed pane below on the left, a glass door on the right",
     "source": "fit",
@@ -284,7 +284,7 @@
    ],
    "mat": {
     "kind": "plaster",
-    "color": "#e8dac5",
+    "color": "#e9dac1",
     "rough": 0.8
    },
    "source": "user",
@@ -307,7 +307,7 @@
    ],
    "mat": {
     "kind": "plaster",
-    "color": "#e8dac5",
+    "color": "#e9dac1",
     "rough": 0.8
    },
    "source": "user",
@@ -394,10 +394,10 @@
      "kind": "patchwork",
      "pieces": "mosaic",
      "color": "#1b1715",
-     "contrast": 0.07,
-     "gloss": 0.16,
+     "contrast": 0.05,
+     "gloss": 0.08,
      "rough": 0.44,
-     "bump_mm": 0.25,
+     "bump_mm": 0.18,
      "lean": 0.01,
      "spec": 0.2
     },
@@ -461,7 +461,7 @@
     "mat": {
      "kind": "laminate",
      "style": "wavy",
-     "color": "#5f3f2b",
+     "color": "#4a3728",
      "contrast": 0.9,
      "grain": "v",
      "rough": 0.42,
@@ -504,7 +504,7 @@
    "mat": {
     "kind": "laminate",
     "style": "wavy",
-    "color": "#7a5439",
+    "color": "#704d34",
     "contrast": 1.0,
     "grain": "v",
     "rough": 0.42,
@@ -1385,6 +1385,7 @@
      0.01
     ]
    },
+   "label": "#dcd6c6",
    "evidence": {
     "moved_cm": 1.0
    }
@@ -1436,7 +1437,8 @@
      0.01,
      0.01
     ]
-   }
+   },
+   "label": "#b9a89b"
   },
   {
    "id": "jar_blue",
@@ -1524,7 +1526,8 @@
      0.01,
      0.01
     ]
-   }
+   },
+   "label": "#1f4fb0"
   },
   {
    "id": "tube_yellow",
@@ -2263,7 +2266,7 @@
      0.01
     ]
    },
-   "label": "#b3232b"
+   "label": null
   },
   {
    "id": "soda_label",
@@ -2377,7 +2380,8 @@
      0.01,
      0.01
     ]
-   }
+   },
+   "label": null
   },
   {
    "id": "jar_black",
@@ -2417,7 +2421,8 @@
      0.01,
      0.01
     ]
-   }
+   },
+   "label": "#bcc07c"
   },
   {
    "id": "jar_supplement",
@@ -2457,7 +2462,8 @@
      0.01,
      0.01
     ]
-   }
+   },
+   "label": "#d6d0c0"
   },
   {
    "id": "tube_spf",
@@ -6869,17 +6875,17 @@
    "name": "White cloth in the gap",
    "pos": [
     0.16,
-    0.12,
-    0.8
+    0.128,
+    0.785
    ],
    "yaw_deg": 170,
    "size": [
-    0.15,
-    0.05,
+    0.17,
+    0.035,
     0.07
    ],
    "wrinkle": 0.03,
-   "flat": 0.2,
+   "flat": 0.6,
    "seed": 3,
    "mat": {
     "kind": "fabric",
@@ -7177,7 +7183,8 @@
      "mat": {
       "kind": "fabric",
       "color": "#b8aa8c",
-      "sheen": 0.15
+      "sheen": 0.15,
+      "wrinkle_mm": 5
      }
     },
     {
@@ -7191,7 +7198,8 @@
        "#ecdcd0"
       ],
       "print_m": 0.022,
-      "print_size": 0.26
+      "print_size": 0.26,
+      "wrinkle_mm": 5
      }
     },
     {
@@ -7202,7 +7210,8 @@
       "color": "#54697f",
       "sheen": 0.05,
       "thread_mm": 2.2,
-      "mottling": 0.22
+      "mottling": 0.22,
+      "wrinkle_mm": 5
      }
     },
     {
@@ -7211,7 +7220,8 @@
      "mat": {
       "kind": "fabric",
       "color": "#1b3796",
-      "sheen": 0.06
+      "sheen": 0.06,
+      "wrinkle_mm": 5
      }
     },
     {
@@ -7220,7 +7230,8 @@
      "mat": {
       "kind": "fabric",
       "color": "#dcc75e",
-      "sheen": 0.15
+      "sheen": 0.15,
+      "wrinkle_mm": 5
      }
     },
     {
@@ -7235,7 +7246,8 @@
        "#d4682f"
       ],
       "print_m": 0.05,
-      "print_size": 0.3
+      "print_size": 0.3,
+      "wrinkle_mm": 5
      }
     },
     {
@@ -7245,7 +7257,8 @@
       "kind": "fabric",
       "color": "#2a4c59",
       "sheen": 0.05,
-      "mottling": 0.1
+      "mottling": 0.1,
+      "wrinkle_mm": 5
      }
     },
     {
@@ -7254,7 +7267,8 @@
      "mat": {
       "kind": "fabric",
       "color": "#d08e30",
-      "sheen": 0.15
+      "sheen": 0.15,
+      "wrinkle_mm": 5
      }
     },
     {
@@ -7273,7 +7287,8 @@
       "kind": "fabric",
       "color": "#39383a",
       "sheen": 0.05,
-      "mottling": 0.2
+      "mottling": 0.2,
+      "wrinkle_mm": 5
      }
     },
     {
@@ -7282,14 +7297,16 @@
      "mat": {
       "kind": "fabric",
       "color": "#101012",
-      "sheen": 0.06
+      "sheen": 0.06,
+      "wrinkle_mm": 5
      }
     }
    ],
    "mat": {
     "kind": "fabric",
     "color": "#b8aa8c",
-    "sheen": 0.15
+    "sheen": 0.15,
+    "wrinkle_mm": 5
    },
    "boxes": [
     [
@@ -7727,7 +7744,7 @@
    ],
    "lumens": 70,
    "sigma_lumens": 60,
-   "cct": 1900,
+   "cct": 1750,
    "on": true,
    "movable": true,
    "source": "fit",
@@ -8261,7 +8278,7 @@
      "on": true
     }
    },
-   "wb": 4650
+   "wb": 4750
   },
   "Ring light on": {
    "lights": {
@@ -8334,14 +8351,14 @@
   {
    "name": "3 From the balcony",
    "pos": [
-    -2.35,
+    -2.3,
     1.5,
-    0.55
+    0.95
    ],
    "look_at": [
     1.4,
-    0.6,
-    -0.7
+    0.7,
+    -0.35
    ],
    "lens": "1x",
    "aspect": "16:9"

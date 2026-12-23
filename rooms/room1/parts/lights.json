@@ -1,7 +1,7 @@
-{"note": "Light set-ups with the lamps that are really there. Exposure is metered when the .blend is built. wb = the white balance a phone would choose (4650 makes the 5500 K tube slightly cool and the walls cream, as in the photos).",
+{"note": "Light set-ups with the lamps that are really there. Exposure is metered when the .blend is built. wb = the white balance a phone would choose (4750 makes the 5500 K tube slightly cool and the walls cream, as in the photos).",
 "start_preset": "As photographed",
 "light_presets": {
- "As photographed": {"lights": {"tube": {"on": true}, "lamp": {"on": true}, "fairy": {"on": true}}, "wb": 4650},
+ "As photographed": {"lights": {"tube": {"on": true}, "lamp": {"on": true}, "fairy": {"on": true}}, "wb": 4750},
  "Ring light on": {"lights": {"ring": {"on": true}, "lamp": {"on": true}, "fairy": {"on": true}}, "wb": 4300},
  "Lamp and fairy lights only": {"lights": {"lamp": {"on": true}, "fairy": {"on": true}, "lamp_brass": {"on": true}}, "wb": 3300},
  "Daylight": {"lights": {"window_light": {"on": true}}, "wb": 5800}

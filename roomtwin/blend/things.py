@@ -163,6 +163,7 @@ def _flask(m, w, h, d, c, c2, R):
 
 def _jar(m, w, h, d, c, c2, R):
     r = min(w, d) / 2; m.lathe([(0, 0), (r * .94, 0), (r, .005), (r, h * .72), (r * .93, h * .76), (0, h * .76)], mat=c); m.lathe([(0, h * .74), (r * .98, h * .74), (r * 1.0, h * .76), (r * 1.0, h * .97), (r * .95, h), (0, h)], mat=c2)
+    if R.label: m.lathe([(r * 1.006, h * .12), (r * 1.006, h * .66)], mat={"kind": "paper", "color": R.label})
 
 
 def _can(m, w, h, d, c, c2, R): r = min(w, d) / 2; m.lathe([(0, 0), (r * .8, 0), (r, h * .06), (r, h * .92), (r * .86, h * .985), (r * .86, h), (r * .8, h), (r * .78, h * .97), (0, h * .97)], mat=c)
@@ -175,6 +176,7 @@ def _tube(m, w, h, d, c, c2, R):
 
     def fn(s, t): a = 2 * math.pi * s; k = t ** 1.5; return (r * math.cos(a) * (1 + .25 * k), r * math.sin(a) * (1 - .96 * k), cap + (h - cap) * t)
     m.grid(fn, 28, 12, c, size_uv=(2 * math.pi * r, h))
+    if R.label: m.grid(lambda s, t: Vector(fn(.75 + (s - .5) * .34, .25 + .5 * t)) + Vector((0, -.0004, 0)), 10, 6, {"kind": "plastic", "color": R.label, "rough": .4})
 
 
 def _box(m, w, h, d, c, c2, R): m.box((w, d, h), mat=c, bevel=min(.002, h * .1)); m.box((w * .5, .0006, h * .5), (0, -d / 2 - .0001, h * .25), c2, bevel=0) if h > .02 else m.box((w * .5, d * .4, .0006), (0, 0, h), c2, bevel=0)
@@ -291,9 +293,9 @@ SHAPES = {"cylinder": "jar", "round": "jar", "bag": "bag", "sheet": "papers", "p
 PROXIES["pen_holder"] = PROXIES["pens"]; PROXY_LOOK["pen_holder"] = PROXY_LOOK["pens"]
 
 
-def clutter(name, size=(.1, .12, .1), proxy=None, shape="box", mat=None, mat2=None, seed=1, label="#e9e4d8", **_):
-    """label: colour of the paper round a bottle, null = none. One small thing. shape = the plain word of whoever read the photo, used when there is no proxy; proxy = one of PROXIES; mat = main colour, mat2 = lid, cap, cushion or label."""
-    m = Mesh(name); proxy = proxy if proxy in PROXIES else SHAPES.get(proxy or shape, shape if shape in PROXIES else "box"); a, b = PROXY_LOOK[proxy]; w, h, d = size; R = random.Random(seed); R.label = label; PROXIES[proxy](m, w, h, d, M(mat, a), M(mat2, b), R); return m.finish(weighted=proxy not in ("papers", "coil"))
+def clutter(name, size=(.1, .12, .1), proxy=None, shape="box", mat=None, mat2=None, seed=1, label="auto", **_):
+    """label: colour of the label on a bottle, jar or tube, null = none; "auto" = only bottles have one. One small thing. shape = the plain word of whoever read the photo, used when there is no proxy; proxy = one of PROXIES; mat = main colour, mat2 = lid, cap, cushion or label."""
+    m = Mesh(name); proxy = proxy if proxy in PROXIES else SHAPES.get(proxy or shape, shape if shape in PROXIES else "box"); a, b = PROXY_LOOK[proxy]; w, h, d = size; R = random.Random(seed); R.label = label if label != "auto" else "#e9e4d8" if proxy == "bottle" else None; PROXIES[proxy](m, w, h, d, M(mat, a), M(mat2, b), R); return m.finish(weighted=proxy not in ("papers", "coil"))
 
 
 # ------------------------------------------------------------------------------------------------ on the wall

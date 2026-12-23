@@ -48,9 +48,10 @@ def lamp(name, s, em):
     "arm": jointed desk lamp. The head reaches forward (to -y); mat = body colour."""
     w, h, d = size = (s.get("size") or [.16, .42, .3])[:3]; m = Mesh(name); st = s.get("style", "disc")
     if st == "mushroom":
-        c = M(s.get("mat"), {"kind": "brushed_metal", "color": "#c9a45c", "rough": .25}); r = w / 2; m.lathe([(0, 0), (r * .72, 0), (r * .74, .006), (r * .55, h * .06), (r * .22, h * .30), (r * .17, h * .6), (r * .26, h * .86), (r * .3, h * .88), (0, h * .88)], mat=c, seg=48)
-        m.lathe([(0, h * .885), (r * .93, h * .885), (r, h * .90), (r, h * .97), (r * .95, h), (0, h)], mat=c, seg=56); m.lathe([(0, 0), (r * .86, 0)], (0, 0, h * .884), em(), seg=48)
-        return m.finish(), math.pi * (r * .86) ** 2, [("head", (0, 0, h * .87), DOWN, 1.0, "AREA", dict(shape="DISK", size=w * .8))]
+        c = M(s.get("mat"), {"kind": "brushed_metal", "color": "#c9a45c", "rough": .25}); r = w / 2; m.lathe([(0, 0), (r * .72, 0), (r * .74, .006), (r * .55, h * .06), (r * .22, h * .30), (r * .17, h * .6), (r * .24, h * .78), (0, h * .78)], mat=c, seg=48)
+        m.lathe([(0, h * .925), (r * .98, h * .925), (r, h * .935), (r, h * .985), (r * .95, h), (0, h)], mat=c, seg=56)      # metal cap on a white drum that glows
+        m.lathe([(0, h * .78), (r * .90, h * .78), (r * .95, h * .79), (r * .95, h * .925)], (0, 0, 0), em(), seg=56)
+        return m.finish(), math.pi * r * r * .9 + 2 * math.pi * r * .95 * h * .145, [("head", (0, 0, h * .77), DOWN, 1.0, "AREA", dict(shape="DISK", size=w * .8))]
     if st == "shade":
         c = M(s.get("mat"), {"kind": "paint", "color": "#8a7a66", "rough": .35}); r = w / 2; hs = h * .42; m.lathe([(0, 0), (r * .62, 0), (r * .62, .012), (r * .3, .022), (r * .16, h * .16), (r * .26, h * .3), (r * .10, h * .5), (.006, h * .56), (.006, h - hs * .5), (0, h - hs * .5)], mat=c, seg=48)
         m.lathe([(r, h - hs), (r * .72, h), (r * .71, h), (r * .99, h - hs)], mat={"kind": "sheer", "color": s.get("shade_color", "#e9dcc0"), "opacity": .92}, seg=56); m.blob((.028, .028, .034), (0, 0, h - hs * .55), em(), seg=24)

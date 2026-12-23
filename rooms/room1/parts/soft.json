@@ -108,7 +108,8 @@
      "mat": {
       "kind": "fabric",
       "color": "#b8aa8c",
-      "sheen": 0.15
+      "sheen": 0.15,
+      "wrinkle_mm": 5
      }
     },
     {
@@ -120,7 +121,8 @@
       "sheen": 0.1,
       "print": ["#ecdcd0"],
       "print_m": 0.022,
-      "print_size": 0.26
+      "print_size": 0.26,
+      "wrinkle_mm": 5
      }
     },
     {
@@ -131,7 +133,8 @@
       "color": "#54697f",
       "sheen": 0.05,
       "thread_mm": 2.2,
-      "mottling": 0.22
+      "mottling": 0.22,
+      "wrinkle_mm": 5
      }
     },
     {
@@ -140,7 +143,8 @@
      "mat": {
       "kind": "fabric",
       "color": "#1b3796",
-      "sheen": 0.06
+      "sheen": 0.06,
+      "wrinkle_mm": 5
      }
     },
     {
@@ -149,7 +153,8 @@
      "mat": {
       "kind": "fabric",
       "color": "#dcc75e",
-      "sheen": 0.15
+      "sheen": 0.15,
+      "wrinkle_mm": 5
      }
     },
     {
@@ -161,7 +166,8 @@
       "sheen": 0.1,
       "print": ["#d9e6df", "#d4682f"],
       "print_m": 0.05,
-      "print_size": 0.3
+      "print_size": 0.3,
+      "wrinkle_mm": 5
      }
     },
     {
@@ -171,7 +177,8 @@
       "kind": "fabric",
       "color": "#2a4c59",
       "sheen": 0.05,
-      "mottling": 0.1
+      "mottling": 0.1,
+      "wrinkle_mm": 5
      }
     },
     {
@@ -180,7 +187,8 @@
      "mat": {
       "kind": "fabric",
       "color": "#d08e30",
-      "sheen": 0.15
+      "sheen": 0.15,
+      "wrinkle_mm": 5
      }
     },
     {
@@ -199,7 +207,8 @@
       "kind": "fabric",
       "color": "#39383a",
       "sheen": 0.05,
-      "mottling": 0.2
+      "mottling": 0.2,
+      "wrinkle_mm": 5
      }
     },
     {
@@ -208,14 +217,16 @@
      "mat": {
       "kind": "fabric",
       "color": "#101012",
-      "sheen": 0.06
+      "sheen": 0.06,
+      "wrinkle_mm": 5
      }
     }
    ],
    "mat": {
     "kind": "fabric",
     "color": "#b8aa8c",
-    "sheen": 0.15
+    "sheen": 0.15,
+    "wrinkle_mm": 5
    },
    "boxes": [[0.462, 0.0, 0.037, 0.241, 0.196, 0.745], [0.001, 0.196, -0.0, 1.034, 0.196, 0.833], [-0.096, 0.392, -0.018, 0.907, 0.196, 0.798]],
    "source": "fit",
