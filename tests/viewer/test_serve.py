@@ -44,3 +44,10 @@ def test_carried_away_things_are_gone_for_the_score(web):
 def test_improve_reports_the_points_the_page_shows(web):
     ask, J = web; s = J["shots"][1]; v = {**{k: s[k] for k in ("pos", "look_at", "lens", "aspect", "preset")}, "subject": J["subject"]}; code, body, _ = ask("/api/improve", {"room": "demo", "view": v}); q = json.loads(body); assert code == 200 and q["after"] >= q["before"] - 1
     r = json.loads(ask("/api/score", {"room": "demo", "view": q["view"]})[1]); assert abs(r["frame"]["total"] - q["after"]) < .5
+
+
+def test_a_scanned_chair_does_not_make_a_new_room_at_every_step(web):
+    _, J = web; J = {**J, "objects": [{**o, "kind": "mesh", "id": "chair", "seat_h": .5} if o["kind"] == "office_chair" else o for o in J["objects"]] + [{"id": "pad", "kind": "box", "pos": [0, .5, 0], "size": [.3, .1, .3], "on": "chair"}]}; kept = {}
+    at = lambda x: {"pos": [0, 1, 2], "subject": {"pos": [x, 0, 1], "pose": "talking", "yaw_deg": 0}, "moves": {"chair": {"pos": [x, 0, 1], "yaw_deg": x}, "rug": {"pos": [1, 0, 0], "yaw_deg": 0}}}
+    a, b = serve.view_of(J, kept, at(.5))[0], serve.view_of(J, kept, at(.75))[0]; assert a is b and "pad" not in [o["id"] for o in a["objects"]]; assert serve.view_of(J, kept, {**at(.5), "moves": {"rug": {"pos": [1.0, 0.0, 0.0], "yaw_deg": 0.0}, "chair": at(.5)["moves"]["chair"]}})[0] is a
+    c = serve.view_of(J, kept, {**at(.5), "moves": {"chair": {"pos": [2, 0, -1], "yaw_deg": 0}}})[0]; assert next(o for o in c["objects"] if o["id"] == "chair")["pos"] == [2, 0, -1]      # not the one sat on: it stands there

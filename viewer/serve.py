@@ -7,7 +7,7 @@
 The page itself is plain files. The server adds what only Python can do: score a frame (compose), its light (light), and improve a frame (direct).
 The pictures show somebody's home: --phone lets everybody in the same network see them while it runs. Stop it with Ctrl-C.
 """
-import argparse, gzip, http.server, json, mimetypes, pathlib, socket, sys, threading, time, urllib.parse
+import argparse, gzip, http.server, json, math, mimetypes, pathlib, socket, sys, threading, time, urllib.parse
 HERE = pathlib.Path(__file__).resolve().parent; sys.path[:0] = [str(HERE.parent), str(HERE)]
 import states
 from roomtwin import spec
@@ -29,17 +29,24 @@ def rooms(): return sorted(p.parent.name for p in (HERE / "scenes").glob("[!.]*/
 
 
 def dressed(J, kept, moves):
-    """The room with things moved or carried away for a shot. The chair somebody sits on is left to the scorer, which brings it along by itself."""
-    k = states.key(moves)
+    """The room with things moved or carried away for a shot. Kept, because the scorers need one to three seconds to get to know a room."""
+    k = states.key(json.loads(json.dumps(moves, sort_keys=True), parse_int=float))      # the page writes 1 where Python writes 1.0
     if k not in kept:
-        if len(kept) > 8: kept.clear()
+        if len(kept) > 24: kept.clear()
         kept[k] = {**J, "objects": [{**o, **{q: v for q, v in moves.get(o["id"], {}).items() if q != "absent"}} for o in J["objects"] if not moves.get(o["id"], {}).get("absent")]}
     return kept[k]
 
 
 def view_of(J, kept, v):
-    v = {k: v[k] for k in VIEW if v.get(k) is not None}; m = v.get("moves") or {}; seat = next((o["id"] for o in J["objects"] if o["id"] in m and o["kind"] in states.SEATS), None); rest = {k: q for k, q in m.items() if k != seat}
-    v["moves"] = {k: q for k, q in m.items() if k == seat}; return dressed(J, kept, rest) if rest else J, v
+    """The chair under the person moves with every step of theirs, so it must not make a new room each time: the scorer brings a chair it knows along by itself. One that
+    it does not know (a scanned one) and what lies on a chair are left out: they are under the person."""
+    v = {k: v[k] for k in VIEW if v.get(k) is not None}; m = dict(v.get("moves") or {}); p = v.get("subject") or {}; by = {o["id"]: o for o in J["objects"]}; v["moves"] = {}
+    if p.get("pose", "standing") != "standing":
+        for c in [i for i, q in m.items() if i in by and states.is_seat(by[i]) and q.get("pos") and math.dist(q["pos"][::2], p["pos"][::2]) < .35]:
+            q = m.pop(c); m.update({i: {"absent": True} for i, o in by.items() if spec.support(o) == c})
+            if getattr(spec, "is_seat", lambda o: o["kind"] in states.SEATS)(by[c]): v["moves"][c] = q
+            else: m[c] = {"absent": True}
+    return dressed(J, kept, m) if m else J, v
 
 
 def score(J, kept, v, height=120):
@@ -117,11 +124,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
 
 def warm(names):
-    """The first score of a room takes one or two seconds; do that before anybody asks."""
+    """The first score of a room, and of a room rearranged for a shot, takes one to three seconds; do that before anybody asks."""
     for n in names:
         try:
-            J, kept = room(n)
-            with LOCK: [score(J, kept, s) for s in J.get("shots", [])[:1]]
+            J, kept = room(n); seen = set()
+            for s in J.get("shots", []):
+                q = states.moves(J, s); k = (states.key(view_of(J, kept, {**s, "moves": q})[0]["objects"]), s.get("preset"))
+                if k in seen or not (s.get("subject") or s.get("hero")): continue
+                seen.add(k)
+                with LOCK: score(J, kept, {**s, "moves": q})
         except Exception as e: print(f"{n}: no live score ({type(e).__name__}: {e})", flush=True)
 
 

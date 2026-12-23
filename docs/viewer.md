@@ -71,6 +71,8 @@ Apple M1 Pro, Chrome without a window, other jobs running beside it. A real phon
 | one picture, 1440 x 900 at double resolution | 6 ms | 9 ms |
 | the same with the person lit anew | 9 ms | 13 ms |
 | live score, asked and shown (middle / worst of 12) | 43 / 104 ms | 56 / 120 ms |
+| the same while the seated person moves with the chair | 101 / 134 ms | 102 / 181 ms |
+| first score after the room is rearranged | 0.6 s | 2 s |
 | baking one lamp | 15 s | 35 s |
 | packing again without baking | 17 s | 22 s |
 

@@ -46,8 +46,8 @@ def moves(J, shot):
     for d in shot.get("dress") or []:
         want[d["id"]] = {"absent": True} if d["do"] == "take_away" else {"pos": d.get("pos", by.get(d["id"], {}).get("pos")), "yaw_deg": d.get("yaw_deg", by.get(d["id"], {}).get("yaw_deg", 0))}
     want.update(shot.get("moves") or {}); s = shot.get("subject")
-    if s and s.get("pose", "standing") != "standing" and s.get("seat_h", .47) > .36 and not s.get("hidden") and not any(by.get(k, {}).get("kind") in SEATS or k == s.get("seat") for k in want):
-        chairs = [o for o in J["objects"] if o["kind"] in SEATS or "chair" in o["id"] or "seat" in o.get("tags", [])]; c = by.get(s.get("seat")) or next(iter(chairs), None)
+    if s and s.get("pose", "standing") != "standing" and s.get("seat_h", .47) > .36 and not s.get("hidden") and not any(k in by and "kind" in by[k] and is_seat(by[k]) or k == s.get("seat") for k in want):
+        chairs = [o for o in J["objects"] if is_seat(o)]; c = by.get(s.get("seat")) or next(iter(chairs), None)
         if c and (c in chairs) and math.dist(c["pos"][::2], s["pos"][::2]) > .03: want[c["id"]] = {"pos": [s["pos"][0], c["pos"][1], s["pos"][2]], "yaw_deg": s.get("yaw_deg", 0)}
     out = {}
     for k, m in want.items():
@@ -85,6 +85,11 @@ def state(J, preset, gone=None):
     else:
         for i, n in S.items(): k = key("screen", i); L[k] = {"screens": {i: REF_NITS}}; use.append({"layer": k, "lm": n / REF_NITS, "cct": 0, "id": i})
     return {"preset": preset, "wb": P.get("wb"), "exposure": P.get("exposure"), "layers": use, "lamps": lamps, "screens": S, "moves": gone}, L
+
+
+def is_seat(o):
+    """Something one can sit on and carry around, also when it is a scanned object that only its name or its seat height gives away."""
+    return o["kind"] in SEATS or "chair" in o["id"] or "seat" in o.get("tags", []) or o["kind"] == "mesh" and "seat_h" in o
 
 
 def plan(J, shots):
