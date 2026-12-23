@@ -304,6 +304,7 @@ USUAL = {"ceiling": (.82, .10, .03, .01, -.03), "wall": (.72, .18, .06, .02, -.0
 DYE = 1.                         # a coloured wall is darker than a white one: by this much (log) per unit of tint (log)
 PALER, DEEPER = .9, 1.15          # pictures exaggerate: phones add colour, and who reads a colour off a photo adds it too (log tints times this). They also lift what is dark (log distance from white times that;
 # readers allow for it). Fitted to photo sets of six invented rooms, then checked on a seventh: docs/capture.md. Less than .9 fits the average a little better, but dulls a wall that really is deep blue
+LONE = .8                        # doubt of what a single photo says, half of it with two: where a camera or a box is a few cm off it shows the neighbour, and no other photo objects
 DULL = .9, .35, .35              # how much more wrong a measured colour is (log of brightness, r/g, b/g) the more a thing mirrors
 SAME = (.06, .03)                # how much walls of one paint seem to differ (log): brightness, tint
 TRUST = (.30, .10)               # how far a measured colour is off when all goes well (log): brightness, tint. From the invented rooms
@@ -503,11 +504,11 @@ def _patches(key, kind, q, w, i):
     return n
 
 
-def _doubt(key, o, kind, raw, dull, apart):
+def _doubt(key, o, kind, raw, dull, apart, photos):
     """How wrong a measured colour may be: sigma of log brightness, r/g, b/g."""
     f = key[1] if isinstance(key, tuple) else ""; thin = .5 if f == "art" or f == "mat" and kind in ("frame", "plant") else 0.
     if o is not None: thin = np.hypot(thin, 3 * (.02 + min(_unsure(o), .1)) / max(sorted(spec.size_of(o))[1], .02))      # cameras and places are a few cm off: a can on the desk may be missed altogether
-    return np.sqrt(spread(calm(raw, DEEPER), *LENS) ** 2 + (dull * np.array(DULL)) ** 2 + (.6 * apart) ** 2 + (thin * np.array([1., .4, .4])) ** 2)
+    return np.sqrt(spread(calm(raw, DEEPER), *LENS) ** 2 + (dull * np.array(DULL)) ** 2 + (.6 * apart) ** 2 + (thin * np.array([1., .4, .4])) ** 2 + (LONE / photos * np.array([1., .5, .5])) ** 2)
 
 
 def measure(J, views, log=None, pixels=None, light=True, **kw):
@@ -523,7 +524,7 @@ def measure(J, views, log=None, pixels=None, light=True, **kw):
         m = P.k == k; x, w, i = r[m], see[m], P.i[m]; n = _patches(key, P.what[k], lab(x), w, i); first = np.ones(len(x), bool) if n is None else n == 0
         check = n is not None and (key[1] == "blanket" or P.what[k] == "mattress"); main = np.ones(len(x), bool) if check else first; raw = _median(x[main], w[main])
         each = [_median(x[u], w[u]) for p in np.unique(i) if (u := main & (i == p)).sum() > 40]; apart = np.std(np.log(each) @ T3.T, 0) if len(each) > 1 else np.array([.3, .1, .1])
-        s = _doubt(key, slot(J, key)[0] if isinstance(key, tuple) else None, P.what[k], raw, 1 - float(np.average(share[m])), apart)
+        s = _doubt(key, slot(J, key)[0] if isinstance(key, tuple) else None, P.what[k], raw, 1 - float(np.average(share[m])), apart, max(len(each), 1))
         # weighed mean of the photos and the reader (not for a check: does he mean one of its colours or the mixture?). Without a reader the ceiling leans on "white", a wall on "bright, unless it is colourful" (the same for things made them worse)
         a = calm(raw, DEEPER); mean, sig = expected(key, say.get(key)) if key in say and not check or key == "ceiling" else (a, s * 9)
         if P.what[k] == "wall" and key not in say: q = USUAL["wall"]; mean = np.r_[np.log(q[0]) - DYE * np.hypot(*a[1:]), a[1:]]; sig[0] = q[1] * np.hypot(1, (a[0] - mean[0]) / np.hypot(q[1], s[0]) / 1.5)

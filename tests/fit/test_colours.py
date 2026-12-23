@@ -111,6 +111,11 @@ def test_how_far_a_guess_is_trusted_depends_on_what_it_says(J0):
     x = K.T3 @ np.log(r[0]); y = K.T3 @ np.log(K.unhex("#b02020")); assert x[1] == pytest.approx(K.PALER * y[1]) and x[0] == pytest.approx(y[0])          # pictures exaggerate tints
 
 
+def test_one_photo_convinces_less_than_five():
+    see = lambda n: K._doubt("floor", None, "floor", K.unhex("#8a6a4a"), 0., np.zeros(3), n)
+    assert (see(1) > 1.5 * see(5)).all() and (see(2) < see(1)).all()
+
+
 def test_one_slip_in_a_colour_or_a_lost_photo_costs_only_itself(J0, shots, tmp_path):
     J = copy.deepcopy(J0); a, b, c, d = J["objects"]; a["mat"], b["mat"], c["mat"], d["mat"] = "#a83", {"color": "dark green"}, {"color": "??"}, None; V = copy.deepcopy(shots); V["P1"].path = tmp_path / "gone.jpg"
     c = K.colour(J, V)[0]; assert len(c) >= 8 and a["mat"]["reader"] == "#aa8833" and b["mat"]["reader"] == K.WORDS["green"] and "reader" not in J["objects"][2]["mat"]
