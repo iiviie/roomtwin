@@ -1,0 +1,3653 @@
+{
+ "note": "Desk side of the room, read from the photos by a Claude session. A = the first photo session, B = the second; the base pose is B, things that were there only in A are absent.",
+ "objects": [
+  {
+   "id": "wardrobe",
+   "mat": {
+    "kind": "laminate",
+    "color": "#2b2422",
+    "grain": "v",
+    "contrast": 0.12,
+    "figure": 0.3,
+    "rough": 0.36
+   },
+   "drawer_h": 0.24,
+   "cornice_h": 0.035,
+   "handle": "bar",
+   "handle_len": 0.15,
+   "handle_y": 1.112,
+   "handle_mat": {
+    "kind": "brushed_metal",
+    "color": "#b9babd",
+    "rough": 0.3
+   },
+   "key": true,
+   "door_mats": {
+    "0": {
+     "kind": "patchwork",
+     "color": "#2a2321",
+     "tile_m": 0.3,
+     "contrast": 0.1,
+     "gloss": 0.12,
+     "bump_mm": 0.12,
+     "rough": 0.38,
+     "seed": 4
+    },
+    "1": {
+     "kind": "patchwork",
+     "color": "#2d2725",
+     "tile_m": 0.3,
+     "contrast": 0.4,
+     "gloss": 0.34,
+     "bump_mm": 0.35,
+     "rough": 0.34,
+     "seed": 4
+    }
+   }
+  },
+  {
+   "id": "desk",
+   "mat": {
+    "kind": "laminate",
+    "color": "#76513a",
+    "dark": "#4a3021",
+    "grain": "u",
+    "contrast": 0.38,
+    "rough": 0.3
+   },
+   "edge_mat": {
+    "kind": "plastic",
+    "color": "#15110f",
+    "rough": 0.4
+   },
+   "corner_r": 0.035,
+   "handle_mat": {
+    "kind": "brushed_metal",
+    "color": "#b7b6b2"
+   },
+   "pedestal": {
+    "side": "right",
+    "w": 0.389,
+    "inset": [
+     0.039,
+     0.0428
+    ],
+    "drawer_h": 0.17,
+    "door": true,
+    "feet": 0.03,
+    "mat": {
+     "kind": "laminate",
+     "color": "#6a4630",
+     "dark": "#432a1c",
+     "grain": "v",
+     "contrast": 0.38,
+     "rough": 0.32
+    }
+   }
+  },
+  {
+   "id": "side_table",
+   "mat": {
+    "kind": "laminate",
+    "color": "#6f5140",
+    "dark": "#4b3428",
+    "grain": "u",
+    "contrast": 0.34,
+    "rough": 0.36
+   },
+   "edge_mat": {
+    "kind": "laminate",
+    "color": "#5d3420",
+    "contrast": 0.1
+   },
+   "leg_mat": {
+    "kind": "speckle",
+    "color": "#242323",
+    "spot": "#cdc8be",
+    "amount": 0.45,
+    "scale": 90,
+    "rough": 0.45
+   },
+   "leg_r": 0.013,
+   "top": 0.025
+  },
+  {
+   "id": "screen",
+   "stand": "feet",
+   "bezel": 0.006
+  },
+  {
+   "id": "desk_laptop",
+   "kind": "laptop",
+   "open_deg": 0,
+   "mat": {
+    "kind": "brushed_metal",
+    "color": "#a3a5aa",
+    "rough": 0.42
+   },
+   "sessions": {
+    "A": {
+     "absent": true
+    }
+   },
+   "tidy": "remove"
+  },
+  {
+   "id": "box_buds",
+   "kind": "clutter",
+   "shape": "box",
+   "proxy": "box",
+   "mat": {
+    "kind": "paint",
+    "color": "#3a3632",
+    "rough": 0.45
+   },
+   "mat2": {
+    "kind": "paint",
+    "color": "#e8e2d4",
+    "rough": 0.5
+   },
+   "tidy": "remove"
+  },
+  {
+   "id": "carton_white",
+   "kind": "clutter",
+   "shape": "box",
+   "proxy": "box",
+   "mat": {
+    "kind": "paint",
+    "color": "#efece5",
+    "rough": 0.55
+   },
+   "mat2": {
+    "kind": "paint",
+    "color": "#c9c6bf",
+    "rough": 0.55
+   },
+   "tidy": "remove",
+   "absent": true,
+   "sessions": {
+    "A": {
+     "absent": false
+    },
+    "B": {
+     "absent": true
+    }
+   }
+  },
+  {
+   "id": "notebooks",
+   "kind": "clutter",
+   "shape": "books",
+   "proxy": "books",
+   "mat": {
+    "kind": "paint",
+    "color": "#2f56b0",
+    "rough": 0.35
+   },
+   "mat2": {
+    "kind": "paint",
+    "color": "#e0762f",
+    "rough": 0.4
+   },
+   "tidy": "remove",
+   "sessions": {
+    "A": {
+     "pos": [
+      -0.29,
+      0.7707,
+      -1.345
+     ],
+     "yaw_deg": -13.7
+    }
+   }
+  },
+  {
+   "id": "notebook_grey",
+   "kind": "clutter",
+   "shape": "book",
+   "proxy": "book",
+   "mat": {
+    "kind": "paint",
+    "color": "#a3a59f",
+    "rough": 0.6
+   },
+   "tidy": "remove",
+   "absent": true,
+   "sessions": {
+    "A": {
+     "absent": false
+    },
+    "B": {
+     "absent": true
+    }
+   }
+  },
+  {
+   "id": "tray",
+   "kind": "clutter",
+   "name": "Round white tray",
+   "on": "desk",
+   "pos": [
+    -0.915,
+    0.7707,
+    -1.505
+   ],
+   "yaw_deg": 0,
+   "size": [
+    0.21,
+    0.022,
+    0.21
+   ],
+   "shape": "cup",
+   "proxy": "cup",
+   "mat": {
+    "kind": "plastic",
+    "color": "#eee9dc",
+    "rough": 0.4
+   },
+   "movable": true,
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   }
+  },
+  {
+   "id": "jar_white",
+   "kind": "clutter",
+   "name": "White jar",
+   "on": "desk",
+   "pos": [
+    -0.097,
+    0.7707,
+    -1.622
+   ],
+   "yaw_deg": 0,
+   "size": [
+    0.084,
+    0.088,
+    0.084
+   ],
+   "shape": "jar",
+   "proxy": "jar",
+   "mat": {
+    "kind": "plastic",
+    "color": "#efece4",
+    "rough": 0.35
+   },
+   "mat2": {
+    "kind": "plastic",
+    "color": "#f3f1ea",
+    "rough": 0.35
+   },
+   "movable": true,
+   "tidy": "remove",
+   "boxes": [
+    [
+     0,
+     0,
+     0.012,
+     0.07,
+     0.088,
+     0.055
+    ]
+   ],
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   }
+  },
+  {
+   "id": "jar_silver",
+   "kind": "clutter",
+   "name": "Small jar, metal lid",
+   "on": "desk",
+   "pos": [
+    -0.092,
+    0.7707,
+    -1.484
+   ],
+   "yaw_deg": 0,
+   "size": [
+    0.064,
+    0.069,
+    0.064
+   ],
+   "shape": "jar",
+   "proxy": "jar",
+   "mat": {
+    "kind": "plastic",
+    "color": "#d3bfae",
+    "rough": 0.3
+   },
+   "mat2": {
+    "kind": "brushed_metal",
+    "color": "#c2c3c4"
+   },
+   "movable": true,
+   "tidy": "remove",
+   "sessions": {
+    "A": {
+     "pos": [
+      -0.23,
+      0.809,
+      -1.215
+     ],
+     "on": "notebooks"
+    }
+   },
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   }
+  },
+  {
+   "id": "jar_blue",
+   "kind": "clutter",
+   "name": "Clear jar, blue lid",
+   "on": "desk",
+   "pos": [
+    0.191,
+    0.7707,
+    -1.549
+   ],
+   "yaw_deg": 0,
+   "size": [
+    0.074,
+    0.091,
+    0.074
+   ],
+   "shape": "jar",
+   "proxy": "jar",
+   "mat": {
+    "kind": "glass",
+    "color": "#ffffff",
+    "tint": "#e9eeee"
+   },
+   "mat2": {
+    "kind": "plastic",
+    "color": "#2457c5",
+    "rough": 0.35
+   },
+   "movable": true,
+   "tidy": "remove",
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   }
+  },
+  {
+   "id": "tube_blue",
+   "kind": "clutter",
+   "name": "White tube, blue label",
+   "on": "desk",
+   "pos": [
+    -0.608,
+    0.7707,
+    -1.482
+   ],
+   "yaw_deg": 8,
+   "size": [
+    0.055,
+    0.147,
+    0.04
+   ],
+   "shape": "tube",
+   "proxy": "tube",
+   "mat": {
+    "kind": "plastic",
+    "color": "#eeebe4",
+    "rough": 0.35
+   },
+   "mat2": {
+    "kind": "plastic",
+    "color": "#e9e6df",
+    "rough": 0.35
+   },
+   "movable": true,
+   "tidy": "remove",
+   "sessions": {
+    "A": {
+     "pos": [
+      -0.573,
+      0.7707,
+      -1.285
+     ]
+    }
+   },
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   }
+  },
+  {
+   "id": "tube_yellow",
+   "kind": "clutter",
+   "name": "Yellow tube, lying",
+   "on": "desk",
+   "pos": [
+    -0.384,
+    0.7917,
+    -1.342
+   ],
+   "yaw_deg": 82,
+   "size": [
+    0.045,
+    0.14,
+    0.038
+   ],
+   "shape": "tube",
+   "proxy": "tube",
+   "mat": {
+    "kind": "plastic",
+    "color": "#e7a52c",
+    "rough": 0.35
+   },
+   "mat2": {
+    "kind": "plastic",
+    "color": "#efece5",
+    "rough": 0.35
+   },
+   "movable": true,
+   "tidy": "remove",
+   "lean_deg": 90,
+   "boxes": [
+    [
+     0,
+     -0.021,
+     -0.07,
+     0.045,
+     0.042,
+     0.14
+    ]
+   ],
+   "sessions": {
+    "A": {
+     "pos": [
+      -0.382,
+      0.7917000000000001,
+      -1.392
+     ],
+     "yaw_deg": 109
+    }
+   },
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   }
+  },
+  {
+   "id": "tape_roll",
+   "kind": "clutter",
+   "name": "Roll of tape",
+   "on": "desk",
+   "pos": [
+    -0.413,
+    0.7707,
+    -1.44
+   ],
+   "yaw_deg": 0,
+   "size": [
+    0.095,
+    0.026,
+    0.095
+   ],
+   "shape": "tape",
+   "proxy": "tape",
+   "mat": {
+    "kind": "plastic",
+    "color": "#e8dba4",
+    "rough": 0.3
+   },
+   "mat2": {
+    "kind": "paint",
+    "color": "#2b4a93",
+    "rough": 0.5
+   },
+   "movable": true,
+   "tidy": "remove",
+   "sessions": {
+    "A": {
+     "pos": [
+      -0.327,
+      0.8,
+      -1.548
+     ]
+    }
+   },
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   }
+  },
+  {
+   "id": "papers",
+   "kind": "clutter",
+   "name": "Printed sheets",
+   "on": "desk",
+   "pos": [
+    -0.62,
+    0.7707,
+    -1.66
+   ],
+   "yaw_deg": 10,
+   "size": [
+    0.27,
+    0.008,
+    0.2
+   ],
+   "shape": "papers",
+   "proxy": "papers",
+   "mat": {
+    "kind": "paper",
+    "color": "#eeeae0"
+   },
+   "movable": true,
+   "tidy": "remove",
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   }
+  },
+  {
+   "id": "cable_heap",
+   "kind": "clutter",
+   "name": "Charging cables",
+   "on": "desk",
+   "pos": [
+    -0.29,
+    0.7707,
+    -1.49
+   ],
+   "yaw_deg": 10,
+   "size": [
+    0.22,
+    0.03,
+    0.17
+   ],
+   "shape": "coil",
+   "proxy": "coil",
+   "mat": {
+    "kind": "plastic",
+    "color": "#e4dfd3",
+    "rough": 0.4
+   },
+   "movable": true,
+   "tidy": "remove",
+   "sessions": {
+    "A": {
+     "pos": [
+      -0.2,
+      0.7707,
+      -1.58
+     ]
+    }
+   },
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   }
+  },
+  {
+   "id": "tulip_stems",
+   "kind": "cable",
+   "name": "Tulip stems",
+   "on": "desk",
+   "pos": [
+    -0.6155,
+    0.7997,
+    -1.6602
+   ],
+   "points": [
+    [
+     -0.775,
+     0.795,
+     -1.695
+    ],
+    [
+     -0.6,
+     0.8,
+     -1.665
+    ],
+    [
+     -0.475,
+     0.796,
+     -1.7
+    ],
+    [
+     -0.6,
+     0.803,
+     -1.662
+    ],
+    [
+     -0.77,
+     0.797,
+     -1.685
+    ],
+    [
+     -0.6,
+     0.806,
+     -1.655
+    ],
+    [
+     -0.475,
+     0.797,
+     -1.635
+    ],
+    [
+     -0.6,
+     0.807,
+     -1.65
+    ],
+    [
+     -0.775,
+     0.798,
+     -1.675
+    ],
+    [
+     -0.62,
+     0.803,
+     -1.655
+    ],
+    [
+     -0.48,
+     0.795,
+     -1.585
+    ]
+   ],
+   "r": 0.0035,
+   "mat": {
+    "kind": "plastic",
+    "color": "#7fa24a",
+    "rough": 0.5
+   },
+   "source": "fit",
+   "movable": true,
+   "tidy": "remove",
+   "note": "about 1 cm; stems of one bunch drawn as a single line"
+  },
+  {
+   "id": "tulip_1",
+   "kind": "blob",
+   "name": "White tulip",
+   "on": "desk",
+   "pos": [
+    -0.448,
+    0.7747,
+    -1.705
+   ],
+   "yaw_deg": 80,
+   "size": [
+    0.04,
+    0.038,
+    0.06
+   ],
+   "mat": {
+    "kind": "fabric",
+    "color": "#efeee2",
+    "thread_mm": 0.4,
+    "sheen": 0.1
+   },
+   "wrinkle": 0.004,
+   "flat": 0.1,
+   "movable": true,
+   "tidy": "remove",
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   }
+  },
+  {
+   "id": "tulip_2",
+   "kind": "blob",
+   "name": "White tulip",
+   "on": "desk",
+   "pos": [
+    -0.445,
+    0.7747,
+    -1.635
+   ],
+   "yaw_deg": 90,
+   "size": [
+    0.04,
+    0.038,
+    0.06
+   ],
+   "mat": {
+    "kind": "fabric",
+    "color": "#efeee2",
+    "thread_mm": 0.4,
+    "sheen": 0.1
+   },
+   "wrinkle": 0.004,
+   "flat": 0.1,
+   "movable": true,
+   "tidy": "remove",
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   }
+  },
+  {
+   "id": "tulip_3",
+   "kind": "blob",
+   "name": "White tulip",
+   "on": "desk",
+   "pos": [
+    -0.45,
+    0.7747,
+    -1.582
+   ],
+   "yaw_deg": 105,
+   "size": [
+    0.04,
+    0.038,
+    0.06
+   ],
+   "mat": {
+    "kind": "fabric",
+    "color": "#efeee2",
+    "thread_mm": 0.4,
+    "sheen": 0.1
+   },
+   "wrinkle": 0.004,
+   "flat": 0.1,
+   "movable": true,
+   "tidy": "remove",
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   }
+  },
+  {
+   "id": "folder_blue",
+   "kind": "box",
+   "name": "Dark blue folder",
+   "on": "desk",
+   "pos": [
+    -0.71,
+    0.7707,
+    -1.7
+   ],
+   "yaw_deg": 30,
+   "size": [
+    0.19,
+    0.17,
+    0.005
+   ],
+   "lean_deg": -18,
+   "roll_deg": 12,
+   "bevel": 0.001,
+   "mat": {
+    "kind": "plastic",
+    "color": "#2a2758",
+    "rough": 0.3
+   },
+   "movable": true,
+   "tidy": "remove",
+   "absent": true,
+   "sessions": {
+    "A": {
+     "absent": false
+    }
+   },
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   }
+  },
+  {
+   "id": "panda",
+   "kind": "clutter",
+   "name": "Panda toy",
+   "on": "screen",
+   "pos": [
+    -0.445,
+    1.2139,
+    -1.762
+   ],
+   "yaw_deg": -4,
+   "size": [
+    0.118,
+    0.115,
+    0.085
+   ],
+   "shape": "toy",
+   "proxy": "toy",
+   "mat": {
+    "kind": "plastic",
+    "color": "#f3f1ea",
+    "rough": 0.5
+   },
+   "mat2": {
+    "kind": "plastic",
+    "color": "#161619",
+    "rough": 0.5
+   },
+   "lean_deg": 8,
+   "movable": true,
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   }
+  },
+  {
+   "id": "can_1",
+   "kind": "clutter",
+   "name": "Drink can",
+   "on": "side_table",
+   "pos": [
+    -1.57,
+    0.7521,
+    -1.808
+   ],
+   "yaw_deg": 0,
+   "size": [
+    0.057,
+    0.143,
+    0.057
+   ],
+   "shape": "can",
+   "proxy": "can",
+   "mat": {
+    "kind": "brushed_metal",
+    "color": "#a8946a",
+    "rough": 0.35
+   },
+   "movable": true,
+   "tidy": "remove",
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   }
+  },
+  {
+   "id": "can_2",
+   "kind": "clutter",
+   "name": "Drink can",
+   "on": "side_table",
+   "pos": [
+    -1.511,
+    0.7521,
+    -1.808
+   ],
+   "yaw_deg": 0,
+   "size": [
+    0.057,
+    0.143,
+    0.057
+   ],
+   "shape": "can",
+   "proxy": "can",
+   "mat": {
+    "kind": "brushed_metal",
+    "color": "#cfa51f",
+    "rough": 0.35
+   },
+   "movable": true,
+   "tidy": "remove",
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   }
+  },
+  {
+   "id": "can_3",
+   "kind": "clutter",
+   "name": "Drink can",
+   "on": "side_table",
+   "pos": [
+    -1.452,
+    0.7521,
+    -1.808
+   ],
+   "yaw_deg": 0,
+   "size": [
+    0.057,
+    0.143,
+    0.057
+   ],
+   "shape": "can",
+   "proxy": "can",
+   "mat": {
+    "kind": "brushed_metal",
+    "color": "#b8741f",
+    "rough": 0.35
+   },
+   "movable": true,
+   "tidy": "remove",
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   }
+  },
+  {
+   "id": "can_4",
+   "kind": "clutter",
+   "name": "Drink can",
+   "on": "side_table",
+   "pos": [
+    -1.393,
+    0.7521,
+    -1.808
+   ],
+   "yaw_deg": 0,
+   "size": [
+    0.057,
+    0.143,
+    0.057
+   ],
+   "shape": "can",
+   "proxy": "can",
+   "mat": {
+    "kind": "brushed_metal",
+    "color": "#d2868c",
+    "rough": 0.35
+   },
+   "movable": true,
+   "tidy": "remove",
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   }
+  },
+  {
+   "id": "can_5",
+   "kind": "clutter",
+   "name": "Drink can",
+   "on": "side_table",
+   "pos": [
+    -1.334,
+    0.7521,
+    -1.808
+   ],
+   "yaw_deg": 0,
+   "size": [
+    0.057,
+    0.143,
+    0.057
+   ],
+   "shape": "can",
+   "proxy": "can",
+   "mat": {
+    "kind": "brushed_metal",
+    "color": "#a8202c",
+    "rough": 0.35
+   },
+   "movable": true,
+   "tidy": "remove",
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   }
+  },
+  {
+   "id": "plant_pot",
+   "kind": "clutter",
+   "name": "White ribbed pot",
+   "on": "side_table",
+   "pos": [
+    -1.252,
+    0.7521,
+    -1.735
+   ],
+   "yaw_deg": 0,
+   "size": [
+    0.12,
+    0.127,
+    0.12
+   ],
+   "shape": "cup",
+   "proxy": "cup",
+   "mat": {
+    "kind": "paint",
+    "color": "#ebe6da",
+    "rough": 0.55
+   },
+   "movable": true,
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   }
+  },
+  {
+   "id": "soda_bottle",
+   "kind": "clutter",
+   "name": "Clear bottle, red label",
+   "on": "side_table",
+   "pos": [
+    -1.121,
+    0.7521,
+    -1.595
+   ],
+   "yaw_deg": 0,
+   "size": [
+    0.083,
+    0.267,
+    0.083
+   ],
+   "shape": "bottle",
+   "proxy": "bottle",
+   "mat": {
+    "kind": "plastic",
+    "color": "#c43a35",
+    "rough": 0.3
+   },
+   "mat2": {
+    "kind": "plastic",
+    "color": "#17171a",
+    "rough": 0.4
+   },
+   "movable": true,
+   "tidy": "remove",
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   }
+  },
+  {
+   "id": "pen_holder",
+   "kind": "clutter",
+   "name": "Mesh cup with pens",
+   "on": "side_table",
+   "pos": [
+    -1.558,
+    0.7521,
+    -1.602
+   ],
+   "yaw_deg": 0,
+   "size": [
+    0.088,
+    0.152,
+    0.088
+   ],
+   "shape": "pens",
+   "proxy": "pens",
+   "mat": {
+    "kind": "plastic",
+    "color": "#1a1b1e",
+    "rough": 0.5
+   },
+   "movable": true,
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   }
+  },
+  {
+   "id": "bottle_redcap",
+   "kind": "clutter",
+   "name": "Pale green bottle, red cap",
+   "on": "side_table",
+   "pos": [
+    -1.158,
+    0.7521,
+    -1.103
+   ],
+   "yaw_deg": 0,
+   "size": [
+    0.064,
+    0.162,
+    0.064
+   ],
+   "shape": "bottle",
+   "proxy": "bottle",
+   "mat": {
+    "kind": "plastic",
+    "color": "#dfe3c6",
+    "rough": 0.35
+   },
+   "mat2": {
+    "kind": "plastic",
+    "color": "#b3232b",
+    "rough": 0.35
+   },
+   "movable": true,
+   "tidy": "remove",
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   }
+  },
+  {
+   "id": "jar_black",
+   "kind": "clutter",
+   "name": "Black jar",
+   "on": "side_table",
+   "pos": [
+    -1.112,
+    0.7521,
+    -1.172
+   ],
+   "yaw_deg": 0,
+   "size": [
+    0.086,
+    0.097,
+    0.086
+   ],
+   "shape": "jar",
+   "proxy": "jar",
+   "mat": {
+    "kind": "plastic",
+    "color": "#1a1a1c",
+    "rough": 0.35
+   },
+   "mat2": {
+    "kind": "plastic",
+    "color": "#131315",
+    "rough": 0.45
+   },
+   "movable": true,
+   "tidy": "remove",
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   }
+  },
+  {
+   "id": "jar_supplement",
+   "kind": "clutter",
+   "name": "White screw-top jar",
+   "on": "side_table",
+   "pos": [
+    -1.25,
+    0.7521,
+    -1.07
+   ],
+   "yaw_deg": 0,
+   "size": [
+    0.062,
+    0.1,
+    0.062
+   ],
+   "shape": "jar",
+   "proxy": "jar",
+   "mat": {
+    "kind": "plastic",
+    "color": "#e9e6dd",
+    "rough": 0.35
+   },
+   "mat2": {
+    "kind": "plastic",
+    "color": "#efede6",
+    "rough": 0.4
+   },
+   "movable": true,
+   "tidy": "remove",
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   }
+  },
+  {
+   "id": "tube_spf",
+   "kind": "clutter",
+   "name": "White tube, black cap",
+   "on": "side_table",
+   "pos": [
+    -1.058,
+    0.7521,
+    -1.225
+   ],
+   "yaw_deg": 12,
+   "size": [
+    0.055,
+    0.135,
+    0.04
+   ],
+   "shape": "tube",
+   "proxy": "tube",
+   "mat": {
+    "kind": "plastic",
+    "color": "#ebe7de",
+    "rough": 0.4
+   },
+   "mat2": {
+    "kind": "plastic",
+    "color": "#151517",
+    "rough": 0.4
+   },
+   "movable": true,
+   "tidy": "remove",
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   }
+  },
+  {
+   "id": "tablet",
+   "kind": "box",
+   "name": "Tablet on a stand",
+   "on": "side_table",
+   "pos": [
+    -1.12,
+    0.7721,
+    -1.4
+   ],
+   "yaw_deg": 7,
+   "size": [
+    0.22,
+    0.135,
+    0.012
+   ],
+   "lean_deg": 41,
+   "bevel": 0.004,
+   "mat": {
+    "kind": "plastic",
+    "color": "#17181b",
+    "rough": 0.22
+   },
+   "movable": true,
+   "tidy": "remove",
+   "boxes": [
+    [
+     0,
+     0,
+     -0.045,
+     0.22,
+     0.105,
+     0.1
+    ]
+   ],
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   }
+  },
+  {
+   "id": "top_box",
+   "kind": "box",
+   "name": "Dark box",
+   "on": "wardrobe",
+   "pos": [
+    -1.398,
+    2.147,
+    -0.218
+   ],
+   "yaw_deg": 101.8,
+   "size": [
+    0.215,
+    0.1,
+    0.28
+   ],
+   "roll_deg": -16.5,
+   "bevel": 0.002,
+   "mat": {
+    "kind": "paint",
+    "color": "#33343c",
+    "rough": 0.45
+   },
+   "movable": true,
+   "tidy": "remove",
+   "boxes": [
+    [
+     0,
+     -0.03,
+     0,
+     0.215,
+     0.16,
+     0.28
+    ]
+   ],
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   }
+  },
+  {
+   "id": "top_papers",
+   "kind": "clutter",
+   "name": "Magazines",
+   "on": "wardrobe",
+   "pos": [
+    -1.385,
+    2.106,
+    -0.2
+   ],
+   "yaw_deg": 100,
+   "size": [
+    0.26,
+    0.02,
+    0.2
+   ],
+   "shape": "papers",
+   "proxy": "papers",
+   "mat": {
+    "kind": "paper",
+    "color": "#d9d6d2"
+   },
+   "movable": true,
+   "tidy": "remove",
+   "roll_deg": -14,
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   }
+  },
+  {
+   "id": "top_basket",
+   "kind": "clutter",
+   "name": "Green plastic basket",
+   "on": "wardrobe",
+   "pos": [
+    -1.362,
+    1.9904,
+    -0.14
+   ],
+   "yaw_deg": 138,
+   "size": [
+    0.12,
+    0.108,
+    0.13
+   ],
+   "shape": "basket",
+   "proxy": "basket",
+   "mat": {
+    "kind": "plastic",
+    "color": "#8fbf83",
+    "rough": 0.4
+   },
+   "movable": true,
+   "tidy": "remove",
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   }
+  },
+  {
+   "id": "top_vase",
+   "kind": "clutter",
+   "name": "White vase",
+   "on": "wardrobe",
+   "pos": [
+    -1.25,
+    1.9904,
+    -0.055
+   ],
+   "yaw_deg": 0,
+   "size": [
+    0.112,
+    0.158,
+    0.112
+   ],
+   "shape": "vase",
+   "proxy": "vase",
+   "mat": {
+    "kind": "paint",
+    "color": "#efebe2",
+    "rough": 0.35
+   },
+   "movable": true,
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   }
+  },
+  {
+   "id": "top_carton",
+   "kind": "box",
+   "name": "White flat box",
+   "on": "wardrobe",
+   "pos": [
+    -1.347,
+    2.043,
+    -0.467
+   ],
+   "yaw_deg": 73.3,
+   "size": [
+    0.18,
+    0.042,
+    0.2
+   ],
+   "bevel": 0.002,
+   "mat": {
+    "kind": "paint",
+    "color": "#dcdad8",
+    "rough": 0.5
+   },
+   "movable": true,
+   "tidy": "remove",
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   }
+  },
+  {
+   "id": "top_keyboard",
+   "kind": "clutter",
+   "name": "Keyboard",
+   "on": "wardrobe",
+   "pos": [
+    -1.437,
+    2.108,
+    -0.51
+   ],
+   "yaw_deg": 101,
+   "size": [
+    0.44,
+    0.028,
+    0.14
+   ],
+   "shape": "keyboard",
+   "proxy": "keyboard",
+   "mat": {
+    "kind": "plastic",
+    "color": "#232427",
+    "rough": 0.45
+   },
+   "mat2": {
+    "kind": "plastic",
+    "color": "#2c2d31",
+    "rough": 0.5
+   },
+   "movable": true,
+   "tidy": "remove",
+   "roll_deg": -6,
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   }
+  },
+  {
+   "id": "top_laptop",
+   "kind": "laptop",
+   "name": "Old laptop",
+   "on": "wardrobe",
+   "pos": [
+    -1.33,
+    2.008,
+    -0.545
+   ],
+   "yaw_deg": 87,
+   "size": [
+    0.33,
+    0.024,
+    0.23
+   ],
+   "open_deg": 0,
+   "roll_deg": 6,
+   "mat": {
+    "kind": "plastic",
+    "color": "#6d6b67",
+    "rough": 0.4
+   },
+   "movable": true,
+   "tidy": "remove",
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   }
+  },
+  {
+   "id": "top_cards",
+   "kind": "clutter",
+   "name": "Small card boxes",
+   "on": "wardrobe",
+   "pos": [
+    -1.25,
+    1.9904,
+    -0.83
+   ],
+   "yaw_deg": 95,
+   "size": [
+    0.13,
+    0.04,
+    0.09
+   ],
+   "shape": "books",
+   "proxy": "books",
+   "mat": {
+    "kind": "paint",
+    "color": "#1f2c5c",
+    "rough": 0.4
+   },
+   "mat2": {
+    "kind": "paint",
+    "color": "#7b2d26",
+    "rough": 0.4
+   },
+   "movable": true,
+   "tidy": "remove",
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   }
+  },
+  {
+   "id": "top_roll",
+   "kind": "clutter",
+   "name": "Dark ring with gold rim",
+   "on": "wardrobe",
+   "pos": [
+    -1.345,
+    2.0404,
+    -0.25
+   ],
+   "yaw_deg": 80,
+   "size": [
+    0.1,
+    0.05,
+    0.1
+   ],
+   "shape": "tape",
+   "proxy": "tape",
+   "mat": {
+    "kind": "plastic",
+    "color": "#1c1a19",
+    "rough": 0.4
+   },
+   "mat2": {
+    "kind": "brushed_metal",
+    "color": "#b08a3a"
+   },
+   "movable": true,
+   "tidy": "remove",
+   "lean_deg": 90,
+   "boxes": [
+    [
+     0,
+     -0.05,
+     -0.02,
+     0.08,
+     0.1,
+     0.04
+    ]
+   ],
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   }
+  },
+  {
+   "id": "smoke_detector",
+   "kind": "wall_plate",
+   "name": "Smoke detector",
+   "pos": [
+    0.3558,
+    2.085,
+    -1.7647
+   ],
+   "yaw_deg": -1.8,
+   "size": [
+    0.088,
+    0.088,
+    0.035
+   ],
+   "sigma": {
+    "pos": 0.01
+   },
+   "type": "detector",
+   "mat": {
+    "kind": "plastic",
+    "color": "#efece4",
+    "rough": 0.35
+   },
+   "source": "fit"
+  },
+  {
+   "id": "socket_1",
+   "kind": "wall_plate",
+   "name": "Wall socket",
+   "pos": [
+    1.3556,
+    0.3,
+    -1.7425
+   ],
+   "yaw_deg": -1.8,
+   "size": [
+    0.122,
+    0.09,
+    0.015
+   ],
+   "sigma": {
+    "pos": 0.01
+   },
+   "type": "socket",
+   "n": 2,
+   "mat": {
+    "kind": "plastic",
+    "color": "#efece4",
+    "rough": 0.35
+   },
+   "source": "fit"
+  },
+  {
+   "id": "socket_2",
+   "kind": "wall_plate",
+   "name": "Wall socket",
+   "pos": [
+    1.4826,
+    0.303,
+    -1.7384
+   ],
+   "yaw_deg": -1.8,
+   "size": [
+    0.085,
+    0.088,
+    0.015
+   ],
+   "sigma": {
+    "pos": 0.01
+   },
+   "type": "socket",
+   "n": 1,
+   "mat": {
+    "kind": "plastic",
+    "color": "#efece4",
+    "rough": 0.35
+   },
+   "source": "fit"
+  },
+  {
+   "id": "charger",
+   "kind": "clutter",
+   "name": "Phone charger in the socket",
+   "pos": [
+    1.4022,
+    0.335,
+    -1.6984
+   ],
+   "yaw_deg": -1.8,
+   "size": [
+    0.05,
+    0.1,
+    0.07
+   ],
+   "shape": "box",
+   "proxy": "box",
+   "mat": {
+    "kind": "plastic",
+    "color": "#f1efea",
+    "rough": 0.3
+   },
+   "mat2": {
+    "kind": "plastic",
+    "color": "#e4e2dc"
+   },
+   "movable": true,
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   }
+  },
+  {
+   "id": "switch_door",
+   "kind": "wall_plate",
+   "name": "Light switch beside the door",
+   "pos": [
+    0.8698,
+    1.043,
+    1.3547
+   ],
+   "yaw_deg": 178.1,
+   "size": [
+    0.22,
+    0.09,
+    0.014
+   ],
+   "sigma": {
+    "pos": 0.01
+   },
+   "type": "switch",
+   "n": 3,
+   "mat": {
+    "kind": "plastic",
+    "color": "#efece4",
+    "rough": 0.35
+   },
+   "source": "fit"
+  },
+  {
+   "id": "switch_balcony",
+   "kind": "wall_plate",
+   "name": "Switch near the balcony door",
+   "pos": [
+    -2.5824,
+    1.043,
+    1.2442
+   ],
+   "yaw_deg": 178.1,
+   "size": [
+    0.085,
+    0.09,
+    0.012
+   ],
+   "sigma": {
+    "pos": 0.01
+   },
+   "type": "switch",
+   "n": 1,
+   "mat": {
+    "kind": "plastic",
+    "color": "#efece4",
+    "rough": 0.35
+   },
+   "source": "fit"
+  },
+  {
+   "id": "lamp_mount",
+   "kind": "wall_plate",
+   "name": "Old lamp fitting",
+   "pos": [
+    -1.5903,
+    2.155,
+    -1.6689
+   ],
+   "yaw_deg": 88.1,
+   "size": [
+    0.1,
+    0.1,
+    0.03
+   ],
+   "sigma": {
+    "pos": 0.01
+   },
+   "type": "detector",
+   "mat": {
+    "kind": "brushed_metal",
+    "color": "#9a958c",
+    "rough": 0.45
+   },
+   "source": "fit"
+  },
+  {
+   "id": "hook_wall",
+   "kind": "wall_plate",
+   "name": "Stick-on hook",
+   "pos": [
+    -1.6178,
+    1.081,
+    -0.9724
+   ],
+   "yaw_deg": 88.1,
+   "size": [
+    0.06,
+    0.06,
+    0.02
+   ],
+   "sigma": {
+    "pos": 0.01
+   },
+   "type": "hook",
+   "mat": {
+    "kind": "plastic",
+    "color": "#a8a39c",
+    "rough": 0.4
+   },
+   "source": "fit"
+  },
+  {
+   "id": "notes_left",
+   "kind": "note_grid",
+   "name": "Sticky notes, wardrobe wall",
+   "pos": [
+    -1.6118,
+    0.9,
+    -1.4205
+   ],
+   "yaw_deg": 88.1,
+   "size": [
+    0.836,
+    1.02,
+    0.003
+   ],
+   "sigma": {
+    "pos": 0.005
+   },
+   "notes": [
+    [
+     0.255,
+     0.777,
+     "#efe9bf",
+     2
+    ],
+    [
+     0.267,
+     0.56,
+     "#f0dfa2",
+     3
+    ],
+    [
+     0.251,
+     0.453,
+     "#f0dfa2",
+     2
+    ],
+    [
+     0.344,
+     0.814,
+     "#efe9bf",
+     -0.4
+    ],
+    [
+     0.56,
+     0.714,
+     "#f0a062",
+     -0.9
+    ],
+    [
+     0.435,
+     0.785,
+     "#efe9bf",
+     -0.7
+    ],
+    [
+     0.319,
+     0.467,
+     "#f0dfa2",
+     0.3
+    ],
+    [
+     0.107,
+     0.503,
+     "#f0dfa2",
+     5
+    ],
+    [
+     0.52,
+     0.812,
+     "#efe9bf",
+     0.3
+    ],
+    [
+     0.744,
+     0.742,
+     "#f0a062",
+     0.7
+    ],
+    [
+     0.21,
+     0.674,
+     "#efe9bf",
+     2
+    ],
+    [
+     0.042,
+     0.34,
+     "#f0dfa2",
+     3
+    ],
+    [
+     0.182,
+     0.348,
+     "#f0dfa2",
+     2
+    ],
+    [
+     0.359,
+     0.659,
+     "#efe9bf",
+     -0.9
+    ],
+    [
+     0.525,
+     0.532,
+     "#f0a062",
+     1
+    ],
+    [
+     0.167,
+     0.562,
+     "#efe9bf",
+     3
+    ],
+    [
+     0.206,
+     0.264,
+     "#f0dfa2",
+     0.9
+    ],
+    [
+     0.07,
+     0.042,
+     "#f0dfa2",
+     0.2
+    ],
+    [
+     0.37,
+     0.534,
+     "#efe9bf",
+     0.1
+    ],
+    [
+     0.682,
+     0.47,
+     "#f0a062",
+     -0.4
+    ],
+    [
+     0.189,
+     0.442,
+     "#efe9bf",
+     2
+    ],
+    [
+     0.466,
+     0.722,
+     "#f4e27c",
+     -2
+    ],
+    [
+     0.492,
+     0.722,
+     "#f4e27c",
+     -2
+    ],
+    [
+     0.344,
+     0.397,
+     "#efe9bf",
+     -0.3
+    ],
+    [
+     0.784,
+     0.341,
+     "#f0a062",
+     -1
+    ],
+    [
+     0.448,
+     0.413,
+     "#efe9bf",
+     -0.9
+    ],
+    [
+     0.631,
+     0.774,
+     "#f4e27c",
+     -0.2
+    ],
+    [
+     0.657,
+     0.774,
+     "#f4e27c",
+     -0.2
+    ],
+    [
+     0.27,
+     0.34,
+     "#efe9bf",
+     0.0
+    ],
+    [
+     0.575,
+     0.655,
+     "#f4e27c",
+     -1
+    ],
+    [
+     0.47,
+     0.342,
+     "#efe9bf",
+     -0.9
+    ],
+    [
+     0.601,
+     0.655,
+     "#f4e27c",
+     -1
+    ],
+    [
+     0.704,
+     0.675,
+     "#f4e27c",
+     2
+    ],
+    [
+     0.374,
+     0.288,
+     "#efe9bf",
+     -0.1
+    ],
+    [
+     0.73,
+     0.675,
+     "#f4e27c",
+     2
+    ],
+    [
+     0.61,
+     0.277,
+     "#efe9bf",
+     -0.9
+    ],
+    [
+     0.436,
+     0.603,
+     "#f4e27c",
+     3
+    ],
+    [
+     0.462,
+     0.603,
+     "#f4e27c",
+     3
+    ],
+    [
+     0.52,
+     0.24,
+     "#efe9bf",
+     2
+    ],
+    [
+     0.625,
+     0.54,
+     "#f4e27c",
+     -1
+    ],
+    [
+     0.338,
+     0.221,
+     "#efe9bf",
+     -0.8
+    ],
+    [
+     0.651,
+     0.54,
+     "#f4e27c",
+     -1
+    ],
+    [
+     0.768,
+     0.576,
+     "#f4e27c",
+     1.0
+    ],
+    [
+     0.44,
+     0.165,
+     "#efe9bf",
+     -0.2
+    ],
+    [
+     0.794,
+     0.576,
+     "#f4e27c",
+     1.0
+    ],
+    [
+     0.655,
+     0.141,
+     "#efe9bf",
+     2
+    ],
+    [
+     0.48,
+     0.484,
+     "#f4e27c",
+     2
+    ],
+    [
+     0.506,
+     0.484,
+     "#f4e27c",
+     2
+    ],
+    [
+     0.557,
+     0.114,
+     "#efe9bf",
+     0.7
+    ],
+    [
+     0.754,
+     0.475,
+     "#f4e27c",
+     1
+    ],
+    [
+     0.316,
+     0.898,
+     "#efe9bf",
+     -0.8
+    ],
+    [
+     0.78,
+     0.475,
+     "#f4e27c",
+     1
+    ],
+    [
+     0.589,
+     0.374,
+     "#f4e27c",
+     -2
+    ],
+    [
+     0.441,
+     0.933,
+     "#efe9bf",
+     -2
+    ],
+    [
+     0.615,
+     0.374,
+     "#f4e27c",
+     -2
+    ],
+    [
+     0.566,
+     0.975,
+     "#efe9bf",
+     -2
+    ],
+    [
+     0.753,
+     0.85,
+     "#f4e27c",
+     -3
+    ],
+    [
+     0.779,
+     0.85,
+     "#f4e27c",
+     -3
+    ],
+    [
+     0.685,
+     0.978,
+     "#efe9bf",
+     -0.6
+    ],
+    [
+     0.065,
+     0.266,
+     "#f4e27c",
+     1
+    ],
+    [
+     0.626,
+     0.872,
+     "#efe9bf",
+     2
+    ],
+    [
+     0.091,
+     0.266,
+     "#f4e27c",
+     1
+    ]
+   ],
+   "note": 0.0765,
+   "curl": 0.01,
+   "tags": [],
+   "desc": "50 paper notes; the bright yellow ones are 10 cm wide and drawn as two squares",
+   "source": "fit"
+  },
+  {
+   "id": "notes_right",
+   "kind": "note_grid",
+   "name": "Sticky notes, desk wall",
+   "pos": [
+    -1.3333,
+    1.044,
+    -1.8353
+   ],
+   "yaw_deg": -1.8,
+   "size": [
+    0.531,
+    0.9,
+    0.003
+   ],
+   "sigma": {
+    "pos": 0.005
+   },
+   "notes": [
+    [
+     0.274,
+     0.858,
+     "#efe9bf",
+     -0.4
+    ],
+    [
+     0.355,
+     0.448,
+     "#f0dfa2",
+     -0.3
+    ],
+    [
+     0.294,
+     0.384,
+     "#f0dfa2",
+     -0.9
+    ],
+    [
+     0.362,
+     0.764,
+     "#efe9bf",
+     -1
+    ],
+    [
+     0.117,
+     0.554,
+     "#f0a062",
+     0.7
+    ],
+    [
+     0.429,
+     0.669,
+     "#efe9bf",
+     -1
+    ],
+    [
+     0.391,
+     0.384,
+     "#f0dfa2",
+     1
+    ],
+    [
+     0.325,
+     0.311,
+     "#f0dfa2",
+     0.0
+    ],
+    [
+     0.489,
+     0.569,
+     "#efe9bf",
+     -0.7
+    ],
+    [
+     0.039,
+     0.37,
+     "#f0a062",
+     -1
+    ],
+    [
+     0.468,
+     0.424,
+     "#efe9bf",
+     0.3
+    ],
+    [
+     0.268,
+     0.246,
+     "#f0dfa2",
+     -3
+    ],
+    [
+     0.116,
+     0.695,
+     "#f4e27c",
+     -0.9
+    ],
+    [
+     0.439,
+     0.298,
+     "#efe9bf",
+     -0.9
+    ],
+    [
+     0.153,
+     0.171,
+     "#f0a062",
+     -1
+    ],
+    [
+     0.357,
+     0.175,
+     "#efe9bf",
+     -1
+    ],
+    [
+     0.142,
+     0.695,
+     "#f4e27c",
+     -0.9
+    ],
+    [
+     0.043,
+     0.623,
+     "#f4e27c",
+     -0.1
+    ],
+    [
+     0.309,
+     0.042,
+     "#efe9bf",
+     0.1
+    ],
+    [
+     0.069,
+     0.623,
+     "#f4e27c",
+     -0.1
+    ],
+    [
+     0.19,
+     0.582,
+     "#f4e27c",
+     -1
+    ],
+    [
+     0.216,
+     0.582,
+     "#f4e27c",
+     -1
+    ],
+    [
+     0.038,
+     0.493,
+     "#f4e27c",
+     -0.9
+    ],
+    [
+     0.064,
+     0.493,
+     "#f4e27c",
+     -0.9
+    ],
+    [
+     0.247,
+     0.477,
+     "#f4e27c",
+     -0.8
+    ],
+    [
+     0.273,
+     0.477,
+     "#f4e27c",
+     -0.8
+    ],
+    [
+     0.128,
+     0.406,
+     "#f4e27c",
+     -1
+    ],
+    [
+     0.154,
+     0.406,
+     "#f4e27c",
+     -1
+    ],
+    [
+     0.073,
+     0.262,
+     "#f4e27c",
+     -0.2
+    ],
+    [
+     0.099,
+     0.262,
+     "#f4e27c",
+     -0.2
+    ]
+   ],
+   "note": 0.0765,
+   "curl": 0.01,
+   "tags": [],
+   "desc": "23 paper notes; the bright yellow ones are 10 cm wide and drawn as two squares",
+   "source": "fit"
+  },
+  {
+   "id": "notes_screen",
+   "kind": "note_grid",
+   "name": "Sticky notes above the screen",
+   "pos": [
+    -0.5662,
+    1.254,
+    -1.8105
+   ],
+   "yaw_deg": -1.8,
+   "size": [
+    0.218,
+    0.172,
+    0.003
+   ],
+   "sigma": {
+    "pos": 0.005
+   },
+   "notes": [
+    [
+     0.042,
+     0.043,
+     "#f0dfa2",
+     -1
+    ],
+    [
+     0.12,
+     0.042,
+     "#f0dfa2",
+     1
+    ],
+    [
+     0.176,
+     0.13,
+     "#f0dfa2",
+     -3
+    ]
+   ],
+   "note": 0.0765,
+   "curl": 0.01,
+   "tags": [
+    "text"
+   ],
+   "desc": "3 paper notes; the bright yellow ones are 10 cm wide and drawn as two squares",
+   "source": "fit"
+  },
+  {
+   "id": "beam_lights",
+   "kind": "string_lights",
+   "name": "Fairy lights on the beam, off",
+   "pos": [
+    0.1515,
+    1.9679,
+    -1.7692
+   ],
+   "points": [
+    [
+     -1.0534,
+     2.675,
+     -1.7777
+    ],
+    [
+     -1.1415,
+     2.485,
+     -1.7786
+    ],
+    [
+     -1.1401,
+     2.4,
+     -1.8226
+    ],
+    [
+     -1.1001,
+     2.22,
+     -1.8213
+    ],
+    [
+     -1.1701,
+     1.95,
+     -1.8235
+    ],
+    [
+     -1.0701,
+     1.67,
+     -1.8203
+    ],
+    [
+     -1.0202,
+     1.36,
+     -1.8187
+    ],
+    [
+     -1.1401,
+     1.04,
+     -1.8226
+    ],
+    [
+     -1.0162,
+     1.364,
+     -1.8157
+    ],
+    [
+     -1.0661,
+     1.674,
+     -1.8173
+    ],
+    [
+     -1.1661,
+     1.954,
+     -1.8205
+    ],
+    [
+     -1.0961,
+     2.224,
+     -1.8183
+    ],
+    [
+     -1.1361,
+     2.404,
+     -1.8196
+    ],
+    [
+     -1.1375,
+     2.489,
+     -1.7756
+    ],
+    [
+     -0.7282,
+     2.7046,
+     -1.7672
+    ],
+    [
+     -0.7717,
+     2.485,
+     -1.7666
+    ],
+    [
+     -0.7703,
+     2.4,
+     -1.8106
+    ],
+    [
+     -0.7703,
+     2.05,
+     -1.8106
+    ],
+    [
+     -0.7153,
+     1.7,
+     -1.8088
+    ],
+    [
+     -0.7603,
+     1.45,
+     -1.8103
+    ],
+    [
+     -0.7553,
+     1.1,
+     -1.8101
+    ],
+    [
+     -0.6104,
+     0.95,
+     -1.8054
+    ],
+    [
+     -0.7513,
+     1.104,
+     -1.8071
+    ],
+    [
+     -0.7563,
+     1.454,
+     -1.8073
+    ],
+    [
+     -0.7113,
+     1.704,
+     -1.8058
+    ],
+    [
+     -0.7663,
+     2.054,
+     -1.8076
+    ],
+    [
+     -0.7663,
+     2.404,
+     -1.8076
+    ],
+    [
+     -0.7677,
+     2.489,
+     -1.7636
+    ],
+    [
+     -0.4129,
+     2.6947,
+     -1.757
+    ],
+    [
+     -0.4019,
+     2.485,
+     -1.7547
+    ],
+    [
+     -0.4005,
+     2.42,
+     -1.7987
+    ],
+    [
+     -0.3205,
+     2.12,
+     -1.7961
+    ],
+    [
+     -0.3705,
+     1.85,
+     -1.7977
+    ],
+    [
+     -0.2606,
+     1.56,
+     -1.7941
+    ],
+    [
+     -0.2706,
+     1.3,
+     -1.7945
+    ],
+    [
+     -0.2805,
+     1.22,
+     -1.7948
+    ],
+    [
+     -0.2666,
+     1.304,
+     -1.7915
+    ],
+    [
+     -0.2566,
+     1.564,
+     -1.7911
+    ],
+    [
+     -0.3665,
+     1.854,
+     -1.7947
+    ],
+    [
+     -0.3165,
+     2.124,
+     -1.7931
+    ],
+    [
+     -0.3965,
+     2.424,
+     -1.7957
+    ],
+    [
+     -0.3979,
+     2.489,
+     -1.7517
+    ],
+    [
+     -0.0975,
+     2.6799,
+     -1.7469
+    ],
+    [
+     -0.0821,
+     2.485,
+     -1.7444
+    ],
+    [
+     -0.0807,
+     2.4,
+     -1.7883
+    ],
+    [
+     -0.0507,
+     2.05,
+     -1.7874
+    ],
+    [
+     -0.0607,
+     1.7,
+     -1.7877
+    ],
+    [
+     -0.1056,
+     1.45,
+     -1.7891
+    ],
+    [
+     -0.0807,
+     1.22,
+     -1.7883
+    ],
+    [
+     -0.1016,
+     1.454,
+     -1.7861
+    ],
+    [
+     -0.0567,
+     1.704,
+     -1.7847
+    ],
+    [
+     -0.0467,
+     2.054,
+     -1.7844
+    ],
+    [
+     -0.0767,
+     2.404,
+     -1.7853
+    ],
+    [
+     -0.0781,
+     2.489,
+     -1.7414
+    ],
+    [
+     0.2179,
+     2.6602,
+     -1.7367
+    ],
+    [
+     0.1978,
+     2.485,
+     -1.7353
+    ],
+    [
+     0.1992,
+     2.4,
+     -1.7793
+    ],
+    [
+     0.1992,
+     2.0,
+     -1.7793
+    ],
+    [
+     0.1892,
+     1.78,
+     -1.7796
+    ],
+    [
+     0.2192,
+     1.55,
+     -1.7787
+    ],
+    [
+     0.1892,
+     1.4,
+     -1.7796
+    ],
+    [
+     0.2232,
+     1.554,
+     -1.7757
+    ],
+    [
+     0.1932,
+     1.784,
+     -1.7766
+    ],
+    [
+     0.2032,
+     2.004,
+     -1.7763
+    ],
+    [
+     0.2032,
+     2.404,
+     -1.7763
+    ],
+    [
+     0.2018,
+     2.489,
+     -1.7323
+    ],
+    [
+     0.5431,
+     2.6849,
+     -1.7262
+    ],
+    [
+     0.4976,
+     2.485,
+     -1.7256
+    ],
+    [
+     0.499,
+     2.4,
+     -1.7696
+    ],
+    [
+     0.4791,
+     1.95,
+     -1.7703
+    ],
+    [
+     0.509,
+     1.65,
+     -1.7693
+    ],
+    [
+     0.529,
+     1.55,
+     -1.7686
+    ],
+    [
+     0.513,
+     1.654,
+     -1.7663
+    ],
+    [
+     0.4831,
+     1.954,
+     -1.7673
+    ],
+    [
+     0.503,
+     2.404,
+     -1.7666
+    ],
+    [
+     0.5016,
+     2.489,
+     -1.7226
+    ],
+    [
+     0.8683,
+     2.675,
+     -1.7157
+    ],
+    [
+     0.8474,
+     2.485,
+     -1.7143
+    ],
+    [
+     0.8489,
+     2.4,
+     -1.7583
+    ],
+    [
+     0.8589,
+     2.0,
+     -1.758
+    ],
+    [
+     0.7689,
+     1.78,
+     -1.7609
+    ],
+    [
+     0.9088,
+     1.36,
+     -1.7564
+    ],
+    [
+     0.8489,
+     1.18,
+     -1.7583
+    ],
+    [
+     0.9188,
+     1.0,
+     -1.7561
+    ],
+    [
+     0.8529,
+     1.184,
+     -1.7553
+    ],
+    [
+     0.9128,
+     1.364,
+     -1.7534
+    ],
+    [
+     0.7729,
+     1.784,
+     -1.7579
+    ],
+    [
+     0.8629,
+     2.004,
+     -1.755
+    ],
+    [
+     0.8529,
+     2.404,
+     -1.7553
+    ],
+    [
+     0.8514,
+     2.489,
+     -1.7113
+    ],
+    [
+     1.1935,
+     2.6997,
+     -1.7052
+    ],
+    [
+     1.2073,
+     2.485,
+     -1.7027
+    ],
+    [
+     1.2087,
+     2.4,
+     -1.7467
+    ],
+    [
+     1.1487,
+     2.05,
+     -1.7486
+    ],
+    [
+     1.1487,
+     1.55,
+     -1.7486
+    ],
+    [
+     1.1387,
+     1.2,
+     -1.749
+    ],
+    [
+     1.1887,
+     0.92,
+     -1.7473
+    ],
+    [
+     1.1427,
+     1.204,
+     -1.746
+    ],
+    [
+     1.1527,
+     1.554,
+     -1.7456
+    ],
+    [
+     1.1527,
+     2.054,
+     -1.7456
+    ],
+    [
+     1.2127,
+     2.404,
+     -1.7437
+    ],
+    [
+     1.2113,
+     2.489,
+     -1.6997
+    ],
+    [
+     1.4793,
+     2.6898,
+     -1.6959
+    ],
+    [
+     1.4871,
+     2.485,
+     -1.6937
+    ],
+    [
+     1.4885,
+     2.4,
+     -1.7377
+    ],
+    [
+     1.4685,
+     1.95,
+     -1.7383
+    ],
+    [
+     1.5185,
+     1.4,
+     -1.7367
+    ],
+    [
+     1.4585,
+     0.92,
+     -1.7386
+    ],
+    [
+     1.5225,
+     1.404,
+     -1.7337
+    ],
+    [
+     1.4725,
+     1.954,
+     -1.7353
+    ],
+    [
+     1.4925,
+     2.404,
+     -1.7347
+    ],
+    [
+     1.4911,
+     2.489,
+     -1.6907
+    ]
+   ],
+   "spacing": 0.16,
+   "mat": {
+    "kind": "plastic",
+    "color": "#b7ab96",
+    "rough": 0.4
+   },
+   "movable": true,
+   "source": "fit",
+   "sigma": {
+    "pos": 0.03
+   },
+   "note": "switched off in every photo; thin clear wire, strands about 32 cm apart"
+  }
+ ],
+ "lights": [
+  {
+   "id": "lamp",
+   "size": [
+    0.155,
+    0.318,
+    0.19
+   ],
+   "pos": [
+    -0.93,
+    0.7707,
+    -1.673
+   ],
+   "yaw_deg": 54.0,
+   "style": "disc",
+   "mat": {
+    "kind": "plastic",
+    "color": "#ecebe6",
+    "rough": 0.35
+   },
+   "on": true,
+   "source": "fit",
+   "stands_on": "desk",
+   "sigma": {
+    "pos": 0.005
+   },
+   "note": "foot and head measured in six photos; the real head is a flat ring, 14 cm outside; lumens are usual for such a lamp"
+  },
+  {
+   "id": "lamp_brass",
+   "kind": "lamp",
+   "name": "Brass table lamp",
+   "pos": [
+    -0.885,
+    0.7707,
+    -1.35
+   ],
+   "yaw_deg": 0,
+   "size": [
+    0.134,
+    0.19,
+    0.134
+   ],
+   "style": "mushroom",
+   "mat": {
+    "kind": "brushed_metal",
+    "color": "#b99a5a",
+    "rough": 0.28
+   },
+   "lumens": 200,
+   "sigma_lumens": 80,
+   "cct": 3000,
+   "on": false,
+   "movable": true,
+   "owned": true,
+   "source": "fit",
+   "stands_on": "desk",
+   "sigma": {
+    "pos": 0.005
+   },
+   "note": "off in every photo; light output is a guess for a rechargeable lamp of this size"
+  },
+  {
+   "id": "ring",
+   "pos": [
+    0.254,
+    0,
+    -1.478
+   ],
+   "yaw_deg": -10.0,
+   "size": [
+    0.307,
+    1.591,
+    0.307
+   ],
+   "tilt_deg": 51,
+   "lean_deg": -2.3,
+   "roll_deg": 2.6,
+   "legs_r": 0.34,
+   "legs_deg": 62,
+   "phone": true,
+   "on": false,
+   "source": "fit",
+   "movable": true,
+   "sigma": {
+    "pos": 0.02
+   },
+   "boxes": [
+    [
+     0.072,
+     1.48,
+     0.062,
+     0.31,
+     0.23,
+     0.22
+    ],
+    [
+     0.017,
+     0,
+     -0.1,
+     0.05,
+     0.75,
+     0.05
+    ],
+    [
+     0.05,
+     0.75,
+     -0.072,
+     0.05,
+     0.73,
+     0.05
+    ]
+   ],
+   "note": "off in every photo; same place in both sessions; lumens usual for a 30 cm ring"
+  },
+  {
+   "id": "fairy",
+   "pos": [
+    -0.8432,
+    0.9314,
+    -1.0131
+   ],
+   "points": [
+    [
+     0.3637,
+     2.045,
+     -1.762
+    ],
+    [
+     0.3484,
+     1.85,
+     -1.7525
+    ],
+    [
+     0.3375,
+     1.7,
+     -1.7228
+    ],
+    [
+     0.337,
+     1.501,
+     -1.71
+    ],
+    [
+     0.318,
+     1.256,
+     -1.662
+    ],
+    [
+     0.296,
+     1.012,
+     -1.605
+    ],
+    [
+     0.257,
+     0.781,
+     -1.505
+    ],
+    [
+     0.24,
+     0.53,
+     -1.42
+    ],
+    [
+     0.232,
+     0.3,
+     -1.335
+    ],
+    [
+     0.2,
+     0.13,
+     -1.245
+    ],
+    [
+     0.142,
+     0.06,
+     -1.222
+    ],
+    [
+     0.0,
+     0.012,
+     -1.225
+    ],
+    [
+     -0.1,
+     0.008,
+     -1.232
+    ],
+    [
+     -0.2,
+     0.008,
+     -1.245
+    ],
+    [
+     -0.3,
+     0.01,
+     -1.3
+    ],
+    [
+     -0.45,
+     0.008,
+     -1.36
+    ],
+    [
+     -0.56,
+     0.01,
+     -1.4
+    ],
+    [
+     -0.7,
+     0.01,
+     -1.42
+    ],
+    [
+     -0.8,
+     0.01,
+     -1.27
+    ],
+    [
+     -0.73,
+     0.01,
+     -1.17
+    ],
+    [
+     -0.83,
+     0.01,
+     -1.09
+    ],
+    [
+     -0.93,
+     0.012,
+     -1.0
+    ],
+    [
+     -1.02,
+     0.012,
+     -0.85
+    ],
+    [
+     -1.1,
+     0.008,
+     -0.76
+    ],
+    [
+     -1.165,
+     0.008,
+     -0.735
+    ],
+    [
+     -1.186,
+     0.045,
+     -0.688
+    ],
+    [
+     -1.1869,
+     0.09,
+     -0.643
+    ],
+    [
+     -1.1878,
+     0.14,
+     -0.593
+    ],
+    [
+     -1.1892,
+     0.235,
+     -0.518
+    ],
+    [
+     -1.1902,
+     0.37,
+     -0.468
+    ],
+    [
+     -1.191,
+     0.487,
+     -0.423
+    ],
+    [
+     -1.1926,
+     0.75,
+     -0.338
+    ],
+    [
+     -1.1937,
+     0.995,
+     -0.278
+    ],
+    [
+     -1.1948,
+     1.24,
+     -0.2231
+    ],
+    [
+     -1.1958,
+     1.49,
+     -0.1681
+    ],
+    [
+     -1.1962,
+     1.735,
+     -0.1451
+    ],
+    [
+     -1.1965,
+     1.85,
+     -0.1331
+    ],
+    [
+     -1.1889,
+     1.985,
+     -0.1079
+    ],
+    [
+     -1.225,
+     1.998,
+     -0.16
+    ],
+    [
+     -1.21,
+     2.0,
+     -0.3
+    ],
+    [
+     -1.205,
+     2.03,
+     -0.44
+    ],
+    [
+     -1.225,
+     2.036,
+     -0.56
+    ],
+    [
+     -1.3,
+     2.01,
+     -0.73
+    ],
+    [
+     -1.4,
+     2.0,
+     -0.88
+    ],
+    [
+     -1.52,
+     2.05,
+     -1.06
+    ],
+    [
+     -1.5648,
+     2.13,
+     -1.3729
+    ],
+    [
+     -1.6021,
+     2.07,
+     -1.3961
+    ],
+    [
+     -1.6021,
+     1.85,
+     -1.3971
+    ],
+    [
+     -1.6022,
+     1.62,
+     -1.3921
+    ],
+    [
+     -1.6025,
+     1.45,
+     -1.3841
+    ],
+    [
+     -1.6019,
+     1.35,
+     -1.4021
+    ],
+    [
+     -1.6023,
+     1.2,
+     -1.3891
+    ],
+    [
+     -1.6022,
+     1.05,
+     -1.3941
+    ],
+    [
+     -1.6028,
+     0.9,
+     -1.3741
+    ],
+    [
+     -1.6032,
+     0.77,
+     -1.3641
+    ]
+   ],
+   "spacing": 0.25,
+   "heaps": [
+    {
+     "pos": [
+      -1.0,
+      0.004,
+      -0.88
+     ],
+     "size": [
+      0.3,
+      0.05,
+      0.4
+     ],
+     "bulbs": 26
+    },
+    {
+     "pos": [
+      -0.68,
+      0.004,
+      -1.5
+     ],
+     "size": [
+      0.36,
+      0.05,
+      0.28
+     ],
+     "bulbs": 18
+    },
+    {
+     "pos": [
+      -0.3,
+      0.004,
+      -1.36
+     ],
+     "size": [
+      0.2,
+      0.03,
+      0.24
+     ],
+     "bulbs": 7
+    }
+   ],
+   "mat": {
+    "kind": "plastic",
+    "color": "#ddd5bf",
+    "rough": 0.4
+   },
+   "on": true,
+   "source": "fit",
+   "sigma": {
+    "pos": 0.02
+   },
+   "note": "one string, order of the wire read from seven photos; bulbs about every 25 cm; brightness not measurable"
+  }
+ ]
+}
