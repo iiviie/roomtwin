@@ -298,8 +298,8 @@ USUAL = {"ceiling": (.82, .10, .03, .01, -.03), "wall": (.72, .18, .06, .02, -.0
 # what a colour is before anybody looks: brightness 0..1, how unsure (log), tint unsure, tint (log r/g, b/g). Nothing in a photo tells a white room in dim light from a grey one in bright light;
 # this does. Paint is a little warm. A wall far from it is believed after all (cauchy): one blue wall does not make the light yellow.
 DYE = 1.                         # a coloured wall is darker than a white one: by this much (log) per unit of tint (log)
-PALER, DEEPER = .85, 1.15       # pictures exaggerate: phones add colour, and who reads a colour off a photo adds it too (tint in log times this); they also lift what is dark (distance from white, log, times
-# that; readers know this and allow for it). The same in the ten sets of photos, three of which no part of this was ever tuned on
+PALER, DEEPER = .9, 1.15          # pictures exaggerate: phones add colour, and who reads a colour off a photo adds it too (log tints times this). They also lift what is dark (log distance from white times that;
+# readers allow for it). Fitted to photo sets of six invented rooms, then checked on a seventh: docs/capture.md. Less than .9 fits the average a little better, but dulls a wall that really is deep blue
 DULL = .9, .35, .35              # how much more wrong a measured colour is (log of brightness, r/g, b/g) the more a thing mirrors
 SAME = (.06, .03)                # how much walls of one paint seem to differ (log): brightness, tint
 TRUST = (.30, .10)               # how far a measured colour is off when all goes well (log): brightness, tint. From the invented rooms
