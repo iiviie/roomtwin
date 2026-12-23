@@ -324,9 +324,12 @@ def choose(F, a, k, shots, plan, per_wall=2):
 
 def settle(F, b, n=24):
     """Move each chosen shot by a few centimetres where that is better: the search looked at small pictures, in which a line that just touches the head is easily missed.
-    A shot that is still poor gets two rounds of bigger steps first: in a tight corner the good spot is small and the search only found its neighbourhood."""
-    if len(b) and (b.score < 80).any():
-        for far in (2.5, 1.2): b = nudge(F, b, 2 * n, far)[0]
+    A shot that is still poor gets a few rounds of bigger steps first: in a tight corner the good spot is small and the search only found its neighbourhood."""
+    poor = np.flatnonzero(b.score < 80) if len(b) else ()
+    if len(poor):
+        q = b[poor]
+        for far in (4., 2.5, 1.2): q = nudge(F, q, 4 * n, far)[0]
+        Q = b.Q.copy(); Q[poor] = q.Q; score = F.score(Q, F.big); b = score
     return nudge(F, b, n)
 
 
