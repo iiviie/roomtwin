@@ -153,7 +153,7 @@ def describe(c, ask=True):
     if c.get("warning"):
         lines.append("  WARNING: " + c["warning"])
     elif ask and not is_known(c):
-        lines.append("  One length measured with a tape makes this 5 times better:  roomtwin scale <room> --known \"ceiling=2.60\"  (or \"desk width=1.20\")")
+        lines.append("  One length measured with a tape brings this to about +-2 %:  roomtwin scale <room> --known \"ceiling=2.60\"  (or \"desk width=1.20\")")
     return "\n".join(lines)
 
 

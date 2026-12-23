@@ -270,10 +270,9 @@ def summary(room):
     J, g, rep = room.scene(), room.shell() or {}, room.report()
     dist = ", ".join(f"wall {i} to wall {j} {d:.2f} m" for d, i, j in size.facing(J)[:3])
     ops = [f"{o['kind']} {o['s1'] - o['s0']:.2f} m wide in wall {o['wall']}" for o in J["room"].get("openings", [])]
-    read = bool(J.get("objects"))
     kinds = {o["kind"] for o in J["room"].get("openings", [])}
-    if not read and {"door", "window"} - kinds:
-        ops.append(("no " if not ops else "no other ") + " or ".join(k for k in ("open door", "window") if k.split()[-1] not in kinds) + " was recognised, which says nothing about whether there is one: "
+    if not J.get("objects") and {"door", "window"} - kinds:
+        ops.append("no " + " or ".join(k for k in ("open door", "window") if k.split()[-1] not in kinds) + " was recognised. That does not mean there is none: "
                    "windows and closed doors come with the furniture step")
     out = (f"\nThe room{' (partly assumed)' if g.get('assumed') else ''}: {overlay.area(J):.1f} m2, {len(J['room']['polygon_xz'])} walls, ceiling {J['room']['height']:.2f} m; {dist}.\nOpenings: {'; '.join(ops) or 'none'}.")
     if c := rep.get("scale"):
