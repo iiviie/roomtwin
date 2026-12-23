@@ -145,9 +145,12 @@ Put both numbers into the light in room.json. The advice then stops saying "nobo
 | speed | prepare a room 0.4 s (1.2 s with 109 objects); score 2 to 5 ms; `luminance` 2 to 3 ms per view of a face, 18 ms for a thing; `advise` 0.6 s typically, 2.8 s worst in the demo room, up to 4.3 s in the room with 109 objects; `joint` for 50 shots 0.3 s, 1.3 s with `move=True` |
 
 These compare the model with another computation and with itself. **No picture of a real person has been judged with it.** The advice for the demo room was
-rendered in Blender (25 pictures) and looked at. The order agrees with the eye within one evening or one day: light from behind, then one hard side, then even light. Three weak spots:
+rendered in Blender (25 pictures of the three shots, 12 of four views without a face) and looked at. The order agrees with the eye within one evening or one day:
+light from behind, then one hard side, then even light; on the desk from above a glaring hot spot, then even light. The glare on the laptop is warned about in exactly the
+pictures that show it. Four weak spots:
 
 - "Evening, as it is now: 11" looks better in the render than the number says. The render exposes for the face, shows no grain, and its film curve softens burnt-out screens. A phone does neither.
+- The bookshelf (41, then 95) and the mug (13, then 100) look nearly as good before as after. The gain is grain: ISO 990 becomes 93, ISO 974 becomes 72. A render shows none, and nobody rated such pictures.
 - By day 60, 89 and 100 look closer than the numbers say.
 - In wide shots a lamp can hardly stay out of the picture, so without turning they stop at 54 or 55.
 
