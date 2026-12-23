@@ -210,6 +210,8 @@ How to read this honestly:
 In the real room1 (13 photos, two visits) there is no truth, only colours tuned by eye against renders. With those hidden, large things are 9 away in the median: wardrobe 1, side table 2, desk 9, floor 13; all walls together 10, greyer than the tuned cream (single walls came out up to 19 off, some greenish, some pink, from the mix of window and lamp light; walls that differ by less than 18 therefore get one paint).
 Small things on the desk (cans, tubes, pens) are often plainly wrong, 30 to 70 away: cameras and places are a centimetre or more off, so the pixels show the neighbour. Their confidence says so (mostly under .2).
 
+Written into `room.json` and built in Blender, the things show the measured colour: 14 of 16 plain surfaces of the demo room are within 2 (rendered without light and compared). The grain that wood-look boards and planks get is allowed for; white, grey or black boards get none.
+
 Limits: a second wall colour close to the first (pale green next to white) is taken for a trick of the light and painted over, unless the reader names it. Patterns other than checks, books and screens are not measured. A thing standing where the fit is more than 30 cm unsure is left out.
 
 ## Limits
