@@ -95,7 +95,7 @@ def cmd_blend(a):
     from .capture.new import LOCK, run
     log = r.work / "log/blend.txt"
     log.unlink(missing_ok=True)
-    say(f"Building {r.work / 'room.blend'} with {len(J.get('objects', []))} objects (about a minute) ...")
+    say(f"Building {r.work / 'room.blend'} with {len(J.get('objects', []))} objects (a few seconds, plus waiting when other heavy jobs run) ...")
     run([*LOCK, BLENDER, "-b", "--factory-startup", "--python-exit-code", "3", "--python", ROOT / "roomtwin/capture/blend_job.py", "--", r.room_json, r.work], log)
     say(f"Done. Open it:  open {r.work / 'room.blend'}   (walk through the shots in the \"Room\" tab of the sidebar, key N)\nNext:  roomtwin shots {r.root}")
 
