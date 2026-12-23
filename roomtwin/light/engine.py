@@ -4,7 +4,7 @@ Units: metres, lumen, candela, lux, cd/m2, y up. The maths and its checks: docs/
 Light adds up, so every lamp is evaluated ONCE, alone, at full power. Switching, dimming and mixing colours are then a
 weighted sum of those numbers. Nothing is re-rendered.
 """
-import copy, math
+import copy, functools, math
 import numpy as np
 from .. import spec
 from . import head as headmodel
@@ -97,6 +97,11 @@ class Room:
         n = cell(ok); m = n > 0; cx, cz = cell(wx * ok)[m] / n[m], cell(wz * ok)[m] / n[m]; area = np.prod(hi - lo) / (nx * nz) * n[m] / k ** 2; o = np.ones(m.sum())
         return (np.concatenate([np.c_[cx, 0 * o, cz], np.c_[cx, self.H * o, cz]]), np.concatenate([np.outer(o, UP), -np.outer(o, UP)]), np.tile(area, 2),
                 np.r_[rho_floor * o, rho_ceil * o], np.array(["floor"] * len(o) + ["ceiling"] * len(o), object))
+
+    @functools.cached_property
+    def buried(self):
+        """bool per patch: no light can reach it (inside a desktop made of several boxes, under a laptop)."""
+        return self.in_box(self.C + .004 * self.N)
 
     def in_box(self, q, pad=0., skip=()):
         """bool per point: inside a piece of furniture (grown by pad)?"""

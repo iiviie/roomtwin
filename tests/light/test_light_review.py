@@ -2,6 +2,7 @@
 import copy, functools, math, os, pathlib, re, subprocess
 import numpy as np, pytest
 from roomtwin import light, spec
+from roomtwin.light import words
 from roomtwin.light.advise import Search, recipe, shown
 from roomtwin.light.engine import UP, lux_on
 from roomtwin.light.lamps import body, centre, tabletop
@@ -109,6 +110,12 @@ def test_light_on_a_thing_against_closed_forms():
     at = lambda **q: light.score_light(J | {"lights": [{**J["lights"][0], **q}]}, FROM_ABOVE); bad, good = at(pos=[0, 2.3, -.37], yaw_deg=0, tilt_deg=80), at(pos=[1.6, 1.2, 0], tilt_deg=15); assert bad["facts"]["glare"] > .03 > 3 * good["facts"]["glare"] and any("mirrors in the desk" in x for x in bad["why"])
 
 
+def test_bounced_light_is_not_read_from_inside_the_furniture():
+    """The desk is several boxes and a laptop stands on it: a point beside the laptop or over the apron must not take the light of a patch nothing reaches. Cycles showed it."""
+    lab = light.prepare(DEMO); t, _ = lab.target({"pos": [-.35, 2., -1.3], "look_at": [-.35, .74, -1.34], "subject": AT_DESK}); on = t.tag == "desk"
+    assert lab.room.buried.sum() > 10 and on.sum() > 100 and not lab.room.buried[t.patch].any() and set(lab.room.tag[t.patch[on]]) == {"desk"}
+
+
 def test_known_bad_light_on_a_desk_loses():
     lamp = dict(kind="panel", size=[.6, .6], lumens=2500, cct=5000, tilt_deg=40); left, right = dict(lamp, id="l", pos=[-1.1, 1.7, .1], yaw_deg=90), dict(lamp, id="r", pos=[1.1, 1.7, .1], yaw_deg=-90); on = {"lights": {"l": {"on": True}, "r": {"on": True}}}
     J = black_box(**left); J["room"].pop("wall_mat"); J["room"].pop("ceiling_mat"); K = lambda *q: {**J, "lights": list(q)}; good = light.score_light(K(left, right), FROM_ABOVE, on); assert good["total"] > 90
@@ -169,6 +176,10 @@ def test_a_laptop_lid_mirrors_as_it_leans():
     says = lambda up, open_deg: any("aptop shows" in t for t in light.advise({**J, "lights": [{**J["lights"][0], "on": True, "pos": [0, c[1] + 1.6 * math.tan(math.radians(up)), c[2] + 1.6]}], "objects": [J["objects"][0], {**J["objects"][1], "open_deg": open_deg}]}, cam, "night")["now"]["watch_out"])
     assert says(30, 105) and not says(12, 105) and not says(30, 90.01) and not says(48, 105)
     night = {r["title"]: r["watch_out"] for r in advise(0, "night")["ladder"]}; assert all(any("laptop shows the ring light" in t for t in night[k]) == (k in ("Switches only", "Turn the whole set-up", "One purchase")) for k in night)                       # as rendered
+
+
+def test_an_abbreviation_keeps_its_capitals():
+    assert words.the({"kind": "panel", "name": "LED panel"}) == "the LED panel" and words.the({"kind": "ring", "name": "Ring light"}) == "the ring light"
 
 
 def test_a_lamp_that_is_on_is_turned_up_not_on():
@@ -235,7 +246,7 @@ def test_no_poor_step_beside_a_good_one_and_no_empty_sentence():
     for k in range(40):
         x, z, yaw = float(r.uniform(-1.2, 1.)), float(r.uniform(-.6, .6)), float(r.uniform(0, 360)); a = math.radians(yaw + r.uniform(-60, 60)); d = float(r.uniform(1., 1.9)); c = [x + d * math.sin(a), 1.25, z + d * math.cos(a)]
         if not spec.inside(DEMO, c[0], c[2], .1): continue
-        A = light.advise(DEMO, {"pos": c, "look_at": [x, 1.15, z], "aspect": ["16:9", "9:16"][k % 2], "subject": {**DEMO["subject"], "pos": [x, 0, z], "yaw_deg": yaw}, "preset": list(DEMO["light_presets"])[k % 3]}); S = [q["score"] for q in A["ladder"]]; n += 1; assert not S or max(S) < 85 or min(S) >= 50, S
+        A = light.advise(DEMO, {"pos": c, "look_at": [x, 1.15, z], "aspect": ["16:9", "9:16"][k % 2], "subject": {**DEMO["subject"], "pos": [x, 0, z], "yaw_deg": yaw}, "preset": list(DEMO["light_presets"])[k % 3]}); S = [q["score"] for q in A["ladder"]]; n += 1; assert not S or min(S) >= 50 or max(S) < min(85, 2 * min(S)), S
         for t in [t for q in A["ladder"] for t in q["why"]]:
             m = re.match(r"What is behind you was (.*?)(?: than)? your face\. Now it is (.*?)(?: than)? it", t); assert not m or m[1] != m[2], t
     assert n > 15

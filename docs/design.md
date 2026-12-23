@@ -24,10 +24,10 @@ crosses between parts. Add a kind or a field there first, with a test.
 | `room` | `polygon_xz`, `height`, `openings[] {wall, kind, s0, s1, y0, y1, ...}`, `wall_mat`, `wall_mats{"i"}`, `floor_mat`, `ceiling_mat`, `floor_dir_deg`, `skirting` |
 | `objects[]` | `id, kind, pos, yaw_deg, size [w,h,d], mat, on` + options of the kind. Optional: `sessions {"A": {pos, yaw_deg}}`, `movable`, `tidy: "remove"` (clothes, clutter), `tags`, `boxes`, `mesh` (path relative to room.json, kind `mesh`), `source`, `sigma`, `evidence` |
 | `tags` | what the frame score must know: `text`, `screen_on`, `face`, `laundry`, `unmade_bed`, `open_wardrobe`, `plant`, `books`, `mirror`, `frame` (door, window, alcove, picture) |
-| `lights[]` | `id, kind, pos, yaw_deg, lumens, cct, on, movable, owned` + options. `sigma_lumens` when known |
-| `light_presets{}` | `name: {lights: {id: {on, lumens, cct, pos?, yaw_deg?}}, wb, exposure?, score, why[]}` |
+| `lights[]` | `id, kind, pos, yaw_deg, lumens, cct, on, movable, owned` + options: `size`, `tilt_deg`, `height_range` (stand), `sigma_lumens` when known |
+| `light_presets{}` | `name: {lights: {id: {on, lumens, cct, pos?, yaw_deg?, tilt_deg?, size?, hide?, covered?} or {nits} for a screen}, add?: [lamps that exist only in this preset], wb, exposure?, score, why[]}`. `spec.with_preset(J, name)` gives the room as the preset leaves it: show and score presets through it |
 | `subject` | `pos, yaw_deg, pose (standing, seated, talking), height, seat_h` |
-| `shots[]` | `name, pos, look_at, lens, aspect, preset, subject, shot (CU, MCU, MS, WS), score, why[] , fix[], terms{}` |
+| `shots[]` | `name, pos, look_at, lens, aspect, preset, subject, hero, shot (CU, MCU, MS, WS), score, why[] , fix[], terms{}` |
 | `phone` | `lenses {"1x": mm_eq}`, `video_crop` |
 
 Conventions: metres, y up, yaw 0 faces +z, `pos` = centre of the footprint at the underside (exceptions: `spec.MOUNTED`), all `points` in room
@@ -57,7 +57,8 @@ find_shots(J, k=6, shots=("MCU","MS","WS"), aspect="16:9", subject=None, budget_
 score_view(J, view) -> {"total": 0..100, "terms": {name: 0..1}, "why": [str], "fix": [str], "rejected": str|None}
     # view = {pos, look_at | yaw/pitch, lens, aspect, subject, preset}. The same function ranks, explains and drives the panel.
 # light
-advise(J, view) -> {"now": {...}, "ladder": [{"step", "score", "lux", "why": [str], "preset": {...}}]}
+advise(J, view, when=None) -> {"about", "verdict", "now": {...}, "ladder": [{"step", "score", "lux", "why": [str], "what_to_do": [str], "sure", "preset": {...}}]}
+apply(J, advice) -> room.json with one preset per step ("<shot>, night: <step>"); nothing that was there changes
 score_light(J, view, preset) -> {"total", "terms", "why", "fix"}
 # blend (inside Blender)
 blend.build(J) -> {id: object};  blend.render(...);  blend.export_glb(path)

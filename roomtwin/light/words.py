@@ -21,7 +21,7 @@ NAMES = {"tube": "tube light", "ring": "ring light", "lamp": "lamp", "pendant": 
 def the(o):
     """'the desk lamp', 'the window', for an entry of room.json"""
     n = o.get("label", "window") if o["kind"] == "window" else o.get("name") or NAMES.get(o["kind"], o["id"].replace("_", " "))
-    return n if n.lower().startswith(("the ", "your ")) else "the " + n[0].lower() + n[1:]
+    return n if n.lower().startswith(("the ", "your ")) else "the " + (n if n[1:2].isupper() else n[0].lower() + n[1:])         # "LED panel" stays as it is
 
 
 def hue(cct):

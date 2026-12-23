@@ -27,7 +27,7 @@ class Thing:
         self._look(J); self._choose(J, hero, firmly)
         flat = -cam.R[2] * [1, 0, 1]; self.down = bool(np.linalg.norm(flat) < .35); flat = -cam.R[1] * [1, 0, 1] if self.down else flat; self.f = flat / np.linalg.norm(flat); self.M = np.stack([np.cross(UP, self.f), UP, self.f])
         code = {t: i for i, t in enumerate(dict.fromkeys(room.tag))}; mine, theirs = np.array([code.get(t, -1) for t in self.tag]), np.array([code[t] for t in room.tag]); P, C = self.P.astype(np.float32), room.C.astype(np.float32)
-        self.patch = ((C ** 2).sum(1) - 2 * P @ C.T + 50 * ((self.N @ room.N.T) < .8) + 4 * (mine[:, None] != theirs)).argmin(1)          # nearest patch of the same surface that faces the same way: where the bounced light is read
+        self.patch = ((C ** 2).sum(1) - 2 * P @ C.T + 50 * ((self.N @ room.N.T) < .8) + 4 * (mine[:, None] != theirs) + 12 * room.buried).argmin(1)          # nearest patch of the same surface that faces the same way: where the bounced light is read
 
     def _look(self, J):
         """What each ray meets: point, normal, surface, reflectance, roughness (0 = no shine)."""

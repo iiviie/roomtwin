@@ -15,7 +15,7 @@ from .score import Camera, catchlight, glasses_glare, join, look_at, mirrored, s
 
 GAIN = 3.
 DIM = 1 / 3                                                                                  # a screen turned down
-GOOD, POOR = 85, 50                                                                         # from GOOD on nobody needs to do more; a step that ends below POOR is no result worth showing when another one is good
+GOOD, POOR = 85, 50                                                                         # from GOOD on nobody needs to do more; a step that ends below POOR is not worth showing when another one is GOOD or twice as good
 SHELVES = ("desk", "table", "cabinet", "shelf", "stool", "box", "rounded_box")          # a desk lamp can stand on these
 SOFT = {"id": "soft_light", "name": "Soft light", "kind": "panel", "round": True, "size": [.6, .6], "lumens": round(math.pi * 900), "cct": 5600, "cct_range": [2700, 6500],
         "movable": True, "owned": False, "on": False, "stand": True, "height_range": [.8, 2.], "unsure": 1.15}                     # 900 lux at 1 m with its cloth on
@@ -585,7 +585,7 @@ def advise(lab, view, when=None, style="natural", buy=True):
     # a step that leaves the picture poor is no advice when another one makes it good
     top = max([f[2].total for f in found], default=0); ladder, prev, last = [], now, "now"
     for step, title, b, _, side_road, sure in found:
-        if top >= GOOD and b.total < POOR:
+        if b.total < POOR and top >= min(GOOD, 2 * b.total):
             skipped.append({"step": step, "title": title, "score": round(b.total), "gain": round(b.total - now.total, 1), "because": "still poor, another step does far more"}); continue
         ladder.append({"step": step, "title": title, "gain": round(b.total - prev.total), "compared_with": last, **report(b, now, prev, sure)})
         if not side_road:

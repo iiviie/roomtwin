@@ -58,7 +58,7 @@ def _views(J, views, preset):
 def luminance(J, views, preset=None):
     """For each view: face_nits, back_nits (cd/m2 of the skin, and of what is seen around the person), lux, iso, bg_ev (stops, > 0: background brighter
     than the face), clip (share of the picture burnt out), light (0..100), about ("face", or the id of the thing that is judged instead: then face_nits is
-    its brightness). About 3 ms per view with one seat, 10 ms when every view has another seat, 30 ms for a thing."""
+    its brightness). About 2 ms per view of a face, 3 ms when every view has another seat, 20 ms for a thing."""
     out = []
     for v, w, S, at in _views(J, views, preset):
         a = getattr(at, "hero", "face") or "picture"

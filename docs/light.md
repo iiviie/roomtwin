@@ -6,66 +6,100 @@ one second, with numpy alone, so it also runs inside Blender. Why these quantiti
 
 ## 1. What it says (invented demo room, evening, "Desk talk")
 
-> The light scores 11 of 100 now. "Move a lamp you own" brings it to 99: that is enough. You do not need to buy a light.
+> The light scores 11 of 100 now. Move the ring light and hang a white sheet next to you: 93, probably enough. It is not if the ring light gives less than
+> about 620 lumens (I counted with 1000, which nobody measured). One photo of a white sheet in its light tells you. Or turn the whole set-up 20 degrees to
+> your right: 90, but with another background. A soft light would bring 99.
 >
 > **Now: 11.** Most of the light comes from behind you, so your face is in shadow. Your face gets only 36 lux. The phone goes to ISO 890 and the
 > picture gets grainy. The monitor is in the picture and pure white: 4.7% of it is burnt out.
 >
-> **1. Switches only: 61.** Switch the monitor off, or show something black. Turn the ring light on.
-> *The price: one side of your face is 7.7 times darker than the other.*
+> **1. Switches only: 59.** Turn the brightness of the monitor down to about a third (or show something dark). Turn the ring light on.
+> *The price: one side of your face is 7.6 times darker than the other.*
 >
-> **1. Turn the whole set-up: 91.** Turn your chair 20 degrees to your right. Take the phone along: 2.0 m from you, almost straight in front of you.
-> This changes what is behind you. Turn the tube light off. Turn the ring light on.
+> **1. Turn the whole set-up: 90.** Turn your chair 20 degrees to your right. Take the phone along. This changes what is behind you. Turn the monitor
+> down and the tube light off. Turn the ring light on. *The laptop shows the ring light in the picture. Cover it, or turn it a little.*
 >
-> **2. Move a lamp you own: 99.** Put the ring light 0.9 m from your face, 30 degrees to your right (1 o'clock if you face 12). Middle of the ring
-> 1.28 m above the floor, pointing at your face. Full power.
-> *The dark side of your face is now 4.1 times darker than the bright side, instead of 7.7. The lamp shows as a small sparkle in your eyes.*
+> **2. Move a lamp you own: 88.** Put the ring light 0.9 m from your face, 40 degrees to your right (between 1 and 2 o'clock if you face 12). Middle of
+> the ring 1.28 m above the floor, pointing at your face. Full power. (I assume its stand goes from 0.8 to 1.6 m.)
+>
+> **3. Free trick: white sheet beside you: 93.** The same, and hang a white bed sheet next to you, 1.6 m from your face, 60 degrees to your left, just
+> outside the picture. *The dark side of your face is now 5.4 times darker than the bright side, instead of 6.6.*
 
-Every number in a sentence comes out of the computation. The same three set-ups rendered in Blender from the presets (Cycles, exposure and white balance from the preset):
+Every number in a sentence comes out of the computation. The same set-ups rendered in Blender from the presets (exposure and white balance from the preset):
 
-![The demo room now, after switching, and with the ring light moved](img/light-demo.jpg)
+![The demo room now, after switching, with the ring light moved and a sheet, and turned by 20 degrees](img/light-demo.jpg)
 
 ## 2. The ladder
 
 | step | what is tried |
 |---|---|
-| 1 what is there | every switch, screen black / as now / empty white page; turning or moving the chair with the phone left in place (whoever talks to the phone keeps facing it), or with the phone taken along |
-| 2 lamps you own | every movable lamp: ring and panel on their stands (570 places around the face, 3 brightnesses), the desk lamp on desks, tables and shelves |
-| 3 free tricks | a lamp turned to the wall or ceiling; a white sheet on the dark side of the face; the same sheet in front of the lamp; by day the curtain |
+| 1 what is there | every switch, screens as now / a third as bright / black / an empty white page; by day each curtain on its own; turning the chair a little with the phone left in place; turning or moving the whole set-up, phone included |
+| 2 lamps you own | every movable lamp: ring and panel on their stands (570 places around the face, 3 brightnesses); a desk lamp, a small ring light or a small panel on desks, tables and shelves; the whole set-up turned *and* a lamp moved |
+| 3 free tricks | a lamp turned to the wall or ceiling; a white sheet on the dark side of the face; the same sheet in front of the lamp; by day the curtain together with a lamp |
 | 4 one purchase | one 60 cm soft light, described by its properties, not by a brand |
 
 Rules:
 
 - A step is shown only if it gains **3 points** over the step before. Within a step, the least effort within 3 points of the best wins (effort: switches flipped,
-  metres moved, degrees turned). What was tried and left out is listed under `skipped` with the reason.
+  metres moved, degrees turned). A step that stays under 50 is left out when another reaches 85 or twice as much. What was tried and left out is listed under `skipped` with the reason.
 - **"Turn the whole set-up" changes the picture**, not only the light. It needs 9 points, is marked `changes_shot`, and the later steps are not measured
-  against it: they improve the shot you asked for.
+  against it: they improve the shot you asked for. By day, when turning makes you face the window, the verdict names that first and the way to keep the background second.
 - When the whole set-up turns, no lit lamp may stand in the new picture, and a stand that is switched off is put aside at the nearest free spot (or taken out of
   the room when there is none: `"hide": true` in the preset).
-- A floor stand needs free floor (15 cm around the pole), may not stand in furniture, and neither lamp nor pole may be in the picture. Lamps that already
-  stand in the picture are pointed out under `watch_out`, like reflections in a mirror, a black screen or the dark window, and glare in glasses.
-- A step whose gain hangs on a lamp nobody measured, and fails in more than 4 of 10 cases, is not recommended.
+- A floor stand needs free floor (15 cm around the pole, and not between the person's feet), may not stand in furniture, and neither lamp nor pole may be in the
+  picture. It goes from 0.8 to 1.6 m unless `height_range` says otherwise, and the advice says that this is an assumption. A lamp less than 60 cm high that is not
+  on a floor stand belongs on furniture and stays at its own height.
+- Lamps that already stand in the picture are pointed out under `watch_out`, like reflections in a mirror, a black screen, a laptop lid (which leans back) or the
+  dark window, and glare in glasses.
+- **How sure.** Nobody measured the lamps, so every step is scored 300 times with outputs drawn from their likely range. `sure.good` is the share of draws that
+  still reach 85. The verdict says "that is enough" only from 0.9 on; below that it says "probably enough", names the lamp that decides, and at which output it
+  fails. A step that fails to improve anything in more than 4 of 10 draws is not recommended.
 
-## 3. Use
+## 3. Pictures without a face
+
+A desk tutorial from above, b-roll of a shelf, a view over the shoulder: there is no face to light. A face counts when it is in the picture, turned less than 70
+degrees away from the phone, and not hidden. Otherwise the advice is about what the picture shows, and says so first: "Your face is not in this picture, so this is
+about the light on the desk." The thing is the view's `hero` (an object id, or `"on:desk"` for what lies on the desk), else what fills the middle of the picture;
+the desk wins when the person's hands are on it. Left and right are then those of the picture, and nobody is told to turn a chair.
+
+The picture is drawn small (a grid of up to 22 by 22 rays from the lens). Every lamp is evaluated on these points: direct light with shadows, what the
+walls send back, and the shine of the surface, with the same roughness as the Blender materials.
+
+| term | weight | full marks | bad |
+|---|---|---|---|
+| level | .22 | 300 lux on the thing | 75 lux: .45 |
+| even | .16 | bright parts get at most 2 times more than dark parts | 6 times: .45 |
+| glare | .14 | no lamp mirrors in the thing | a white shine over 12% of it: .37 |
+| clipping | .12 | nothing burnt out | 3% of the picture: .37 |
+| background | .10 | the rest gets no more than 1.3 times the light | 4.6 times: .35 |
+| colour | .10 | one colour of light | orange lamp and white tube mixed: about .2 to .6 |
+| softness | .08 | large or bounced light | a small bare lamp: .3 |
+| direction | .08 | light 30 to 100 degrees round from the phone: it shows the shape | from behind the thing: .25 |
+
+These weights are a judgement, as for the face. The amounts of light behind them are compared with Cycles in part 6.
+
+## 4. Use
 
 ```python
 from roomtwin import spec, light
-J = spec.load("rooms/demo/room.json"); view = J["shots"][0]        # {pos, look_at | yaw/pitch, lens, aspect, subject, preset}
+J = spec.load("rooms/demo/room.json"); view = J["shots"][0]        # {pos, look_at | yaw_deg/pitch_deg, lens, aspect, subject, hero, preset}
 
 light.score_light(J, view, "Daylight")     # {"total": 60, "terms": {...0..1}, "why": [...], "fix": [...], "lux", "iso", "facts"}    5 ms after the first call
 A = light.advise(J, view, "night")         # "day", "night" or None = what the preset in use implies; "day" needs a window
-J2 = light.apply(J, A)                     # room.json with one light preset per step, ready for Blender and the viewer
-light.luminance(J, views)                  # face_nits, back_nits, lux, iso, bg_ev, clip, light for many views: about 1 ms each on one seat, 3 ms on changing seats
+J2 = light.apply(J, A)                     # room.json with one light preset per step, named "1 Desk talk, night: Switches only"; nothing that was there changes
+light.luminance(J, views)                  # face_nits, back_nits, lux, iso, bg_ev, clip, light, about for many views: 2 to 3 ms each for a face, 20 ms for a thing
 light.surfaces(J, "Daylight")              # {"desk": 41.0, "wall 0": 37.2, ...} cd/m2, to paint a fast preview
 light.joint(J, shots, "night", k=6)        # best (shot, light) pairs by sqrt(frame score x light score); move=True also moves a lamp
 ```
 
-`advise` returns `{"when", "verdict", "now", "ladder", "skipped"}`. A ladder entry: `step`, `title`, `score`, `gain`, `compared_with`, `lux`, `iso`, `terms`, `facts`,
-`why[]`, `what_to_do[]`, `watch_out[]`, `sure`, `preset`, `new_lights[]`, and when somebody moves `view` (the new subject and camera) and `changes_shot`.
+`advise` returns `{"when", "shot", "about", "verdict", "now", "ladder", "skipped"}`; `about` is `"face"` or the id of the thing. A ladder entry: `step`, `title`, `score`, `gain`, `compared_with`, `lux`, `iso`, `terms`, `facts`,
+`why[]`, `what_to_do[]`, `in_short`, `watch_out[]`, `sure {good, score_range, fails_if, note, ...}`, `preset`, `new_lights[]`, and when somebody moves `view` (the new subject and camera) and `changes_shot`.
 
 **Presets.** Each step is a complete `light_presets` entry: lamps with `on`, `lumens`, `cct`; for a moved lamp also `pos`, `yaw_deg`, `tilt_deg`, `size`; `pos` or `hide` for one that is off and
-has to leave the picture; for a screen `nits`; plus `wb` (white balance that makes the face neutral), `exposure` (Blender's View exposure for a phone that exposes for the face), `score`, `why`.
-`new_lights` are lamps room.json does not have yet (the sheet, the purchase); `apply` adds them to `lights`, switched off and `"owned": false`.
+has to leave the picture; for a screen `nits`; for a window `covered`; plus `wb` (white balance that makes the face neutral), `exposure` (Blender's View exposure for a phone that exposes for the
+face), `score`, `why`. A lamp the room does not have (the sheet, the purchase, daylight for a window without a lamp) is in the preset's own `add` list: it exists only while that preset is on.
+`spec.with_preset(J, name)` returns the room as the preset leaves it. That function is the meaning of a preset; the score uses it, and whatever shows a preset should use it too.
+`apply` never touches the lamps, presets and shots that were there. Advice for the same shot and time of day replaces the older one. A step that turns the person is also added as a shot.
 
 **Fields it reads** besides the usual ones, all optional:
 
@@ -73,12 +107,14 @@ has to leave the picture; for a screen `nits`; plus `wb` (white balance that mak
 |---|---|
 | light `tilt_deg` | how far below the horizon the lamp points: ring, panel, window 0, desk lamp 90 (straight down) unless given; negative = up |
 | light `sigma_lumens` | one sigma of `lumens`. Missing: the true output lies within a factor 1.6 (tube, lamp, panel, screen), 2 (ring, fairy lights) or 4 (daylight) in 9 of 10 cases |
+| light `height_range` | `[0.7, 2.0]`: how low and high the middle of the lamp can go on its stand; `[0.8, 1.6]` is assumed |
 | light `cct_range` | `[2700, 6500]` for a lamp whose colour can be set |
 | light `beam` | `"cos"` for a flat batten; a tube on a wall is even over the half space, as fitted on photos |
+| window without a lamp | `openings[]` of kind `window` count as daylight, 4000 lumens per square metre |
 | screen `nits`, `white_nits` | brightness now, and of an empty white page (250) |
 | `subject.skin` | reflectance of the skin, 0.25 by default; darker skin needs more light on the face than on the wall |
 
-## 4. Measure a lamp with one photo
+## 5. Measure a lamp with one photo
 
 The biggest unknown is what a lamp really gives. Hang a white sheet of paper where you know the place, switch everything else off, take one photo:
 
@@ -89,7 +125,7 @@ light.lumens_from_sheet(J, "ring", {"pos": [.3, 1.4, 0], "yaw_deg": 0, "size": [
 
 Put both numbers into the light in room.json. The advice then stops saying "nobody measured it". Tested on synthetic input only, not yet on a real photo.
 
-## 5. How far to trust it
+## 6. How far to trust it
 
 **Measured** (Apple M1 Pro; tests in `tests/light/`, comparison in `methods/research_lighting/compare_cycles.py`)
 
