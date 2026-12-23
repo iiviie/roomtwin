@@ -210,10 +210,16 @@ def scale_scene(J, k):
 
 # ------------------------------------------------------------------------------------------------------------ walls
 
+def find_walls(room):
+    """shell.json from the metric depth maps (roomtwin/shell.py), in its own process because it talks a lot."""
+    run([sys.executable, "-m", "roomtwin.shell", "--room", room.root], room.work / "log/shell.txt")
+    for a in room.shell().get("assumed", []):
+        say(f"      No photo shows the {a.split(' at ')[0]}: assumed ({a}). A photo towards it makes it real.")
+
+
 def _shell(room, known=()):
-    from ..shell import room_shell
     from . import overlay
-    room_shell(room.root)
+    find_walls(room)
     walls = [(w, m) for w, m in (known or room.report().get("known_later", [])) if _wall_length(room.shell(), w)]
     if walls and room.report()["scale"]["source"] != "known length":
         apply_known(room, walls)
@@ -260,8 +266,7 @@ def apply_known(room, known, sizes=None):
     rescale(room, k)
     room.note(scale=c, known_later=[q for q in room.report().get("known_later", []) if q[0] not in used])
     say(f"      Scale corrected by {100 * (k - 1):+.1f} %"); say(sc.describe(c))
-    from ..shell import room_shell
-    room_shell(room.root)
+    find_walls(room)
     return k
 
 

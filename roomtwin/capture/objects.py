@@ -146,10 +146,9 @@ def refine_scale(room, answers):
     c = sc.combine(hints)
     k = c["metres_per_unit"] / s
     if abs(k - 1) > .003:
-        from ..shell import room_shell
-        from .new import rescale, write_empty_room
+        from .new import find_walls, rescale, write_empty_room
         say(f"  The door or a known object corrects the scale by {100 * (k - 1):+.1f} %.")
-        rescale(room, k); room_shell(room.root); write_empty_room(room)
+        rescale(room, k); find_walls(room); write_empty_room(room)
     room.note(scale=c)
     say(sc.describe(c))
 

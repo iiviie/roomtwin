@@ -85,7 +85,7 @@ def main():
                     help="JSON {group: [stems]} (e.g. capture sessions). With --cross-pairs, controls pairs across groups")
     ap.add_argument("--cross-pairs", default="all", choices=["all", "none"],
                     help="'none' drops image pairs whose two views belong to different --groups (moved objects)")
-    ap.add_argument("--cache", default=None, help="folder for the pairwise passes (~7 MB per photo pair)")
+    ap.add_argument("--cache", default=None, help="folder for the pairwise passes (~13 MB per photo pair)")
     ap.add_argument("--max-minutes", type=float, default=None, help="stop the pairwise passes after this time (exit code 3)")
     args = ap.parse_args()
 

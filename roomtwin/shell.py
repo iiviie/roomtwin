@@ -46,7 +46,9 @@ def log(*a):
 
 
 # ----------------------------------------------------------------------------- geometry stage
-def detect_structure(scene, photo_refine=True, nonmanhattan_deg=3.0):
+def detect_structure(scene, photo_refine=True, nonmanhattan_deg=3.0, assume_height=None):
+    """assume_height: with a number, a room whose ceiling or one of whose walls no photo shows is completed instead of
+    refused: the ceiling at that height, the wall where the photographed things end. Both are listed in out["assumed"]."""
     rng = np.random.default_rng(0)
     P = scene.P
     out = dict(method_dir=str(scene.method_dir), views=scene.names)
@@ -55,8 +57,13 @@ def detect_structure(scene, photo_refine=True, nonmanhattan_deg=3.0):
     out["floor_fit"] = floor
     ceil = sp.fit_ceiling(P, rng)
     out["ceiling_points"] = ceil
+    out["assumed"] = []
     if not ceil.get("found"):
-        raise SystemExit("no ceiling plane in the points: " + str(ceil.get("reason")))
+        if assume_height is None:
+            raise SystemExit("no ceiling plane in the points: " + str(ceil.get("reason")))
+        h = max(assume_height, float(np.percentile(P[:, 1], 99.5)))
+        ceil.update(height_m=h, height_p10_p90=[h - .13, h + .13], area_m2=.04)
+        out["assumed"].append("ceiling")
     H_pts = float(ceil["height_m"])
     log(f"floor tilt {floor['tilt_deg']:.2f} deg, offset {floor['offset_at_origin_m'] * 100:.1f} cm; ceiling (points) {H_pts:.3f} m")
 
@@ -93,6 +100,17 @@ def detect_structure(scene, photo_refine=True, nonmanhattan_deg=3.0):
                 outv.append([v])
         return [float(np.mean(g)) for g in outv]
 
+    if assume_height is not None:                # a side of the room without any wall: close it where the seen things end
+        low = P[(P[:, 1] > -.1) & (P[:, 1] < 2.0)]
+        for ax, (e, o) in enumerate(((ea, eb), (eb, ea))):
+            c = low @ e
+            for side in (1, -1):
+                if any(s["axis"] == ax and s["side"] == side for s in struct):
+                    continue
+                at = float(np.percentile(c, 1 if side > 0 else 99)) - .05 * side
+                struct.append(dict(axis=ax, side=side, coord=at))
+                out["assumed"].append(f"wall at {'ab'[ax]} = {at:.2f}")
+                log(f"no wall seen at the {'low' if side > 0 else 'high'} end of axis {'ab'[ax]}: closed at {at:.2f} m where the seen things end")
     A = merged([c["coord"] for c in struct if c["axis"] == 0])
     B = merged([c["coord"] for c in struct if c["axis"] == 1])
     if len(A) < 2 or len(B) < 2:
@@ -591,7 +609,7 @@ def room_shell(room, photo_refine=True):
     t0, paths = time.time(), scene_paths(room)
     with np.load(paths["recon"] / "points.npz") as z:
         scene = sp.Scene.from_views(load_views(room), {k: z[k] for k in ("xyz", "rgb")})
-    geo = detect_structure(scene, photo_refine=photo_refine)
+    geo = detect_structure(scene, photo_refine=photo_refine, assume_height=2.6)
     geo["openings"] = detect_openings(scene, geo)
     for o in geo["openings"]:
         log(f"opening on wall {o['wall']}: {o['kind']} {o['width_m']:.2f} m wide, y {o['y0']:.2f}-{o['y1']:.2f}; {o['height_note']}")
