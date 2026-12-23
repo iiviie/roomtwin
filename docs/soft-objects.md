@@ -1,0 +1,91 @@
+# Soft and irregular things: from photo to clean mesh
+
+Boxes and boards are measured and rebuilt from primitives. A bean bag, a heap of clothes, a rumpled blanket or a moulded plastic chair
+cannot be. `roomtwin/softmesh/` makes one clean mesh per such thing, with real size, real place and one material per garment or part.
+
+## Run it
+
+```
+.venv/bin/python -m roomtwin.softmesh rooms/room1/soft_tasks.json rooms/room1/parts/soft.json --look work/look
+```
+
+- It reads the task file (what is where in which photo) and writes one `.npz` per thing plus the room.json fragment with all entries.
+- It needs the camera positions and depth maps of `docs/rebuild.md` (`outputs/<room>/best`, `work/depth/<room>`).
+- About 75 s for five things on an M1 Pro. A thing is rebuilt only when its settings, its masks or this code changed; `--force` rebuilds, `--only id,id` limits.
+- `--look DIR` draws every mesh from eight sides and over its photos. These pictures show the real room: keep them private.
+- The meshes show a private home too. They stay in `work/` (git-ignored); only the task file and the fragment are in git.
+
+The steps are: prompts -> **mask** (SAM 2.1) -> **shape** (one of four methods) -> **clean** -> **placed**, with the outline overlap and the depth
+difference per photo written into the fragment as `evidence`.
+
+## The task file
+
+```json
+{"photos": "data/room1/images", "meshes": "work/room1/meshes", "shell": "outputs/room1/best/shell/shell.json",
+ "objects": [
+  {"id": "sack", "name": "Grey sack", "method": "bag",
+   "views": {"IMG_7283": {"box": [900, 780, 1152, 1270], "pos": [[1000, 900]], "neg": [[850, 1000]]}},
+   "sew": {"pole": [-0.8, 0.54, -0.27], "seams": 0, "ring": 45}, "mat": {"kind": "leatherette", "color": "#4a4543"}}]}
+```
+
+All pixels are those of the photo scaled to **1536 px on its long side**, after turning it upright. A prompt is a box with points on the thing
+(`pos`) and beside it (`neg`), or a hand-drawn `{"poly": [[x, y], ...]}` where the network cannot tell two dark things apart. A view may hold a list
+of prompts: their union counts. The first view is the one the surface detail is taken from, so put the clearest photo first.
+
+| setting | meaning |
+|---|---|
+| `method` | `bag`, `pile`, `chair` or `generate`, see below |
+| `ground` | height it lies on (0 = floor; the mattress is 0.045) |
+| `centre`, `radius` | start of the shape search; by default taken from the measured points. A flat heap wants a centre *below* its ground |
+| `clear` | the photos in which nothing hides it: there its outline is a hard limit |
+| `faces` | triangles to keep |
+| `regions` | `{"denim": {"views": {...}, "mat": {...}}}`: the parts of a pile; later ones win where masks overlap |
+| `base` | the region that belongs to the thing *under* the pile; it is cut away, so the pile can be taken off |
+| `under` | (bag) the id of the pile on top of it: the bag stays below that |
+| `sew` | (bag) `seams` from pole to pole, `through` = a point one seam passes, `ring` = angle of a round end panel |
+| `decals` | small printed motifs laid on one region |
+| `moved_views` | `{"B": {"IMG_7293": prompt}}`: where it stood in another photo session |
+| `name`, `on`, `tidy`, `tags`, `movable` | copied into the room.json entry (docs/design.md) |
+
+## The four methods
+
+**bag**: a filled skin. The measured points give a smooth closed shape; the hidden back is filled in plump, but never outside the outline and never
+through the floor, a wall or a measured neighbour. Then the skin gets its seams and the short folds that gather along them.
+
+**pile**: cloth. The depth maps hold every fold, so they are used directly: a rough closed shape first, then a fine grid that follows the measured
+points *and their directions*. Space that a photo looks through is carved away. The garment masks are projected onto the mesh, their borders are
+smoothed and prefer to run along folds, the triangles are split exactly there, and each cloth gets a rolled rim. The texture coordinates run over
+the folds in metres, so a check pattern bends with the blanket.
+
+**chair**: the common moulded plastic armchair, built from curves with every size as a parameter (`roomtwin/softmesh/chair.py`), and its tied seat pads as
+a second object. Sizes and pose were fitted to clicked corners in five photos.
+
+**generate**: a whole mesh from one photo by MIDI-3D (`methods/midi/`), or `"model": "file.glb"` from a CC0 library. It is cleaned (crumbs, spikes, waves,
+too many triangles), then placed by outline, depth, walls and floor, then bent onto the measured surface. Use it for things whose hidden side matters
+and that no other method describes. For this room the measured shapes were clearly better (see below).
+
+## When something is not installed
+
+| missing | what happens |
+|---|---|
+| SAM (`envs/objgen`) | GrabCut from the same box and points: rougher edges, no download |
+| MIDI-3D | `generate` falls back to `bag` from the measured points |
+| Blender | the triangle count is not reduced |
+| the mesh files themselves | the Blender side draws a soft lump of the right size and says so |
+
+## The mesh file
+
+`.npz`, read by `roomtwin/blend/things.py`:
+
+| key | content |
+|---|---|
+| `v` | (n, 3) metres, x right, y up, z = the front; origin under the middle of the footprint |
+| `f` | (m, 3) triangles, counter-clockwise seen from outside |
+| `g` | (m,) material group of each triangle |
+| `uv` | (m, 3, 2) texture coordinates in metres per triangle corner |
+| `groups` | JSON `[{"name", "mat"}]`, repeated in the fragment as `parts` so that a colour can be changed there |
+
+## What to check
+
+Look at the pictures of `--look`. The usual faults and their cures: a sheet hanging where nothing is (put the photo that shows the gap into `clear`),
+a ragged border (the mask is ragged: add a point or a polygon), a lump on the far side (lower `radius`), a flat heap that becomes a dome (move `centre` below its ground).

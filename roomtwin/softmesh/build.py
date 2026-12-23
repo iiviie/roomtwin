@@ -7,6 +7,9 @@ from . import chair, clean, decimate, hull, kit, place, regions
 from .raster import render, vertex_normals
 
 
+GENERATOR = Path(__file__).resolve().parents[2] / "envs/objgen/bin/python"      # MIDI-3D and SAM, see methods/midi/setup.sh
+
+
 def grabcut(rgb, p):
     """Mask from a box and points without a network: OpenCV's GrabCut."""
     m = np.full(rgb.shape[:2], cv2.GC_BGD, np.uint8); x0, y0, x1, y1 = [int(v) for v in p["box"]]; m[max(0, y0):y1, max(0, x0):x1] = cv2.GC_PR_FGD; r = max(4, (x1 - x0) // 40)
@@ -107,8 +110,8 @@ class Room:
         if "sew" in t: X = hull.sewn(X, F, c, **t["sew"])
         X, F = decimate.reduce(hull.settle(X, self.walls, t.get("ground", 0.)), F, t.get("faces", 20000))
         if "sew" in t: X, F, _, b = regions.cut(X, F, hull.panels(X, c, **{k: v for k, v in t["sew"].items() if k in ("pole", "seams", "through", "ring")})[0]); X = regions.crease(regions.relax(X, F, b), F, b, t.get("seam", .0035), .004)
-        T = place.Target(self.views, M, 400)
-        o = self.write(t, t["id"], X, F, np.zeros(len(F), int), [{"name": "cover", "mat": t["mat"]}], target=T); self.sessions(t, o, X); return o
+        T = place.Target(self.views, M, 400, {v: full[v] & ~m for v, m in M.items() if v in full} if "under" in t else {})
+        X[:, 1] = np.maximum(X[:, 1], t.get("ground", 0.)); o = self.write(t, t["id"], X, F, np.zeros(len(F), int), [{"name": "cover", "mat": t["mat"]}], target=T); self.sessions(t, o, X); return o
 
     def sessions(self, t, o, W):
         """Where the object stood in other photo sessions: its shape is slid over the floor until it meets the points measured there."""
@@ -138,7 +141,7 @@ class Room:
 
     def do_generate(self, t):
         """One generated (or CC0: "model") mesh, cleaned, placed by outline + depth + walls, then pulled onto the measured surface."""
-        M = {v: self.mask(t["id"], "all", v) for v in t["views"]}; src = Path(t["model"]) if "model" in t else self.meshes / "generated" / f"{t['id']}.ply"; v = t.get("generate_from") or next(iter(M)); py = self.root / "envs/objgen/bin/python"
+        M = {v: self.mask(t["id"], "all", v) for v in t["views"]}; src = Path(t["model"]) if "model" in t else self.meshes / "generated" / f"{t['id']}.ply"; v = t.get("generate_from") or next(iter(M)); py = GENERATOR
         if not src.exists():
             if not py.exists(): print(f"{t['id']}: no generator installed, using the measured shape instead"); return self.do_bag({"mat": {"kind": "fabric", "color": "#77787c"}, **t})
             src.parent.mkdir(exist_ok=True); subprocess.run([sys.executable, str(self.root / "roomtwin/gpulock.py"), "--", str(py), str(self.root / "methods/midi/run.py"), str(self.views[v].path), str(self.md / f"{t['id']}.all.{v}.png"), str(src)], check=True)

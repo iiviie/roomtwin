@@ -8,6 +8,7 @@ BLENDER = os.environ.get("BLENDER", "/Applications/Blender.app/Contents/MacOS/Bl
 def reduce(V, F, faces):
     """-> V, F with about `faces` triangles (unchanged if there are fewer already)."""
     if len(F) <= faces: return V, F
+    if not os.path.exists(BLENDER): print(f"no Blender at {BLENDER}: keeping all {len(F)} triangles"); return V, F
     with tempfile.TemporaryDirectory() as d:
         a, b = f"{d}/a.npz", f"{d}/b.npz"; np.savez(a, v=V, f=F)
         subprocess.run([BLENDER, "-b", "--factory-startup", "--python-exit-code", "1", "-P", __file__, "--", a, b, str(faces)], check=True, stdout=subprocess.DEVNULL)
