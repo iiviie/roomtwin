@@ -319,10 +319,12 @@ If there is no VLM, the same keypoints come from a click tool. This room needed 
 
 - **Generate the pile as one object.** The bag with its clothes, the sack, and the blanket heap each get one mask and one mesh. Then clean:
   drop small components, 12 Taubin smoothing steps, decimate to 20-30k faces, cut the bottom flat at the floor.
-- **Colour by regions:** project one photo onto the visible vertices, k-means in Lab to 5-8 colours, majority vote over neighbours,
-  nearest visible colour for hidden parts. Each region gets a plain fabric or leatherette material. It keeps "denim, blue, grey,
-  yellow" without baking shadows. On the bean bag it found those four plus black and dark grey.
-- **Two cheaper ideas failed, so do not repeat them.** Blender's cloth simulation: 8 sheets took 205 s, and seven slid off and ended up
+- **Colour by garment, one flat colour per mask.** Ask SAM 2.1 for one mask per garment (the VLM gives one point and a name each), project
+  the masks onto the mesh, and give each region one fabric or leatherette colour. Hidden parts take the nearest region. *Not tested.*
+  **What I did test failed:** k-means on projected photo pixels (7 colours). It found the right colours, but shading splits them into
+  blotches, and the pile looks like camouflage cloth. For the chair, two clusters turned the shiny armrest pale grey.
+  Use one colour per named part (plastic, cushion). If garment masks are missing, use one dark leatherette and one neutral cloth colour.
+- **Two cheaper shapes failed, so do not repeat them.** Blender's cloth simulation: 8 sheets took 205 s, and seven slid off and ended up
   behind the wall. A numpy drape solver on a heightfield (`drape.py`): 7 s, but in the render it looks like tarpaulin on a dome,
   with jagged edges where the bag comes through.
 - **Fallback:** the blob with a wrinkle bump, in the pile's main colour. Honest and clean, if plain.
@@ -343,7 +345,13 @@ mattress, ring light, CC0 chair and CC0 fan from the numbers above, and renders 
   CC0 fan is a modern curved-blade model, and the real one has three straight blades (write the `fan` builder). The floor grain is too
   contrasty. The patterned wardrobe door, checked sheet, sticky notes, purifier, blanket and clutter were not built in the probe, and the room
   looks empty without them. The outer shell wall blocks part of the 7281 view, because that camera stands at the doorway.
-HYBRID_PLACEHOLDER
+
+**Final hybrid**, with the generated chair and bean bag placed in the same room and rendered from 7280 and 7282 (11 s each, 64 samples):
+
+- **Good:** the desk corner is convincing. The chair has the right shape, size and angle, and next to the photo it reads as the same chair.
+  The bean bag fills the right space, leans on the wall, and has believable folds. Nothing looks melted.
+- **Bad:** the camouflage colours and pale armrest described above, and a slightly soft chair surface on close view.
+
 
 ## Will it work for any room?
 
@@ -357,7 +365,7 @@ apart per object are enough; one view works only if the object touches a known p
 1. `objects.json` schema, keypoint file, `fit.py` promoted to `roomtwin/objects_fit.py` with tests on synthetic boxes.
 2. Builders: wardrobe, desk, table, screen, rounded_box, suitcase, mattress, ring_light, fan, curtain, doors, fixtures.
 3. Materials with render and compare. Wall colour and exposure first, because they set how everything else reads.
-4. Generated meshes: SAM masks, `midi_mps.py`, cleaning, `fit_mesh.py`, colour regions, cache by hash of crop + mask.
+4. Generated meshes: SAM masks, `midi_mps.py`, cleaning, `fit_mesh.py`, one colour per garment or part, cache by hash of crop + mask.
 5. Clutter proxies, notes, string lights, tidy switch. Poly Haven fallback with a pinned list.
 6. `claude -p` step and click tool, both writing the same keypoint file.
 
