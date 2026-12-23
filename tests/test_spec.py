@@ -121,3 +121,7 @@ def test_the_mirror_turns_with_its_door():
     o = {"id": "w", "kind": "wardrobe", "pos": [1, 0, 2], "yaw_deg": 0, "size": [1., 2., .5], "doors": 2, "mirror": [-.4, .5, -.1, 1.5]}; c, yaw, hw, hh = spec.glass_at(o); assert np.allclose(c, [.75, 1., 2.25]) and yaw == 0 and np.allclose((hw, hh), (.15, .5))
     c, yaw, *_ = spec.glass_at({**o, "ajar": {"0": 10}}); assert yaw == -10 and c[2] > 2.28 and c[0] < .75                 # hinge on the left, the free edge comes forward and the glass looks a little to the left
     c, yaw, *_ = spec.glass_at({**o, "mirror": [.1, .5, .4, 1.5], "ajar": {"1": 10}}); assert yaw == 10 and c[2] > 2.28 and c[0] > 1.25; assert spec.glass_at({**o, "mirror": None}) is None
+
+
+def test_what_people_made_by_hand():
+    J = {"shots": [{"name": "a"}, {"name": "b", "by": "direct"}], "light_presets": {"x": {}, "b": {"by": "direct"}, "l": {"by": "light"}}, "start_preset": "b"}; K = spec.by_hand(J); assert [s["name"] for s in K["shots"]] == ["a"] and set(K["light_presets"]) == {"x", "l"} and "start_preset" not in K and len(J["shots"]) == 2

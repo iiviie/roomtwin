@@ -2,10 +2,10 @@
 import math
 import numpy as np
 from .. import spec
-from ..compose import framing, search as cs, terms, view as cv, words as cw
+from ..compose import framing, search as cs, terms, view as cv
 from ..compose.fast import OUT_T
 from ..compose.spots import QCX, QCY, QCZ, QLENS, QT, QTURN, QU, QV, QX, QZ
-from ..compose.view import CX, CY, CZ, PX, PYAW, PZ
+from ..compose.view import PYAW
 from . import clear, words
 from .search import KEY, MOOD, Director, worth
 
@@ -96,8 +96,8 @@ class Better:
         return out
 
     def start(self):
-        """The camera as it is. -> state, or None and the reason why it is no picture yet"""
-        R = cv.score_view(self.D.J, {**self.view, "preset": self.preset, "dress": []}, parts=True); return R
+        """The frame as it is now, scored from the room and not from the search's numbers: it may be one the search would never look at."""
+        return cv.score_view(self.D.J, {**self.view, "preset": self.preset, "dress": []}, parts=True)
 
     def run(self, most=3):
         R = self.start(); f = None if R["rejected"] or not self.inside else self.state(self.q0, [], None); first = f; q = self.q0; log = []
@@ -154,7 +154,7 @@ def improve(J, view, when="night", threads=3):
     """view: a shot of room.json, or a camera somebody placed: {"pos", "look_at" | "yaw_deg" + "pitch_deg", "lens", "aspect", "subject" | "hero", "preset"?, "moves"?, "dress"?}. Its preset is the light as it is now (none: every lamp as it is in the room).
     -> {"now": {"score", "scores", "good": [...], "bad": [...]}, "changes": [{"kind": "phone" | "aim" | "you" | "light" | "clear", "say", "gain", "score"}] (3 at most, in the order to try them; "score" = what the shot is worth after it),
         "shots": [the improved shot], "light_presets": {...}, "note", "when", "aspect", "group"}: write(J, answer) puts the improved shot into J, as with a plan."""
-    from . import BY, entry
+    from . import entry
     B = Better(J, view, when, threads); D = B.D; R, first, f, log = B.run(); num = lambda f: {"score": round(f["total"]), "scores": {"frame": round(f["frame"]), "light": round(f["light"])}}
     if first: good, but = words.reasons(D, first); now = {**num(first), "good": good if first["total"] >= 40 else good[-1:] if first["light"] > 60 else [], "bad": worst(first, but)}
     else: L = D.lights.ask(B.view, B.preset).now; now = {"score": 0, "scores": {"frame": 0, "light": round(L.total)}, "good": [], "bad": [words.cap(R["rejected"] or "you are not in the picture") + "."]}

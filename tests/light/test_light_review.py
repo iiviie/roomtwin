@@ -9,7 +9,7 @@ from roomtwin.light.lamps import body, centre, tabletop
 from roomtwin.light.score import Camera, sees_face, seen_side
 from roomtwin.light.things import Thing
 
-ROOT = pathlib.Path(__file__).parents[2]; DEMO = spec.load(ROOT / "rooms/demo/room.json"); DESK, REEL, WIDE = DEMO["shots"]; EVENING = {"lights": {"tube": {"on": True}, "lamp": {"on": True}, "monitor": {"on": True, "nits": 120}}}
+ROOT = pathlib.Path(__file__).parents[2]; DEMO = spec.by_hand(spec.load(ROOT / "rooms/demo/room.json")); DESK, REEL, WIDE = DEMO["shots"]; EVENING = {"lights": {"tube": {"on": True}, "lamp": {"on": True}, "monitor": {"on": True, "nits": 120}}}
 advise = functools.lru_cache(None)(lambda i, when: light.advise(DEMO, DEMO["shots"][i], when)); total = lambda J, v, p=None: light.score_light(J, v, p)["total"]
 
 

@@ -182,6 +182,13 @@ def with_dress(J, dress):
     return J
 
 
+def by_hand(J, by="direct"):
+    """Copy of J without the shots and light presets that a planner wrote into it (both carry "by")."""
+    J = copy.deepcopy(J); J["shots"] = [s for s in J.get("shots", []) if s.get("by") != by]; J["light_presets"] = {n: p for n, p in J.get("light_presets", {}).items() if p.get("by") != by}
+    if J.get("start_preset") not in J["light_presets"]: J.pop("start_preset", None)
+    return J
+
+
 PRESET_SETS = ("pos", "yaw_deg", "tilt_deg", "size", "lumens", "cct", "covered")   # what a light preset may change about a lamp
 SCREEN_NITS = 120.                                                                # a screen that is on, when nobody gave its brightness
 

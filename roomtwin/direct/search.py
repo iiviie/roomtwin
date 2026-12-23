@@ -5,7 +5,7 @@
   3 chores   the room as it is comes back; a chore is asked for only when it brings enough, three at most
   4 exact    the finalists: moved a little to where they are best, light searched again in full, then both scores from the finished room.json
 """
-import copy, math, time
+import time
 import numpy as np
 from .. import light, spec
 from ..compose import search as cs, terms, view, words as cw
@@ -36,8 +36,7 @@ PLAN = 8000, ((140, .4, 4, 16), (60, .45, 6, 24)), 0, 0
 
 class Director:
     def __init__(self, J, when="night", aspect="16:9", wish=None, threads=3, group=None, seed=0, subject=None):
-        old = {n for n, p in (J.get("light_presets") or {}).items() if p.get("by") == "direct"}; self.J = {**J, "shots": [], "light_presets": {n: p for n, p in (J.get("light_presets") or {}).items() if n not in old}}
-        if self.J.get("start_preset") in old: self.J.pop("start_preset")
+        self.J = {**spec.by_hand(J), "shots": []}
         self.group, self.aspect, self.seed = group, aspect, seed; self.lights = Lights(light.prepare(self.J), when); self.when = when; self.chores = clear.chores(self.J); wish = {**({"seat": "desk"} if group == "desk" else {}), **(wish or {})}
         glow = {i: float(self.lights.lab.by_id[i]["kind"] in ("lamp", "fairy", "pendant")) for i in self.lights.fixed}; every = [i for c in self.chores for i in c["ids"]]
         self.F = cs.Search(self.J, aspect, subject, wish, self.lights.preset(glow), threads, key=KEY, gone=every); self.S = self.F.S; self.wish = wish; self.masks = [clear.boxes_of(self.S, c) for c in self.chores]

@@ -7,7 +7,7 @@ from roomtwin.compose import score_view
 from roomtwin.direct import clear
 from roomtwin.light.score import Camera
 
-ROOT = pathlib.Path(__file__).resolve().parents[2]; DEMO = json.loads((ROOT / "rooms/demo/room.json").read_text()); _P = {}
+ROOT = pathlib.Path(__file__).resolve().parents[2]; DEMO = spec.by_hand(spec.load(ROOT / "rooms/demo/room.json")); _P = {}
 
 
 def planned(when="night", aspect="16:9", J=DEMO):
@@ -81,6 +81,13 @@ def test_hand_made_things_stay_and_old_plans_make_room():
 
 def test_saved_plans_survive_building_the_room_again(tmp_path):
     (tmp_path / "parts").mkdir(); f = tmp_path / "room.json"; f.write_text(json.dumps(DEMO)); direct.save(f, [planned()]); part = json.loads((tmp_path / "parts/zz_direct.json").read_text()); assert len(part["shots"]) == len(planned()["shots"]) and len(json.loads(f.read_text())["shots"]) == len(DEMO["shots"]) + len(part["shots"])
+
+
+@pytest.mark.parametrize("name", ["demo", "room1"])
+def test_the_plans_in_the_rooms_are_up_to_date(name):
+    """What is written in rooms/x/room.json was planned with the rules of today: another score means that somebody has to run python -m roomtwin.direct rooms/x/room.json --write again."""
+    J = json.loads((ROOT / f"rooms/{name}/room.json").read_text()); S = [s for s in J["shots"] if s.get("by") == "direct"]; assert not spec.validate(J) and {(s["when"], s["aspect"]) for s in S} == {(w, a) for w in ("night", "day") for a in ("16:9", "9:16")}
+    for s in S[::3]: assert abs(score_view(J, s)["total"] - s["scores"]["frame"]) < 2, s["name"]
 
 
 def test_same_question_same_answer(): assert [s["name"] for s in direct.plan(DEMO, "desk", k=2)["shots"]] == [s["name"] for s in direct.plan(DEMO, "desk", k=2)["shots"]]
