@@ -63,7 +63,7 @@ def desk(p):
 
 
 def _desk_options(p, seen):
-    return {"pedestal": {"side": "left" if p["side"] < 0 else "right", "w": p["ped"]}} if any(n.startswith("pedestal") for n in seen) else {}
+    return {"pedestal": {"side": "left" if p["side"] < 0 else "right", "w": p["ped"], "inset": [p["in_x"], p["in_z"]]}} if any(n.startswith("pedestal") for n in seen) else {}
 
 
 def table(p):
@@ -93,8 +93,8 @@ CHAIR = {"seat_h": (.45, .05, .3, .65), "seat_x": (.42, .06, .25, .5), "seat_z":
 
 
 def monitor(p):
-    x = p["w"] / 2; lo = p["h"] - p["panel"]
-    return {**_lr("panel_top", x, p["h"], 0.), **_lr("panel_bottom", x, lo, 0.), "foot_center": (0., 0., p["foot_z"])}
+    x = p["w"] / 2; lo = p["h"] - p["panel"]; z = .015                # front of the glass, half way between spec.parts and the builder
+    return {**_lr("panel_top", x, p["h"], z), **_lr("panel_bottom", x, lo, z), "foot_center": (0., 0., p["foot_z"])}
 
 
 def laptop(p):
@@ -166,7 +166,7 @@ MODELS = {
     "bed": Model(bed, {"lie_h": (.5, .1, .1, .9)}, lambda p, s: {"mattress_h": p["lie_h"]}, soft=.01),
     "sofa": Model(sofa, {"seat_h": (.43, .05, .2, .6), "seat_x": (.4, .08, .2, .5)}, lambda p, s: {"seat_h": p["seat_h"]}, soft=.02),
     "chair": Model(chair, CHAIR, lambda p, s: {"seat_h": p["seat_h"]}, soft=.01), "office_chair": Model(chair, CHAIR, lambda p, s: {"seat_h": p["seat_h"]}, soft=.01),
-    "monitor": Model(monitor, {"panel": (.35, .15, .1, 1.5), "foot_z": (0., .04, -.3, .3)}, lambda p, s: {"panel_h": p["panel"]}),
+    "monitor": Model(monitor, {"panel": (.35, .15, .1, 1.5), "foot_z": (0., .04, -.3, .3), "lean": (0., 8., -20., 45.)}, lambda p, s: {"panel_h": p["panel"]}),
     "laptop": Model(laptop, {"lid": (105., 10., 0., 180.)}, lambda p, s: {"open_deg": round(p["lid"])}, soft=.003),
     "plant": Model(plant, {"pot": (.5, .15, .1, 1.), "pot_h": (.26, .1, .05, .8)}, soft=.03),
     "stool": Model(rounded, soft=.01), "clutter": Model(rounded), "mug": Model(rounded), "pillow": Model(heap, soft=.03), "blanket": Model(heap, soft=.05), "blob": Model(heap, soft=.05), "mesh": Model(heap, soft=.03),

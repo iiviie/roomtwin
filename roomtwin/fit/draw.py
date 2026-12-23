@@ -15,6 +15,7 @@ import numpy as np
 
 from .. import spec
 from ..capture import tasks as T
+from .solve import leaned
 
 LONG = T.SHEET_LONG
 EDGES = [(i, i | b) for i in range(8) for b in (1, 2, 4) if not i & b]
@@ -76,10 +77,13 @@ class Canvas:
 
 def _wireframes(cv, J, only=None, width=2):
     """Boxes, wires and openings of J (already the right session)."""
-    B, owner = spec.boxes(J); at = {}
+    lean = {o["id"]: o for o in J.get("objects", []) if o.get("lean_deg")}; at = {}
+    B, owner = spec.boxes({**J, "objects": [{k: v for k, v in o.items() if k != "lean_deg"} for o in J.get("objects", [])]})
     for b, o in zip(B, owner):
         if only is None or o in only:
             X = box_corners(b)
+            if o in lean:                                          # spec.boxes are upright: lean the outline as the builder does
+                q = lean[o]; R = np.array([[b[6], 0, b[7]], [0, 1, 0], [-b[7], 0, b[6]]]); X = np.array([leaned(x, q["lean_deg"]) for x in (X - q["pos"]) @ R]) @ R.T + q["pos"]
             for i, j in EDGES:
                 at.setdefault(o, []).append(cv.line(X[i], X[j], color(o), width))
     for o in J.get("objects", []) + J.get("lights", []):
@@ -127,24 +131,69 @@ def overlays(J, views, out, only=None, contact=True):
         sheet([out / f"{n}.jpg" for n in views], out / "all.jpg")
 
 
-def closeups(J, views, answer, out, size=760, limit=4):
-    """One object in all photos it was read in, zoomed: fitted outline, crosses where the points were read, thin red line to the fitted point."""
-    i = answer["id"]; tiles = []
-    for n in list(answer.get("points", {})):
-        v = views[n]; cv = Canvas(v, max(v.size)); pts = answer["points"][n]; k = T.unit(v); K = spec.for_session(J, "ABCDEFGH"[v.session])
-        q = np.array([p[:2] for p in pts.values()]) * k
-        wd = max(2, round(max(np.ptp(q[:, 0]), np.ptp(q[:, 1]), 200 * k) / 380)); px = _wireframes(cv, K, {i}, wd).get(i)
-        for name, p in pts.items():
-            cv.cross((p[0] * k, p[1] * k), (255, 60, 60) if len(p) < 3 else (255, 190, 60), 7 * wd)
+def closeups(J, views, answer, out, height=620, width=1540):
+    """One object in all photos it was read in, zoomed: fitted outline, red crosses where the points were read (orange: hidden ones)."""
+    i = answer["id"]; T_ = []
+    for n, pts in answer.get("points", {}).items():
+        v = views[n]; cv = Canvas(v, max(v.size)); k = T.unit(v); K = spec.for_session(J, "ABCDEFGH"[v.session])
+        q = np.array([p[:2] for p in pts.values()]) * k; wd = max(2, round(max(np.ptp(q[:, 0]), np.ptp(q[:, 1]), 150 * k) / 380)); px = _wireframes(cv, K, {i}, wd).get(i)
+        for p in pts.values():
+            cv.cross((p[0] * k, p[1] * k), (255, 60, 60) if len(p) < 3 else (255, 170, 40), 6 * wd)
         lo, hi = q.min(0), q.max(0)
         if px:
             see = np.vstack(px)[:, :2]; lo, hi = np.minimum(lo, np.percentile(see, 2, 0)), np.maximum(hi, np.percentile(see, 98, 0))
-        m = .1 * max(hi - lo) + 20 * k; x0, y0 = np.maximum(0, lo - m).astype(int); x1, y1 = np.minimum(v.size, hi + m).astype(int)
-        t = cv.im[y0:y1, x0:x1]; s = size / max(t.shape[:2]); t = cv2.resize(t, None, fx=s, fy=s, interpolation=cv2.INTER_AREA if s < 1 else cv2.INTER_CUBIC)
-        cv2.putText(t, f"{i} in {n}", (8, 22), cv2.FONT_HERSHEY_SIMPLEX, .6, (0, 0, 0), 4, cv2.LINE_AA); cv2.putText(t, f"{i} in {n}", (8, 22), cv2.FONT_HERSHEY_SIMPLEX, .6, (255, 255, 255), 1, cv2.LINE_AA)
-        tiles.append(np.pad(t, ((0, size - t.shape[0]), (0, size - t.shape[1]), (0, 0)))[:size, :size])
-    files = []
-    for p in range(0, len(tiles), limit):
-        g = tiles[p:p + limit]; g += [np.zeros_like(g[0])] * (-len(g) % 2); S = np.vstack([np.hstack(g[r:r + 2]) for r in range(0, len(g), 2)])
-        f = out / f"{i}{f'_{p // limit + 1}' if p else ''}.jpg"; f.parent.mkdir(parents=True, exist_ok=True); cv2.imwrite(str(f), S[..., ::-1], [cv2.IMWRITE_JPEG_QUALITY, 88]); files.append(f)
+        m = .08 * max(hi - lo) + 20 * k; x0, y0 = np.maximum(0, lo - m).astype(int); x1, y1 = np.minimum(v.size, hi + m).astype(int)
+        t = cv.im[y0:y1, x0:x1]; s = min(height / t.shape[0], .62 * width / t.shape[1]); t = cv2.resize(t, None, fx=s, fy=s, interpolation=cv2.INTER_AREA if s < 1 else cv2.INTER_CUBIC)
+        cv2.rectangle(t, (0, 0), (10 * len(i + n) + 40, 24), (0, 0, 0), -1); cv2.putText(t, f"{i} in {n}", (6, 17), cv2.FONT_HERSHEY_SIMPLEX, .55, (255, 255, 255), 1, cv2.LINE_AA); T_.append(t)
+    rows, files = [], []
+    for t in T_:                                                  # rows of pictures, two rows per page
+        if rows and sum(q.shape[1] + 6 for q in rows[-1]) + t.shape[1] <= width: rows[-1].append(t)
+        else: rows.append([t])
+    for p in range(0, len(rows), 2):
+        R = []
+        for r in rows[p:p + 2]:
+            h = max(q.shape[0] for q in r); S = np.zeros((h + 6, width, 3), np.uint8); x = 0
+            for q in r: S[:q.shape[0], x:x + q.shape[1]] = q; x += q.shape[1] + 6
+            R.append(S)
+        f = out / f"{i}{f'_{p // 2 + 1}' if p else ''}.jpg"; f.parent.mkdir(parents=True, exist_ok=True); cv2.imwrite(str(f), np.vstack(R)[..., ::-1], [cv2.IMWRITE_JPEG_QUALITY, 88]); files.append(f)
     return files
+
+
+def tiles(views, points, out, half=32, cols=4, size=380, fitted=None):
+    """Very close crops to read or check single points: points = [(photo, label, x, y)] in sheet units, with a 5 or 10 unit grid.
+    `half`: half the width of a crop in sheet units. fitted = {(photo, label): (x, y)} adds a green cross where the fit puts it. -> page files"""
+    from ..capture.sheets import grid_sheet
+    full, T_ = {}, []
+    for n, label, x, y in points:
+        v = views[n]; full.setdefault(n, v.rgb()); marks = [(x, y, "", (255, 60, 60))] if fitted is None or (n, label) not in fitted else [(x, y, "", (255, 60, 60)), (*fitted[n, label], "", (60, 255, 90))]
+        T_.append(grid_sheet(v, (x - half, y - half, x + half, y + half), step=5 if half <= 25 else 10, marks=marks, full=full[n], size=size, title=f"{n[-4:]} {label}"))
+    H, W = max(t.shape[0] for t in T_), max(t.shape[1] for t in T_); T_ = [np.pad(t, ((0, H - t.shape[0]), (0, W - t.shape[1]), (0, 0)), constant_values=255) for t in T_]; per = cols * 3; files = []
+    for p in range(0, len(T_), per):
+        g = T_[p:p + per]; g += [np.full_like(T_[0], 255)] * (-len(g) % cols); S = np.vstack([np.hstack(g[r:r + cols]) for r in range(0, len(g), cols)])
+        f = out.with_name(f"{out.stem}{f'_{p // per + 1}' if p else ''}.jpg"); f.parent.mkdir(parents=True, exist_ok=True); cv2.imwrite(str(f), S[..., ::-1], [cv2.IMWRITE_JPEG_QUALITY, 90]); files.append(f)
+    return files
+
+
+def wall_view(J, view, wall, area, out, px_per_m=None, size=1480):
+    """A piece of a wall (area = s0, s1, y0, y1 in metres: along the wall and up) as if photographed straight on, with a grid in centimetres.
+    What lies flat on the wall can be read in metres here: notes, pictures, hooks. Things that stand out from the wall are shifted."""
+    s0, s1, y0, y1 = area; z = px_per_m or min(size / (s1 - s0), size / (y1 - y0)); W, H = round((s1 - s0) * z), round((y1 - y0) * z)
+    c = np.array([spec.on_wall(J, wall, s, y)[0] for s, y in ((s0, y1), (s1, y1), (s1, y0), (s0, y0))]); flip = _seen_from_left(J, wall)
+    px, d = view.project(c); M = cv2.getPerspectiveTransform(px.astype(np.float32), np.array([[0, 0], [W, 0], [W, H], [0, H]], np.float32))
+    im = cv2.warpPerspective(view.rgb(), M, (W, H), flags=cv2.INTER_AREA)
+    if flip:
+        im = im[:, ::-1].copy()                                   # s grows to the left when you look at this wall
+    from ..capture.sheets import EDGE
+    S = np.full((H + 2 * EDGE, W + 2 * EDGE, 3), 255, np.uint8); step = next(q for q in (.01, .02, .05, .1, .2, .5) if q * z >= 45)
+    for k in range(int(np.ceil(s0 / step - 1e-6)), int(np.floor(s1 / step + 1e-6)) + 1):
+        x = round((s1 - k * step if flip else k * step - s0) * z); x = min(x, W - 1); im[:, x] = im[:, x] * .5 + np.array([255, 40, 160]) * .5
+        for y in (EDGE - 8, H + EDGE + 16): cv2.putText(S, f"{100 * k * step:.0f}", (EDGE + x - 10, y), cv2.FONT_HERSHEY_SIMPLEX, .42, (0, 0, 0), 1, cv2.LINE_AA)
+    for k in range(int(np.ceil(y0 / step - 1e-6)), int(np.floor(y1 / step + 1e-6)) + 1):
+        y = min(round((y1 - k * step) * z), H - 1); im[y] = im[y] * .5 + np.array([255, 40, 160]) * .5
+        for x in (2, W + EDGE + 3): cv2.putText(S, f"{100 * k * step:.0f}", (x, EDGE + y + 4), cv2.FONT_HERSHEY_SIMPLEX, .42, (0, 0, 0), 1, cv2.LINE_AA)
+    S[EDGE:EDGE + H, EDGE:EDGE + W] = im; out.parent.mkdir(parents=True, exist_ok=True); cv2.imwrite(str(out), S[..., ::-1], [cv2.IMWRITE_JPEG_QUALITY, 90])
+
+
+def _seen_from_left(J, wall):
+    """Does s run from right to left for somebody in the room who looks at the wall?"""
+    w = spec.walls(J)[wall]; right = np.array([w["n"][1], -w["n"][0]]); return right @ w["u"] < 0

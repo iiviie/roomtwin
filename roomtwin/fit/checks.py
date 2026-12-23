@@ -13,31 +13,35 @@ FACES = {"front": (2, 1), "back": (2, -1), "right": (0, 1), "left": (0, -1), "to
 FAR, SHRINK, ANGLE = .15, .8, 25.
 
 
-def _samples(b, axis, side, n=18):
+def _samples(b, axis, side, lean=0., pivot=None, n=18):
     """Grid of world points on one face of a spec.boxes row, shrunk a little, and the face's outward normal."""
     c, half = b[:3], b[3:6]; o = [k for k in range(3) if k != axis]; g = np.linspace(-SHRINK, SHRINK, n); L = np.zeros((n * n, 3))
     L[:, o[0]], L[:, o[1]] = (np.stack(np.meshgrid(g, g), -1).reshape(-1, 2) * half[o]).T; L[:, axis] = side * half[axis]
     N = np.zeros(3); N[axis] = side; R = np.array([[b[6], 0, b[7]], [0, 1, 0], [-b[7], 0, b[6]]])
-    return c + L @ R.T, R @ N
+    X, N = c + L @ R.T, R @ N
+    if not lean:
+        return X, N
+    X = (X - pivot) @ R; a = math.radians(lean); Q = np.array([[1, 0, 0], [0, math.cos(a), math.sin(a)], [0, -math.sin(a), math.cos(a)]])      # solve.leaned
+    return pivot + X @ Q.T @ R.T, R @ Q @ R.T @ N
 
 
 def face_distances(e, views, session=None, least=60):
     """[dict(photo, face, cm, spread_cm, n)] for the main box of an entry: + means the measured surface lies outside the fitted face."""
-    J = spec.for_session({"objects": [{k: v for k, v in e.items() if k != "on"}] if "lumens" not in e else [], "lights": [e] if "lumens" in e else []}, session)
+    J = spec.for_session({"objects": [{k: v for k, v in e.items() if k not in ("on", "lean_deg")}] if "lumens" not in e else [], "lights": [e] if "lumens" in e else []}, session)
     B, _ = spec.boxes(J)
     if not len(B):
         return []
     out = []
     main = [b for b in B if b[3] * b[4] * b[5] > .3 * (B[:, 3] * B[:, 4] * B[:, 5]).max()] if e["kind"] not in ("desk", "table") else B[:1]     # a table: its top
     if e["kind"] == "desk" and e.get("pedestal"):
-        main = [B[0], B[2]]
+        main = [B[0], max(B[1:], key=lambda b: b[3] * b[4] * b[5])]
     for v in views.values():
         if not v.depth_path.exists():
             continue
         d = None
         for b in main:
             for face, (axis, side) in FACES.items():
-                X, N = _samples(b, axis, side)
+                X, N = _samples(b, axis, side, e.get("lean_deg", 0.), np.array(e["pos"] if session is None else J["objects"][0]["pos"], float))
                 if (v.C - X.mean(0)) @ N < .12 * np.linalg.norm(v.C - X.mean(0)):
                     continue                                      # seen from behind or at a glancing angle
                 px, z = v.project(X); ok = v.in_frame(px, z, 20)

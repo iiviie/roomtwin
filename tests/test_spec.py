@@ -58,3 +58,8 @@ def test_aligned_makes_walls_straight_and_comes_back(a):
     for o, q in zip(J["objects"], K["objects"]):
         assert np.allclose(back(q["pos"][0], q["pos"][2]), (o["pos"][0], o["pos"][2])) and np.isclose(back.yaw(q["yaw_deg"]), o.get("yaw_deg", 0))
     B0, _ = spec.boxes(J); B1, _ = spec.boxes(K); assert np.allclose(np.stack(back(B1[:, 0], B1[:, 2])), B0[:, [0, 2]].T)
+
+
+def test_a_lamp_that_is_switched_off_or_on_is_not_standing_on_something():
+    J = copy.deepcopy(J0); J["lights"][0]["on"] = False; assert spec.validate(J) == [] and spec.for_session(J)["lights"]
+    J["lights"][0]["on"] = True; assert spec.validate(J) == [] and spec.for_session(J)["lights"]

@@ -41,6 +41,11 @@ def flip(name, blades=3):
     return name.replace("left", "\0").replace("right", "left").replace("\0", "right")
 
 
+def leaned(L, deg):
+    """A point of something that leans back by `deg`, turned about its lower edge line through pos (as in roomtwin.blend)."""
+    c, s = math.cos(math.radians(deg)), math.sin(math.radians(deg)); return L[0], c * L[1] + s * L[2], -s * L[1] + c * L[2]
+
+
 class Problem:
     """The unknowns of one object as a flat vector, and how far its points are from where they were read."""
 
@@ -82,6 +87,8 @@ class Problem:
                 self.start[k] = v; self.guess[k] = (v, .02 * v if known else .1 * v)
         for k, (s, sg, lo, hi) in self.model.unknown.items():
             self.start[k], self.guess[k], self.limits[k] = s, (s, sg), (lo, hi)
+        if a.get("leans"):                                          # a picture or board leaning on something: anything may
+            self.start["lean"], self.guess["lean"], self.limits["lean"] = 10., (10., 15.), (-30., 60.)
         read = {n for n, _ in self.obs}
         if self.kind == "desk":
             p = at.get("pedestal"); self.fixed["side"] = -1 if isinstance(p, dict) and p.get("side") == "left" else 1
@@ -155,10 +162,12 @@ class Problem:
 
     # -- residuals
 
-    def predict(self, x):
+    def predict(self, x, poses=None):
         """Difference in full-photo pixels between model and reading, per observation, and depth of the point."""
-        p, poses = self.split(x); at = self.model.points(p); n = len(self.obs); X = np.zeros((n, 3)); special = []
+        p, own = self.split(x); poses = poses or own; at = self.model.points(p); n = len(self.obs); X = np.zeros((n, 3)); special = []
         T_ = [(np.array(q[:3]), math.cos(q[3]), math.sin(q[3])) for q in poses]
+        if p.get("lean"):
+            at = {k: leaned(L, p["lean"]) if type(L) is tuple else L for k, L in at.items()}
         for i, (name, _) in enumerate(self.obs):
             t, c, s = T_[self.group[i]]; L = at[name]
             if isinstance(L, (Side, Rim, Circle)):
@@ -273,9 +282,14 @@ class Problem:
 
     # -- what came out
 
-    def px(self, x=None):
+    def px(self, x=None, poses=None):
         """Distance between model and reading per observation, in sheet units."""
-        return np.linalg.norm(self.predict(self.x if x is None else x)[0], axis=1) / self.unit
+        return np.linalg.norm(self.predict(self.x if x is None else x, poses)[0], axis=1) / self.unit
+
+    def px_of(self, e):
+        """The same for the entry as it stands in room.json now, after the layout step moved it."""
+        q = [{**e, **e.get("sessions", {}).get(g, {})} for g in self.groups]
+        return self.px(poses=[(*o["pos"], math.radians(o.get("yaw_deg", 0.))) for o in q])
 
     def sigma(self):
         """One sigma of every unknown, scaled up when the points fit worse than expected. Unseen things keep the width of their guess."""
@@ -321,6 +335,10 @@ def fit_object(a, J, views, done, use_depth=False):
     return entry(P, notes), P
 
 
+def _round(v):
+    return {k: _round(q) for k, q in v.items()} if isinstance(v, dict) else [_round(q) for q in v] if isinstance(v, (list, tuple)) else round(float(v), 4) if isinstance(v, float) else v
+
+
 def _keep(a):
     """Fields of the answer that room.json keeps as they are."""
     e = {"id": a["id"], "name": a.get("name", a["id"].replace("_", " ").capitalize()), "kind": a["kind"]}; at = dict(a.get("attrs", {}))
@@ -363,8 +381,9 @@ def entry(P, notes=()):
         e["length"] = size[0]
     else:
         e["size"] = size
-    e.update({n: r(v) if isinstance(v, float) else [r(q) for q in v] if isinstance(v, list) else {i: r(j) if isinstance(j, float) else j for i, j in v.items()} if isinstance(v, dict) else v
-              for n, v in P.model.options(p, {n for n, _ in P.obs}).items() if not (k == "laptop" and n in e)})
+    if abs(p.get("lean", 0.)) > max(1., 2 * s.get("lean", 0.)):
+        e["lean_deg"] = r(p["lean"], 1)
+    e.update({n: _round(v) for n, v in P.model.options(p, {n for n, _ in P.obs}).items() if not (k == "laptop" and n in e)})
     if P.groups != ["*"]:
         e["sessions"] = {g: {**pose(q), **({"on": a["sessions"][g]["on"]} if a.get("sessions", {}).get(g, {}).get("on") else {})} for g, q in zip(P.groups, poses)}
         for g in sorted({session_name(v) for v in P.views.values()} - set(P.groups)):
