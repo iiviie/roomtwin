@@ -6,6 +6,7 @@ roomtwin/gpulock.py, in pieces of at most ~8 minutes.
 """
 from __future__ import annotations
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -30,14 +31,29 @@ SEC_PER_PAIR, SEC_PER_PHOTO = 9, 13             # measured on a busy M1 Pro
 
 
 def run(cmd, log, ok=(0,)):
-    """Run a command quietly; on failure show the end of its log."""
+    """Run a command quietly; on failure show the end of its log. Says so when it has to queue behind another heavy job."""
     log.parent.mkdir(parents=True, exist_ok=True)
+    start, t0, told = log.stat().st_size if log.exists() else 0, time.time(), False
     with open(log, "a") as f:
-        r = subprocess.run([str(c) for c in cmd], stdout=f, stderr=subprocess.STDOUT, cwd=ROOT)
+        r = subprocess.Popen([str(c) for c in cmd], stdout=f, stderr=subprocess.STDOUT, cwd=ROOT)
+        while r.poll() is None:
+            time.sleep(.3)
+            new_text = "" if told or time.time() - t0 < 3 else _tail(log, start)
+            if "[gpulock] waiting for" in new_text and "[gpulock] acquired" not in new_text:
+                say("      another heavy job is running on this machine: waiting for it (roomtwin/gpulock.py)")
+            told = told or bool(new_text)
+    ran = re.search(r"\[gpulock\] done in (\d+) s", _tail(log, start))
+    if ran and time.time() - t0 - int(ran[1]) > 60:
+        say(f"      waited {_minutes(time.time() - t0 - int(ran[1]))}, ran {_minutes(int(ran[1]))}")
     if r.returncode not in ok:
-        tail = "\n    ".join(log.read_text(errors="replace").strip().splitlines()[-12:])
-        raise SystemExit(f"This step failed (exit {r.returncode}). The end of {log}:\n    {tail}")
+        raise SystemExit(f"This step failed (exit {r.returncode}). The end of {log}:\n    " + "\n    ".join(_tail(log, start).strip().splitlines()[-12:]))
     return r.returncode
+
+
+def _tail(log, start):
+    with open(log, errors="replace") as f:
+        f.seek(start)
+        return f.read()
 
 
 def new(folder, out, known=(), known_file=None, gap_min=ph.GAP_MIN, redo=None):

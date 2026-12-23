@@ -145,3 +145,12 @@ def test_doors_become_openings_and_the_empty_room_is_valid(room):
     J["objects"] = [dict(id="desk", kind="desk", name="Desk", pos=[1, 0, 1], yaw_deg=0, size=[1.2, .74, .6], mat={"kind": "wood"})]; spec.save(J, room.room_json)
     N.write_empty_room(room)
     assert [o["id"] for o in spec.load(room.room_json)["objects"]] == ["desk"]       # finding the walls again keeps the furniture
+
+
+def test_a_step_that_queues_says_so_and_a_failing_step_shows_its_log(tmp_path, capsys):
+    import sys
+    log = tmp_path / "log/x.txt"
+    N.run([sys.executable, "-c", "import time; print('[gpulock] waiting for: pid 1', flush=True); time.sleep(3.6); print('[gpulock] acquired', flush=True)"], log)
+    assert "waiting for it" in capsys.readouterr().out
+    with pytest.raises(SystemExit, match="exit 4(.|\n)*this is why"):
+        N.run([sys.executable, "-c", "print('this is why'); raise SystemExit(4)"], log)
