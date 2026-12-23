@@ -114,9 +114,9 @@ def _tulips(m, w, h, d, c, c2, R):
         u = (head - P1[-3]).normalized(); T = Matrix.Translation(head) @ u.to_track_quat("Z", "Y").to_matrix().to_4x4() @ Matrix.Rotation(R.uniform(0, 6), 4, "Z"); r = .0125 * R.uniform(.92, 1.1)
         for ring, (nn, k2, lf) in enumerate(((3, .8, .046), (3, 1.0, .049))):
             for j in range(nn): petal(m, T @ Matrix.Rotation(2 * math.pi * (j + .5 * ring) / nn, 4, "Z") @ Matrix.Translation((0, -.001 * ring, 0)), lf, .030, r * k2, c)
-    for k in range(max(4, n)):
-        q = (k / max(3, n - 1) - .5); a = tie + Vector((-.02 + .02 * R.random(), q * .012, .004)); b = Vector((w * R.uniform(.10, .26), q * d * 1.05, .012 + .022 * R.random())); u = b - a; side = Vector((-u.y, u.x, 0)).normalized(); lift = R.uniform(.008, .020)
-        m.grid(lambda s, t, a=a, u=u, side=side, lift=lift: a + u * t + side * (s - .5) * .021 * math.sin(math.pi * (.08 + .90 * t) ** .8) + Vector((0, 0, lift * math.sin(math.pi * t) + .010 * abs(2 * s - 1) * math.sin(math.pi * t))), 4, 12, {"kind": "leaf", "color": c2.get("color", "#4f7a35")}, size_uv=(.02, u.length))
+    for k in range(max(3, n // 2)):      # long narrow leaves that lie along the stems
+        q = (k / max(1, n // 2 - 1) - .5) * .9; a = tie + Vector((-w * R.uniform(.02, .16), q * .016, .006)); b = Vector((w * R.uniform(.16, .30), q * d * .62, .010 + .012 * R.random())); u = b - a; side = Vector((-u.y, u.x, 0)).normalized(); lift = R.uniform(.004, .010); wide = R.uniform(.010, .015)
+        m.grid(lambda s, t, a=a, u=u, side=side, lift=lift, wide=wide: a + u * t + side * (s - .5) * wide * math.sin(math.pi * (.12 + .86 * t) ** .7) + Vector((0, 0, lift * math.sin(math.pi * t) + .005 * abs(2 * s - 1) * math.sin(math.pi * t))), 4, 12, {"kind": "leaf", "color": c2.get("color", "#4f7a35")}, size_uv=(.02, u.length))
     m.tube([tie + Vector((0, .016 * math.cos(a), .010 + .012 * math.sin(a))) for a in (2 * math.pi * k / 16 for k in range(16))], .0012, P("#dfe6da"), seg=6, closed=True)
 
 

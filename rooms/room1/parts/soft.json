@@ -6,7 +6,7 @@
    "pos": [-0.528, 0.0, -0.9526],
    "yaw_deg": 166.63,
    "size": [0.5232, 0.8858, 0.5865],
-   "mesh": "../../work/room1/meshes/chair.npz",
+   "mesh": "../../work/room1/meshes/chair_tufted.npz",
    "parts": [
     {
      "group": 0,

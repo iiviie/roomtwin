@@ -114,10 +114,10 @@ def purifier(name, size, mat=None, radius=.035, grille="front", vents=True, hole
     if label:
         m.box((.052, .0006, .046), (-w / 2 + r + .034, d / 2 + .0001, .035), {"kind": "paint", "color": "#a39a8c", "rough": .5}, bevel=0); g = {"kind": "plastic", "color": "#8d8a82", "rough": .6}
         for s in (-1, 1): m.box((.0008, .0022, h - .05), (s * (w / 2), -d * .14, .022), g, bevel=0)
-    if vents == "full":                                            # one dark opening over nearly the whole top, bridged by thin ribs, with a smooth panel at the back
-        g = {"kind": "plastic", "color": "#c9c7c0", "rough": .4}; W, D = w - .022, d - .022; m.slab(W, D, .0016, (0, 0, h - .0006), BLACK, r=max(.004, r - .011), edge=.0006); long = w >= d; A, B = (W, D) if long else (D, W); n = max(4, round(A * .78 / .0105))
-        for k in range(n): t = -A / 2 + .008 + (A * .80 - .010) * k / (n - 1); b = B - 2 * max(0, (r - .011) - (t + A / 2)) * .8; m.box((.0036, b, .0042) if long else (b, .0036, .0042), (t, 0, h - .0012) if long else (0, t, h - .0012), g, bevel=.0012)
-        q = A * .17; m.slab(*((q, B) if long else (B, q)), .0036, (A / 2 - q / 2, 0, h - .0006) if long else (0, A / 2 - q / 2, h - .0006), g, r=.010, edge=.001)
+    if vents == "full":                                            # one dark opening over nearly the whole top, thin ribs from side to side, the switches on a smooth strip at the front
+        g = {"kind": "plastic", "color": "#c9c7c0", "rough": .4}; W, D = w - .022, d - .022; rr = max(.004, r - .011); m.slab(W, D, .0016, (0, 0, h - .0006), BLACK, r=rr, edge=.0006); q = D * .24; n = max(4, round((D - q) / .0098))
+        for k in range(n): t = -D / 2 + q + (D - q - .006) * (k + .6) / n; b = W - 2 * max(0, rr - (D / 2 - t)) * .9; m.box((b, .0030, .0046), (0, t, h - .0010), g, bevel=.0010)
+        m.slab(W, q, .0034, (0, -D / 2 + q / 2, h - .0006), g, r=min(rr, q * .45), edge=.001)
     elif vents:                                                    # slots along both short edges of the top, panel in the middle
         n = 13; long = w >= d; A = (w if long else d) / 2 - .045; B = (d if long else w)
         for s in (-1, 1):
@@ -370,7 +370,7 @@ def curtain(name, size=(1.4, 2.4, .1), mat=None, panels=None, folds_per_m=13, ga
         pw = w * p.get("w", 1) / tot; n = max(2, int(p.get("folds") or pw * folds_per_m)); sd = seed + 7.3 * i; cx = x + pw / 2; A = min(d * .42, pw / n * .8)
 
         def fn(s, t, pw=pw, n=n, sd=sd, cx=cx):
-            z = (1 - t) * (top + (rr * 1.9 if rod else 0)); ph = 2 * math.pi * (n * s + (.30 * fbm((s * n * .45, t * .7, sd)) + .10 * fbm((s * n, t * 3, sd + 9))) * min(1, .15 + 2.2 * t)); a = A * (1 - .15 * t + (.75 * fbm((s * n * .5, t * .9, sd + 3)) + .15) * min(1, 2 * t))      # even at the rings, further down every fold goes its own way
+            z = (1 - t) * (top + (rr * 1.9 if rod else 0)); ph = 2 * math.pi * (n * s + (.48 * fbm((s * n * .45, t * .7, sd)) + .10 * fbm((s * n, t * 3, sd + 9))) * min(1, .15 + 2.2 * t)); a = A * (1 - .15 * t + (.75 * fbm((s * n * .5, t * .9, sd + 3)) + .15) * min(1, 2 * t))      # even at the rings, further down every fold goes its own way
             y = a * math.sin(ph) + .03 * t * fbm((s * 3, t * 2, sd)); wide = 1 + (gather - 1) * t + .04 * t
             return (cx + (s - .5) * pw * wide - .13 * pw / n * math.sin(2 * ph), y, max(z, 0) + .006 + .006 * math.sin(ph) * t)
         m.grid(fn, n * 20, 44, M(p.get("mat"), M(mat, {"kind": "fabric", "color": "#c9bfae", "thread_mm": 1.2})), size_uv=(pw * 1.9, h))
