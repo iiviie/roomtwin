@@ -75,3 +75,13 @@ for nm, G_ in (("train + val", [i for i in everyone if not C["test"][i[0]]]), ("
 
 for nm, m_ in (("crops shaped like 16:9 (aspect 1.55-2.0)", (C["asp"] > 1.55) & (C["asp"] < 2)), ("tall crops (aspect < .75)", C["asp"] < .75)):
     r = [(z(rankdata(C["s"][j])) * z(rankdata(place(j)))).mean() for i in everyone if len(j := i[m_[i]]) >= 12]; print(f"placement score on {nm}: SRCC {ci(np.array(r))}")
+
+# ---- the direct question: same photo, eyes at a good height, is a crop with the person near the third line rated above a centred one?
+def paired(name, A, B, sel):
+    d = np.array([Y[i][A[i]].mean() - Y[i][B[i]].mean() for i in groups if sel(i) and A[i].sum() >= 3 and B[i].sum() >= 3]); print(f"{name}: {ci(d)} photos, first wins in {100 * (d > 0).mean():.0f}%") if len(d) > 9 else print(name, "too few", len(d))
+o = abs(u - .5); band = (v > .24) & (v < .44); so = -(u - .5) * sg; tn = abs(C["yaw"]) > .15
+print()
+for nm, sel in (("all", lambda i: True), ("facing the lens", front), ("turned", turned)):
+    paired(f"{nm}: near third line (.13-.20) minus centred (< .06)", band & (o > .13) & (o < .20), band & (o < .06), sel); paired(f"{nm}: in between (.06-.13) minus centred (< .06)", band & (o > .06) & (o < .13), band & (o < .06), sel); paired(f"{nm}: outside (> .22) minus near third line", band & (o > .22), band & (o > .13) & (o < .20), sel)
+paired("turned: .05-.20 with looking room minus same offset without", band & (so > .05) & (so < .20), band & (so < -.05) & (so > -.20), turned); curve("|u - .5| facing the lens", o, np.arange(0, .4, .04), band & ~tn)
+paired("eyes at .28-.38 minus eyes at .44-.54", (o < .17) & (v > .28) & (v < .38), (o < .17) & (v > .44) & (v < .54), lambda i: True)

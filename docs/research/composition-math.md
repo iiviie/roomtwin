@@ -13,9 +13,9 @@ only, **[C]** craft convention, no study found.
    placement rules say almost nothing about which photo is good. Across different framings of the *same* scene, which is our
    problem, three numbers (eye height, sideways position, head not cut) rank the options like people do: rank correlation
    about **0.65-0.70** on 353 photos with one main face and about 80 human-rated framings each [M].
-2. **The rule of thirds is half right.** People want the *eyes about a third of the way down* (best 0.32). Sideways, anywhere from
-   the middle to the third line is fine and beyond it is bad; the exact third line is not special and ranks framings worse
-   than plain centring does.
+2. **The rule of thirds is half right.** Up and down it holds: eyes about a third of the way down beat eyes near the middle in
+   85% of photos. Sideways it is a coin toss: near the third line beats centred in 53% of photos. What matters is not going
+   *past* the third line, which loses in 96%.
 3. **Golden ratio, diagonals, colour-wheel harmony and "visual balance" do not earn a place** in the score, or only a token one.
 4. **The strongest non-placement effects are about the person:** faces and text dominate attention, a camera nearer than about
    1 m makes a face look less trustworthy, and so does a very high or low angle.
@@ -30,16 +30,16 @@ only, **[C]** craft convention, no study found.
 
 | Rule | What research really says | Verdict | Weight | Where it does **not** apply |
 |---|---|---|---|---|
-| **Rule of thirds** | *Between photos:* liking correlated with perceived thirds-ness at only rho = 0.17 and with the computed value **not at all** (30 raters) [P: Amirshahi 2014]; in forced choice on a 3x3 grid the **centre** won for every object and direction [A: Palmer 2014 poster]; thirds-labelled people photos score +0.11 on a 1-5 scale [M]. *Within one scene:* eye height 1/3 is strongly supported, the vertical third line is only an outer limit (section 7) [M]. | Half right | `eyeline` 0.12, `place_x` 0.10 | Sideways: 9:16, symmetric backgrounds |
+| **Rule of thirds** | *Between photos:* liking correlated with perceived thirds-ness at only rho = 0.17 and with the computed value **not at all** (30 raters) [P: Amirshahi 2014]; in forced choice on a 3x3 grid the **centre** won for every object and direction [A: Palmer 2014 poster]; thirds-labelled people photos score +0.11 on a 1-5 scale [M]. *Within one scene:* eye height 1/3 wins clearly; the vertical third line ties with the centre and acts as an outer limit (section 7) [M]. | Half right | `eyeline` 0.12, `place_x` 0.10 | Sideways: 9:16, symmetric backgrounds |
 | **Golden ratio / phi grid** | Failed in rectangles (several studies, though some older ones found it) and in triangles, where liking never peaked at 1.618 [P: Friedenberg 2012]. Golden-ratio photos score +0.13, the same as thirds [M]: the lines are only 0.05 of the width apart. Phi points rank framings a little better than third points (0.36 against 0.26) only because they lie nearer the middle; centre with eyes at 1/3 gets 0.55 [M]. | No special status | 0 | Everywhere. Do not implement a phi or spiral term |
-| **Centre** | Front-facing subjects are preferred at or near the centre, falling off on both sides, also when people take the photo themselves [A: Palmer 2008]. About 4,000 selfies peak with one eye on the vertical midline [A: Bruno 2019]. Within a scene: best target 0.06-0.09 of the width off centre, and flat from 0 to 0.17 [M]. | **Strong** | `place_x` 0.10 | b-roll with a second point of interest |
+| **Centre** | Front-facing subjects are preferred at or near the centre, falling off on both sides, also when people take the photo themselves [A: Palmer 2008]. About 4,000 selfies peak with one eye on the vertical midline [A: Bruno 2019]. Within a scene, people facing the lens did *slightly better* near the third line than centred (64% of 111 photos) [M]. So: both are fine. | **Strong** that it is safe, not that it is best | `place_x` 0.10 | b-roll with a second point of interest |
 | **Symmetry** | Preferred over balance, and balance over closeness, when people rate finished pictures [A: 2025 study]. People photos labelled symmetric score +0.30 (only 50 photos) [M]. | Moderate | bonus only | Off-centre person, or camera not square to the wall |
 | **Diagonals** | Labelled diagonal photos score +0.01 (n = 761 people photos) and **-0.21** indoors (n = 72) [M]. | None found | 0 | Everywhere here |
 | **Leading lines, vanishing point** | Vanishing points attract fixations (10 viewers, 319 images) [A: Borji 2016]. The one eye-tracking study of leading lines (34 viewers) used only photos that *all had* leading lines, so it cannot show that lines help; what it varied was whether a subject was present [P: 2025 study]. Vanishing-point photos score +0.15 (n = 74 people photos) [M]. | Moderate for attention, weak for liking | 0.01, WS 0.08 | Tight shots, where no lines are visible |
 | **Frame within a frame** | No controlled study found, only craft writing. | Unknown | 0.01, WS 0.06 | CU, MCU; when the opening is brighter than the face |
-| **Looking room** | People prefer objects facing **into** the frame [A: Palmer 2008; P: Leyssen 2012 for groups]. Within a scene, moving a turned person 0.08 away from where they look ranks framings better (0.39) than 0.08 towards it (0.28), n = 162; more than 0.2 is too much [M]. | Moderate | 0.05, only if turned > 12 deg | Straight-to-lens |
+| **Looking room** | People prefer objects facing **into** the frame [A: Palmer 2008; P: Leyssen 2012 for groups]. Within a scene, a turned person with space in front beat the mirrored offset by 0.28 sd [.05, .50], in 61% of 67 photos [M]. | Moderate | 0.05, only if turned > 12 deg | Straight-to-lens |
 | **Negative space** | No study found for people on camera. Bigger framings of the same scene are preferred (0.34) [M], so do not crop tighter than the shot needs. | Convention | no own term; `place_x` and `clutter` cover it | CU |
-| **Headroom, eye line** | No perception study found; our crop test gives real curves: best headroom 0.12-0.20 of the frame for medium and large heads, clearly bad below 0.05 and above 0.35; eyes at 0.30-0.36 [M]. | **Strong** | `eyeline` 0.12 | Overhead desk shots |
+| **Headroom, eye line** | No perception study found; our crop test gives real curves: best headroom 0.12-0.20 of the frame for medium and large heads, clearly bad below 0.05 and above 0.40; eyes at 0.30-0.36 [M]. | **Strong** | `eyeline` 0.12 | Overhead desk shots |
 | **Eye-level camera** | Trust was highest at eye level (5.0 of 7) against 30 deg low (4.3) and 30 deg high (4.6, p = .08); attractiveness unchanged [P: Baranowski & Hecht 2018, 1 m, 12 actors]. Nothing was tested between 0 and 30 deg. | Moderate, for extremes | 0.08 | Overhead tutorial shots |
 | **Distance to the face** | Same faces at 45 cm got lower trust, competence and attractiveness ratings, and less money in a trust game, than at 135 cm [P: Bryan 2012]. 50 mm portraits rated less attractive than 85 or 105 mm, framed alike [A: Trebicky 2016]. Nose width appears 30% larger at 30 cm [secondary: Ward 2018]. | **Strong** | 0.10, CU 0.12 | Wide shots (always far enough) |
 | **Edge stretch from a wide lens** | A sphere off axis by angle t is drawn 1/cos(t) too long: exact geometry. Wide phone cameras (70-120 deg) visibly stretch faces near the edge [A: Shih 2019]. | Strong (geometry) | 0.03 | Person near the centre |
@@ -222,7 +222,7 @@ full-frame 50 mm f/1.8 about **52 px**. On a phone, separation has to come from 
 
 ## 7. What people prefer, measured on framings of the same scene
 
-**Data.** GAICD v2: 3,336 photos, about 86 crops each, every crop rated by 7 people [P: Zeng 2020]. We kept the 353 photos with one dominant face and
+**Data.** GAICD v2: 3,336 photos, about 86 crops each, every crop rated by 7 people [P: Zeng 2020, which describes the smaller v1; photo count ours]. We kept the 353 photos with one dominant face and
 asked, inside each photo, which rule orders the crops as people did. Crops that cut the head are excluded here, so "do
 not cut the head" cannot explain the result, and the general liking for bigger crops is removed (337 photos, 24,212 crops).
 
@@ -234,6 +234,20 @@ not cut the head" cannot explain the result, and the general liking for bigger c
 
 *Control:* giving every photo the face position of another photo drops these to 0.03-0.08, so the effect is about the face and
 not about how the crops were cut.
+
+The most direct test compares crops of the *same* photo (sd = spread of ratings inside a photo, size effect removed):
+
+| Same photo, first against second | Difference | First wins in | Photos |
+|---|---|---|---|
+| eyes .28-.38 down, against .44-.54 | **+0.77 sd** [.65, .88] | 85% | 161 |
+| person near the third line (.13-.20 off centre), against centred (< .06) | +0.07 [-.05, .20] | 53% | 218 |
+| the same, people facing the lens only | +0.25 [.09, .39] | 64% | 111 |
+| the same, turned people only | -0.12 [-.34, .07] | 42% | 107 |
+| person past the third line (> .22), against near it | **-1.39** [-1.48, -1.30] | 4% | 165 |
+| turned, space in front, against the same offset with space behind | +0.28 [.05, .50] | 61% | 67 |
+
+(Centred ranks better than the third point in the table above only because a target near the cliff also rewards crops beyond it.
+Aiming a little inside the third line is therefore the safe choice.)
 
 Human response curves (mean rating in within-photo standard deviations):
 
@@ -317,7 +331,7 @@ of 15 only a third of the time. No score will do better than "one of these five"
 
 - *Learned aesthetic model as the main score:* cannot explain itself, weak on framing (0.13-0.37), unsafe on renders.
 - *Phi grid, golden spiral, golden triangle, diagonal terms:* no support (section 2), and an optimiser will chase them.
-- *Snapping to the third line:* measurably worse than centre-to-third.
+- *Snapping to the third line:* no gain over staying between centre and third (53% against 47%), and it sits next to the cliff.
 - *Colour-harmony templates:* contradicted by the largest data set.
 - *Saliency network:* the renderer already knows where the person is.
 - *Plain weighted sum, or product of terms:* the first hides one fatal flaw, the second lets one weak convention sink a good frame.
