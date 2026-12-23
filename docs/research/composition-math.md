@@ -5,7 +5,7 @@ evidence supports, gives a formula for every rule that can be read from a render
 in plain words *why* a frame is good. A tested reference implementation is in [`composition_checks/`](composition_checks/).
 
 Marks used throughout: **[M]** measured by us for this note, **[P]** read in the paper itself, **[A]** read in the abstract
-only, **[C]** craft convention, no study found.
+only. The verdict "Convention" means photographers say so and we found no study.
 
 ## 1. Short answer
 
@@ -147,8 +147,8 @@ data set varies light, merger, distance and placement together. Renormalise over
 | WS (b-roll) | .08 | .05 | .06 | .03 | 0 | .02 | .02 | .08 | .10 | .05 | .05 | .03 | .09 | .06 | .10 | .08 | .06 | .05 |
 
 **Total** = `100 * (0.7 * weighted mean + 0.3 * worst critical term)`, or 0 if rejected. Critical: `size, eyeline, place_x,
-lookroom, distance, elevation, separation, gap, merger, clutter_ring, rivals`. The second half matters: with a plain
-weighted mean, a camera looking up 20 deg still scored 91 out of 100 in our test, because sixteen good terms hid one bad one.
+lookroom, distance, elevation, separation, gap, merger, clutter_ring, rivals`. The second half matters: while
+`elevation` was not on the critical list, a camera looking up 20 deg still scored 91 out of 100 in our test, because the good terms hid the one bad one.
 
 **Light** belongs to the lighting engine. The frame score only needs its preview, and uses it through `separation` and
 `rivals` (a window behind the person fails both). Suggested hand-over: reject if the face is more than 2 stops darker than the
