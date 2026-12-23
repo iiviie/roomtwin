@@ -91,7 +91,7 @@ def true_at(kind, name):
     return None if at is None or None in at else at
 
 
-def perfect_answers(J, views, noise=0.0, seed=0):
+def perfect_answers(J, views, noise=0.0, seed=0, openings=False):
     """What a reader with perfect eyes (plus noise, sheet units) would write. Covered corners are given too."""
     rng, out = np.random.default_rng(seed), []
     for o in J["objects"]:
@@ -113,7 +113,21 @@ def perfect_answers(J, views, noise=0.0, seed=0):
                 points[n] = named
         if boxes:
             out.append(dict(id=o["id"], kind=o["kind"], name=o.get("name", o["id"]), on=o.get("on") or "floor", movable=False, tags=[], attrs={}, boxes=boxes, points=points))
-    ids = {o["id"] for o in out}
+    for q in J["room"]["openings"] if openings else ():
+        (a, face), (b, _) = (spec.on_wall(J, q["wall"], q[s]) for s in ("s0", "s1")); boxes, points = {}, {}
+        if np.cross([np.sin(np.radians(face)), 0, np.cos(np.radians(face))], np.subtract(b, a))[1] < 0:      # who looks at the wall from inside has s0 on the right
+            a, b = b, a
+        for n, v in views.items():
+            named = {}
+            for s, e in (("left", a), ("right", b)):
+                for l, y in (("top", q["y1"]), ("bottom", q["y0"])):
+                    px, z = v.project([e[0], y, e[2]])
+                    if z[0] > .1 and v.in_frame(px, z)[0]:
+                        named[f"{l}_{s}"] = [round(float(c), 1) for c in px[0] / T.unit(v) + rng.normal(0, noise, 2)]
+            if len(named) >= 2:
+                xy = np.array(list(named.values())); boxes[n], points[n] = [float(c) for c in (*np.maximum(xy.min(0) - 10, 0), *(xy.max(0) + 10))], named
+        out.append(dict(id=q["kind"], kind=q["kind"], name=q["kind"], on="wall", movable=False, tags=[], attrs={}, boxes=boxes, points=points))
+    ids = {o["id"] for o in out} | {"wall"}
     for o in out:
         o["on"] = o["on"] if o["on"] in ids | {"floor"} else "floor"
     return {"schema": T.SCHEMA, "read_by": "test", "objects": out}

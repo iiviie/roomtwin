@@ -1,6 +1,7 @@
-"""How far is a room made by `roomtwin new` from the truth? For the invented demo room, whose cameras and walls are known.
+"""How far is a room made by `roomtwin new` from the truth? For the invented rooms, whose cameras and walls are known.
 
     .venv/bin/python tests/capture/compare_demo.py work/capture/rooms/demo14
+    .venv/bin/python tests/capture/compare_demo.py work/capture/rooms/x altbau          # a room of tests/capture/rooms/
 
 cameras  after the best similarity transform: errors of the shape, independent of scale
 scale    size of our room / true size
@@ -22,7 +23,7 @@ HERE = Path(__file__).resolve().parent
 
 def compare(path, truth=HERE / "demo_cams.json", scene=HERE.parents[1] / "rooms/demo/room.json"):
     room, T = Room(path), {c["name"]: c for c in json.loads(Path(truth).read_text())}
-    V, J, S = room.views(), spec.load(scene), room.shell()
+    V, J, S = room.views(), json.loads(Path(scene).read_text()), room.shell()
     C = lambda c: -np.array(c["R"]).T @ np.array(c["t"])
     a = align_cameras(np.array([T[n]["R"] for n in V]), np.array([C(T[n]) for n in V]), np.array([v.R for v in V.values()]), np.array([v.C for v in V.values()]))
     s, R, t = a["s"], a["R"], a["t"]                           # true room -> our frame: x = s R X + t
@@ -51,4 +52,5 @@ def compare(path, truth=HERE / "demo_cams.json", scene=HERE.parents[1] / "rooms/
 
 
 if __name__ == "__main__":
-    print(json.dumps(compare(sys.argv[1]), indent=1))
+    names = [HERE / f"rooms/{sys.argv[2]}{e}.json" for e in ("_cams", "")] if len(sys.argv) > 2 else []
+    print(json.dumps(compare(sys.argv[1], *names), indent=1))

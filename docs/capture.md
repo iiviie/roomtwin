@@ -6,7 +6,7 @@ the program checks those points. Turning them into furniture is the next part (`
 
 ```bash
 .venv/bin/python -m roomtwin.cli doctor                                  # is everything installed?
-.venv/bin/python -m roomtwin.cli new ~/Desktop/photos --out rooms/x      # add --known "ceiling=2.60" if you know one length
+.venv/bin/python -m roomtwin.cli new ~/Desktop/photos --out rooms/x      # add --known "ceiling=2.60": one length from a tape measure
 .venv/bin/python -m roomtwin.cli objects rooms/x --tasks                 # writes task sheets, says what to do, checks the answers
 ```
 
@@ -16,7 +16,7 @@ In Claude Code, "turn the photos in ~/Desktop/photos into my room" does all of i
 
 12 or more, standing, from every corner and from the middle, each piece of furniture in two photos from clearly different places, with its feet on the floor
 visible. Include each wall's corners, the ceiling once or twice, and the door from inside. Do not zoom or crop, and do not move things in between. HEIC and JPEG
-work. The lens comes from the EXIF data; without it 26 mm is assumed and the program says so. Photos taken more than 20 minutes apart become separate sessions, because things may have moved
+work. Measure one length with a tape while you are there, best the ceiling or the longest wall: photos do not contain the size of a room (next but one section). The lens comes from the EXIF data; without it 26 mm is assumed and the program says so. Photos taken more than 20 minutes apart become separate sessions, because things may have moved
 (`--session-gap`).
 
 ## Files of a room
@@ -25,8 +25,8 @@ work. The lens comes from the EXIF data; without it 26 mm is assumed and the pro
 |---|---|---|
 | `cams.json` | per photo: `K`, size, `R`, `t` (metres, floor y = 0), `session` | may |
 | `shell.json` | walls, ceiling, openings, with the evidence and `assumed` sides | may |
-| `room.json` | the result, `roomtwin.scene/1` (`docs/design.md`) | may |
-| `capture.json` | scale hints, expected error, floor check, timings | may |
+| `room.json` | the result, `roomtwin.scene/1` (`docs/design.md`). It counts for walls and openings too, once it exists: `shell.json` is only the evidence | may |
+| `capture.json` | where the size comes from and how sure it is, your measured lengths, unfinished steps, floor check, sharpness of the photos, timings | may |
 | `answers.json` | what was read off the photos (format: `roomtwin/capture/tasks.py`) | may |
 | `private/` | upright copies of the photos, task sheets, overlays, `checks/plan.png` | never |
 | `work/` | network output, depth maps, logs, `room.blend` | never |
@@ -36,14 +36,16 @@ work. The lens comes from the EXIF data; without it 26 mm is assumed and the pro
 
 ## The six steps
 
-Each step is skipped when its files exist, so after an interruption the same command goes on. `--redo cameras` (or `photos`, `mono`, `frame`, `depth`, `shell`)
-repeats from there. The networks run behind the queue (`roomtwin/gpulock.py`) in pieces of at most 8 minutes.
+Each step is skipped when it is done, so after an interruption the same command goes on. It starts again by itself when the photos in the folder have changed (a photo
+more, a blurred one less), and refuses a folder with quite different photos. `--redo cameras` (or `photos`, `mono`, `frame`, `depth`, `shell`)
+repeats from there. New walls mean an empty `room.json`: the old one is kept in `work/room_before_redo.json`, and `roomtwin objects` puts the furniture back from the answers.
+The networks run behind the queue (`roomtwin/gpulock.py`) in pieces of at most 8 minutes.
 
-1. **Photos.** Upright copies, focal length from EXIF, sessions, a warning about blurred ones. Photos whose shape MASt3R's loader cannot take exactly (16:9) lose a few pixel rows.
+1. **Photos.** Upright copies, focal length from EXIF, sessions, a warning about shaken ones (how steep the strongest edges are, in the worst direction; `photos.sharpness`). Photos whose shape MASt3R's loader cannot take exactly (16:9) lose a few pixel rows.
 2. **Cameras.** MASt3R with the known focal lengths, every photo against every other (`methods/mast3r/run.py`).
 3. **Depth of single photos.** MoGe-2, with the lens from EXIF and with its own guess (`methods/monodepth/run.py`).
-4. **Floor, up, walls, scale** (`capture/frame.py`, `capture/scale.py`). "Up" starts from how people hold phones: the direction that is most square to all the photos' horizontal axes. The
-   floor is the lowest large level plane below the cameras. The wall direction is the peak of the surface normals. Scale: next section.
+4. **Floor, up, walls, size** (`capture/frame.py`, `capture/scale.py`). "Up" starts from how people hold phones: the direction that is most square to all the photos' horizontal axes. The
+   floor is the lowest large level plane below the cameras. The wall direction is the peak of the surface normals. Size: next section.
 5. **Metric depth** (`roomtwin/metric_depth.py`, method in `docs/rebuild.md`).
 6. **Walls** (`roomtwin/shell.py --room`, method in `docs/shell.md`), from the metric depth instead of the raw points. A ceiling or a whole side that no photo shows is assumed (2.6 m; where the seen things end)
    and listed in `shell.json: assumed` and on the screen. Closed doors look like wall here; they come with the furniture answers.

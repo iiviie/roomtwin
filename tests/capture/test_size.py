@@ -6,9 +6,9 @@ import numpy as np
 import pytest
 
 from roomtwin import cli, spec
-from roomtwin.capture import new as N, scale as sc, size
+from roomtwin.capture import new as N, objects as O, scale as sc, size, tasks as T
 from roomtwin.capture.rooms import Room
-from tests.capture.conftest import SEEN, hints_for, invented, sizes_of
+from tests.capture.conftest import SEEN, hints_for, invented, perfect_answers, sizes_of
 
 
 # --------------------------------------------------------------------------------------------------- how sure
@@ -89,6 +89,17 @@ def test_names_are_checked_before_anything_runs(made, capsys):
     assert sc.parse_known("ceiling height=2.6")[0] == "ceiling"
     r = made("tiny"); size.apply_known(r, [("desk width", 1.2)])
     assert "noted and will be used once its corners are read" in capsys.readouterr().out and r.report()["known_later"] == [["desk width", 1.2]] and "Noted, not used yet: desk width" in N.summary(r)
+
+
+@pytest.mark.parametrize("name", ["altbau", "tiny"])
+def test_corners_of_door_and_desk_sharpen_the_size_and_a_noted_length_decides_it(made, name, capsys):
+    r = made(name); J, V = invented(name); A = perfect_answers(J, V, noise=1.0, openings=True); err, _ = T.check(A, V, scene=J); assert not err, err[:2]
+    before = sizes_of(r)["room"]; r.answers_path.write_text(json.dumps(A)); O.refine_scale(r, A)
+    c, k = r.report()["scale"], sizes_of(r); assert max(k.values()) - min(k.values()) < 1e-3
+    assert {"door", "desk"} <= {h["name"] for h in c["hints"]} and abs(k["room"] - 1) < abs(before - 1) and abs(k["room"] - 1) < 2 * c["sigma"] < .09
+    O.refine_scale(r, A); assert sizes_of(r)["room"] == pytest.approx(k["room"], rel=1e-5) and "by +0.0 %" in capsys.readouterr().out        # again: nothing more to correct
+    size.apply_known(r, [("desk width", 1.4 if name == "altbau" else 1.2)], lambda w: size.measured(A, r.views(), w))
+    assert sizes_of(r)["room"] == pytest.approx(1, abs=.01) and sc.is_known(r.report()["scale"])
 
 
 # --------------------------------------------------------------------------------------------------- all or nothing
