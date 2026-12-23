@@ -313,7 +313,7 @@ def set_tidy(scene, tidy=True):
 
 def setup_scene(scene, J):
     scene.unit_settings.system = "METRIC"; scene.unit_settings.length_unit = "METERS"
-    r = scene.render; r.engine = "BLENDER_EEVEE"; r.film_transparent = False
+    r = scene.render; r.engine = "BLENDER_EEVEE"; r.film_transparent = False; r.hair_type = "STRIP"      # hairs as thin as they are; the default draws each at least a pixel wide
     v = scene.view_settings; scene.display_settings.display_device = "sRGB"; v.view_transform = J.get("look", {}).get("view_transform", "Filmic")      # closer to this project's phone photos than AgX on every photo tried: AgX turns wood salmon and yellow paper white
     try: v.look = J.get("look", {}).get("look", "Medium High Contrast")
     except TypeError: v.look = "None"
@@ -365,5 +365,6 @@ def build(J, session=None, tidy=False, cams=None, root=None):
     if not first: set_ambient(s)
     k = 0
     for o in s.objects:                      # one stable id per real thing for the object-index pass
-        if o.type == "MESH": k += 1; o.pass_index = k
+        if o.type == "MESH" and not o.get("rt_part"): k += 1; o.pass_index = k
+    for o in person().children_recursive if person() else (): o.pass_index = person().pass_index
     set_tidy(s, tidy); bpy.context.view_layer.update(); return ids

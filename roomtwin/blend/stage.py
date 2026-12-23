@@ -19,6 +19,7 @@ def show(sc, cam, long_side=None):
         o = things.get(c["id"])
         if not o: print(f"BLEND shot {cam.name}: {c['id']} is not in this file, so it cannot be moved"); continue
         S.take_away(o) if c["do"] == "take_away" else S.move(o, c.get("pos"), c.get("yaw_deg"))
+        if o.get("rt_kind") in ("desk", "table") and S.person() and not S.person().hide_render: settle(sc, cam=cam)      # the hands follow the table
     if "rt_exposure" in cam: sc.view_settings.exposure = cam["rt_exposure"]
     sc["rt_shown"] = cam.name; L = bpy.data.collections.get("Shots"); i = list(L.objects).index(cam) if L and cam.name in L.objects else None
     if i is not None: sc["rt_shot_index"] = i      # the line that is lit in the panel's list
@@ -30,5 +31,28 @@ def pose(sc, q, cam=None):
     if not p: return
     S.hide(p, not q)
     if not q: return
-    p.location = S.p_z(q["pos"]); p.rotation_euler.z = math.radians(q.get("yaw_deg", 0)); subject.set_pose(p, q.get("pose"), q.get("seat_h"))
+    p.location = S.p_z(q["pos"]); p.rotation_euler.z = math.radians(q.get("yaw_deg", 0)); settle(sc, q.get("pose"), q.get("seat_h"), cam, away=(q.get("look") or json.loads(cam.get("rt_shot", "{}")).get("look")) == "away" if cam else False)
     S.bring_chair(sc, q.get("seat"))      # a shot that says where the chair goes overrules this right after
+
+
+def settle(sc, pose=None, seat_h=None, cam=None, away=False):
+    """Make the figure fit where it is now: hands on the table when it sits at one, face and eyes to the camera (away: past it). Call it after moving the person or the camera."""
+    p = S.person(); cam = cam or sc.camera
+    if not p: return
+    subject.set_pose(p, pose, seat_h, table_ahead(sc, p) if (pose or p.data["rt_pose"]) != "standing" else None); M = S.world(p)
+    subject.gaze(p, None if away or not cam else S.world(cam).translation, M)
+
+
+def table_ahead(sc, p, reach=.50):
+    """(height of the top, distance of its edge from the person's hips) of the desk or table in front of somebody who sits, None when there is none within reach."""
+    M = S.world(p); best = None
+    for o in sc.objects:
+        if o.get("rt_kind") not in ("desk", "table") or o.hide_render: continue
+        W = S.world(o); B = [Vector(q) for q in o.bound_box]; lo, hi = (Vector([f(q[i] for q in B) for i in range(3)]) for f in (min, max)); top = (W @ hi).z; I = W.inverted()
+        if not .55 < top < .90: continue
+        for y in [.02 * i for i in range(4, int(reach / .02) + 1)]:
+            q = [I @ (M @ Vector((x, -y, top - .01))) for x in (-.13, .13)]
+            if all(lo.x < v.x < hi.x and lo.y < v.y < hi.y for v in q):
+                if not best or y < best[1]: best = (top, y)
+                break
+    return best

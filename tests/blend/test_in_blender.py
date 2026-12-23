@@ -35,5 +35,9 @@ def test_scene_promises():
     blender("--factory-startup", "--python-exit-code", 3, "--python", HERE / "check_scene.py", want="SCENE ALL OK")
 
 
+def test_every_shot_shows_what_was_planned():
+    blender("--factory-startup", "--python-exit-code", 3, "--python", HERE / "check_shots.py", want="SHOTS ALL OK")
+
+
 def test_every_kind_has_a_builder_of_the_right_size():
     blender("--factory-startup", "--python-exit-code", 3, "--python", HERE / "gallery.py", want="GALLERY ALL OK")
