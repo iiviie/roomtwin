@@ -112,7 +112,7 @@ def test_walls_share_a_paint_and_the_odd_one_gets_its_own(J0):
 
 
 def test_a_second_run_gives_the_same_room(J0, shots):
-    J = copy.deepcopy(J0); J["objects"][0]["mat"] = "#a8402f"; K.colour(J, shots); once = json.dumps(J); K.colour(J, shots); assert json.dumps(J) == once
+    J = copy.deepcopy(J0); J["objects"][0]["mat"] = "#a8402f"; K.colour(J, shots); once = copy.deepcopy(J); K.colour(J, shots); assert J == once
 
 
 def test_a_seat_of_the_same_colour_gets_no_cushion(J0):
