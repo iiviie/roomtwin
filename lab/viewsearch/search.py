@@ -163,9 +163,9 @@ def _dist(S, X, s, x):
     return out
 
 
-def pick(a, k=6, tau=1.):
-    """greedy: best first, skip anything closer than tau to a pick (MMR with an infinite penalty inside tau)"""
-    order = np.argsort(-a.score, kind="stable")
+def pick(a, k=6, tau=1., top=None):
+    """greedy: best first, skip anything closer than tau to a pick (MMR with an infinite penalty inside tau). top: look only at the best `top`"""
+    order = np.argsort(-a.score, kind="stable")[:top]
     b = a[order]
     free, out = b.score > 0, []
     while len(out) < k:
@@ -219,6 +219,22 @@ def feasible_many(X, boxes, rects):
     return np.array([feasible(X[i], boxes, rects) for i in range(len(X))])
 
 
+# (seeds, how different they must be, rounds, samples per round): many seeds briefly, the survivors longer
+QUICK = ((64, .4, 4, 24), (32, .5, 4, 24)), (6, 32)
+PLAN = ((512, .35, 5, 24), (256, .4, 5, 24), (64, .5, 8, 32)), (10, 48)
+SLOW = ((1024, .3, 5, 32), (512, .4, 5, 32), (128, .5, 10, 48)), (15, 64)
+
+
+def polish(room, ctx, a, npx=96, plan=PLAN, k=6, tau=1., seed=0):
+    """funnel of independent polishes, everything scored on the way stays in the pool; then the k picks, kept apart while they settle"""
+    n, bag = 0, [a]
+    for i, (seeds, t, rounds, lam) in enumerate(plan[0]):
+        n += refine(room, ctx, a[pick(a, seeds, t, top=30000)], npx, rounds, lam, 0., seed * 10 + i, bag)[1]
+        a = Shots.cat(bag); bag = [a]
+    r, m = refine(room, ctx, a[pick(a, k, tau)], npx, *plan[1], tau, seed * 10 + 9)
+    return r[np.argsort(-r.score)], n + m
+
+
 class Ctx:
     def __init__(self, room):
         self.room = room
@@ -240,7 +256,7 @@ def candidates(room, g, lenses=(0, 1, 2, 3), aspects=(0, 1)):
     return S, C, np.array(g["U"], float), np.array(g["FA"], float), np.array(lenses, float), np.array(aspects, float)
 
 
-def search(room, k=6, mode="budget", budget=20000, npx=96, g=GRID, tau=1., aspects=(0, 1), do_refine=True, batch=4096, seeds=256):
+def search(room, k=6, mode="budget", budget=20000, npx=96, g=GRID, tau=1., aspects=(0, 1), do_refine=True, batch=4096, plan=PLAN):
     """mode 'exact': render in order of the bound until the picks are proven to be the grid's picks; 'budget': stop after `budget` renders."""
     t0 = time.perf_counter()
     ctx, T = Ctx(room), {}
@@ -274,13 +290,9 @@ def search(room, k=6, mode="budget", budget=20000, npx=96, g=GRID, tau=1., aspec
     info.update(rendered=done, certified=bool(cert))
     R = dict(shots=a[picks], grid_score=a.score[picks].copy(), info=info, T=T)
     if do_refine:
-        # many loosely different seeds, polished independently: the best grid point is often not in the best basin
-        bag = [a]
-        _, n1 = refine(room, ctx, a[pick(a, seeds, .4)], npx, rounds=8, lam=32, tau=0., bag=bag)
-        a = Shots.cat(bag)
-        r, n2 = refine(room, ctx, a[pick(a, k, tau)], npx, rounds=6, lam=32, tau=tau, seed=1)
-        R["shots"] = r[np.argsort(-r.score)]
-        info["refine_renders"] = n1 + n2
+        # the best grid point is often not in the best basin, hence many seeds
+        R["shots"], n = polish(room, ctx, a, npx, plan, k, tau)
+        info["refine_renders"] = n
     T["total"] = time.perf_counter() - t0
     info["renders"] = ctx.renders
     return R

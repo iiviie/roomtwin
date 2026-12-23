@@ -47,13 +47,10 @@ def brute(room, g=DENSE, npx=96, chunk=100000):
     p = pick(a)
     dt = time.perf_counter() - t
     best = a[p]
-    # reference = best known: polish 300 loosely different seeds hard, then pick
-    bag = [a]
-    refine(room, ctx, a[pick(a, 300, .3)], npx, rounds=20, lam=48, tau=0., bag=bag)
-    c = Shots.cat(bag)
-    r, nr = refine(room, ctx, c[pick(c)], npx, rounds=15, lam=96)
+    # reference = polish the brute-force survivors with a budget no interactive tool would spend
+    r, nr = polish(room, ctx, a, npx, REF)
     return dict(grid=int(len(S) * len(C) * len(U) * len(FA) * len(LN) * len(AS)), feasible=n, sec=dt, us_per_view=dt / n * 1e6,
-                scores=best.score.tolist(), refined=np.sort(r.score)[::-1].tolist(), hist=hist.tolist()), a
+                scores=best.score.tolist(), polish_renders=nr, refined=np.sort(r.score)[::-1].tolist(), hist=hist.tolist()), a
 
 
 def naive_random(room, n, rng, ctx):
@@ -131,16 +128,16 @@ def run_mapelites(room, n, rng, ctx, batch=1024):
     return a
 
 
-def summarise(room, a, ctx, polish=False):
-    b = a[pick(a)]
-    if polish:
-        bag = [a]
-        refine(room, ctx, a[pick(a, 256, .4)], 96, rounds=8, lam=32, tau=0., bag=bag)
-        c = Shots.cat(bag); b, _ = refine(room, ctx, c[pick(c)], 96, rounds=6, lam=32)
+def summarise(room, a, ctx, refined=False):
+    if not refined:
+        b = a[pick(a)]
+    if refined:
+        b, _ = polish(room, ctx, a)
     return np.sort(b.score)[::-1]
 
 
-VARIANTS = (("ours_quick", 3000, 32), ("ours", 20000, 256), ("ours_slow", 50000, 1500))     # name, renders on the grid, polishing seeds
+REF = ((1024, .3, 8, 48), (512, .4, 8, 48), (128, .5, 12, 48)), (15, 96)
+VARIANTS = (("ours_quick", 3000, QUICK), ("ours", 20000, PLAN), ("ours_slow", 50000, SLOW))     # name, renders on the grid, polishing plan
 
 
 def main():
@@ -158,7 +155,7 @@ def main():
         for name, b, k in VARIANTS:
             ts = []
             for _ in range(3):
-                r = search(room, budget=b, seeds=k); ts.append(r["T"]["total"])
+                r = search(room, budget=b, plan=k); ts.append(r["T"]["total"])
             row[name] = dict(info=r["info"], sec=float(np.median(ts)), T=r["T"], grid=f(r["grid_score"]), scores=f(r["shots"].score))
         r = search(room, mode="exact")
         row["exact"] = dict(info=r["info"], sec=r["T"]["total"], grid=f(r["grid_score"]), scores=f(r["shots"].score))
@@ -168,7 +165,7 @@ def main():
             rng = np.random.default_rng(100 + rep); ctx = Ctx(room)
             t = time.perf_counter(); x, hit = naive_random(room, n, rng, ctx); reps["naive_random"].append((summarise(room, x, ctx), time.perf_counter() - t)); row["naive_face_in_frame"] = hit
             t = time.perf_counter(); x = ctx.score(random_closed(room, n, rng)); reps["random"].append((summarise(room, x, ctx), time.perf_counter() - t))
-            t = time.perf_counter(); x = ctx.score(random_closed(room, 20000, rng)); reps["random_refined"].append((summarise(room, x, ctx, True), time.perf_counter() - t))
+            t = time.perf_counter(); x = ctx.score(random_closed(room, 20000, rng)); x = x[x.score > 0]; reps["random_refined"].append((summarise(room, x, ctx, True), time.perf_counter() - t))
             t = time.perf_counter(); x = run_cma(room, n, rng, ctx); reps["cma"].append((summarise(room, x, ctx), time.perf_counter() - t))
             t = time.perf_counter(); x = run_mapelites(room, n, rng, ctx); reps["mapelites"].append((summarise(room, x, ctx), time.perf_counter() - t))
         for k, v in reps.items():
