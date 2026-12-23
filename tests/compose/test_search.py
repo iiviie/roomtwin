@@ -71,7 +71,8 @@ def test_a_person_who_stays_put():
 
 
 def test_things_without_a_person():
-    S = find_shots(demo(), shots=("BROLL",), budget_s=2); assert len(S) >= 3 and all(s["subject"] is None and s["hero"] for s in S) and len({s["hero"] for s in S}) >= 3
+    J = demo(); S = find_shots(J, shots=("BROLL",), budget_s=2); assert not spec.validate({**J, "shots": S})
+    assert len(S) >= 3 and all(s["subject"] is None and s["hero"] for s in S) and len({s["hero"] for s in S}) >= 3
 
 
 @pytest.mark.parametrize("aspect", ["16:9", "9:16"])

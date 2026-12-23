@@ -1,17 +1,21 @@
-# View search lab
+# View search lab: the measurements only
 
-Prototype for [docs/research/fast-view-search.md](../../docs/research/fast-view-search.md): six good, different shots of a person in a box room in ~2.5 s.
-Synthetic rooms only; the score is a stand-in.
+The raw numbers behind the tables in [docs/research/fast-view-search.md](../../docs/research/fast-view-search.md). The prototype that made them
+has moved into the product, where it works on any `room.json` and with the real score:
 
-```bash
-uv venv --python 3.12 envs/viewsearch && uv pip install --python envs/viewsearch numpy numba trimesh embreex moderngl cma scipy pillow pytest
-cd lab/viewsearch && PY=../../envs/viewsearch/bin/python
-$PY -m pytest -q                       # framing formulas, sign conventions, "proven" == rendering the whole grid
-$PY contact.py 4 /tmp/shots.png        # look at the six shots of room 4 (first run compiles for ~30 s)
-$PY bench_render.py                    # cost per view, six methods          -> results/render.json
-$PY bench_search.py --rooms 10 11      # against brute force (minutes/room)  -> results/search.json ; table.py prints it
-$PY bench_extra.py                     # resolution, weights, forgiving shots, box count, ... -> results/extra.json
-```
+| prototype | now |
+|---|---|
+| `framing.py`, `test_framing.py` | `roomtwin/compose/framing.py`, `tests/compose/test_framing.py` |
+| `render.py`, `score.py` | `roomtwin/compose/fast.py` (compiled), `view.py` (numpy), `terms.py` (one set of rules for both) |
+| `search.py` | `roomtwin/compose/spots.py`, `search.py` |
+| `contact.py` | `roomtwin/compose/sheet.py` |
+| `rooms.py` | `tests/compose/random_rooms.py` |
+| `bench_search.py` | `tests/compose/validate.py brute` |
 
-`rooms.py` room generator, `framing.py` closed-form camera, `render.py` ID+depth buffers, `score.py` tiered score with an upper bound, `search.py` the search.
-`results/search_heldout.json` is the table in the document; `search_v1_coarse_grid.json` is the first version on the tuning rooms.
+The renderer comparison (`bench_render.py`: six ways to draw a view) and the side experiments (`bench_extra.py`) need the old code:
+`git show 2de43f7:lab/viewsearch/bench_render.py`, or check out that commit to run them.
+
+- `results/render.json` cost per view of six methods
+- `results/search_heldout.json` search against brute force on held-out rooms, the table in the document
+- `results/search_v1_coarse_grid.json` the first version, on the tuning rooms
+- `results/extra.json` resolution, weights, forgiving shots, box count

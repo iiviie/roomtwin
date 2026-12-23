@@ -27,7 +27,7 @@ crosses between parts. Add a kind or a field there first, with a test.
 | `lights[]` | `id, kind, pos, yaw_deg, lumens, cct, on, movable, owned` + options. `sigma_lumens` when known |
 | `light_presets{}` | `name: {lights: {id: {on, lumens, cct, pos?, yaw_deg?}}, wb, exposure?, score, why[]}` |
 | `subject` | `pos, yaw_deg, pose (standing, seated, talking), height, seat_h` |
-| `shots[]` | `name, pos, look_at, lens, aspect, preset, subject, shot (CU, MCU, MS, WS), score, why[] , fix[], terms{}` |
+| `shots[]` | `name, pos, look_at, lens, aspect, preset, subject, shot (CU, MCU, MS, WS, BROLL), score, why[] , fix[], terms{}`; from `find_shots` also `steady` (average score when phone and person end up a little off), `how[]` (steps to set it up), `phone {height_cm, distance_m, tilt_deg, support}`, `moves {chair id: {pos, yaw_deg} or {absent: true}}` (what to move first; a renderer must do the same), `hero` (BROLL: the id of the thing shown, or `on:<id>` for the things on it; `subject` is then null) |
 | `phone` | `lenses {"1x": mm_eq}`, `video_crop` |
 
 Conventions: metres, y up, yaw 0 faces +z, `pos` = centre of the footprint at the underside (exceptions: `spec.MOUNTED`), all `points` in room
@@ -53,7 +53,9 @@ A part never edits another part's files. It asks for a change by writing it in i
 
 ```python
 # compose
-find_shots(J, k=6, shots=("MCU","MS","WS"), aspect="16:9", subject=None, budget_s=10) -> [shot dict]       # ready for J["shots"]
+find_shots(J, k=6, shots=("MCU","MS","WS"), aspect="16:9", subject=None, wish=None, budget_s=10, preset=None) -> [shot dict]   # ready for J["shots"]
+    # wish = {background, side, seat, window, lens, look, preset}, all optional: docs/compose.md
+backdrops(J, aspect="16:9", preset=None) -> [{"name", "walls", "score", "why", "against", "shot"}]    # best wall or corner first
 score_view(J, view) -> {"total": 0..100, "terms": {name: 0..1}, "why": [str], "fix": [str], "rejected": str|None}
     # view = {pos, look_at | yaw/pitch, lens, aspect, subject, preset}. The same function ranks, explains and drives the panel.
 # light
