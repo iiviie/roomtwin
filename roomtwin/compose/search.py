@@ -164,12 +164,13 @@ def checked(J, shots, aspect, wish, subject):
 class Search:
     """One room, one format. Everything runs in the room frame turned so that walls follow the grid."""
 
-    def __init__(self, J, aspect="16:9", subject=None, wish=None, preset=None, threads=4, dress=None, key=None):
+    def __init__(self, J, aspect="16:9", subject=None, wish=None, preset=None, threads=4, dress=None, key=None, gone=()):
         nb.set_num_threads(min(threads, nb.config.NUMBA_NUM_THREADS)); self.wish = wish = dict(wish or {}); self.J, self.aspect = J, aspect; self.renders = 0
         K, self.back = spec.aligned({**J, "subject": {**(J.get("subject") or {"pos": [0, 0, 0]}), **(subject or {})}}); own = K.pop("subject"); self.turned = spec.main_yaw(J)
         fixed = {**own, **{k: v for k, v in (subject or {}).items() if k not in ("pos", "yaw_deg")}} if subject and "pos" in subject else {}
         if subject and "yaw_deg" not in subject: fixed.pop("yaw_deg", None)
         self.S = S = Scene({**K, "subject": {k: v for k, v in own.items() if k in ("height", "colors")}}, preset or wish.get("preset"), height=own.get("height"), dress=dress, key=key)
+        if gone: S.hide(gone)                                                                        # things that would be cleared away; the arrays keep them (Scene.without)
         lens, self.crop = framing.lenses(J); want = wish.get("lens"); self.lens = [k for k in lens if want is None or k in np.atleast_1d(want)] or list(lens)
         self.tans = np.array([framing.half_tans(lens[k], aspect, self.crop) for k in self.lens]); self.mm = np.array([lens[k] for k in self.lens])
         self.places = spots.Spots(S, fixed, wish.get("seat"), away=wish.get("look") == "away"); self.looks_at = bool(fixed) and "yaw_deg" in fixed
@@ -269,7 +270,7 @@ PLANS = {"quick": (4000, ((64, .4, 4, 16), (24, .5, 5, 24)), 100, 30), "normal":
 def candidates(F, shots, plan, seed=0, clock=None):
     """Steps 2 to 4. -> Pool of everything good that was seen, ranked by small pictures."""
     rng = np.random.default_rng(seed); pools = []; cols = [SHOTS.index(s) for s in shots]; T0 = time.perf_counter()
-    todo = [(c, 0, False) for c in cols if c < BROLL] + [(BROLL, h, False) for h in range(len(F.S.heroes)) if BROLL in cols]
+    todo = [(c, 0, False) for c in cols if c < BROLL] + [(BROLL, h, False) for h in range(len(F.S.heroes)) if BROLL in cols and F.A.hero_box[h].any()]
     if 2 in cols and not F.wish.get("seat") and any(l["what"] == "desk" for l in F.places.labels): todo.append((2, 0, True))      # three seats at the desk among a hundred places to stand would hardly be looked at
     for col, hero, desk in todo:
         F.desk_only = desk or F.wish.get("seat") == "desk"; a = F.first_look(col, plan[0] if col < BROLL else plan[0] // 6, rng, hero)

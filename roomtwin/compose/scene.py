@@ -322,7 +322,21 @@ class Scene:
         self.by_id = by; zero = np.zeros(0); self.A = Arr(self.poly, H, quads, qn, np.ascontiguousarray(B), chair0, np.ascontiguousarray(loc), home, np.zeros(len(B), np.int64), zero, ca, cb, np.array(group, np.int64), np.append(rival, 0.),
                      np.append(rival_ms, 0.), np.append(frame, 0), np.append(detail, 0.), np.append(notice, 0.), np.append(nice, 0.), np.append(mess, 0.), np.append(tall, 0), np.zeros((0, 6)), 0., np.zeros((0, 8)), np.zeros(0, np.int64), 0., *self._heroes(gid, owner), *[zero] * 5,
                      Y[self.room_surfaces:].copy(), zero, np.append(outline, 0.), np.append(cover, 0.), self._mirrors(gid), float((J.get("phone") or {}).get("tripod_m", TRIPOD)))
-        self.relight(self.preset, key); self.pose("standing"); self.pose("talking", .47)
+        self.hero_box0 = self.A.hero_box; self.relight(self.preset, key); self.pose("standing"); self.pose("talking", .47)
+
+    hidden = frozenset()
+
+    def _sunk(self, gone):
+        B = self._all.copy(); i = [i for i, o in enumerate(self.owner) if o in gone]; B[i, 1] = -50.; B[i, 3:6] = 1e-3; return B
+
+    def without(self, gone):
+        """The arrays with some things (and what stands on them) cleared away: microseconds, for trying out what is worth clearing. The light on the rest stays as it was."""
+        gone = {k for g in gone for k in spec.riders(self.J0, g)}; out = np.array([o in gone for o in self.owner], bool)
+        return self.A._replace(boxes=np.ascontiguousarray(self._sunk(gone)), hero_box=np.ascontiguousarray(self.hero_box0 & ~out))
+
+    def hide(self, gone):
+        """The same for good, until the next hide()."""
+        self.A = self.without(gone); self.hidden = frozenset(k for g in gone for k in spec.riders(self.J0, g)); return self
 
     def relight(self, preset, key=None):
         """The same room under another preset (a name, a dict without lamps of its own, None): changes self.J, self.preset and self.A."""
@@ -336,6 +350,7 @@ class Scene:
             r = [i for i, w in enumerate(self.owner) if w == o["id"]]
             if r and "pos" in q.get(o["id"], {}): b, _ = spec.boxes({"lights": [o]}); B[r] = b[:len(r)] if len(b) >= len(r) else np.vstack([b, np.tile(b[-1:], (len(r) - len(b), 1))])
         B[away, 1] = -50.; B[away, 3:6] = 1e-3     # out of sight, out of the way
+        self._all = np.ascontiguousarray(B); B = self._sunk(self.hidden)
         emit, rival = np.zeros(len(self.albedo)), self._rival.copy(); emit[:len(self.dusk)] = self.dusk; lamps, lamp_id, E, prac = [], [], 0., []; self.prac_ids = []
         for j, o in enumerate(L):
             if not o["on"]: continue

@@ -1,0 +1,143 @@
+"""Finds shots by what they are worth in the end: frame and light together, after the few chores that are worth it. docs/direct.md has the reasons.
+
+  1 frames   the shot search (compose) in a room whose clutter is gone and with a good light beside the phone taken for granted
+  2 light    for the best few hundred frames: every mix of the lamps x every place of the movable light, frame and light weighed together
+  3 chores   the room as it is comes back; a chore is asked for only when it brings enough, three at most
+  4 exact    the finalists: moved a little to where they are best, light searched again in full, then both scores from the finished room.json
+"""
+import copy, math, time
+import numpy as np
+from .. import light, spec
+from ..compose import search as cs, terms, view, words as cw
+from ..compose.fast import evaluate
+from ..compose.spots import QT
+from . import clear, words
+from .lights import Lights
+
+GROUPS = {"talk": ("MCU", "MS"), "desk": ("MS",), "wide": ("WS",), "detail": ("BROLL",)}
+SHARE = {"talk": 3, "desk": 1, "wide": 1, "detail": 1}                 # of six shots, when no group is asked for
+KEY = 220., 50.                                    # lux on the face and in the room of the good light the first step takes for granted
+LOOK = {"talk": 110, "desk": 50, "wide": 60, "detail": 36}            # frames per group that go to step 2
+LAST = 3                                           # finalists per shot that is wanted
+POOR = 45                                          # nobody is sent to set up a shot below this
+
+
+def worth(frame, lit):
+    """What a shot is worth: both have to be good, so a fine frame in bad light is a bad shot."""
+    return np.sqrt(np.maximum(frame, 0) * np.maximum(lit, 0))
+
+
+class Director:
+    def __init__(self, J, when="night", aspect="16:9", wish=None, threads=3, group=None, seed=0, subject=None):
+        old = {n for n, p in (J.get("light_presets") or {}).items() if p.get("by") == "direct"}; self.J = {**J, "shots": [], "light_presets": {n: p for n, p in (J.get("light_presets") or {}).items() if n not in old}}
+        if self.J.get("start_preset") in old: self.J.pop("start_preset")
+        self.group, self.aspect, self.seed = group, aspect, seed; self.lights = Lights(light.prepare(self.J), when); self.when = when; self.chores = clear.chores(self.J); wish = {**({"seat": "desk"} if group == "desk" else {}), **(wish or {})}
+        glow = {i: float(self.lights.lab.by_id[i]["kind"] in ("lamp", "fairy", "pendant")) for i in self.lights.fixed}; every = [i for c in self.chores for i in c["ids"]]
+        self.F = cs.Search(self.J, aspect, subject, wish, self.lights.preset(glow), threads, key=KEY, gone=every); self.S = self.F.S; self.wish = wish; self.masks = [clear.boxes_of(self.S, c) for c in self.chores]
+
+    # ---- 1
+
+    def frames(self, plan="quick"):
+        F = self.F; F.warm(); kinds = tuple(dict.fromkeys(s for g in ([self.group] if self.group else GROUPS) for s in GROUPS[g])); a = cs.candidates(F, kinds, cs.PLANS[plan], self.seed); F.allowed = np.ones(4, bool)
+        if a is None or not len(a): return None
+        desk = F.at_desk(a.Q); self_ = np.where(a.col == terms.BROLL, "detail", np.where(a.col == 3, "wide", np.where((a.col == 2) & desk, "desk", "talk"))); keep = []
+        for g in ([self.group] if self.group else GROUPS):
+            i = np.flatnonzero(self_ == g)
+            if len(i): keep += list(i[cs.pick(a[i], LOOK[g] * (2 if self.group else 1), .3, 20000)])
+        self.groups = self_[keep]; return a[np.array(keep, int)]
+
+    # ---- 2
+
+    def shot(self, b, i):
+        """Candidate i as camera and person of room.json, without words."""
+        return cw.bare(self.F, b.Q[i], b.P[i], terms.SHOTS[b.col[i]])
+
+    def lit(self, a):
+        """For every frame the best mix of lamps. -> frame scores, light scores (frames,), number of the mix"""
+        F, L = self.F, self.lights; frame = np.zeros((len(L.combos), len(a))); lit, work = np.zeros_like(frame), np.zeros_like(frame)
+        for k, c in enumerate(L.combos): F.A = self.S.relight(L.preset(c), KEY).A; frame[k] = evaluate(F.A, a.P, F.allowed, *F.small)[0][:, 0]
+        for i in range(len(a)): lit[:, i], _, work[:, i] = L.best(L.ask(self.shot(a, i)[0]))
+        t = worth(frame, lit) - work; k = t.argmax(0); i = np.arange(len(a)); self.table = frame, lit, work; return frame[k, i], lit[k, i], k
+
+    # ---- 3
+
+    def without(self, gone):
+        """The arrays with chores `gone` done and everything else as it is now."""
+        S = self.S; out = np.any([self.masks[j] for j in gone], axis=0) if len(gone) else np.zeros(len(S.owner), bool); B = S._all.copy(); B[out, 1] = -50.; B[out, 3:6] = 1e-3; return S.A._replace(boxes=B, hero_box=np.ascontiguousarray(S.hero_box0 & ~out))
+
+    def tidy(self, a, i, lit):
+        """Which chores this frame needs, and which are worth it. -> (chores, frame score with them done), None when it needs too many"""
+        F, C = self.F, self.chores; q = a.Q[i]; rate = lambda gone: float(evaluate(self.without(gone), a.P[i:i + 1], F.allowed, *F.big)[0][0, 0]); every = list(range(len(C))); do = [] if not C else self.blocked(q)
+        if do is None or len(do) > clear.MOST: return None
+        now, best = rate(do), rate(every)
+        while len(do) < clear.MOST and worth(best, lit) - worth(now, lit) > clear.GAIN:
+            s = [(worth(v := rate(do + [j]), lit) - worth(now, lit) - clear.GAIN * C[j]["work"], j, v) for j in every if j not in do]
+            if not s or max(s)[0] < 0:
+                two = max(((worth(v := rate(do + [j, l]), lit) - worth(now, lit) - clear.GAIN * (C[j]["work"] + C[l]["work"]), (j, l), v) for n, (_, j, _) in enumerate(sorted(s)[-4:]) for _, l, _ in sorted(s)[-4:][n + 1:]), default=(-1,)) if len(do) < clear.MOST - 1 else (-1,)
+                if two[0] < 0: break               # two things that only help together: the clothes on the bean bag, and the bean bag
+                do, now = do + list(two[1]), two[2]; continue
+            _, j, now = max(s); do = do + [j]
+        return do, now
+
+    def blocked(self, q):
+        ok = lambda gone: bool(cs.spots.feasible_many(self.without(gone), self.F.G, self.F.L._replace(turn=1.6, busy=1, u0=0., u1=1.), self.F.stands, q[None].copy())[0]); every = range(len(self.chores))
+        return [] if ok([]) else None if not ok(list(every)) else [j for j in every if not ok([l for l in every if l != j])]
+
+    # ---- 4
+
+    def finish(self, a, i, k, do, lit):
+        """One finalist, exactly: -> dict(shot, setup, R = score_view with parts, frame, light, total, ...)"""
+        F, S, L = self.F, self.S, self.lights; S.relight(L.preset(L.combos[k]), KEY); F.A = self.without(do); b, steady = cs.nudge(F, a[np.array([i])], 24); shot, lab, dist = self.shot(b, 0); q = L.ask(shot); s, setup, work = L.best(q, True)
+        k = int(np.argmax(worth(self.table[0][:, i], s) - work)); b_ = setup(k); shot.update(preset="this", dress=self.dress(shot, b.P[0], do, b_)); J = {**self.J, "light_presets": {**self.J["light_presets"], "this": b_.preset()}}
+        R = view.score_view(J, shot, parts=True)
+        if R["rejected"]: return None
+        t = float(worth(R["total"], b_.total)); return dict(shot=shot, setup=b_, q=q, R=R, J=J, frame=R["total"], light=b_.total, total=t, steady=float(steady[0]), b=b, lab=lab, dist=dist, do=do, k=k, rank=t - .5 * max(0., R["total"] - float(steady[0]) - 4) - clear.GAIN * sum(self.chores[j]["work"] for j in do) / 2 - float(work[k]))
+
+    def dress(self, shot, V, do, setup):
+        """The chores as entries of the shot: only what the picture shows or what is in the way."""
+        out = []; J = self.J; A = self.without([]); ids, *_ = view.render(A, V, *view.frame_size(V[view.TU], V[view.TV])); seen = set(np.unique(A.group[ids])); cam = setup.cam; me = shot.get("subject")
+        for j in do:
+            c = self.chores[j]
+            if c["do"] == "take_away":
+                show = [i for i in c["ids"] if self.S.gid.get(i) in seen or any(self.S.gid.get(r) in seen for r in spec.riders(J, i))]; out += [{"id": i, "do": "take_away", "why": c["say"]} for i in (show or c["ids"])]
+            else:
+                o = next(o for o in J["objects"] if o["id"] == c["ids"][0]); K = spec.with_dress({**J, "lights": []}, [d for d in out] + [{"id": i, "do": "take_away"} for i in c["ids"][1:]]); away = [(shot["pos"][0], shot["pos"][2], .45)] + ([(me["pos"][0], me["pos"][2], .5)] if me else []) + [(e["pos"][0], e["pos"][2], .4) for e, w in zip(setup.entries, setup.w) if w > 0 and e["kind"] == "ring"]
+                at = clear.free_spot(K, o, away, lambda p: cam.sees(p, 1.05)); out.append({"id": o["id"], "do": "move", "pos": [round(at[0], 2), o["pos"][1], round(at[1], 2)], "why": c["say"]} if at else {"id": o["id"], "do": "take_away", "why": c["say"]})
+                for i in c["ids"][1:]:
+                    h = next(o for o in J["objects"] if o["id"] == i); out.append({"id": i, "do": "move", "pos": [round(at[0] + h["pos"][0] - o["pos"][0], 2), h["pos"][1], round(at[1] + h["pos"][2] - o["pos"][2], 2)], "why": c["say"]} if at else {"id": i, "do": "take_away", "why": c["say"]})
+        return out
+
+    # ---- all of it
+
+    def run(self, k=6, say=None):
+        clock = [time.time()]; tick = lambda t: say and say(f"{t}: {time.time() - clock[0]:.1f} s") or clock.__setitem__(0, time.time())
+        a = self.frames(); tick(f"{0 if a is None else len(a)} frames")
+        if a is None: return []
+        F_, L_, K = self.lit(a); t = worth(F_, L_); tick("light"); share = {self.group: k} if self.group else {g: max(1, round(n * k / 6)) for g, n in SHARE.items()}; rest, rows = {}, []
+        for g in dict.fromkeys(self.groups):       # the best of each group, clearly different, go on to the chores
+            i = np.flatnonzero(self.groups == g); b = a[i]; b.score = t[i].copy(); i = i[cs.pick(b, 8 * share.get(g, 1) + 8, .5)]
+            for j in sorted(i, key=lambda j: K[j]):
+                if rest.get("k") != K[j]: self.S.relight(self.lights.preset(self.lights.combos[K[j]]), KEY); rest["k"] = K[j]
+                r = self.tidy(a, j, L_[j])
+                if r: rows.append((worth(r[1], L_[j]) - clear.GAIN * sum(self.chores[c]["work"] for c in r[0]) / 2, j, r[0], g))
+        tick("chores"); done = []
+        for g in share:
+            R = [r for r in rows if r[3] == g]
+            if not R: continue
+            b = a[np.array([r[1] for r in R])]; b.score = np.array([r[0] for r in R]); order = cs.pick(b, LAST * share[g] + 1, .7, None, None if g == "detail" else 2 + share[g])
+            for n in order:
+                _, j, do, _ = R[n]; f = self.finish(a, j, K[j], do, L_[j])
+                if f and f["total"] > POOR: f["group"] = g; done.append(f)
+        tick("exact"); chosen = []
+        for g in share:                            # different pictures again, now with the exact numbers
+            D = sorted((f for f in done if f["group"] == g), key=lambda f: -f["rank"]); chosen += self.differ(D, share[g], chosen)
+        left = sorted((f for f in done if not any(f is c for c in chosen)), key=lambda f: -f["rank"]); chosen += self.differ(left, k - len(chosen), chosen); return sorted(chosen, key=lambda f: -f["rank"])
+
+    def differ(self, D, n, have):
+        out = []
+        for f in D:
+            if len(out) >= n: break
+            b = f["b"]; same = [h for h in have + out if cs.distance(b.sig, b.x, h["b"].sig[0], h["b"].x[0])[0] < 1.]; idea = [h for h in have + out if h["group"] == f["group"] and h["b"].wall[0] == b.wall[0] and words.idea(h)[0] == words.idea(f)[0]]
+            if same or len(idea) > 1: continue
+            out.append(f)
+        return out

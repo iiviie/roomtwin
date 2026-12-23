@@ -152,7 +152,7 @@ class Search:
         q = q[self.standing_room(q, .2) & self.off_legs(q, who) & (np.linalg.norm(q - head[[0, 2]], axis=1) > .7) & (np.linalg.norm(q - cam.pos[[0, 2]], axis=1) > .45)]
         return next((r2([a, o["pos"][1], b]) for a, b in q[np.argsort(np.linalg.norm(q - at, axis=1))] if not shown(self.room, cam, body({**o, "pos": [a, o["pos"][1], b]}), 1.2)), None)
 
-    def stands(self, at, o):
+    def stands(self, at, o, every=1):
         """Places for a lamp on a floor stand around the face or the thing: free floor under it, clear of the legs, nothing in the way, neither lamp nor pole in the picture."""
         h, cam, s = at.head, at.cam, o["size"]; D, A, E = np.meshgrid((.7, .9, 1.2, 1.5, 2., 2.6), range(-90, 91, 10), (0, 12, 25, 38, 50) if self.face else (0, 15, 30, 45, 60), indexing="ij"); a, e = np.radians(A.ravel()), np.radians(E.ravel())
         q = h.pos + D.ravel()[:, None] * (np.stack([np.cos(e) * np.sin(a), np.sin(e), np.cos(e) * np.cos(a)], 1) @ h.M); gap = cam.pos - h.pos; lo, hi = heights(o)
@@ -161,6 +161,7 @@ class Search:
             q = np.vstack([q, cam.pos])                                              # the phone in the middle of the ring
         ok = self.free(q, .12) & (q[:, 1] <= hi + .01) & (q[:, 1] >= lo - .01) & self.standing_room(q[:, [0, 2]], .15, q[:, 1]) & self.off_legs(q[:, [0, 2]], at.view["subject"]) & (np.hypot(*(q - h.pos)[:, [0, 2]].T) > (.5 if self.face else .3))
         ok &= (np.hypot(*(q - cam.pos)[:, [0, 2]].T) > .25) | (np.arange(len(q)) == len(D.ravel()))           # not where the phone stands
+        if every > 1: ok &= (np.arange(len(q)) % every == 0) | (np.arange(len(q)) == len(D.ravel()))          # a first look: every n-th place
         ok[ok] = ~self.room.blocked(h.pos, q[ok])[0]; out = []
         for p in q[ok]:
             d = h.pos - p; yaw, tilt = round(math.degrees(math.atan2(d[0], d[2]))), round(-math.degrees(math.asin(d[1] / np.linalg.norm(d))))
@@ -371,7 +372,7 @@ def recipe(now, b):
     def at(p):
         """(degrees to the side, metres, both in words) of a point, as seen by the person, or as seen in the picture when there is only a thing"""
         q = spot(p); az = math.degrees(math.atan2(q[0], q[2])); return az, float(np.linalg.norm(q)), words.aside(az) if b.face else things.place(az, h.down)
-    if b.seat:
+    if b.seat and (b.seat["fwd"] or b.seat["left"] or b.seat["turn"]):
         q = b.seat; move = [f"{round(abs(v) * 100)} cm {w}" for v, w in ((q["fwd"], "forward" if q["fwd"] > 0 else "back"), (q["left"], "to your left" if q["left"] > 0 else "to your right")) if v]
         up = b.view["subject"].get("pose") == "standing"; go, turn = ("step " if up else "move your chair "), "turn " if up else "turn it " if move else "turn your chair "
         do = " and ".join([go + " and ".join(move)] * bool(move) + [turn + f"{abs(q['turn'])} degrees to your {words.side(q['turn'])}"] * bool(q["turn"])); c = np.array(b.view["pos"]); az, d, w = at(c); a = round(abs(az)); past = f"; you then look {a} degrees past it" + (", as in an interview." if a <= 45 else ", so people see your face from the side.")
