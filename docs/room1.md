@@ -63,3 +63,15 @@ About 130 objects, each one separate, named and movable: things that stand on th
 Sticky notes, book covers, screens and labels are deliberately without real writing.
 
 ## Known weaknesses
+
+Worst first, from laying renders over the photos (mean brightness difference per photo 12 to 20 of 255):
+
+1. **The clothes on the bean bag** have the right colours and places but read as soft clay: few sharp folds, no seams or buttons.
+2. **The camera's own processing is not copied.** A phone brightens far walls and tames the glow of a lamp. In the photos the wall next to the tube is about
+   30 % darker, and the walls by the bed and the door about 20 % brighter, than in the model at the same overall exposure.
+3. **Everything is clean.** Stains, cracks in the plaster, scratched door edges, a chipped floor board and dust are left out on purpose or only hinted at.
+4. **Bedding**: the sheet lies flat where the real one is rumpled, and the pillows are plain cushions with a guessed print.
+5. **Small things are stand-ins**: right size, colour and place, plain labels, simplified shapes (tulips, cans, toy).
+6. **Room door**: in the wide-angle photo from the doorway the door frame at the left edge covers 3 to 4 cm more of the picture than it should.
+7. **Session B** moves what was measured in both sittings; things that only appear there (a second tripod, crumpled paper) are missing.
+8. **Daylight, hallway and balcony** are invented, see the table.
