@@ -45,10 +45,12 @@ def where(az, el=0.):
     return t + (", high up" if el > 48 else ", from below" if el < -5 else "")
 
 
-def clock(az):
-    """Direction as an hour on a clock the person sits in the middle of, looking at 12."""
+def aside(az):
+    """A direction as degrees to one side, and as an hour on a clock the person sits in the middle of, facing 12."""
+    if abs(az) < 17:
+        return "straight in front of you" if abs(az) < 6 else f"almost straight in front of you, {round(abs(az))} degrees to your {side(az)}"
     h = (-az / 30) % 12; n = round(h); f = lambda k: "%d" % ((k - 1) % 12 + 1)
-    return f"{f(n)} o'clock" if abs(h - n) < .3 else f"between {f(math.floor(h))} and {f(math.floor(h) + 1)} o'clock"
+    return f"{round(abs(az))} degrees to your {side(az)} (" + (f"{f(n)} o'clock" if abs(h - n) < .3 else f"between {f(math.floor(h))} and {f(math.floor(h) + 1)} o'clock") + " if you face 12)"
 
 
 def iso(x):
@@ -101,12 +103,14 @@ def faults(s, m, j=0, S=None, W=None, entries=None, below=.75):
         "softness": f"{key} looks small from where you sit, so shadows on your face have hard edges.",
         "separation": "Your hair is about as bright as what is behind it, so your outline gets lost.",
         "colour": mix}
-    return [say[k] for k in sorted(q, key=lambda k: q[k] ** WEIGHTS[k]) if q[k] < below]
+    return [say[k] for k in sorted(q, key=lambda k: q[k] ** WEIGHTS[k]) if q[k] < below][:4]
 
 
 def strengths(s, m, j=0, top=3):
     """What already works, most important first."""
     g, q = _pick(m, s, j); r = 2 ** g["ratio_ev"]
+    if q["direction"] < .3 or q["level"] < .4:                          # a face in the dark has no good sides worth naming
+        return []
     say = {"level": f"Enough light on your face: {num(g['lux'])} lux, {iso(g['iso'])}, so a clean picture.",
            "direction": f"The light comes {where(g['az'], g['el'])}{' and above your eyes' if 12 < g['el'] <= 48 else ''}, which gives a face shape.",
            "eyes": "Your eyes are well lit.",
@@ -127,10 +131,11 @@ def gains(a, b, top=3):
     say = {"level": level if L1 / L0 > 1.15 else None,
            "direction": f"The light now comes {where(m1['az'], m1['el'])}. Before, it came {where(m0['az'], m0['el'])}." if where(m0["az"], m0["el"]) != where(m1["az"], m1["el"]) else
                         f"The light now comes from a better height ({num(m1['el'])} degrees up instead of {num(m0['el'])})." if abs(m1["el"] - m0["el"]) > 4 else None,
-           "eyes": f"Your eyes get {num(100 * m1['eye'])}% of the light on your forehead instead of {num(100 * m0['eye'])}%" + (f", and the darker eye {num(100 * m1['eye_dark'])}% instead of {num(100 * m0['eye_dark'])}%." if m0["eye_dark"] < .3 else "."),
+           "eyes": f"The eye on the dark side is no longer in shadow: it gets {num(100 * m1['eye_dark'])}% of the light on your forehead instead of {num(100 * m0['eye_dark'])}%." if m0["eye_dark"] < .3 else
+                   f"Your eyes get {num(100 * m1['eye'])}% of the light on your forehead instead of {num(100 * m0['eye'])}%.",
            "ratio": f"The dark side of your face is now {times(m1['ratio_ev'])} times darker than the bright side, instead of {times(m0['ratio_ev'])}." if m0["ratio_ev"] > 1 else
                     f"One side of your face is now a little darker than the other ({2 ** m1['ratio_ev']:.1f} to 1), so it looks less flat.",
-           "background": f"What is behind you was {rel(b0)} your face. Now it is {rel(b1)} it, so people look at you." if abs(b1 - b0) > .15 else None,
+           "background": f"What is behind you was {rel(b0)} your face. Now it is {rel(b1)} it{', so people look at you' if b1 < .2 else ''}." if abs(b1 - b0) > .15 else None,
            "clipping": "Nothing in the picture is burnt out any more." if m1["clip"] < .001 else f"The burnt-out part of the picture shrinks from {num(100 * m0['clip'])}% to {num(100 * m1['clip'])}%.",
            "softness": f"Shadows on your face get softer: seen from your face the light is {num(m1['delta'] / max(m0['delta'], .1))} times wider." if m1["delta"] > 1.15 * m0["delta"] else "Shadows on your face get softer: more of the light comes back from walls and big surfaces.",
            "separation": "Your hair stands out better from what is behind it.",

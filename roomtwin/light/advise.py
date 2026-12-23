@@ -10,7 +10,7 @@ from .. import spec
 from . import words
 from .engine import rect, lux_on, UP
 from .lamps import MOVABLE, direction, head_of, lamp_head, spread, tilt_of
-from .score import Camera, REG, join, mirrored, score, stack
+from .score import Camera, catchlight, glasses_glare, join, mirrored, score, stack
 
 GAIN = 3.
 SHELVES = ("desk", "table", "cabinet", "shelf", "stool", "box", "rounded_box")          # a desk lamp can stand on these
@@ -104,7 +104,7 @@ class Search:
 
     def stands(self, at, o):
         """Places for a lamp on a floor stand around the face: free floor under it, nothing in the way, neither lamp nor pole in the picture."""
-        h, cam, s = at.head, at.cam, o.get("size", [.32, 1.45, .32]); D, A, E = np.meshgrid((.7, .9, 1.2, 1.5), range(-90, 91, 10), (0, 12, 25, 38, 50), indexing="ij"); a, e = np.radians(A.ravel()), np.radians(E.ravel())
+        h, cam, s = at.head, at.cam, o.get("size", [.32, 1.45, .32]); D, A, E = np.meshgrid((.7, .9, 1.2, 1.5, 2.), range(-90, 91, 10), (0, 12, 25, 38, 50), indexing="ij"); a, e = np.radians(A.ravel()), np.radians(E.ravel())
         q = h.pos + D.ravel()[:, None] * (np.stack([np.cos(e) * np.sin(a), np.sin(e), np.cos(e) * np.cos(a)], 1) @ h.M); gap = cam.pos - h.pos
         inside_ring = o["kind"] == "ring" and .6 < np.linalg.norm(gap) < 2.
         if inside_ring:
@@ -161,9 +161,9 @@ class Search:
         return Setup(self.lab, n.view, n.entries, W[j], eff[j], style=self.style)
 
     def seats(self):
-        """Step 1b: turn or move the chair, the phone stays or comes along."""
+        """Step 1: turn or move the chair. -> (best with the phone left where it is, best with the phone taken along: another background)"""
         n, v = self.now, self.view; s, yaw = v["subject"], v["subject"].get("yaw_deg", 0.); P, C, T = np.array(s["pos"], float), np.array(v["pos"], float), np.array(v["look_at"], float); f, l = n.head.f, n.head.M[0]
-        off = wrap(math.degrees(math.atan2(*(C - n.head.pos)[[0, 2]])) - yaw); W = self.levels(n); fl = self.flips(W, n.w); best = []; lamps = self.lab.lamps(n.entries); a0 = max(40, abs(off))
+        off = wrap(math.degrees(math.atan2(*(C - n.head.pos)[[0, 2]])) - yaw); W = self.levels(n); fl = self.flips(W, n.w); best = []; lamps = self.lab.lamps(n.entries); a0 = max(30, abs(off))
         cands = [(0, 0, t, False) for t in (-45, -30, -15, 15, 30, 45) if abs(off - t) <= a0]           # turn the chair, leave the phone
         cands += [(x, y, t, True) for x, y in ((0, 0), (.3, 0), (-.3, 0), (0, .3), (0, -.3), (.6, 0), (-.6, 0), (0, .6), (0, -.6)) for t in range(-180, 180, 20) if x or y or t]
         for fwd, left, turn, along in cands:
@@ -176,9 +176,14 @@ class Search:
                 continue
             tot = score(W, stack(lamps, h, cam, skin=sub.get("skin", .25)), self.style)[0]; eff = fl + .8 * abs(fwd) + .8 * abs(left) + abs(turn) / 90 + (.5 if along else .2); j = pick(tot, eff)
             best.append((tot[j], eff[j], W[j], view, dict(fwd=fwd, left=left, turn=turn, along=along)))
-        if not best:
-            return None
-        k = pick([b[0] for b in best], [b[1] for b in best]); _, eff, w, view, seat = best[k]; return Setup(self.lab, view, n.entries, w, eff, seat, style=self.style)
+        out = []
+        for along in (False, True):
+            b = [q for q in best if q[4]["along"] == along]
+            if b:
+                _, eff, w, view, seat = b[pick([q[0] for q in b], [q[1] for q in b])]; seat["effort"] = eff - self.flips(w[None], n.w)[0]; out.append(Setup(self.lab, view, n.entries, w, eff, seat, style=self.style))
+            else:
+                out.append(None)
+        return out
 
     # ---- one more lamp, or a lamp somewhere else
 
@@ -231,7 +236,7 @@ class Search:
     def sheet(self, at):
         """A white bed sheet on the dark side of the face, just outside the picture. It sends back 70% of what falls on it."""
         dark = -float(at.m["bright_side"][0]) or 1.; c, L = [], self.lab.lamps(at.entries); on = [(l, w) for l, w in zip(L, at.w) if w > 0]; mir = np.array([1e6 / l.cct for l, _ in on])
-        for az, d in itertools.product((40, 60, 80, 100), (.6, .8, 1.)):
+        for az, d in itertools.product((40, 60, 80, 100), (.6, .8, 1., 1.3, 1.6)):
             a = math.radians(dark * az); p = at.head.pos + d * (np.array([math.sin(a), -.1, math.cos(a)]) @ at.head.M); n = at.head.pos - p; n[1] = 0; n /= np.linalg.norm(n); P = rect(p, n, 1.2, 1.2, 4)
             if self.shown(at.cam, P) or not self.free(P, .02).all():
                 continue
@@ -271,11 +276,11 @@ def recipe(now, b):
     J, out, h = now.lab.J, [], b.head; spot = lambda p: h.M @ (np.asarray(p) - h.pos)
 
     def at(p):
-        q = spot(p); az = math.degrees(math.atan2(q[0], q[2])); return az, float(np.linalg.norm(q)), "straight in front of you" if abs(az) < 8 else f"{round(abs(az))} degrees to your {words.side(az)}, at {words.clock(az)} if you look at 12"
+        q = spot(p); az = math.degrees(math.atan2(q[0], q[2])); return az, float(np.linalg.norm(q)), words.aside(az)
     if b.seat:
         q = b.seat; move = [f"{round(abs(v) * 100)} cm {w}" for v, w in ((q["fwd"], "forward" if q["fwd"] > 0 else "back"), (q["left"], "to your left" if q["left"] > 0 else "to your right")) if v]
         do = " and ".join(["move your chair " + " and ".join(move)] * bool(move) + [("turn it " if move else "turn your chair ") + f"{abs(q['turn'])} degrees to your {words.side(q['turn'])}"] * bool(q["turn"])); c = np.array(b.view["pos"]); az, d, w = at(c)
-        out.append(words.cap(do) + (f". Take the phone along: {math.hypot(*(c - h.pos)[[0, 2]]):.1f} m from you, {w}, {c[1]:.2f} m high." if q["along"] else ". Leave the phone where it is."))
+        out.append(words.cap(do) + (f". Take the phone along: {math.hypot(*(c - h.pos)[[0, 2]]):.1f} m from you, {w}, {c[1]:.2f} m high. This changes what is behind you." if q["along"] else ". Leave the phone where it is" + (f"; you then look past it by {round(abs(az))} degrees, as in an interview." if abs(az) > 12 else ".")))
     out += b.notes; n = len(now.entries); off, on = [], []
     moved = {e["id"] for e, w in zip(b.entries[n:], b.w[n:]) if w > 0} | {e["lamp"]["id"] for e in b.entries[n:] if e.get("placed") == "diffuser"}
     for e, w0, w in zip(now.entries, now.w, b.w):
@@ -337,10 +342,16 @@ def panes(lab, lit):
     return out
 
 
-def reflections(b):
-    """'The mirror shows the tube light in the picture.' for each lamp that is on."""
+def watch_out(b):
+    """What to look for in the picture: lamps that stand in it, and lamps that show in a mirror, a black screen or the dark window."""
     L = b.lab.lamps(b.entries); on = [(l, e) for l, e, w in zip(L, b.entries, b.w) if w > 0 and e["kind"] != "screen" and e.get("placed") not in ("sheet",)]
-    return [f"{words.cap(n)} shows {words.the(e)} in the picture. Cover it, or turn it a little." for n, p in panes(b.lab, {e["id"] for e, w in zip(b.entries, b.w) if w > 0}) for l, e in on if mirrored(b.cam, p, l, b.lab.room)]
+    seen = [words.the(e) for e, w, a in zip(b.entries, b.w, b.S["inframe"]) if w > 0 and a > 0 and e["kind"] in ("ring", "panel")]
+    out = [f"{words.cap(words.both(seen))} {'are' if len(seen) > 1 else 'is'} in the picture. Move {'them' if len(seen) > 1 else 'it'} out of the frame if you do not want to see {'them' if len(seen) > 1 else 'it'}."] if seen else []
+    for name, p in panes(b.lab, {e["id"] for e, w in zip(b.entries, b.w) if w > 0}):
+        lamps = [words.the(e) for l, e in on if mirrored(b.cam, p, l, b.lab.room)]
+        out += [f"{words.cap(name)} shows {words.both(lamps)} in the picture. " + ("Close the curtain." if "window" in name else "Cover it, or turn it a little.")] if lamps else []
+    glare = [words.the(e) for l, e in on if e.get("placed") in ("stand", "perch") and glasses_glare(l, b.head, b.cam)]
+    return out + ([f"If you wear glasses, {words.both(glare)} will show in them. Raise the lamp or move it further to the side until it is gone."] if glare else [])
 
 
 # ------------------------------------------------------------------------------------------------ how sure
@@ -353,12 +364,14 @@ def certainty(now, prev, b, n=300, seed=0):
     note = []; grid = np.exp(np.linspace(-1, 1, 41))
     for i, v in f.items():                                             # one lamp at a time: from which output on does the step stop paying off?
         q = {j: (grid ** math.log(v) if j == i else np.ones(41)) for j in f}; bad = b.under(q) - prev.under(q) < 1
-        if bad.any() and not bad.all() and ent[i].get("owned", True) is not False:
-            low = bad[:20].any(); e = ent[i]; k = q[i][np.nonzero(bad)[0].max() if low else np.nonzero(bad)[0].min()]; out["depends_on"].append(i); known = "sigma_lumens" in e
-            what = f"{'gives less' if low else 'gives more'} than about {words.num(k * e['lumens'])} lumens" if e["kind"] not in ("window", "screen") else ("is darker" if low else "is brighter") + f" than about {words.num(100 * k)}% of what I assumed"
-            note.append(f"This step pays off unless {words.the(e)} {what} ({'measured' if known else 'I assumed'} {words.num(e['lumens'])}{'' if known else ', nobody measured it'}).")
+        lo, hi = np.nonzero(bad[:20])[0], np.nonzero(bad[21:])[0] + 21                    # 20 = as the file says
+        if (len(lo) or len(hi)) and not bad[20] and ent[i].get("owned", True) is not False:
+            low = len(lo) > 0 and (not len(hi) or 20 - lo.max() <= hi.min() - 20); e = ent[i]; k = q[i][lo.max() if low else hi.min()]; out["depends_on"].append(i); got = f"{words.num(e['lumens'])} lumens"
+            when = f"{'less' if low else 'more'} than about {words.num(k * e['lumens'])} lumens. I counted with {got}, " + ("measured." if "sigma_lumens" in e else "which nobody measured.") if e["kind"] not in ("window", "screen") else \
+                f"less than about {words.num(100 * k)}% of the light I counted with." if low else f"more than about {words.num(k)} times the light I counted with."
+            note.append(f"It gains nothing if {words.the(e)} gives {when}")
     sure = out["better_than_now"]
-    out["note"] = " ".join((["Safe: it beats the light you have now whatever your lamps really give out."] if sure > .97 else [f"It beats the light you have now in {round(100 * sure)} of 100 cases, given how little is known about your lamps."]) + note[:2])
+    out["note"] = " ".join((["Better than now, whatever your lamps really give out."] if sure > .97 else [f"Better than now in {round(100 * sure)} of 100 cases, given how little is known about your lamps."]) + note[:2])
     return out
 
 
@@ -369,45 +382,48 @@ def report(b, now=None, prev=None):
     if now is None:
         return {**d, "why": words.faults(b.s, b.m, 0, b.S, b.w, b.entries) + words.strengths(b.s, b.m), "preset": b.preset()}
     why, price = words.gains(prev.terms(), b.terms()); why += [price] if price else []
-    return {**d, "why": why, "what_to_do": recipe(now, b), "watch_out": reflections(b), "sure": certainty(now, prev, b), "preset": b.preset(why=why), "new_lights": b.new_lights(),
+    if any(w > 0 and e.get("placed") in ("stand", "perch") and catchlight(l, b.head, b.cam) for l, e, w in zip(b.lab.lamps(b.entries), b.entries, b.w)):
+        why.append("The lamp shows as a small sparkle in your eyes, which makes them look alive.")
+    return {**d, "why": why, "what_to_do": recipe(now, b), "watch_out": watch_out(b), "sure": certainty(now, prev, b), "preset": b.preset(why=why), "new_lights": b.new_lights(),
             **({"view": b.view, "changes_shot": bool(b.seat["along"])} if b.seat else {})}
 
 
-TITLES = {1: "With what is already there", 2: "Move a lamp you own", 3: "Free tricks", 4: "One purchase"}
-
-
 def advise(lab, view, when=None, style="natural", buy=True):
-    q = Search(lab, view, when, style); now = q.now; best = now; ladder, skipped = [], []
+    q = Search(lab, view, when, style); now = q.now; ladder, skipped = [], []; best, last = now, "now"
 
-    def offer(step, title, cands):
-        nonlocal best
+    def offer(step, title, cands, side_road=False):
+        """Add a step to the ladder if it gains enough. side_road: it changes the picture itself, so the later steps are not measured against it."""
+        nonlocal best, last
         cands = [c for c in cands if c]
         if not cands:
             return None
         b = cands[pick([c.total for c in cands], [c.effort for c in cands])]; gain = b.total - best.total
-        if gain < GAIN:
-            skipped.append({"step": step, "title": title, "score": round(b.total), "gain": round(gain, 1)}); return b
-        ladder.append({"step": step, "title": title, "gain": round(gain), "compared_with": ladder[-1]["title"] if ladder else "now", **report(b, now, best)}); best = b; return b
+        rep = report(b, now, best) if gain >= GAIN else None; title += {"bounce": ": light off the wall", "sheet": ": white sheet beside you", "diffuser": ": white sheet in front of the lamp"}.get(b.entries[-1].get("placed"), ": the curtain" if b.notes else "") if step == 3 else ""
+        if not rep or rep["sure"]["better_than_previous"] < .6:         # a gain that hangs on a lamp nobody measured is no advice
+            skipped.append({"step": step, "title": title, "score": round(b.total), "gain": round(gain, 1), "because": "too little gain" if not rep else "too uncertain. " + rep["sure"]["note"]}); return None
+        ladder.append({"step": step, "title": title, "gain": round(gain), "compared_with": last, **rep})
+        if not side_road:
+            best, last = b, title
+        return b
 
-    a = offer(1, "Switches only", [q.switches()]); views = [now]
+    offer(1, "Switches only", [q.switches()]); stay, along = q.seats() if best.total < 97 else (None, None); turned = offer(1, "Turn the chair a little", [stay]); views = [now] + [turned] * bool(turned)
+    around = offer(1, "Turn the whole set-up", [along], side_road=True) if best.total < 97 else None
     if best.total < 97:
-        t = offer(1, "Turn or move the chair", [q.seats()])
-        if t is best and t.seat:                                       # later steps may build on the new seat, at the price of moving
-            t.seat["effort"] = t.effort - q.flips(t.w[None], now.w)[0]; views.append(t)
+        offer(2, "Move a lamp you own", [s for v in views for s in q.move(v)])
     if best.total < 97:
-        offer(2, TITLES[2], [s for v in views for s in q.move(v)])
-    if best.total < 97:
-        base = best; offer(3, TITLES[3], [*q.bounce(now), q.sheet(base), q.diffuser(base), q.curtain(now if base is now or not base.seat else views[-1])])
-    if buy and best.total < 97:
-        offer(4, TITLES[4], [q.buy(v) for v in views])
-    first = {"score": round(now.total)}
+        offer(3, "Free trick", [*q.bounce(now), q.sheet(best), q.diffuser(best), q.curtain(views[-1])])
+    bought = offer(4, "One purchase", [q.buy(v) for v in views]) if buy and best.total < 97 else None
+    main = [r for r in ladder if not r.get("changes_shot")]; score0 = round(now.total)
     if not ladder:
-        verdict = f"The light is good as it is ({first['score']} of 100). Change nothing." if now.total >= 80 else f"The light scores {first['score']} of 100 and nothing I can try here gains more than {round(GAIN)} points."
+        verdict = f"The light is good as it is ({score0} of 100). Change nothing." if now.total >= 80 else f"The light scores {score0} of 100 and nothing tried here gains {round(GAIN)} points."
     else:
-        good = next((r for r in ladder if r["score"] >= 85), ladder[-1]); verdict = f"Now {first['score']} of 100. " + (f"\"{good['title']}\" already gives {good['score']}: you can stop there." if good is not ladder[-1] else f"The best step is \"{good['title']}\": {good['score']}.")
-        if buy and ladder[-1]["step"] < 4:
-            verdict += " You do not need to buy a light."
-    return {"when": q.when, "now": {**report(now), "fix": fixes(q), "watch_out": reflections(now)}, "ladder": ladder, "skipped": skipped, "verdict": verdict}
+        free = [r for r in main if r["step"] < 4]; good = next((r for r in free if r["score"] >= 85), max(free, key=lambda r: r["score"], default=None)); verdict = f"The light scores {score0} of 100 now. "
+        verdict += f"\"{good['title']}\" brings it to {good['score']}" + (": that is enough." if good["score"] >= 85 else ".") if good else "Nothing you have helps in this picture."
+        if around and (not good or good["score"] < around.total - GAIN):
+            verdict += f" If another background is fine too, turn the whole set-up: {round(around.total)}, for free."
+        if buy:
+            verdict += f" A soft light would bring {round(bought.total)}." if bought else " You do not need to buy a light."
+    return {"when": q.when, "now": {**report(now), "fix": fixes(q), "watch_out": watch_out(now)}, "ladder": ladder, "skipped": skipped, "verdict": verdict}
 
 
 def fixes(q, top=2):

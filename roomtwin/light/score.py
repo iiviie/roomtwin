@@ -86,7 +86,8 @@ def measure(W, S):
     Lf = S["skin"] * f[:, FRONT].mean(1) / np.pi; own = W * S["Lsrc"]; bg = W @ S["bg"]; panes = S["inframe"] * S["surface"]
     back = bg @ S["bw"] * (1 - min(1, panes.sum())) + np.minimum(own, white[:, None]) @ panes       # a window or a screen is part of what is behind you
     m["face_nits"], m["back_nits"] = Lf, back; m["bg_ev"] = np.log2(back / Lf + 1e-9)
-    m["clip"] = (bg > white[:, None]) @ S["bw"] + (own > white[:, None]) @ S["inframe"]
+    over = lambda L: np.clip(2 * np.log2(np.maximum(L, 1e-9) / white[:, None]), 0, 1)              # burnt out from half a stop above white; a ramp, so that nothing hangs on one lumen
+    m["clip"] = over(bg) @ S["bw"] + over(own) @ S["inframe"]
     m["hair_ev"] = np.log2(RHO_HAIR * f[:, HAIR].mean(1) / np.pi / (back + 1e-9))
     q = np.stack([(W * S["face"][:, i_[r]] * S["mired"]).sum(1) / (W @ S["face"][:, i_[r]] + 1e-9) for r in FACE_PARTS])
     m["dmired"], m["face_mired"] = q.max(0) - q.min(0), q.mean(0)

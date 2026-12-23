@@ -4,6 +4,7 @@ import numpy as np
 import room1
 from roomtwin.light.engine import *
 from roomtwin.light.score import *
+from roomtwin.light.words import faults
 
 rm = room1.make_room(); LB = room1.lights()
 lampw = Light("lamp>wall", ring(LB["lamp"].pos.mean(0) + [0, .12, .30], (0, .15, -1), .065, 8), room1.LAMP_LM, 2700, axis=(0, .15, -1), size=.60, area=.013)   # head turned to the desk wall
@@ -69,7 +70,7 @@ def sheet(h, S, lights, w, az, d, side=1.2, rho=.7):
 
 
 def run(name, p, f, camaz, camd, camh, keep_wall):
-    print("\n### %s\n\n%s" % (name, HDR)); base = list(LB.values()); names = [l.name for l in base]; today = np.array([1, 1, 1, 0.])
+    print("\n### %s\n\n%s" % (name, HDR)); base = list(LB.values()); names = [l.id for l in base]; today = np.array([1, 1, 1, 0.])
     c = place(p, f, camaz, camd, camh); h, cam, S = scene(p, f, c, base); q0 = score([today], S); row("today (tube, lamp, fairy on)", q0)
     for w, t in [((1, 0, 0, 0), "tube only"), ((0, 1, 1, 0), "lamp + fairy lights only"), ((1, 1, 1, 1), "today + monitor showing a white page")]: row(t, score([w], S))
     G = mixes((0, 1), (0, 1), (0, 1), (0, .3, 1)); G = G[G.sum(1) > 0]

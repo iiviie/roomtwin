@@ -45,6 +45,7 @@ class Room:
         self.H, self.walls = float(height), spec.walls(self.J)
         self.boxes = np.asarray(boxes, float).reshape(-1, 8); n = len(self.boxes)
         self.owner = list(owner) if owner is not None else ["box %d" % i for i in range(n)]
+        self.rho_box, self.openings = [float(v) for v in rho_box], list(openings)
         P = np.array(self.J["room"]["polygon_xz"]); e = np.roll(P, -1, 0) - P; f = np.roll(e, -1, 0); t = e[:, 0] * f[:, 1] - e[:, 1] * f[:, 0]
         self.convex = bool(np.all(t >= -1e-9) or np.all(t <= 1e-9))            # only a room with an inner corner can hide one wall from another
         parts = [self._flat(step, rho_floor, rho_ceil)]
