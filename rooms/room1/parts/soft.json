@@ -52,9 +52,9 @@
   {
    "id": "bean_bag",
    "kind": "mesh",
-   "pos": [-1.1708, -0.0031, 0.8303],
+   "pos": [-1.1708, 0.0, 0.8303],
    "yaw_deg": 0.0,
-   "size": [1.0551, 0.4933, 0.8813],
+   "size": [1.0551, 0.4902, 0.8813],
    "mesh": "../../work/room1/meshes/bean_bag.npz",
    "parts": [
     {
@@ -72,18 +72,18 @@
     "color": "#1a191a",
     "rough": 0.33
    },
-   "boxes": [[0.004, 0.0, 0.001, 1.024, 0.164, 0.855], [-0.017, 0.164, -0.003, 0.972, 0.164, 0.821], [-0.078, 0.329, -0.048, 0.768, 0.164, 0.668]],
+   "boxes": [[0.004, 0.0, 0.001, 1.024, 0.163, 0.855], [-0.018, 0.163, -0.003, 0.971, 0.163, 0.821], [-0.079, 0.327, -0.049, 0.767, 0.163, 0.666]],
    "source": "fit",
    "name": "Bean bag",
    "movable": true,
    "evidence": {
     "IMG_7282": {
-     "outline_overlap": 0.667,
+     "outline_overlap": 0.96,
      "depth_diff_m": 0.014,
      "depth_bias_m": -0.007
     },
     "IMG_7281": {
-     "outline_overlap": 0.37,
+     "outline_overlap": 0.785,
      "depth_diff_m": 0.056,
      "depth_bias_m": -0.045
     },
@@ -107,7 +107,7 @@
      "name": "beige",
      "mat": {
       "kind": "fabric",
-      "color": "#b3a68f"
+      "color": "#beb293"
      }
     },
     {
@@ -115,7 +115,7 @@
      "name": "rose",
      "mat": {
       "kind": "fabric",
-      "color": "#a5675c"
+      "color": "#b07b6d"
      }
     },
     {
@@ -123,7 +123,7 @@
      "name": "denim",
      "mat": {
       "kind": "fabric",
-      "color": "#6b86a3"
+      "color": "#6f869a"
      }
     },
     {
@@ -131,7 +131,7 @@
      "name": "royal",
      "mat": {
       "kind": "fabric",
-      "color": "#1e3a9c"
+      "color": "#24409a"
      }
     },
     {
@@ -139,7 +139,7 @@
      "name": "yellow",
      "mat": {
       "kind": "fabric",
-      "color": "#d8c25c"
+      "color": "#e0d078"
      }
     },
     {
@@ -147,7 +147,7 @@
      "name": "turquoise",
      "mat": {
       "kind": "fabric",
-      "color": "#1f8c9b"
+      "color": "#3f97a4"
      }
     },
     {
@@ -155,7 +155,7 @@
      "name": "teal",
      "mat": {
       "kind": "fabric",
-      "color": "#1f4f59"
+      "color": "#33575f"
      }
     },
     {
@@ -163,7 +163,7 @@
      "name": "orange",
      "mat": {
       "kind": "fabric",
-      "color": "#c4862c"
+      "color": "#d99f42"
      }
     },
     {
@@ -171,7 +171,7 @@
      "name": "pillow",
      "mat": {
       "kind": "fabric",
-      "color": "#8f8d8a"
+      "color": "#8b8479"
      }
     },
     {
@@ -179,7 +179,7 @@
      "name": "charcoal",
      "mat": {
       "kind": "fabric",
-      "color": "#48474a"
+      "color": "#525050"
      }
     },
     {
@@ -187,13 +187,13 @@
      "name": "black",
      "mat": {
       "kind": "fabric",
-      "color": "#17161a"
+      "color": "#1e1d20"
      }
     }
    ],
    "mat": {
     "kind": "fabric",
-    "color": "#b3a68f"
+    "color": "#beb293"
    },
    "boxes": [[0.462, 0.0, 0.037, 0.241, 0.196, 0.745], [0.001, 0.196, -0.0, 1.034, 0.196, 0.833], [-0.096, 0.392, -0.018, 0.907, 0.196, 0.798]],
    "source": "fit",
@@ -295,7 +295,7 @@
      "name": "velvet",
      "mat": {
       "kind": "quilt",
-      "color": "#7a1a1d",
+      "color": "#6e171a",
       "motif_m": 0,
       "stitch_m": 0.09
      }

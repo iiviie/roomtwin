@@ -112,7 +112,7 @@
     "beige": {
      "mat": {
       "kind": "fabric",
-      "color": "#b3a68f"
+      "color": "#beb293"
      },
      "views": {
       "IMG_7282": {
@@ -125,7 +125,7 @@
     "rose": {
      "mat": {
       "kind": "fabric",
-      "color": "#a5675c"
+      "color": "#b07b6d"
      },
      "views": {
       "IMG_7282": {
@@ -138,7 +138,7 @@
     "denim": {
      "mat": {
       "kind": "fabric",
-      "color": "#6b86a3"
+      "color": "#6f869a"
      },
      "views": {
       "IMG_7282": {
@@ -156,7 +156,7 @@
     "royal": {
      "mat": {
       "kind": "fabric",
-      "color": "#1e3a9c"
+      "color": "#24409a"
      },
      "views": {
       "IMG_7282": {
@@ -174,7 +174,7 @@
     "yellow": {
      "mat": {
       "kind": "fabric",
-      "color": "#d8c25c"
+      "color": "#e0d078"
      },
      "views": {
       "IMG_7282": {
@@ -192,7 +192,7 @@
     "turquoise": {
      "mat": {
       "kind": "fabric",
-      "color": "#1f8c9b"
+      "color": "#3f97a4"
      },
      "views": {
       "IMG_7282": {
@@ -205,7 +205,7 @@
     "teal": {
      "mat": {
       "kind": "fabric",
-      "color": "#1f4f59"
+      "color": "#33575f"
      },
      "views": {
       "IMG_7282": {
@@ -223,7 +223,7 @@
     "orange": {
      "mat": {
       "kind": "fabric",
-      "color": "#c4862c"
+      "color": "#d99f42"
      },
      "views": {
       "IMG_7282": {
@@ -241,7 +241,7 @@
     "pillow": {
      "mat": {
       "kind": "fabric",
-      "color": "#8f8d8a"
+      "color": "#8b8479"
      },
      "views": {
       "IMG_7282": {
@@ -254,7 +254,7 @@
     "charcoal": {
      "mat": {
       "kind": "fabric",
-      "color": "#48474a"
+      "color": "#525050"
      },
      "views": {
       "IMG_7282": {
@@ -272,7 +272,7 @@
     "black": {
      "mat": {
       "kind": "fabric",
-      "color": "#17161a"
+      "color": "#1e1d20"
      },
      "views": {
       "IMG_7282": [
@@ -432,7 +432,7 @@
      },
      "mat": {
       "kind": "quilt",
-      "color": "#7a1a1d",
+      "color": "#6e171a",
       "motif_m": 0,
       "stitch_m": 0.09
      }
