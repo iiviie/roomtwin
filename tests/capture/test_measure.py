@@ -9,7 +9,7 @@ from PIL import Image
 from roomtwin import spec
 from roomtwin.align import transform_cameras
 from roomtwin.capture import new as N, photos as ph, scale as sc
-from roomtwin.capture.frame import find_frame, rough_up, to_metric, turned_photos
+from roomtwin.capture.frame import find_frame, rough_up, to_metric, turned_photos, without
 from roomtwin.capture.known import marked_lengths
 from roomtwin.images import load_photos
 from roomtwin.views import load_views, scene_paths
@@ -181,3 +181,11 @@ def test_photos_that_see_the_walls_turned_are_named():
     bad = turned_photos(rec, R, normals); assert [n for n, _ in bad] == names[4:6] and all(abs(abs(d) - 18) < 3 for _, d in bad)
     assert names[4] in N.misplaced(bad) and "run the same command again" in N.misplaced(bad)
     normals[names[4]][:] = 0; assert [n for n, _ in turned_photos(rec, R, normals)] == names[5:6]                 # no surface recognised: no verdict
+
+
+def test_the_points_of_a_misplaced_photo_can_be_taken_out():
+    conf = [np.array([[1., 2, 9]]), np.array([[1.6, 1.4, 1.2]]), np.array([[3., 3, 1.5]])]; names = np.array(["a", "b", "c"])
+    P = np.array([[0, 1], [0, 2], [1, 0], [2, 0], [2, 1]], float)              # photo, pixel: those over 1.5, as run.py stores them
+    rec = dict(names=names, K=np.zeros((3, 3, 3)), R=np.zeros((3, 3, 3)), t=np.arange(9).reshape(3, 3), width=np.ones(3), height=np.ones(3), points=P, colors=P * 2, **{f"conf_{n}": c for n, c in zip(names, conf)})
+    q = without(rec, {"b"}); assert list(q["names"]) == ["a", "c"] and q["t"].tolist() == [[0, 1, 2], [6, 7, 8]] and set(q["points"][:, 0]) == {0, 2} and len(q["points"]) == len(q["colors"]) == 4
+    assert without({**rec, "points": P[:-1]}, {"b"})["points"] is not q["points"] and len(without({**rec, "points": P[:-1]}, {"b"})["names"]) == 3    # stored otherwise: hands off
