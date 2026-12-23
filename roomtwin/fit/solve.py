@@ -312,7 +312,7 @@ class Problem:
     def sigma(self):
         """One sigma of every unknown, scaled up when the points fit worse than expected. Unseen things keep the width of their guess."""
         J = self.sol.jac; dof = max(1, 2 * len(self.obs) - len(self.x)); s2 = max(1., 2 * self.sol.cost / dof)
-        return dict(zip(self.free + self.per, np.sqrt(np.diag(np.linalg.pinv(J.T @ J)) * s2)))
+        return dict(zip(self.free + self.per, np.sqrt(np.maximum(np.diag(np.linalg.pinv(J.T @ J)), 0) * s2)))
 
     def leave_one_out(self):
         """Fit without one photo, then ask how well that photo's points are predicted. Median in sheet units, or None."""

@@ -61,16 +61,17 @@ same id. `"on"` of a light means lit; what it stands on is `stands_on`. A door o
 ## What comes out
 
 `pos`, `yaw_deg`, `size`, options for the builder (`mirror: [x0, y0, x1, y1]` in the front's own axes from the middle of the underside, `cornice`, `foot`,
-`pedestal: {side, w, inset: [side, front]}`, `panel_h`, `lean_deg`, `seat_h`, `mattress_h`, `tilt_deg`, `open_deg`), `sessions`, `source: "fit"`, one `sigma`
+`pedestal: {side, w, inset: [side, front]}`, `back_panel` (0 = open under the desk), `panel_h`, `lean_deg`, `seat_h`, `mattress_h`, `tilt_deg`, `open_deg`), `sessions`, `source: "fit"`, one `sigma`
 for place, sizes and direction, and `evidence`. Doors and windows become `room.openings`.
 
 Layout clean-up (`layout.py`): out of the walls, solid things apart when they overlap by more than 1 cm, direction snapped to the walls when the photos
 cannot tell the difference. No move is over 6 cm, each is written down (`evidence.moved_cm`), anything bigger is only reported.
 
-## How well it works (measured on room1)
+## How well it works (room1, unless it says demo)
 
 | check | result |
 |---|---|
+| the invented demo room, 18 things read by eye from its photos, truth known (`tests/fit/test_demo_reading.py`) | typically 0.5 cm off in place (worst: plant 6, bed and ring light 3) and under 0.5 cm in width and height; doors and windows within 3 cm |
 | screen against its data sheet (730 x 432 mm, not given to the fit) | 731 x 443 mm including its feet |
 | desk height against the laptop lying on it (773 mm) | 771 mm |
 | drawer block, wardrobe and screen faces against the depth maps | 0.0 to 0.8 cm |

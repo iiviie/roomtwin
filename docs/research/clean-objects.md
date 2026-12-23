@@ -89,7 +89,7 @@ Parametric fit (`fit.py --pass2`, 6 s for all five objects including the edge st
 - **Desk height:** 0.771 m after pass 2, against 0.773 m from the MacBook lying on it. Pass 1 gave 0.753 m, because three
   clicks were off by 13-33 px. Leave-one-view-out error fell from 9.9 to 3.1 px.
 - **Check against depth.** Another agent re-ran MASt3R during this work, so I measured how far its depth points inside each
-  visible face lie from the fitted plane (`check_depth.py`, 13 faces, median over views). It shares the cameras with the
+  visible face lie from the fitted plane (now `roomtwin/fit/checks.py`, 13 faces, median over views). It shares the cameras with the
   fit, so it tests the fit and not the cameras.
 
   | keypoints | without edge step | with edge step |

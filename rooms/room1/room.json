@@ -481,7 +481,7 @@
    "cct": 2700,
    "on": true,
    "movable": true,
-   "source": "fit",
+   "source": "prior",
    "owned": true,
    "stands_on": "desk",
    "note": "head position measured, foot and direction not yet; lumens are usual for such a lamp"
@@ -615,7 +615,7 @@
    "cct": 4800,
    "on": false,
    "movable": true,
-   "source": "fit",
+   "source": "prior",
    "owned": true,
    "note": "off in every photo; tilt and direction rough, lumens usual for a 30 cm ring"
   },
@@ -637,7 +637,7 @@
    "cct": 6500,
    "on": false,
    "movable": false,
-   "source": "fit",
+   "source": "prior",
    "owned": true,
    "note": "photos were taken at dusk and at night: daylight here is a guess"
   }
