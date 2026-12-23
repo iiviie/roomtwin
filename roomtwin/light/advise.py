@@ -75,6 +75,8 @@ class Setup:
                 q.update(lumens=float("%.3g" % (w * e["lumens"])), cct=round(e.get("cct", 5000)))
                 if e["kind"] == "screen":
                     q["nits"] = round(w * e["white_nits"])
+                if e.get("covered"):
+                    q["covered"] = e["covered"]
                 if e.get("placed"):
                     q.update({k: e[k] for k in ("pos", "yaw_deg", "tilt_deg", "size") if k in e})
             L[e["id"]] = q
@@ -340,7 +342,7 @@ class Search:
             do.append(("close the curtain" + ("s" if every and all(has.values()) else f" of {the(True)}" if len(win) > 1 else ""), f"Close the curtain{'s' if the(True).count(' and ') else ''}" + (f" of {the(True)}." if len(win) > 1 else ".") + ("" if every or len(win) == 1 else " Leave the other window open.")))
         if the(False):
             do.append((f"hang a thin white sheet over {the(False)}", f"Hang a thin white sheet over {the(False)}. It lets about 40% of the light through and makes it softer."))
-        return Setup(self.lab, at.view, at.entries, w, eff, at.seat, do, self.style)
+        return Setup(self.lab, at.view, [{**e, "covered": "curtain" if has[i] else "sheet"} if i in k else e for i, e in enumerate(at.entries)], w, eff, at.seat, do, self.style)
 
     # ---- the same result on lamps nobody measured
 
@@ -368,7 +370,7 @@ def recipe(now, b):
 
     def at(p):
         """(degrees to the side, metres, both in words) of a point, as seen by the person, or as seen in the picture when there is only a thing"""
-        q = spot(p); az = math.degrees(math.atan2(q[0], q[2])); return az, float(np.linalg.norm(q)), words.aside(az) if b.face else things.place(az)
+        q = spot(p); az = math.degrees(math.atan2(q[0], q[2])); return az, float(np.linalg.norm(q)), words.aside(az) if b.face else things.place(az, h.down)
     if b.seat:
         q = b.seat; move = [f"{round(abs(v) * 100)} cm {w}" for v, w in ((q["fwd"], "forward" if q["fwd"] > 0 else "back"), (q["left"], "to your left" if q["left"] > 0 else "to your right")) if v]
         up = b.view["subject"].get("pose") == "standing"; go, turn = ("step " if up else "move your chair "), "turn " if up else "turn it " if move else "turn your chair "
@@ -440,7 +442,7 @@ def panes(lab, lit):
         w, h, d = spec.size_of(o); n = direction(o.get("yaw_deg", 0.), 0)
         if o.get("mirror") or "mirror" in o.get("tags", ()) and o["kind"] in ("frame", "box", "wardrobe"):
             out.append((words.the({"name": o.get("name", "mirror"), **o}), (np.array(o["pos"]) + [0, h / 2, 0] + n * d / 2, n, w / 2, h / 2)))
-    out += [(words.the(e), (np.array(e["pos"]), direction(e["yaw_deg"], 0), e["size"][0] / 2, e["size"][1] / 2)) for e in lab.entries if e["kind"] == "screen" and e["id"] not in lit]
+    out += [(words.the(e), (np.array(e["pos"]), direction(e["yaw_deg"], e["tilt_deg"]), e["size"][0] / 2, e["size"][1] / 2)) for e in lab.entries if e["kind"] == "screen" and e["id"] not in lit]
     if not any(lab.by_id[i]["kind"] == "window" for i in lit if i in lab.by_id):
         for op in lab.J["room"].get("openings", []):
             if op["kind"] == "window":
@@ -611,7 +613,7 @@ def verdict(q, ladder, sets, buy):
         out.append("Or " + turn_text(side_, sets[side_["title"]]) + ".")
     known = max([r["sure"]["good"] for r in free + ([side_] if side_ else [])], default=0)
     if buy:
-        out.append(f"To keep this background and get good light you need a soft light: {bought['score']}." if first and bought and (not good or good["score"] < GOOD) else "You do not need to buy a light." if known >= .9 or score0 >= GOOD else f"A soft light would bring {bought['score']}." if bought else "Measure that lamp before you think about buying one." if good and good["score"] >= GOOD and good["sure"]["measure"] else "Buying a soft light would not do more in this picture." if not good or good["score"] < GOOD else "")
+        out.append(f"To keep this background and get good light you need a soft light: {bought['score']}." if first and bought and (not good or good["score"] < GOOD) else "You do not need to buy a light." if known >= .9 or score0 >= GOOD else f"A soft light would bring {bought['score']}." if bought else "Measure that lamp before you think about buying a light." if good and good["score"] >= GOOD and good["sure"]["measure"] else "Buying a soft light would not do more in this picture." if not good or good["score"] < GOOD else "")
     return " ".join(" ".join(out).split())
 
 

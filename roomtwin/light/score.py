@@ -163,12 +163,12 @@ def glasses_glare(L, head, cam, tilt=8., curve=14.):
 
 def mirrored(cam, pane, L, room):
     """Does the picture show lamp L as a reflection in a flat pane (mirror, screen, dark window)? pane = (centre, normal, half
-    width, half height), upright. The lamp is mirrored through the pane; the line lens -> image must cross the pane, inside the frame."""
+    width, half height); its lower edge is level, it may lean back like a laptop lid. The lamp is mirrored through the pane; the line lens -> image must cross the pane, inside the frame."""
     c, n, hw, hh = pane; back = (L.pos - c) @ n; ahead = (cam.pos - c) @ n
     if ahead <= .02 or np.all(back <= .02):
         return False
     q = L.pos - 2 * back[:, None] * n; t = ahead / (ahead + np.abs(back)); hit = cam.pos + t[:, None] * (q - cam.pos)
-    x = np.abs((hit - c) @ np.cross(UP, n)) < hw; ok = (back > .02) & x & (np.abs(hit[:, 1] - c[1]) < hh) & cam.sees(hit)
+    side = np.cross(UP, n); side /= np.linalg.norm(side); ok = (back > .02) & (np.abs((hit - c) @ side) < hw) & (np.abs((hit - c) @ np.cross(n, side)) < hh) & cam.sees(hit)
     if ok.any():                                                                # nothing may stand between lens and pane, or lamp and pane
         h = hit[ok] + .06 * n; ok = ~room.crosses(np.tile(cam.pos, (len(h), 1)), h) & ~room.crosses(L.pos[ok], h, L.body)
     return bool(ok.any())

@@ -123,7 +123,7 @@ def for_session(J, session=None, tidy=False):
     return J
 
 
-PRESET_SETS = ("pos", "yaw_deg", "tilt_deg", "size", "lumens", "cct")            # what a light preset may change about a lamp
+PRESET_SETS = ("pos", "yaw_deg", "tilt_deg", "size", "lumens", "cct", "covered")   # what a light preset may change about a lamp
 SCREEN_NITS = 120.                                                                # a screen that is on, when nobody gave its brightness
 
 
@@ -148,6 +148,7 @@ def with_preset(J, preset=None):
 
     preset: a name, a dict, or None (every lamp as its own "on" says). A preset is {"lights": {id: state}, "add": [lamp], "wb", "exposure", ...}:
       lamp    {"on", "lumens"?, "cct"?, "pos"?, "yaw_deg"?, "tilt_deg"?, "size"?}. A lamp it does not name is off. "hide": true = carried out of the room
+      window  the same, and "covered": "curtain" or "sheet" = that hangs in front of the glass now (its "lumens" are already what comes through)
       screen  id of a monitor or laptop: {"on", "nits"?}. A screen it does not name stays as it is
       add     lamps that exist in this preset only (a white sheet, a lamp nobody bought yet): never in J["lights"], so no other preset or shot shows them
     In the result every lamp has "on": true or false and its own place, hidden lamps are gone, screens have "nits" (0 = dark)."""

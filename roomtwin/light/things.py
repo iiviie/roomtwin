@@ -25,8 +25,9 @@ class Thing:
         v, u = np.meshgrid(1 - 2 * (np.arange(k[0]) + .5) / k[0], 2 * (np.arange(k[1]) + .5) / k[1] - 1, indexing="ij"); u, v = u.ravel(), v.ravel()
         d = np.stack([u * cam.tx, v * cam.ty, np.ones(len(u))], 1) @ cam.R; self.d = d / np.linalg.norm(d, axis=1, keepdims=True); self.mid = np.exp(-(u ** 2 + v ** 2) / .4)
         self._look(J); self._choose(J, hero, firmly)
-        flat = -cam.R[2] * [1, 0, 1]; flat = -cam.R[1] * [1, 0, 1] if np.linalg.norm(flat) < .35 else flat; self.f = flat / np.linalg.norm(flat); self.M = np.stack([np.cross(UP, self.f), UP, self.f])
-        same = (self.tag[:, None] == room.tag[None]) + 0.; q = ((self.P[:, None] - room.C[None]) ** 2).sum(-1) + 50 * (self.N @ room.N.T < .8) + 4 * (1 - same); self.patch = q.argmin(1)       # where the bounced light is read
+        flat = -cam.R[2] * [1, 0, 1]; self.down = bool(np.linalg.norm(flat) < .35); flat = -cam.R[1] * [1, 0, 1] if self.down else flat; self.f = flat / np.linalg.norm(flat); self.M = np.stack([np.cross(UP, self.f), UP, self.f])
+        code = {t: i for i, t in enumerate(dict.fromkeys(room.tag))}; mine, theirs = np.array([code.get(t, -1) for t in self.tag]), np.array([code[t] for t in room.tag]); P, C = self.P.astype(np.float32), room.C.astype(np.float32)
+        self.patch = ((C ** 2).sum(1) - 2 * P @ C.T + 50 * ((self.N @ room.N.T) < .8) + 4 * (mine[:, None] != theirs)).argmin(1)          # nearest patch of the same surface that faces the same way: where the bounced light is read
 
     def _look(self, J):
         """What each ray meets: point, normal, surface, reflectance, roughness (0 = no shine)."""
@@ -151,9 +152,12 @@ def beyond(az):
     a = abs(az); return "behind the phone" if a < 50 else "in the back of the picture" if a > 130 else f"on the {'right' if az > 0 else 'left'} of the picture"
 
 
-def place(az):
-    """Where to put a lamp: 'to the right, 60 degrees round from the phone'."""
-    a = round(abs(az)); s = "right" if az > 0 else "left"; return "from the side of the phone" if a < 6 else f"to the {s}, {a} degrees round from the phone" + (" (left and right as you see them from behind the phone)" if a >= 6 else "")
+def place(az, down=False):
+    """Where to put a lamp: 'to the right, 60 degrees round from the phone'. down: the phone looks straight down, so the lower edge of the picture takes its place."""
+    a = round(abs(az)); s = "right" if az > 0 else "left"
+    if down:
+        return "straight below the lower edge of the picture" if a < 6 else f"to the {s} in the picture, {a} degrees round from its lower edge"
+    return "on the same side as the phone" if a < 6 else f"to the {s}, {a} degrees round from the phone (left and right as you see them from behind the phone)"
 
 
 def _culprits(S, w, entries):

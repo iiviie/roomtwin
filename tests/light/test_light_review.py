@@ -72,6 +72,7 @@ def test_a_picture_without_a_face_gets_advice_about_the_thing(name):
     A = light.advise(J, v, "night"); text = [A["verdict"], *A["now"]["why"], *A["now"]["fix"], *[t for r in A["ladder"] for t in r["what_to_do"] + r["why"]]]
     assert A["about"] == thing and re.match("Your face is not in this|The phone sees|Nobody is in this", A["verdict"]) and A["ladder"] and "view" not in A["ladder"][-1]
     assert not any(re.search(r"your (face|chair|eyes|hair)|behind you|to your|interview", t) for t in text[1:]), text
+    assert any("lower edge" in t for t in text) == (name == "desk from above" and any(r["step"] in (2, 4) for r in A["ladder"]))
     assert light.luminance(J, [v])[0]["about"] == thing and light.score_light(J, v)["total"] == A["now"]["score"]
     assert abs(light.score_light(light.apply(J, A), v, list(light.apply(J, A)["light_presets"])[-1])["total"] - A["ladder"][-1]["score"]) <= 1.5
 
@@ -162,6 +163,14 @@ def test_no_stand_between_the_feet():
     assert n > 100
 
 
+def test_a_laptop_lid_mirrors_as_it_leans():
+    """The lid leans back 15 degrees, so a level look at it goes up by 30: a lamp there shows, one at the height of the lens does not. Seen in Blender before the advice said it."""
+    J = black_box(id="a", kind="panel", pos=[0, 2., 1.8], yaw_deg=180, size=[.2, .2], lumens=1000, cct=5000); J["objects"].append({"id": "laptop", "kind": "laptop", "pos": [0, .74, 0], "nits": 0}); s = next(e for e in light.prepare(J).entries if e["id"] == "laptop"); c = np.array(s["pos"]); cam = {"pos": (c + [0, 0, 1.]).tolist(), "look_at": c.tolist(), "subject": None}
+    says = lambda up, open_deg: any("aptop shows" in t for t in light.advise({**J, "lights": [{**J["lights"][0], "on": True, "pos": [0, c[1] + 1.6 * math.tan(math.radians(up)), c[2] + 1.6]}], "objects": [J["objects"][0], {**J["objects"][1], "open_deg": open_deg}]}, cam, "night")["now"]["watch_out"])
+    assert says(30, 105) and not says(12, 105) and not says(30, 90.01) and not says(48, 105)
+    night = {r["title"]: r["watch_out"] for r in advise(0, "night")["ladder"]}; assert all(any("laptop shows the ring light" in t for t in night[k]) == (k in ("Switches only", "Turn the whole set-up", "One purchase")) for k in night)                       # as rendered
+
+
 def test_a_lamp_that_is_on_is_turned_up_not_on():
     A = advise(1, "day"); lines = A["now"]["fix"] + [t for r in A["ladder"] for t in r["what_to_do"]]; assert any(t.startswith("Turn the ring light up, from 70% to full power.") for t in lines) and not any(re.match(r"Turn .*ring light.* on\.", t) for t in lines)
 
@@ -176,7 +185,7 @@ def two_windows():
 
 def test_with_two_windows_the_one_behind_you_is_closed():
     J, v = two_windows(); A = light.advise(J, v, "day"); r = A["ladder"][0]; L = r["preset"]["lights"]
-    assert r["step"] == 1 and r["title"] == "Close one curtain" and r["score"] > 90 and L["window2"]["lumens"] < 400 and L["window"]["lumens"] == 6000
+    assert r["step"] == 1 and r["title"] == "Close one curtain" and r["score"] > 90 and L["window2"]["lumens"] < 400 and L["window2"]["covered"] == "curtain" and L["window"]["lumens"] == 6000 and "covered" not in L["window"]
     assert any("curtain of the back window (behind you)" in t and "Leave the other window open" in t for t in r["what_to_do"]) and any("The back window (behind you)" in t for t in A["now"]["why"]) and "back window" in A["verdict"]
 
 
