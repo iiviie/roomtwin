@@ -42,6 +42,9 @@ About 130 objects, each one separate, named and movable: things that stand on th
 - **Photo cameras** (collection "Photo cameras"): stand where a photo was taken; the panel button "Photo over the view" lays the photo half transparent on top.
   For that, smaller copies of the photos are packed into the `.blend`: whoever gets the file gets the photos.
 - **Light set-ups**: "As photographed" (tube, desk lamp, fairy lights), "Ring light on", "Lamp and fairy lights only", "Daylight". Each sets white balance and exposure.
+  The exposure is one number per set-up, metered in the first view. Other views can come out too bright with it (the bed and the door wall by up to one stop):
+  press "Auto exposure" in the panel after changing the view. The file opens in the quick renderer (EEVEE), whose shadows are softer and flatter than those of
+  the pictures in `looks/`, which are rendered with Cycles and metered view by view.
 
 ## How sure is it
 
