@@ -24,7 +24,8 @@ $B -b work/demo.blend --python roomtwin/blend/export_web.py -- work/room.glb --b
 | `materials.py` | procedural materials in metres |
 | `units.py`, `phone.py` | photometry and phone lenses, no bpy, importable anywhere |
 | `rendering.py`, `passes.py`, `buffers.py` | render presets, metering; rendered data passes; ray-cast id / depth / normal grid |
-| `quickscore.py`, `overlay.py` | placeholder score, extra framing guides |
+| `state.py` | the other way round: the open file read back as room.json, view and light set-up, with everything people have moved in it. The panel scores that |
+| `overlay.py` | the lines that are drawn over the picture |
 | `make.py`, `finals.py`, `export_web.py` | command-line tools. `make.py --session B --tidy --cams cams.json` |
 | `compare.py` | renders from the photo cameras next to, over and blinking with the photos (run with .venv python) |
 | `../../docs/objects.md` | what may stand in room.json: every kind, option and material |
@@ -55,7 +56,7 @@ Blender cannot swap a pose by keyframe either, so the collection "Without the Ro
 
 Each shot is metered while building: Cycles, 64 pixels wide, 32 samples, with its own light, person and cleared-up room. That takes 0.3 to 0.6 s per shot and is within 0.12 stop of a picture with 512 samples
 (one stop = twice the light). The value sits on the camera (`rt_exposure`); `make.py --write-exposure` also writes it into the `exposure` of every shot in room.json and in the parts the room is built from.
-The rule is that of a phone: half the weight on the face, half on the whole frame, highlights capped (`rendering.expose`; `viewer/gl.js` has the same rule by hand, change both). Flying around freely? "Auto exposure" in the panel meters what you see.
+The rule is that of a phone: half the weight on the face, half on the whole frame, highlights capped (`rendering.expose`; `viewer/gl.js` has the same rule by hand, change both). Moved the camera or a lamp? "Auto brightness" in the part Light of the panel meters what you see.
 
 ## The live view
 
@@ -76,13 +77,25 @@ Measured with `tests/blend/live_view.py` on an M1 Pro, live view against Cycles,
 - A mirror draws the room a second time. `stage.mirrors` therefore switches it off in shots that do not look into it; flying past a mirror by hand can then show it blurred.
 - Tried and left out because the picture did not get closer: full-resolution screen tracing, more rays for the fast bounce, a finer grid (17 cm).
 
-"Honest light" in the panel and `finals.py` use Cycles. For judging light on a face, trust those.
+"Take a picture" in the panel and `finals.py` use Cycles. For judging light on a face, trust those.
 
 ## What opens
 
 A double click shows shot 1 through the phone, with its light and exposure: one big picture, no guides or outlines, the sidebar at the right. "Back to Previous" at the top of the window brings Blender's usual panels back.
 Two things cannot be stored in a .blend. Blender opens every file in "Solid" if it was saved in "Rendered", so the file is saved in "Material Preview" with the lamps and world of the room, which draws the same picture.
 And it does not remember a sidebar tab that it has never drawn: the add-on opens "Room" itself. This last step runs only in a real window and has not been watched by a person yet.
+
+## The panel (`addon/roomtwin_panel/`)
+
+| file | what |
+|---|---|
+| `core.py` | finds the roomtwin code (in the extension, or the repository) and the project's Python |
+| `live.py` | the clock. Ten times a second it asks "has anything moved?" (0.1 ms) and sends the view to a helper process, `roomtwin/direct/helper.py`; quick numbers while things move, the exact one 0.35 s after they rest. A second helper searches |
+| `ops.py`, `ui.py` | what the buttons do; what is shown, in plain words, and what is drawn over the picture |
+
+Blender never waits for a score, a search or a final picture: all three run in processes of their own. Without the project's `.venv` the live points still work (Blender's Python has numpy), searching does not and says so.
+What people keep is stored as plain custom properties on cameras (`rt_shot`, `rt_preset`, `rt_exposure`) and in the scene (`rt_presets`), so the file makes sense without the panel.
+`tests/blend/see_panel.py` opens a second Blender with a window and its own settings, clicks through the panel and saves pictures of it.
 
 ## Good to know
 

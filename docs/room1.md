@@ -44,7 +44,7 @@ About 150 objects, each one separate, named and movable: things that stand on th
   For that, smaller copies of the photos are packed into the `.blend`: whoever gets the file gets the photos.
 - **Light set-ups**: "As photographed" (tube, desk lamp, fairy lights), "Ring light on", "Lamp and fairy lights only", "Daylight". Each sets white balance and exposure.
   The exposure is one number per set-up, metered in the first view. Other views can be off with it (the bed and the door wall 1 to 1.2 stops too bright; by daylight the desk corner 2 stops too dark):
-  press "Auto exposure" in the panel after changing the view. The file opens in the quick renderer (EEVEE), whose shadows are softer and flatter than those of
+  press "Auto brightness" (part Light of the panel) after changing the view. The file opens in the quick renderer (EEVEE), whose shadows are softer and flatter than those of
   the pictures in `looks/`, which are rendered with Cycles and metered view by view.
 
 ## How sure is it
