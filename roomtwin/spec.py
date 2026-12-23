@@ -94,7 +94,7 @@ def validate(J):
             bad.append(f"{n}: unknown source {o['source']!r}")
     for o in J.get("objects", []) + J.get("lights", []):
         if support(o) and support(o) not in ids:
-            bad.append(f"{o['id']}: stands on {o['on']!r}, which does not exist")
+            bad.append(f"{o['id']}: stands on {support(o)!r}, which does not exist")
     for name, p in J.get("light_presets", {}).items():
         for k in p.get("lights", {}):
             if k not in ids:

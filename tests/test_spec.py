@@ -66,3 +66,8 @@ def test_a_lamp_can_be_off_and_can_stand_on_something():
     assert not spec.lit(J["lights"][1]) and spec.lit(J["lights"][0])
     assert [q["id"] for q in spec.for_session(J)["lights"]] == ["ring", "lamp"]
     J["objects"][0]["tidy"] = "remove"; assert [q["id"] for q in spec.for_session(J, tidy=True)["lights"]] == ["ring"]      # it goes with the desk
+
+
+def test_a_lamp_on_a_missing_thing_is_reported():
+    J = {"schema": spec.SCHEMA, "room": {"polygon_xz": [[0, 0], [2, 0], [2, 2], [0, 2]], "height": 2.5}, "objects": [], "lights": [{"id": "l", "kind": "lamp", "pos": [1, 0, 1], "lumens": 100, "cct": 2700, "stands_on": "desk"}]}
+    assert any("'desk'" in b for b in spec.validate(J))
