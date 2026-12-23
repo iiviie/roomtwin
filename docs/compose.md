@@ -62,17 +62,17 @@ Looking at contact sheets showed mistakes that the numbers did not. Changes made
 
 ## Measured
 
-On an M1 Pro that other jobs kept busy (load 11 to 17). `python tests/compose/validate.py <name>` repeats each one.
+On an M1 Pro that other jobs kept busy (load 7 to 17). `python tests/compose/validate.py <name>` repeats each one.
 
 | question | result |
 |---|---|
-| Do the two implementations agree? | largest difference 0.02 points over 606 random views: 3 rooms (concave, turned), 16:9 and 9:16, two picture sizes |
+| Do the two implementations agree? | largest difference 0.02 points over 612 random views: 3 rooms (concave, turned), 16:9 and 9:16, two picture sizes |
 | Inside Blender 5.2's Python (numpy only)? | same total as outside on the demo shot, 90 ms per view |
 | Do bad frames lose? | the research note's test frames: lowest good 91.5, highest bad 87.5; every planted fault among the first two fixes |
 | Planted faults in the demo room, 10 good shots each | see below |
 | 1 cm and 0.5 degrees of shake | 97.6 % of 9,924 cases move less than 3 points (half of them less than 0.1; the worst 1 % more than 8.5, mostly an edge that starts to touch the head) |
-| Time, new process | 5.9 s with 4 threads; 52 s the first time after a code change, while it compiles |
-| Time, same process | 4.6 to 5.1 s with 4 threads, 3.0 to 3.7 s with 6 |
+| Time, new process | 4.9 and 5.9 s with 4 threads in two tests; 52 s the first time after a code change, while it compiles |
+| Time, same process | 3.8 to 5.3 s with 4 threads. 6 threads gave 3.0 to 3.7 s in one test and 4.9 s in another: no clear gain on a busy machine |
 
 | fault | smallest drop | median drop | named in the first two fixes |
 |---|---|---|---|
@@ -81,7 +81,21 @@ On an M1 Pro that other jobs kept busy (load 11 to 17). `python tests/compose/va
 | screen in front of the face | 93 | 98 | 10 of 10 |
 | camera too low | 34 | 69 | 8 of 10 (in the other two it says "too small", which lowering the phone also caused) |
 
-BRUTE_FORCE_TABLE
+**Against brute force.** Reference: a grid with a place every 25 cm, 10 degrees between directions, 4 sizes, 5 camera heights, 7 places across and all lenses (at most
+1.2 million pictures per kind of shot, drawn at random when the grid has more), then ten times the normal polish and the same final choice. So it is a
+strong reference, not a proof of the best possible. Average score of the chosen shots, in brackets their average under small errors:
+
+| room | reference | grid without polish | `find_shots` | with `budget_s=2` | pictures: grid / ours |
+|---|---|---|---|---|---|
+| demo | 95.7 (94.0) | 95.4 (92.7) | 95.8 (92.8) | 95.7 (93.8) | 3.6 M / 74 k |
+| random 0 | 98.2 (97.2) | 97.1 (96.6) | 97.7 (97.0) | 96.5 (95.7) | 3.6 M / 72 k |
+| random 1 | 98.3 (97.5) | 98.1 (97.8) | 98.2 (97.9) | 97.3 (97.0) | 3.6 M / 76 k |
+| random 2 | 98.0 (97.3) | 97.3 (96.1) | 98.0 (96.8) | 97.9 (96.6) | 2.3 M / 65 k |
+| random 3 | 98.2 (97.5) | 97.6 (97.0) | 98.0 (97.3) | 97.0 (95.8) | 1.9 M / 66 k |
+
+`find_shots` is at most 0.5 points below the reference (at most 1.2 in the average under errors); with `budget_s=2` at most 1.7.
+In the demo room the reference and the short run kept only five clearly different shots, so those averages are over five. Small differences either way come from
+which different pictures were kept.
 
 ## What it does not know
 
