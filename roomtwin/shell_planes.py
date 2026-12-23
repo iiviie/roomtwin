@@ -347,11 +347,14 @@ def wall_candidates(Q, N, curv, theta, H, scene=None, min_count=150, bin_m=0.01)
             n_in = np.bincount(bo[okb & (rel > 0.1) & (rel < 1.0)], minlength=len(cnt))[:len(cnt)]
             n_out = np.bincount(bo[okb & (rel < -0.1) & (rel > -1.0)], minlength=len(cnt))[:len(cnt)]
             empty = covered & (n_out <= 0.1 * n_in + 2)
+            # what is seen behind it over its top: a wardrobe in a corner, whose own back wall nobody can see
+            over = okb & (rel < -0.12) & (rel > -1.5) & (Q[:, 1] > np.percentile(ys, 98) + 0.06) & (Q[:, 1] < H - 0.05)
+            n_over = np.bincount(bo[over], minlength=len(cnt))[:len(cnt)]
             cands.append(dict(axis=ax, coord=c0, n=int(len(pts)), covered_m=float(covered.sum() * 0.1),
                               along_range=[float(np.percentile(along, 1)), float(np.percentile(along, 99))],
                               y_range=[float(np.percentile(ys, 1)), float(np.percentile(ys, 99))],
                               ceiling_reach_m=top_cov, side=side, side_from=side_src, n_plus=n_plus, n_minus=n_minus,
-                              exterior_empty_m=float(empty.sum() * 0.1)))
+                              exterior_empty_m=float(empty.sum() * 0.1), seen_over_m=float((covered & (n_over >= 3)).sum() * 0.1)))
     return cands
 
 
@@ -361,8 +364,9 @@ def is_structural(c, H):
         open door leaf - have the wall behind them), or
       * it is the outermost vertical plane in its direction (no candidate behind it over its extent) and it
         reaches the ceiling or is >=1 m long (a window wall has the balcony behind it, so it is never 'empty').
-    Ceiling reach alone is not required: the upper parts of white walls are often missing from the points."""
-    if c["covered_m"] < 0.5:
+    Ceiling reach alone is not required: the upper parts of white walls are often missing from the points. But where the room goes on
+    behind it above its top, over most of its length, it is furniture (in seven rooms: true walls up to 0.4 of it, wardrobes 0.7 to 1)."""
+    if c["covered_m"] < 0.5 or c["ceiling_reach_m"] < 0.3 and c.get("seen_over_m", 0) >= 0.7 * c["covered_m"]:
         return False
     return c["exterior_empty_m"] >= 0.5 or (c.get("outermost", False) and
                                             (c["ceiling_reach_m"] >= 0.3 or c["covered_m"] >= 1.0))

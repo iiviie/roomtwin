@@ -73,7 +73,7 @@ def find_floor(P, N, flat, C, up, unit, max_angle=25.0):
 
 
 def wall_yaw(N, flat, up, a, b):
-    """Angle of the walls in the plane spanned by the level axes a, b (deg, within 45), and how sure (share within 4 deg)."""
+    """Angle of the walls in the plane spanned by the level axes a, b (radians, within 45 deg), and how sure (share within 4 deg)."""
     side = (np.abs(N @ up) < 0.12) & (flat < 0.02)
     phi = np.arctan2(N[side] @ b, N[side] @ a) * 4
     h = np.histogram(np.mod(phi, 2 * np.pi), 720, (0, 2 * np.pi))[0].astype(float)
@@ -83,6 +83,35 @@ def wall_yaw(N, flat, up, a, b):
     near = np.abs(np.angle(np.exp(1j * (phi - peak)))) < np.radians(16)
     peak += np.angle(np.mean(np.exp(1j * (phi[near] - peak))))
     return float(np.angle(np.exp(1j * peak)) / 4), float(near.mean())
+
+
+TURNED = 10.0        # deg. In six rooms the 69 photos in their right place saw the walls up to 7 deg off, the two misplaced ones 16 and 19
+
+
+def turned_photos(rec, R, normals):
+    """[(photo, degrees)] of photos that see their walls in other directions than the room has them: they hang on the others by too little (a
+    corner of a shelf, one of two equal pictures) and were put in the wrong place. Nothing else notices it, because where photos hardly overlap
+    nothing contradicts. Independent of the cameras' own matching: `normals` {photo: H x W x 3} come from the single photos (MoGe-2).
+    Blind to photos that are only shifted, and to a turn by 90 degrees."""
+    out = []
+    for i, n in enumerate(map(str, rec["names"])):
+        N = normals[n][::6, ::6].reshape(-1, 3).astype(float); size = np.linalg.norm(N, axis=1); ok = np.isfinite(size) & (size > .5)
+        W = N[ok] / size[ok, None] @ np.asarray(rec["R"][i], float) @ np.asarray(R).T
+        if len(W) < 500 or (np.abs(W[:, 1]) < .12).mean() < .1:
+            continue                                         # hardly a wall in it
+        yaw, share = wall_yaw(W, np.zeros(len(W)), np.array([0, 1., 0]), np.array([0, 0, 1.]), np.array([1., 0, 0]))
+        if share > .4 and abs(np.degrees(yaw)) > TURNED:
+            out.append((n, round(float(np.degrees(yaw)), 1)))
+    return out
+
+
+def without(rec, lost, trust=1.5):
+    """The reconstruction without some photos. Its points are stored photo after photo: the pixels with a confidence over `trust`."""
+    names = list(map(str, rec["names"])); keep = np.array([n not in lost for n in names])
+    of = np.repeat(np.arange(len(names)), [int((rec[f"conf_{n}"] > trust).sum()) for n in names])
+    if len(of) != len(rec["points"]) or keep.all():
+        return rec
+    return {**rec, **{k: np.asarray(rec[k])[keep] for k in ("names", "K", "R", "t", "width", "height")}, **{k: rec[k][keep[of]] for k in ("points", "colors")}}
 
 
 def find_frame(rec, unit=1.0):

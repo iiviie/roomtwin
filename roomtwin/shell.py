@@ -87,7 +87,7 @@ def detect_structure(scene, photo_refine=True, nonmanhattan_deg=3.0, assume_heig
     log("wall candidates (axis, coord, covered, ceiling-reach, side, structural):")
     for c in cands:
         log(f"   {'ab'[c['axis']]} {c['coord']:+.3f} cov {c['covered_m']:.1f} top {c['ceiling_reach_m']:.1f} "
-            f"side {c['side']:+d} n {c['n']} ext-empty {c['exterior_empty_m']:.1f} {'outer ' if c['outermost'] else ''}{'WALL' if c['structural'] else ''}"
+            f"side {c['side']:+d} n {c['n']} ext-empty {c['exterior_empty_m']:.1f} seen-over {c['seen_over_m']:.1f} {'outer ' if c['outermost'] else ''}{'WALL' if c['structural'] else ''}"
             + (f" dup of {c['duplicate_of']}" if 'duplicate_of' in c else ''))
 
     def merged(vals):
@@ -100,6 +100,7 @@ def detect_structure(scene, photo_refine=True, nonmanhattan_deg=3.0, assume_heig
                 outv.append([v])
         return [float(np.mean(g)) for g in outv]
 
+    unseen = []
     if assume_height is not None:                # a side of the room without any wall: close it where the seen things end
         low = P[(P[:, 1] > -.1) & (P[:, 1] < 2.0)]
         for ax, (e, o) in enumerate(((ea, eb), (eb, ea))):
@@ -109,7 +110,7 @@ def detect_structure(scene, photo_refine=True, nonmanhattan_deg=3.0, assume_heig
                     continue
                 at = float(np.percentile(c, 1 if side > 0 else 99)) - .05 * side
                 struct.append(dict(axis=ax, side=side, coord=at))
-                out["assumed"].append(f"wall at {'ab'[ax]} = {at:.2f}")
+                out["assumed"].append(f"wall at the {'low' if side > 0 else 'high'} end of {'ab'[ax]}"); unseen.append((ax, at))
                 log(f"no wall seen at the {'low' if side > 0 else 'high'} end of axis {'ab'[ax]}: closed at {at:.2f} m where the seen things end")
     A = merged([c["coord"] for c in struct if c["axis"] == 0])
     B = merged([c["coord"] for c in struct if c["axis"] == 1])
@@ -250,6 +251,9 @@ def detect_structure(scene, photo_refine=True, nonmanhattan_deg=3.0, assume_heig
         w.update(A3=A3.tolist(), B3=B3.tolist(), n3=n3.tolist(), d3=float(-n3 @ A3),
                  length_m=float(np.linalg.norm(B3 - A3)), height_m=H,
                  plane=dict(n=n3.tolist(), d=float(-n3 @ A3), note="n.x + d = 0, n points into the room"))
+        ax = int(abs(L["n2"][1]) > .7)
+        if any(a == ax and abs(V[k][ax] - at) < .1 for a, at in unseen):
+            w["assumed"] = True                  # no photo shows it: lengths that end here mean nothing
     out["walls"] = walls
     out["polygon_xz"] = [[float(to3(p, 0)[0]), float(to3(p, 0)[2])] for p in V2]
     out["polygon_ab"] = V2.tolist()
@@ -451,6 +455,7 @@ def plan_png(scene, geo, path, res=0.01):
     V = np.array(geo["polygon_xz"])
     lo = V.min(0) - 0.6
     hi = V.max(0) + 0.6
+    hi[0] = max(hi[0], lo[0] + 6.2)                          # room for the caption above a small room
     W, Hh = int((hi[0] - lo[0]) / res), int((hi[1] - lo[1]) / res)
     img = np.full((Hh, W, 3), 255, np.uint8)
     sel = (P[:, 1] > 0.05) & (P[:, 1] < geo["H"] - 0.1)
@@ -607,8 +612,11 @@ def room_shell(room, photo_refine=True):
     """Shell of a new room from its metric depth maps. Writes rooms/<name>/shell.json and a plan picture (private)."""
     from roomtwin.views import load_views, scene_paths
     t0, paths = time.time(), scene_paths(room)
+    report = paths["root"] / "capture.json"
+    lost = [n for n, _ in json.loads(report.read_text()).get("misplaced", [])] if report.exists() else []          # photos in a wrong place would bend the walls
     with np.load(paths["recon"] / "points.npz") as z:
-        scene = sp.Scene.from_views(load_views(room), {k: z[k] for k in ("xyz", "rgb")})
+        keep = ~np.isin(z["names"].astype(str)[z["view"]], lost)
+        scene = sp.Scene.from_views({n: v for n, v in load_views(room).items() if n not in lost}, {k: z[k][keep] for k in ("xyz", "rgb")})
     geo = detect_structure(scene, photo_refine=photo_refine, assume_height=2.6)
     geo["openings"] = detect_openings(scene, geo)
     for o in geo["openings"]:

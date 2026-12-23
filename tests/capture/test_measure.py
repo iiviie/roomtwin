@@ -9,10 +9,11 @@ from PIL import Image
 from roomtwin import spec
 from roomtwin.align import transform_cameras
 from roomtwin.capture import new as N, photos as ph, scale as sc
-from roomtwin.capture.frame import find_frame, rough_up, to_metric
+from roomtwin.capture.frame import find_frame, rough_up, to_metric, turned_photos, without
 from roomtwin.capture.known import marked_lengths
 from roomtwin.images import load_photos
 from roomtwin.views import load_views, scene_paths
+from tests.capture.conftest import invented
 
 
 # --------------------------------------------------------------------------------------------------- photos
@@ -45,6 +46,23 @@ def test_ingest_orientation_lens_sessions(tmp_path):
     assert any("no lens information" in s for s in said)
     P = {p.name: p for p in load_photos(tmp_path / "out")}
     assert P["b"].load_rgb().shape == (400, 300, 3) and P["b"].K[0, 0] == by["b"]["f_px"] and P["c"].load_rgb().shape[0] == by["c"]["height"]
+
+
+@pytest.mark.parametrize("angle", [0, 25, 90, 130])
+def test_a_shaken_photo_is_noticed_whatever_it_shows(tmp_path, angle):
+    """Few or many edges, a soft lampshade in it: only the shake counts."""
+    import cv2
+    rng = np.random.default_rng(angle)
+    for busy in (6, 60):
+        a = np.full((1600, 1200), 205, np.uint8)
+        for _ in range(busy):
+            box = cv2.boxPoints((tuple(map(float, rng.uniform(100, 1100, 2))), tuple(map(float, rng.uniform(60, 500, 2))), float(rng.uniform(0, 90)))).astype(int)
+            cv2.fillPoly(a, [box], int(rng.integers(20, 240)))
+        lamp = np.zeros_like(a); cv2.circle(lamp, (800, 1350), 130, 255, -1); w = cv2.GaussianBlur(lamp, (0, 0), 14) / 255.; a = a * (1 - w) + 250 * w
+        t = np.radians(angle); K = np.zeros((21, 21)); [K.__setitem__((round(10 + s * np.sin(t)), round(10 + s * np.cos(t))), 1) for s in np.linspace(-8.5, 8.5, 90)]
+        seen = lambda a: (Image.fromarray(np.clip(a + rng.normal(0, 2, a.shape), 0, 255).astype(np.uint8)).save(tmp_path / "a.jpg", quality=92), ph.sharpness(tmp_path / "a.jpg"))[1]
+        assert seen(cv2.GaussianBlur(a, (0, 0), .7)) > ph.BLURRED > seen(cv2.filter2D(a, -1, K / K.sum()))
+    Image.new("L", (800, 600), 220).save(tmp_path / "b.jpg"); assert ph.sharpness(tmp_path / "b.jpg") == float("inf")       # a bare wall: nothing to say
 
 
 def test_too_few_photos_and_missing_folder(tmp_path):
@@ -124,33 +142,12 @@ def test_scale_from_marked_points(recon, demo, views):
 
 # --------------------------------------------------------------------------------------------------- scale
 
-def test_combine_guesses_and_known():
-    H = lambda n, k, s: sc.Hint(n, k, s)
-    g = sc.combine([H("MASt3R", 1.03, .07), H("MoGe-2", 1.03, .08), H("ceiling", .95, .065)])
-    assert .97 < g["metres_per_unit"] < 1.01 and .04 < g["sigma"] < .07
-    apart = sc.combine([H("MASt3R", 1.3, .07), H("MoGe-2", 1.3, .08), H("ceiling", .9, .065)])
-    assert apart["sigma"] > 1.5 * g["sigma"]                         # hints that contradict each other: less certain
-    k = sc.combine([H("MASt3R", 1.03, .07), H("known desk width", 1.0, .01)])
-    assert k["metres_per_unit"] == pytest.approx(1.0) and k["source"] == "known length" and "warning" not in k
-    assert "Check the number" in sc.combine([H("MASt3R", 1.03, .07), H("known desk width", 1.6, .01)])["warning"]
-    assert "1.20 m desk" in sc.describe(g)
-
-
 def test_parse_known():
     assert sc.parse_known("desk width=1.22") == ("desk width", 1.22) and sc.parse_known("Ceiling = 260 cm") == ("ceiling", 2.6)
     assert sc.parse_known("wall 2=3,4m") == ("wall 2", 3.4)
     for bad in ("desk width", "desk width=wide", "desk width=122"):
         with pytest.raises(SystemExit):
             sc.parse_known(bad)
-
-
-def test_scaling_a_scene_keeps_it_valid(demo):
-    J = N.scale_scene(demo, 1.1)
-    assert not spec.validate(J)
-    a, b = (next(o for o in q["objects"] if o["id"] == "desk") for q in (demo, J))
-    assert np.allclose(np.array(b["pos"]) / a["pos"][0], np.array(a["pos"]) * 1.1 / a["pos"][0]) and b["size"][0] == pytest.approx(1.65)
-    assert J["room"]["height"] == pytest.approx(2.86) and J["lights"][0]["lumens"] == demo["lights"][0]["lumens"]
-    assert J["subject"] == demo["subject"]                           # people do not grow
 
 
 # --------------------------------------------------------------------------------------------------- rooms on disk
@@ -168,3 +165,27 @@ def test_room1_keeps_its_old_places():
     for name in ("room1", "rooms/room1"):
         p = scene_paths(name)
         assert p["legacy"] and p["cams"].parts[-4:] == ("outputs", "room1", "best", "cams.json") and p["name"] == "room1"
+
+
+def test_photos_that_see_the_walls_turned_are_named():
+    """An invented room with two pictures of the same print: MASt3R hung the two photos of the door on the wrong one, 18 degrees turned, and nothing said so."""
+    J, V = invented("flat"); names = list(V); turn = lambda a: np.array([[np.cos(a), 0, np.sin(a)], [0, 1, 0], [-np.sin(a), 0, np.cos(a)]])
+    A, B = (np.array(p) for p in J["room"]["polygon_xz"][:2]); x = np.r_[(B - A)[0], 0, (B - A)[1]] / np.linalg.norm(B - A); R = np.array([x, [0, 1, 0], np.cross(x, [0, 1, 0])])
+    rng = np.random.default_rng(0); normals = {}
+    for n, v in V.items():                                   # what a network says about single photos: two walls and the floor, 5 degrees of noise, a chair at an angle
+        W = np.repeat([R[0], R[2], [0, 1, 0], turn(.6) @ R[0]], [300, 200, 300, 80], 0) + rng.normal(0, .09, (880, 3))
+        normals[n] = np.kron((W @ v.R.T).reshape(22, 40, 3), np.ones((6, 6, 1)))
+    rec = dict(names=names, R=np.array([v.R for v in V.values()])); assert turned_photos(rec, R, normals) == []
+    for i in (4, 5):
+        rec["R"][i] = rec["R"][i] @ turn(np.radians(18))
+    bad = turned_photos(rec, R, normals); assert [n for n, _ in bad] == names[4:6] and all(abs(abs(d) - 18) < 3 for _, d in bad)
+    assert names[4] in N.misplaced(bad) and "run the same command again" in N.misplaced(bad)
+    normals[names[4]][:] = 0; assert [n for n, _ in turned_photos(rec, R, normals)] == names[5:6]                 # no surface recognised: no verdict
+
+
+def test_the_points_of_a_misplaced_photo_can_be_taken_out():
+    conf = [np.array([[1., 2, 9]]), np.array([[1.6, 1.4, 1.2]]), np.array([[3., 3, 1.5]])]; names = np.array(["a", "b", "c"])
+    P = np.array([[0, 1], [0, 2], [1, 0], [2, 0], [2, 1]], float)              # photo, pixel: those over 1.5, as run.py stores them
+    rec = dict(names=names, K=np.zeros((3, 3, 3)), R=np.zeros((3, 3, 3)), t=np.arange(9).reshape(3, 3), width=np.ones(3), height=np.ones(3), points=P, colors=P * 2, **{f"conf_{n}": c for n, c in zip(names, conf)})
+    q = without(rec, {"b"}); assert list(q["names"]) == ["a", "c"] and q["t"].tolist() == [[0, 1, 2], [6, 7, 8]] and set(q["points"][:, 0]) == {0, 2} and len(q["points"]) == len(q["colors"]) == 4
+    assert without({**rec, "points": P[:-1]}, {"b"})["points"] is not q["points"] and len(without({**rec, "points": P[:-1]}, {"b"})["names"]) == 3    # stored otherwise: hands off

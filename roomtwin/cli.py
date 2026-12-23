@@ -6,7 +6,8 @@
   roomtwin shots rooms/x                 the best camera angles, with reasons
   roomtwin light rooms/x                 what to do with the lamps
   roomtwin build photos/ --out rooms/x   all of it; stops where answers are needed and goes on when called again
-  roomtwin scale rooms/x --known "desk width=1.22"     correct the size with one measured length
+  roomtwin scale rooms/x --known "desk width=1.22"     correct the size with a measured length
+  roomtwin wall rooms/x 2 --move 0.12    move a wall that was found in the wrong place
   roomtwin status rooms/x                what is done, what comes next
   roomtwin doctor                        is everything installed?
 
@@ -53,7 +54,7 @@ def load_room(path):
 
 def cmd_new(a):
     from .capture.new import new
-    new(a.photos, a.out, a.known or (), a.known_file, a.session_gap, a.redo)
+    new(a.photos, a.out, a.known or (), a.known_file, a.session_gap, a.redo, a.sure)
 
 
 def cmd_objects(a):
@@ -63,28 +64,43 @@ def cmd_objects(a):
     return objects(a.room, a.tasks, a.auto, a.model, a.accept)
 
 
-def cmd_scale(a):
-    from .capture import new as N, objects as O
+def new_room(a, what):
     from .capture.rooms import Room
-    from .capture.scale import describe, parse_known
-    r = Room(a.room); r.need("cams")
+    r = Room(a.room); r.need("cams", "room_json")
     if r.legacy:
-        raise SystemExit("room1's scale comes from its annotated MacBook (roomtwin/scale.py); this command is for rooms made by `roomtwin new`.")
-    ans, views = r.answers(), r.views()
-    if a.known_file:
-        from .capture.known import marked_lengths
-        from .recon_format import load_recon
-        s = r.report()["scale"]["metres_per_unit"]
-        marks = {n: (u * s, m) for n, u, m, _ in marked_lengths(load_recon(r.recon), a.known_file)}
-        N.apply_known(r, [(n, m) for n, (_, m) in marks.items()], lambda w: marks[w][0]); N.write_empty_room(r)
-    elif a.known:
-        N.apply_known(r, [parse_known(k) for k in a.known], (lambda w: O.measured(ans, views, w)) if ans else None); N.write_empty_room(r)
-    elif ans and O.T.stage(ans) == "done":
-        O.refine_scale(r, ans)
-    else:
-        say(describe(r.report()["scale"])); return
-    if json.loads(r.room_json.read_text())["objects"]:
+        raise SystemExit(f"{what} is for rooms made by `roomtwin new`. room1's scale comes from its annotated MacBook (roomtwin/scale.py).")
+    return r
+
+
+def cmd_scale(a):
+    from .capture import new as N, objects as O, scale as sc, size
+    r = new_room(a, "This command")
+    A = r.answers()
+    if a.forget:
+        size.forget(r, sc.SAME_NAME.get(a.forget.lower(), a.forget.lower()))
+    if a.known or a.known_file:
+        known = [sc.parse_known(k) for k in a.known or ()]
+        for what, _ in known:
+            size.check_name(what, A)
+        N.correct(r, known, a.known_file, a.sure)
+    elif not a.forget:
+        say(sc.describe(r.report()["scale"])); return
+    if A and O.T.stage(A) == "done" and not sc.is_known(r.report()["scale"]):
+        O.refine_scale(r, A)
+    if r.scene().get("objects"):
         say("The furniture was scaled along. Run `roomtwin blend` and `roomtwin shots` again.")
+
+
+def cmd_wall(a):
+    from .capture import overlay, size
+    r = new_room(a, "This command")
+    J = size.move_wall(r.scene(), a.wall, a.move)
+    from . import spec
+    spec.save(J, r.room_json); r.note(walls_by_hand=[*r.report().get("walls_by_hand", []), [a.wall, a.move]])
+    overlay.shell_overlays(r)
+    say(f"Wall {a.wall} moved {abs(100 * a.move):.0f} cm {'outwards' if a.move > 0 else 'into the room'}. Look at {r.root / 'private/checks/walls_all.jpg'}; the opposite number undoes it.")
+    if J.get("objects"):
+        say(f"Furniture that stands against this wall:  roomtwin objects {r.root}  places it again.")
 
 
 def cmd_blend(a):
@@ -92,13 +108,11 @@ def cmd_blend(a):
     part("blend", "Building the Blender file")
     if not BLENDER:
         raise SystemExit("Blender was not found. Install it from https://www.blender.org/download/ or set BLENDER=/path/to/blender")
-    log = r.work / "log/blend.txt"; log.parent.mkdir(parents=True, exist_ok=True)
-    say(f"Building {r.work / 'room.blend'} with {len(J.get('objects', []))} objects (about a minute) ...")
-    with open(log, "w") as f:
-        rc = subprocess.call([sys.executable, str(ROOT / "roomtwin/gpulock.py"), "--", BLENDER, "-b", "--factory-startup", "--python-exit-code", "3", "--python",
-                              str(ROOT / "roomtwin/capture/blend_job.py"), "--", str(r.room_json), str(r.work)], stdout=f, stderr=subprocess.STDOUT)
-    if rc:
-        raise SystemExit(f"Blender stopped with an error. The end of {log}:\n    " + "\n    ".join(log.read_text(errors="replace").splitlines()[-12:]))
+    from .capture.new import LOCK, run
+    log = r.work / "log/blend.txt"
+    log.unlink(missing_ok=True)
+    say(f"Building {r.work / 'room.blend'} with {len(J.get('objects', []))} objects (a few seconds, plus waiting when other heavy jobs run) ...")
+    run([*LOCK, BLENDER, "-b", "--factory-startup", "--python-exit-code", "3", "--python", ROOT / "roomtwin/capture/blend_job.py", "--", r.room_json, r.work, *([r.cams] if r.cams.exists() else [])], log)
     say(f"Done. Open it:  open {r.work / 'room.blend'}   (walk through the shots in the \"Room\" tab of the sidebar, key N)\nNext:  roomtwin shots {r.root}")
 
 
@@ -107,12 +121,14 @@ def cmd_shots(a):
     from . import spec
     C = part("compose", "The shot finder")
     shots = [a.shot] if a.shot else ("MCU", "MS", "WS")
-    found = []
+    if bad := [w for w in a.wish if "=" not in w]:
+        raise SystemExit(f"--wish {bad[0]}: write it as background=shelf")
+    found, more, info = [], {"wish": dict(w.split("=", 1) for w in a.wish)} if a.wish else {}, {}
     for aspect in a.aspect:
-        say(f"Looking for good {aspect} frames ...")
-        found += C.find_shots(J, k=a.count, shots=tuple(shots), aspect=aspect)
+        say(f"Looking for good {aspect} frames (about half a minute) ...")
+        found += C.find_shots(J, k=a.count, shots=tuple(shots), aspect=aspect, info=info, **more)
     if not found:
-        raise SystemExit("No frame was good enough. Is the furniture in room.json? (roomtwin objects)")
+        raise SystemExit(f"No frame was good enough: {info.get('note', 'the search gave no reason')}. Is the furniture in room.json? (roomtwin objects)")
     J["shots"] = found; spec.save(J, r.room_json)
     for i, s in enumerate(found, 1):
         say(f"\n{i}. {s['name']}   {s.get('score', 0):.0f}/100   {s['aspect']}, {s['lens']} lens")
@@ -121,6 +137,8 @@ def cmd_shots(a):
             say(f"   + {w}")
         for w in s.get("fix", []):
             say(f"   > better if: {w}")
+        for w in s.get("how", []):
+            say(f"   - {w}")
     say(f"\nSaved in {r.room_json}. `roomtwin blend {r.root}` puts them into the Blender file. Next:  roomtwin light {r.root}")
 
 
@@ -157,8 +175,7 @@ def cmd_build(a):
         if rc == 2:
             say("(`roomtwin build` goes on from here when it is called again.)")
         return rc
-    a.aspect, a.count = ["16:9", "9:16"], 4
-    a.shot = None
+    a.aspect, a.count, a.shot, a.wish = ["16:9", "9:16"], 4, None, []
     cmd_shots(a); a.shot, a.when = 1, None; cmd_light(a); cmd_blend(a)
 
 
@@ -167,9 +184,11 @@ def cmd_status(a):
     from .capture.new import summary
     from .capture.rooms import Room
     r = Room(a.room)
+    if left := r.report().get("unfinished"):
+        say(f"Not finished: {', '.join(left)}. Repeat the `roomtwin new` command, it goes on there."); return
     if not r.cams.exists():
         raise SystemExit(f"Nothing in {r.root} yet. Start with:  roomtwin new <photos> --out {r.root}")
-    if not r.legacy and r.shell_path.exists():
+    if not r.legacy and r.room_json.exists():
         say(summary(r))
     A = r.answers(); J = json.loads(r.room_json.read_text()) if r.room_json.exists() else {}
     say(f"\nObjects: {({'inventory': 'not listed yet', 'points': 'listed, corners missing', 'done': 'read off the photos'})[T.stage(A)]}; "
@@ -249,11 +268,11 @@ def main(argv=None):
         p = sub.add_parser(name, help=help); p.set_defaults(fn=fn)
         for flags, kw in args:
             p.add_argument(*flags, **kw)
-    room = (("room",), dict(help="rooms/<name>"))
+    room = (("room",), dict(help="rooms/<name>")); SURE = dict(action="store_true", help="the measured length is right although it contradicts everything else")
     photos = [(("photos",), dict(help="folder with the photos (JPEG or HEIC, straight from the phone)")), (("--out",), dict(required=True, help="rooms/<name>")),
               (("--known",), dict(action="append", metavar='"ceiling=2.60"', help="a length you measured; also \"room length=4.2\", \"wall 1=3.4\", \"desk width=1.22\"")),
               (("--known-file",), dict(help="lengths marked in the photos (format: roomtwin/capture/known.py)")),
-              (("--session-gap",), dict(type=float, default=20, metavar="MIN", help="a pause this long starts a new session (default 20)")),
+              (("--sure",), SURE), (("--session-gap",), dict(type=float, metavar="MIN", help="a pause this long starts a new session (default 20)")),
               (("--redo",), dict(metavar="STEP", help="repeat from this step: photos, cameras, mono, frame, depth, shell"))]
     ai = [(("--auto",), dict(action="store_true", help="let the claude command read the photos (sends them to Anthropic; off by default)")),
           (("--model",), dict(default="opus", help="model for --auto"))]
@@ -263,11 +282,15 @@ def main(argv=None):
         (("--accept",), dict(action="store_true", help="go on although some points do not fit")))
     add("blend", cmd_blend, "room.json -> room.blend, room.glb", room)
     add("shots", cmd_shots, "find camera angles", room, (("--aspect",), dict(nargs="*", default=["16:9"])), (("--count",), dict(type=int, default=6)),
-        (("--shot",), dict(choices=["CU", "MCU", "MS", "WS"], help="only this shot size")))
+        (("--shot",), dict(choices=["CU", "MCU", "MS", "WS", "BROLL"], help="only this shot size; BROLL = a thing, nobody in the picture")),
+        (("--wish",), dict(nargs="*", default=[], metavar="WHAT=HOW", help="e.g. background=shelf side=left seat=desk (all of them: roomtwin/compose, find_shots)")))
     add("light", cmd_light, "light advice", room, (("--shot",), dict(type=int, default=1, help="number of the shot (default 1)")),
         (("--when",), dict(choices=["day", "night"], help="default: as the light is now")))
     add("build", cmd_build, "everything", *photos, *ai)
-    add("scale", cmd_scale, "correct the size of the room", room, (("--known",), dict(action="append", metavar='"desk width=1.22"')), (("--known-file",), {}))
+    add("scale", cmd_scale, "correct the size of the room", room, (("--known",), dict(action="append", metavar='"desk width=1.22"', help="a length you measured; several are averaged")),
+        (("--known-file",), dict(help="lengths marked in the photos (format: roomtwin/capture/known.py)")), (("--sure",), SURE), (("--forget",), dict(metavar='"desk width"', help="take a known length back")))
+    add("wall", cmd_wall, "move a wall by hand", room, (("wall",), dict(type=int, help="its number, see private/checks/plan.png")),
+        (("--move",), dict(type=float, required=True, metavar="METRES", help="outwards; negative = into the room")))
     add("status", cmd_status, "what is done, what is next", room)
     add("doctor", cmd_doctor, "check the installation")
     a = ap.parse_args(argv)

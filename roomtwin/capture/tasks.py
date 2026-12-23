@@ -21,6 +21,8 @@ THE ANSWER FILE rooms/<name>/answers.json ("roomtwin.answers/1")
     whatever the zoom of the crop, so nobody ever converts anything. `observations()` turns them into full-photo pixels.
   * "hidden" = covered, but its place is certain from straight edges that are visible. Unsure points are left out.
   * on: "floor", "wall", "ceiling" or the id of the object it stands on.
+  * "points": {} = looked for, but no corner of it is readable in any photo: the thing is listed, not placed. Without "points" it is still to do.
+  * "sure": true = yes, it really stands or measures like that (front to the wall, 4 m wide): what only looks unlikely is then no error.
   * left / right / front: ONE rule for everything, chairs too. Stand in front of the object and look at its front; left is on
     your left. In the object's own axes (roomtwin.spec) that makes left = -x, right = +x, front = +z.
 
@@ -29,6 +31,7 @@ None inside it is an unknown the fit has to solve for (seat height, pedestal wid
 `observations(answers, views)` gives clean input: {object id: {point: [Obs(photo, session, u, v, sigma)]}}.
 """
 from __future__ import annotations
+import json
 import math
 import re
 from collections import namedtuple
@@ -156,6 +159,12 @@ assert set(spec.KINDS) | set(spec.LIGHTS) | set(OPENINGS) == set(KINDS), "tasks.
 TAGS = {"text": "readable writing", "screen_on": "a glowing screen", "face": "a face on a picture", "laundry": "clothes lying around", "unmade_bed": "bed not made", "open_wardrobe": "open wardrobe",
         "plant": "plant", "books": "books", "mirror": "mirror", "frame": "door, window, alcove or picture that frames things"}
 
+# kinds whose front has to be free, and how far (m): nobody puts a wardrobe with its doors to the wall
+FRONT_FREE = {"desk": .45, "bed": .15, "wardrobe": .3, "cabinet": .3, "shelf": .3, "sofa": .3, "monitor": .3, "laptop": .25} | dict.fromkeys(
+    ("frame", "note_grid", "curtain", "wall_plate", "tube", "panel", "door", "window", "beam"), .15)
+# and those whose front corners are only visible from the front
+OPAQUE = ("wardrobe", "cabinet", "shelf", "frame", "note_grid", "curtain", "wall_plate", "tube", "panel", "door", "window")
+
 RULES = [
     "Coordinates are the numbers printed on the grid, on every sheet, zoomed or not. Read between the lines: 437, not 440.",
     "Left and right: stand in front of the object and look at its front. Left is on your left. The same corner has the same name in every photo, "
@@ -164,6 +173,7 @@ RULES = [
     "Rounded corners: give the point where the two straight edges would meet.",
     "A covered corner may be given when straight visible edges leave no doubt; add \"hidden\". Leave out what you would have to guess.",
     "Every object needs its points in at least two photos taken from clearly different places.",
+    "A corner you cannot see is left out, not null. If no corner of a thing is readable in any photo, write \"points\": {}: it is then listed as not placed.",
     "Names and descriptions stay general (\"poster\", \"desk\"). Do not write down readable text, names or anything personal from the photos.",
 ]
 
@@ -226,8 +236,32 @@ def _fit_point(obs, views):
 
 # ------------------------------------------------------------------------------------------------ checks
 
-def check(answers, views, need_points=True):
+def _types(answers):
+    """Slips in the shape of the file (null, a list where names belong), before anything looks inside. -> errors"""
+    err, bad = [], lambda text, o=None, **kw: err.append(dict(object=o, text=text, **kw))
+    for n, o in enumerate(answers["objects"], 1):
+        if not isinstance(o, dict):
+            bad(f"entry {n} of \"objects\" is {json.dumps(o)}: every object is {{\"id\": ..., \"kind\": ..., ...}}"); continue
+        i = o.get("id") if isinstance(o.get("id"), str) else f"entry {n}"
+        for k, want, say_ in (("tags", list, "a list, [] for none"), ("attrs", dict, "{\"name\": value}, {} for none"), ("boxes", dict, "{\"photo\": [left, top, right, bottom]}"),
+                              ("points", dict, "{\"photo\": {\"corner\": [x, y]}}, {} if no corner is readable; leave it out while it is still to do")):
+            if k in o and not isinstance(o[k], want):
+                bad(f"\"{k}\" is {json.dumps(o[k])[:60]}, it must be {say_}", i)
+        for photo, b in o["boxes"].items() if isinstance(o.get("boxes"), dict) else ():
+            if not isinstance(b, list):
+                bad(f"its box is {json.dumps(b)}: leave the photo out instead, or give [left, top, right, bottom]", i, photo=photo)
+        for photo, named in o["points"].items() if isinstance(o.get("points"), dict) else ():
+            if not isinstance(named, dict):
+                bad(f"its points are {json.dumps(named)[:60]}: name each corner, {{\"top_front_left\": [452, 803]}}, or leave the photo out", i, photo=photo); continue
+            for name, q in named.items():
+                if not isinstance(q, list):
+                    bad(f"{json.dumps(q)}: give [x, y], or leave the point out when it is not visible", i, photo=photo, point=name)
+    return err
+
+
+def check(answers, views, need_points=True, scene=None):
     """-> (errors, warnings), lists of dict(object, photo?, point?, text). Errors must be fixed; warnings are worth a look.
+    scene: a room.json with the walls. With it, things that face a wall are found too.
 
     The geometric part needs no 3D knowledge from the reader: a corner named the same in two photos must be one point in space."""
     err, warn = [], []
@@ -237,6 +271,8 @@ def check(answers, views, need_points=True):
         return [dict(object=None, text=f"\"schema\" must be \"{SCHEMA}\"")], []
     if not isinstance(answers.get("objects"), list) or not answers["objects"]:
         return [dict(object=None, text="\"objects\" is empty")], []
+    if wrong := _types(answers):
+        return wrong, []
     ids = [o.get("id") for o in answers["objects"]]
     for o in answers["objects"]:
         i = o.get("id")
@@ -283,8 +319,10 @@ def check(answers, views, need_points=True):
                     bad(f"{q}: give [x, y] or [x, y, \"hidden\"]", i, photo=photo, point=name)
                 elif not (x0 - mx <= q[0] <= x1 + mx and y0 - my <= q[1] <= y1 + my):
                     bad(f"[{q[0]:.0f}, {q[1]:.0f}] is far outside the object's box {boxes[photo]}. Use the numbers printed on the grid, not picture pixels", i, photo=photo, point=name)
-        if need_points and not o.get("points"):
+        if need_points and o.get("points") is None:
             bad("no points yet", i)
+        if need_points and o.get("points") and any(q["id"] == o.get("on") and q.get("points") == {} for q in answers["objects"]):
+            bad(f"it stands on {o['on']!r}, which has no readable corner and gets no place. Put \"on\" to what is under that, or read one corner of {o['on']!r}", i)
     if err or not need_points:
         return err, warn
     for o in answers["objects"]:
@@ -292,6 +330,8 @@ def check(answers, views, need_points=True):
     T = triangulated(answers, views)
     for o in answers["objects"]:
         i, t = o["id"], T.get(o["id"], {})
+        if not o["points"]:
+            continue
         off = {n: r for n, r in t.items() if r["worst_px"] > (20 if o["kind"] in SOFT else 12) and r["angle_deg"] > 2}
         if len(off) >= 2 and (m := _swapped(o, answers, views)):
             bad(f"left and right look swapped in {m}: the points fit together when they are exchanged there", i, photo=m)
@@ -300,6 +340,8 @@ def check(answers, views, need_points=True):
             maybe = _looks_like(o, n, r["worst_photo"], t, views)
             bad(f"does not fit between the photos: {r['worst_px']:.0f} units off, most likely in {r['worst_photo']}" + (f", where it looks like {maybe}" if maybe else ""),
                 i, photo=r["worst_photo"], point=n)
+        for text in _unlikely(o, t, views, scene, T, answers):
+            (note if o.get("sure") else bad)(text, i)
         if not any(r["angle_deg"] > 5 for r in t.values()):
             if o.get("on") in ("floor", "wall", "ceiling"):
                 note(f"no point is seen from two clearly different places: its place comes from the {o['on']} alone", i)
@@ -322,18 +364,92 @@ def _area(q):
 
 def _check_sides(o, views, bad, note):
     """Mirrored names show in a single photo already: seen from above, front left -> front right -> back right -> back left runs
-    counter-clockwise on the screen from every side; upright faces run clockwise from top left when you look at their front."""
+    counter-clockwise on the screen from every side; the front of something you cannot look through runs clockwise from top left.
+    The front only counts when it is wrong in every photo: hidden corners given from behind look mirrored too, and those fit in space."""
+    tops, fronts = {}, {}                                 # photo -> mirrored?
     for photo, named in (o.get("points") or {}).items():
         for prefix in ("top_", "mattress_", "base_", ""):
             q = [named[n][:2] for n in (s.format(prefix) for s in _TOP) if n in named]
-            if len(q) < 3:
-                continue
-            if o["kind"] in ("wardrobe", "column") or (o["kind"] in ("shelf", "cabinet") and prefix == "top_"):
-                continue                              # may be higher than the camera: its top would be seen from below
-            a = _area(q)
-            if a > 0.0005 * SHEET_LONG ** 2 * .1:
-                bad("left and right (or front and back) are mixed up here: seen from above, front_left, front_right, back_right, back_left must run "
-                    "counter-clockwise", o["id"], photo=photo)
+            if len(q) < 3 or o["kind"] in ("wardrobe", "column") or (o["kind"] in ("shelf", "cabinet") and prefix == "top_"):
+                continue                                  # those may be higher than the camera: the top would be seen from below
+            tops[photo] = tops.get(photo, False) or _area(q) > 0.0005 * SHEET_LONG ** 2 * .1
+        for f in ("{}_{}", "{}_front_{}") if o["kind"] in OPAQUE else ():
+            q = np.array([named[n][:2] for n in (f.format(*c) for c in (("top", "left"), ("top", "right"), ("bottom", "right"), ("bottom", "left"))) if n in named and len(named[n]) == 2], float)
+            if len(q) > 2 and abs(a := _area(q)) > max(120, .03 * np.sum(np.ptp(q, axis=0) ** 2)):
+                fronts[photo] = a < 0
+    for seen, text in ((tops, "seen from above, front_left, front_right, back_right, back_left must run counter-clockwise"),
+                       (fronts, "seen from the front, top_left, top_right, bottom_right, bottom_left must run clockwise")):
+        wrong = [p for p, w in seen.items() if w]
+        if wrong and len(wrong) == len(seen) and len(seen) > 1:
+            bad(f"left and right (or front and back) are mixed up in every photo: {text}. Stand in front of it in your mind: left is on your left", o["id"]); return
+        for p in wrong if seen is tops or len(seen) == 1 else ():
+            bad(f"left and right (or front and back) are mixed up here: {text}", o["id"], photo=p)
+
+
+# ---- mistakes made the same way in every photo: every corner fits, but the thing stands mirrored or turned round
+
+def _axes(o, tri):
+    """Which way the object's right and front point in the room, by the names of its corners: (x, z, z by its upright back), unit or None."""
+    X = {n: r["xyz"] * (1, 0, 1) for n, r in tri.items() if n not in ("left_most", "right_most", "pot_left", "pot_right")}      # those are left in the picture
+
+    def towards(a, b):
+        d = [X[m] - X[n] for n in X if a in n and (m := n.replace(a, b)) in X]
+        v = np.sum(d, 0) if d else np.zeros(3); L = np.linalg.norm(v)
+        return v / L if L > .02 else None
+
+    def middle(names):
+        q = [X[n] for n in names if n in X]
+        return np.mean(q, 0) if len(q) == 2 else None
+    front, upright = {"laptop": ("base_front_{}", "lid_top_{}"), "bed": ("mattress_front_{}", "headboard_{}")}.get(o["kind"], ("seat_front_{}", "back_top_{}"))
+    f, u = (middle([q.format(s) for s in ("left", "right")]) for q in (front, upright))
+    v = None if f is None or u is None or np.linalg.norm(f - u) < .1 else (f - u) / np.linalg.norm(f - u)
+    return towards("left", "right"), towards("back", "front"), v
+
+
+def _gaps(scene, X, f):
+    """Free way from the front-most of the points X to the wall the front f looks at, and from the rearmost to the wall behind."""
+    front = back = np.inf; f = f[[0, 2]]; P = X[:, [0, 2]]; c = P.mean(0); lo, hi = np.min((P - c) @ f), np.max((P - c) @ f)
+    for w in spec.walls(scene):
+        turn, d = f @ w["n"], (c - w["A"]) @ w["n"]                       # d = how far into the room the thing is, seen from this wall
+        if abs(turn) < .5 or not -.1 <= (c - f * d / turn - w["A"]) @ w["u"] <= w["L"] + .1 or d < -.15:
+            continue
+        gap = max(0, d / abs(turn) - (hi if turn < 0 else -lo))
+        front, back = (min(front, gap), back) if turn < 0 else (front, min(back, gap))
+    return front, back
+
+
+def _unlikely(o, tri, views, scene, T, answers):
+    """What cannot, or can hardly, be: mirrored corners, a front that looks at a wall, sizes no such thing has. -> texts"""
+    low = [r["xyz"][1] for n, r in tri.items() if (KINDS[o["kind"]].points[n].at or (0, 9, 0))[1] == 0 and r["angle_deg"] > 3]
+    if o.get("on") == "floor" and low and np.median(low) > .25:
+        return [f"\"on\" is \"floor\", but its underside is {np.median(low):.2f} m above the floor. Does it hang on a wall (\"wall\") or stand on another object (its id)?"]
+    kind, (x, z, up) = o["kind"], _axes(o, tri); side = None if x is None else np.cross(x, [0, 1., 0]); out = []
+    again = "Stand in front of it in your mind, look at " + KINDS[kind].front.split(" (")[0].split(",")[0] + ": left is on your left"
+    if side is not None and any(v is not None and side @ v < -.5 for v in (z, up)):
+        return [f"left and right are exchanged in every photo: with these names it would be its own mirror image. {again}"]
+    if z is not None and up is not None and z @ up < -.5:
+        return ["front and back are exchanged in every photo: " + dict(laptop="the open lid rises from the back edge", bed="the headboard is at the back").get(kind, "the backrest is at the back")]
+    f = z if z is not None else side
+    if f is not None and kind in FRONT_FREE:
+        X = np.array([r["xyz"] for r in tri.values()]); turned = "left and right" if z is None else "front and back (and with them left and right)"
+        cams = [views[p].C for p in {p for r in tri.values() for p in r["photos"]}]
+        if kind in OPAQUE and not any((C - X.mean(0)) @ f > 0 for C in cams):
+            return [f"{turned} are exchanged in every photo: with these names its front looks away from every photo that shows it. {again}"]
+        if scene:
+            front, back = _gaps(scene, X, f); need = .8 if o.get("against_wall") else FRONT_FREE[kind]
+            if front < need and back > front + .3:
+                return [f"its front would look at a wall only {100 * front:.0f} cm away. Most likely {turned} are exchanged in every photo. {again}. If it really stands like that, add \"sure\": true"]
+        table = next((q for q in answers["objects"] if q["id"] == o.get("on") and q["kind"] == "desk"), None)
+        if kind in ("laptop", "monitor") and table and (g := _axes(table, T.get(table["id"], {}))[1]) is not None and g @ f < -.7:
+            return [f"it would turn its back to the person at the {table['id']}. Most likely {turned} are exchanged in every photo, here or at the {table['id']}. {again}. If it really stands like that, add \"sure\": true"]
+    if kind in spec.KINDS and kind not in ("box", "rounded_box", "clutter", "blob", "mesh", "rug", "curtain", "beam", "column", "frame", "note_grid", "string_lights", "cable"):
+        ends = {0: ("left", "right"), 1: ("bottom", "top"), 2: ("back", "front")}
+        for a, what in enumerate(("wide", "high", "deep")):
+            d = [np.linalg.norm(tri[m]["xyz"] - tri[n]["xyz"]) for n in tri if ends[a][0] in n and (m := n.replace(*ends[a])) in tri and KINDS[kind].points[n].at]
+            usual = spec.KINDS[kind][0][a]
+            if d and not usual / 5 < np.median(d) < usual * 5:
+                out.append(f"it comes out {np.median(d):.2f} m {what}; a {kind.replace('_', ' ')} is about {usual:.1f} m. Is it the right thing in every photo? If so, add \"sure\": true")
+    return out
 
 
 def _swapped(o, answers, views):
@@ -362,8 +478,16 @@ def _looks_like(o, name, photo, tri, views):
     return None
 
 
+def unread(answers):
+    """The objects whose corners nobody has looked for yet."""
+    A = answers["objects"]
+    if not any(isinstance(o, dict) and o.get("points") for o in A):          # empty everywhere: a template that was copied, not a reading
+        return A
+    return [o for o in A if not isinstance(o, dict) or o.get("points") is None]
+
+
 def stage(answers):
     """What is still missing: "inventory", "points" or "done"."""
     if not answers or not answers.get("objects"):
         return "inventory"
-    return "done" if all(o.get("points") for o in answers["objects"]) else "points"
+    return "points" if unread(answers) else "done"
