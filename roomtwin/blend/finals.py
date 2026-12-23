@@ -1,17 +1,17 @@
-"""Every shot of a finished room.blend as a final picture (Cycles, long side 1920, noise removed), and one sheet with all of them: name, points, and the lines of the idea behind the frame.
+"""Every shot of a finished room.blend as a final picture (Cycles, noise removed), and one sheet with all of them: name, points, and the lines of the idea behind the frame.
 
-    .venv/bin/python -m roomtwin.blend.finals work/x/room.blend work/x/finals [--this picture.jpg] [--samples 64] [--long 1920] [--only words] [--again] [--sheet-only] [--private]
+    .venv/bin/python -m roomtwin.blend.finals work/x/room.blend work/x/finals [--this picture.jpg] [--samples 64] [--long 1440] [--only words] [--again] [--sheet-only] [--private]
 
 Pictures that are there already and newer than the .blend are kept, so it can be stopped and started. Blender works in turns of a few minutes through the gpulock queue, so others get their turn too.
 Pictures of a real room show a private home: keep the folder git-ignored."""
 import argparse, json, math, os, re, subprocess, sys, time
 
-REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); BLENDER = os.environ.get("BLENDER", "/Applications/Blender.app/Contents/MacOS/Blender"); TURN = 300      # seconds after which Blender starts no further picture
+REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); BLENDER = os.environ.get("BLENDER", "/Applications/Blender.app/Contents/MacOS/Blender"); TURN = 390      # seconds after which Blender starts no further picture
 
 
 def arguments(argv):
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); ap.add_argument("blend"); ap.add_argument("out"); ap.add_argument("--samples", type=int, default=64, help="64: 2 of 255 away from 128 samples in half the time"); ap.add_argument("--long", type=int, default=1920); ap.add_argument("--only", help="only shots with this in their name"); ap.add_argument("--this", help="one picture of what the file shows when it opens, instead of its shots"); ap.add_argument("--again", action="store_true", help="render pictures that exist already once more"); ap.add_argument("--sheet-only", action="store_true"); ap.add_argument("--columns", type=int, default=3)
-    a = ap.parse_args(argv); a.blend, a.out = os.path.abspath(a.blend), os.path.abspath(a.out); return a
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); ap.add_argument("blend"); ap.add_argument("out"); ap.add_argument("--samples", type=int, default=64, help="64: 2 of 255 away from 128 samples in half the time"); ap.add_argument("--long", type=int, help="pixels of the long side: 1440 for all shots, 1920 for one picture"); ap.add_argument("--only", help="only shots with this in their name"); ap.add_argument("--this", help="one picture of what the file shows when it opens, instead of its shots"); ap.add_argument("--again", action="store_true", help="render pictures that exist already once more"); ap.add_argument("--sheet-only", action="store_true"); ap.add_argument("--columns", type=int, default=3)
+    a = ap.parse_args(argv); a.long = a.long or (1920 if a.this else 1440); a.blend, a.out = os.path.abspath(a.blend), os.path.abspath(a.out); return a
 
 
 def file_of(i, name): return f"{i + 1:02d}_" + re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_")[:60] + ".jpg"
