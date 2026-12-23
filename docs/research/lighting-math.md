@@ -186,6 +186,9 @@ adjustable about 2700–6500 K (or fixed 5600 K), CRI/TLCI 95+, sold as flicker-
 Inputs: `lights.json` and `shell.json`; furniture as rough boxes read off the photos and docs. Tube flux re-fitted to the photographed wall brightness: **1,390 lm** (walls
 disagree by ×1.22; the earlier estimate was 910–2,700). **Assumed, not measured:** desk lamp 300 lm, monitor 250 cd/m² white, ring light 225 lx at 1 m (published figures seen for 10–12 inch rings: 225–450).
 
+The tables are as first computed. The package now counts the light on the part of the face the phone sees, so `example.py` prints up to 2 points and about 20% face lux more or less in places; the
+order of the set-ups is the same.
+
 ### (a) At the desk, facing the monitor, phone just above the monitor
 
 | step | score | face lux | ISO | light from (+left, up) | cheeks | eyes / darker eye | wall vs face | colour gap |
