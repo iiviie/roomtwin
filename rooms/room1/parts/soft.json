@@ -261,15 +261,19 @@
      "name": "cover",
      "mat": {
       "kind": "leatherette",
-      "color": "#1f1c1a",
-      "rough": 0.62
+      "color": "#251f1b",
+      "rough": 0.5,
+      "dusty": 0.6,
+      "wrinkle_mm": 5
      }
     }
    ],
    "mat": {
     "kind": "leatherette",
-    "color": "#35302d",
-    "rough": 0.6
+    "color": "#251f1b",
+    "rough": 0.5,
+    "dusty": 0.6,
+    "wrinkle_mm": 5
    },
    "boxes": [[0.001, 0.0, -0.005, 0.257, 0.112, 0.288], [0.0, 0.112, -0.0, 0.291, 0.112, 0.316], [0.0, 0.224, -0.001, 0.288, 0.112, 0.295]],
    "source": "fit",

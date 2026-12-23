@@ -449,8 +449,10 @@
    "centre": null,
    "mat": {
     "kind": "leatherette",
-    "color": "#1f1c1a",
-    "rough": 0.62
+    "color": "#251f1b",
+    "rough": 0.5,
+    "dusty": 0.6,
+    "wrinkle_mm": 5
    },
    "faces": 12000,
    "clear": ["IMG_7283", "IMG_7280"],

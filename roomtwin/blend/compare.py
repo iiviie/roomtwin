@@ -18,7 +18,7 @@ REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 
 def arguments(argv):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); ap.add_argument("room"); ap.add_argument("cams"); ap.add_argument("--photos", required=True); ap.add_argument("--views", help="parts of photo names, comma separated; default all"); ap.add_argument("--out", required=True)
-    ap.add_argument("--session", help="A or B: the photo session the views are from"); ap.add_argument("--preset", help="light set-up; all = render the shots in every one of them"); ap.add_argument("--engine", default="CYCLES"); ap.add_argument("--samples", type=int, default=16); ap.add_argument("--long", type=int, default=640); ap.add_argument("--subject", action="store_true", help="leave the person in"); ap.add_argument("--no-queue", action="store_true", help="already inside a gpulock job"); ap.add_argument("--exr", action="store_true", help="keep the linear renders, to try other film curves on them"); ap.add_argument("--blend", help="also save the .blend here"); ap.add_argument("--shots", nargs="?", const="", metavar="TEXT", help="also render the shots of room.json (whose name contains TEXT) into <out>/<shot>.jpg, exposed like a phone would")
+    ap.add_argument("--session", help="A or B: the photo session the views are from"); ap.add_argument("--preset", help="light set-up; all = render the shots in every one of them"); ap.add_argument("--engine", default="CYCLES"); ap.add_argument("--samples", type=int, default=16); ap.add_argument("--long", type=int, default=640); ap.add_argument("--subject", action="store_true", help="leave the person in"); ap.add_argument("--no-queue", action="store_true", help="already inside a gpulock job"); ap.add_argument("--exr", action="store_true", help="keep the linear renders, to try other film curves on them"); ap.add_argument("--sheet", metavar="FILE", help="also put all pairs and shots of this run on one small picture"); ap.add_argument("--blend", help="also save the .blend here"); ap.add_argument("--shots", nargs="?", const="", metavar="TEXT", help="also render the shots of room.json (whose name contains TEXT) into <out>/<shot>.jpg, exposed like a phone would")
     return ap.parse_args(argv)
 
 
@@ -70,6 +70,25 @@ def main(argv=None):
         p, r = np.asarray(P) / 255., np.asarray(R) / 255.; e = np.asarray(R.convert("L").filter(ImageFilter.FIND_EDGES)) / 255.; g = np.asarray(P.convert("L").convert("RGB")) / 255. * .8 + .1; m = np.clip(e * 4 - .3, 0, 1)[..., None]; m[[0, -1]] = 0; m[:, [0, -1]] = 0; over = g * (1 - m) + np.array([1, .1, .1]) * m
         d = np.clip(.5 + (np.asarray(R.convert("L").filter(ImageFilter.GaussianBlur(4)), float) - np.asarray(P.convert("L").filter(ImageFilter.GaussianBlur(4)), float)) / 255., 0, 1); Image.fromarray((np.concatenate([over, np.repeat(d[..., None], 3, 2)], 1) * 255).astype(np.uint8)).save(os.path.join(a.out, n + "_diff.jpg"), quality=90)
         mp, mr = lin(p).reshape(-1, 3).mean(0), lin(r).reshape(-1, 3).mean(0); print(f"{n}: mean colour photo {np.round(mp / mp.sum(), 3)} render {np.round(mr / mr.sum(), 3)}, |brightness difference| {np.abs(d - .5).mean() * 255:.0f} of 255"); os.remove(os.path.join(a.out, n + "_target.npy"))
+    if a.sheet: sheet([os.path.join(a.out, f) for f in [n + "_side.jpg" for n in photos] + sorted(f for f in os.listdir(a.out) if f.endswith(".jpg") and f[0].isdigit())], a.sheet)
+
+
+def sheet(files, out, width=2400, row=430, gap=8, cap=22):
+    """All pictures in rows of equal height, each with its name under it."""
+    from PIL import Image, ImageDraw, ImageFont
+    T = [(os.path.basename(f)[:-4].replace("_side", ": photo | model").replace("_", " "), Image.open(f).convert("RGB")) for f in files]; rows, cur, w = [], [], 0
+    for t in T:
+        k = row * t[1].width / t[1].height
+        if cur and w + k > width * 1.08: rows.append(cur); cur, w = [], 0
+        cur.append(t); w += k + gap
+    rows.append(cur); done = []
+    for r in rows:
+        h = min(row * 1.25, (width - gap * (len(r) - 1)) / sum(i.width / i.height for _, i in r)); R = Image.new("RGB", (width, round(h) + cap + gap), "white"); x = 0
+        for name, i in r: q = i.resize((round(h * i.width / i.height), round(h)), Image.LANCZOS); R.paste(q, (x, 0)); ImageDraw.Draw(R).text((x + 4, round(h) + 3), name, fill="black", font=ImageFont.load_default(15)); x += q.width + gap
+        done.append(R)
+    S = Image.new("RGB", (width, sum(r.height for r in done)), "white"); y = 0
+    for r in done: S.paste(r, (0, y)); y += r.height
+    S.save(out, quality=85)
 
 
 if __name__ == "__main__":

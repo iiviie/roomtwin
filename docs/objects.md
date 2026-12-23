@@ -103,9 +103,9 @@ colours come out too bright, dark things most of all. `python -m roomtwin.blend.
 | `laminate` | `grain` "u" (along the width) / "v" (upright), `dark` colour of the lines, `contrast` (.42), `figure` (1), `rough`, `style` "plain" / "wavy" (walnut, zebrano; then `contrast` 1 is strong), `scale` | wood-look boards; `contrast: 0` = plain |
 | `patchwork` | `pieces` "mosaic" (a common embossed wardrobe laminate, 21 x 15 cm repeat) or `{"tile": [w, h], "pieces": [[x, y, w, h, finish], ..]}` in mm, finishes pale, plain, deep, sand, sand-, hatch, bricks; without it random rectangles: `tile_m` (.38), `contrast` (.42) in colour, `gloss` (.22) in shine, `lean` (.014) = how much the pieces tilt against each other, which makes them sparkle, `bump_mm`, `seed` | embossed small rectangles |
 | `stripes` | `bands` `[["#hex", width], ..]`, `unit_m` (.004) metres per width 1, `along` "u"/"v", `cloth` (true), `jitter` (0) = streaky | striped cloth or boards |
-| `fabric`, `fabric_check` | `thread_mm`, `sheen`; fabric: `print` colour(s) of scattered dots or flowers, `print_m`, `print_size`; check: `bands` as above with `check_m`, or `color` + `stripe` in equal squares | cloth, sheets |
+| `fabric`, `fabric_check` | `thread_mm`, `sheen`; fabric: `wrinkle_mm` (0) sharp creases of worn clothes, `print` colour(s) of scattered dots or flowers, `print_m`, `print_size`; check: `bands` as above with `check_m`, or `color` + `stripe` in equal squares | cloth, sheets |
 | `quilt` | `motif` colour, `motif_m` (0 = none), `stitch_m` (.07) | plush blanket |
-| `leatherette` | `wrinkle_mm`, `rough` | bean bag, seats |
+| `leatherette` | `wrinkle_mm`, `rough`, `dusty` (0) = grey dust on what faces up | bean bag, seats |
 | `metal` | `rough` (.34) | smooth satin metal: laptop lids, steel bottles |
 | `plastic`, `paint`, `brushed_metal`, `glass` (`tint`), `mirror`, `paper`, `sheer` (`opacity`), `leaf`, `skin`, `hair` | `rough` | |
 | `speckle` | `spot` colour, `amount` (.45), `scale` (120; 60 = terrazzo) | spotted paint, stone |

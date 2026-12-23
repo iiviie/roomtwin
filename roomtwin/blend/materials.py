@@ -273,11 +273,13 @@ def quilt(g, color="#8e1c1a", motif="#e9dcd2", motif_m=.0, stitch_m=.07, sheen=.
     g.principled(color=col, rough=.95, sheen=sheen, sheen_rough=.35, sheen_tint=tuple(min(1, x * 2 + .1) for x in c), normal=n, spec=.15)
 
 
-def leatherette(g, color="#141416", rough=.42, wrinkle_mm=3.0, **_):
-    """Artificial leather: fine pebble grain, soft creases, a dull shine."""
+def leatherette(g, color="#141416", rough=.42, wrinkle_mm=3.0, dusty=0, **_):
+    """Artificial leather: fine pebble grain, soft creases, a dull shine. dusty 0..1 = grey dust that settled on what faces up."""
     p = g.node("TexVoronoi", {"Vector": g.uv, "Scale": 620, "Randomness": 1.0}).outputs["Distance"]
     n = g.bump(g.noise(g.uv, 7, 4, .55, .8), wrinkle_mm / 1000); n = g.bump(p, .00018, normal=n)
-    g.principled(color=g.dust(srgb(color), .035), rough=g.range(g.noise(g.uv, 5, 3, .5), .3, .7, rough - .08, rough + .08), spec=.5, normal=n)
+    col = g.dust(srgb(color), .035); ro = g.range(g.noise(g.uv, 5, 3, .5), .3, .7, rough - .08, rough + .08)
+    if dusty: up = g.math("MULTIPLY", g.range(g.xyz(g.node("NewGeometry").outputs["Normal"])[2], .05, .95, 0, dusty), g.range(g.noise(g.uv, 9, 4, .65), .32, .6, .35, 1)); col = g.mix(up, col, (.24, .215, .185)); ro = g.math("ADD", ro, g.math("MULTIPLY", up, .35))
+    g.principled(color=col, rough=ro, spec=.5, normal=n)
 
 
 def paper(g, color="#f5e27a", rough=.8, ink=None, line_mm=8.5, **_):
