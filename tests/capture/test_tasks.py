@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 
 from roomtwin.capture import objects as O, tasks as T
-from tests.capture.conftest import demo_views, perfect_answers, true_point
+from tests.capture.conftest import demo_views, perfect_answers, true_at, true_point
 
 
 def test_good_answers_pass_and_triangulate_to_the_true_corners(demo, views):
@@ -13,7 +13,7 @@ def test_good_answers_pass_and_triangulate_to_the_true_corners(demo, views):
     err, _ = T.check(A, views)
     assert not err, err[:5]
     truth = {o["id"]: o for o in demo["objects"]}
-    d = [np.linalg.norm(r["xyz"] - true_point(truth[i], T.KINDS[truth[i]["kind"]].points[n].at))
+    d = [np.linalg.norm(r["xyz"] - true_point(truth[i], true_at(truth[i]["kind"], n)))
          for i, pts in T.triangulated(A, views).items() for n, r in pts.items() if r["angle_deg"] > 10]
     assert len(d) > 40 and np.median(d) < 0.006 and np.percentile(d, 95) < 0.02
 

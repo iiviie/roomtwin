@@ -24,6 +24,16 @@ def true_point(o, at):
     return np.array(o["pos"]) + [dx, at[1] * h, dz]
 
 
+def true_at(kind, name):
+    """`at` of a point, with the free coordinates filled in for the two kinds whose real shape we know (legs 3 % inside, plinth 4 %)."""
+    at = T.KINDS[kind].points[name].at
+    if kind == "desk" and name.startswith("foot_"):
+        return (-.47 if name.endswith("left") else .47, 0, .47 if "front" in name else -.47)
+    if kind == "wardrobe" and name.startswith("bottom_"):
+        return (at[0], .04, at[2])
+    return None if at is None or None in at else at
+
+
 def perfect_answers(J, views, noise=0.0, seed=0):
     """What a reader with perfect eyes (plus noise, sheet units) would write. Covered corners are given too."""
     rng, out = np.random.default_rng(seed), []
@@ -34,9 +44,9 @@ def perfect_answers(J, views, noise=0.0, seed=0):
         for n, v in views.items():
             named = {}
             for name, p in K.points.items():
-                if p.at is None or None in p.at:
+                if (at := true_at(o["kind"], name)) is None:
                     continue
-                px, z = v.project(true_point(o, p.at))
+                px, z = v.project(true_point(o, at))
                 if z[0] > .1 and v.in_frame(px, z)[0]:
                     named[name] = [round(float(q), 1) for q in px[0] / T.unit(v) + rng.normal(0, noise, 2)]
             if len(named) >= 3:
