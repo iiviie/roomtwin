@@ -19,7 +19,7 @@ Split objects by how regular they are, and place everything with the metric came
 5. **Materials:** procedural PBR with colours matched by render-and-compare. Rectified photo crops only for flat printed things.
 
 Why: straight edges, true size, separate named objects, real materials and a small .blend. The parametric part takes
-seconds. Fitted faces agree with independent depth to about 1 cm (median), and the room rendered from the photo's own
+seconds. Fitted faces agree with MASt3R depth to about 1 cm (median), and the room rendered from the photo's own
 viewpoint is recognisable at a glance. Rejected as the main path: the fused mesh and splats (melted look), VLM-written
 geometry code (not metric), layout networks (CUDA, non-commercial), and big generators (do not fit in 16 GB).
 
@@ -70,43 +70,52 @@ run `claude auth login`. The flags in `vlm_probe.py` were accepted, but the stru
 | Beam underside from two photos and the wall plane | 2.477, 2.481, 2.467 m |
 | Two views from almost the same spot (7280 + 7281 only) | useless: 1-sigma up to 146 cm |
 
-The last row matters: 7280 and 7281 are 9 cm apart. A point seen only by them needs a plane constraint.
+The last row matters: 7280 and 7281 were taken 11 cm apart. A point seen only by them needs a plane constraint.
 
-Parametric fit (`fit.py --pass2`, 6 s for all five objects, one CPU process). Only the desk was re-read in pass 2:
+Parametric fit (`fit.py --pass2`, 6 s for all five objects including the edge step, one CPU process). Keypoints only, metres:
 
-| object | width | height | depth | keypoint residual | edge distance, before -> after edges |
-|---|---|---|---|---|---|
-| wardrobe | 0.933 | 1.998 | 0.408 | 3.4 px | 2.0 -> 1.0 px |
-| desk, pass 1 | 1.227 | 0.760 | 0.592 | 6.2 px | 2.0 -> 1.0 px |
-| **desk, pass 2** | 1.216 | **0.771** | 0.559 | 5.5 px | 1.0 -> 1.0 px |
-| screen | 0.734 | 0.433 | (thin) | 7.1 px | 1.5 -> 1.0 px |
-| suitcase | 0.694 | 0.276 | 0.492 | 7.0 px | 2.0 -> 1.0 px |
-| floor table | 0.391 | 0.246 | 0.547 | 7.3 px | 2.0 -> 1.0 px |
+| object | width | height | depth | keypoint residual (median) |
+|---|---|---|---|---|
+| wardrobe | 0.931 | 1.993 | 0.406 | 3.4 px |
+| desk, pass 1 clicks | 1.227 | 0.753 | 0.609 | 4.7 px |
+| **desk, pass 2 clicks** | 1.220 | **0.771** | 0.581 | 2.8 px |
+| screen | 0.729 | 0.439 | (thin) | 4.8 px |
+| suitcase | 0.682 | 0.278 | 0.480 (mostly prior) | 5.2 px |
+| floor table | 0.381 | 0.241 | 0.542 | 5.0 px |
 
-- **Independent check:** the bezel says realme, and the 32" model is listed at 730 x 432 mm without its stand. The fit
-  gives 734 x 433 mm, so **+0.5 % and +0.2 %**. The model was not known to the fit. (The exact variant is an inference.)
-- **Desk height:** 0.771 m after pass 2, against 0.773 m from the MacBook lying on it. Pass 1 gave 0.760 m, because three
+- **Check against a product sheet:** the bezel says realme, and the 32" model is listed at 730 x 432 mm without its stand. The
+  fit gives 729 x 439 mm, or 734 x 433 mm with the edge step. That is within 2 %, and the fit did not know the model. (The exact
+  variant is an inference.)
+- **Desk height:** 0.771 m after pass 2, against 0.773 m from the MacBook lying on it. Pass 1 gave 0.753 m, because three
   clicks were off by 13-33 px. Leave-one-view-out error fell from 9.9 to 3.1 px.
-- **Independent check with depth.** MASt3R was re-run by another agent during this work, so I measured how far its depth
-  points inside each visible face lie from the fitted plane (`check_depth.py`, 13 faces, median over views):
+- **Check against depth.** Another agent re-ran MASt3R during this work, so I measured how far its depth points inside each
+  visible face lie from the fitted plane (`check_depth.py`, 13 faces, median over views). It shares the cameras with the
+  fit, so it tests the fit and not the cameras.
 
   | keypoints | without edge step | with edge step |
   |---|---|---|
   | pass 1 only | 2.1 cm | 2.1 cm |
   | desk from pass 2 | **1.05 cm** | **1.05 cm** |
 
-  Desk faces moved from +3.8 / +2.4 cm to +0.4 / +0.2 cm. Two caveats: the depth has its own errors, and the offsets are
-  nearly all positive, so there may be a shared bias of about 1 cm. The suitcase end face is off by 9 cm, because the wheels
-  stick out there and my corner click was poor.
-- **The edge step brings nothing measurable.** It halves the distance to image edges, which is what it optimises, but it does
-  not get closer to the depth, and the keypoint residual rises on four of five objects. Its formal sigmas (1-2 mm) are far
-  too optimistic. Use the time for pass 2 instead.
+  Desk front and side moved from +3.8 / +2.4 cm to +0.4 / +0.2 cm. The offsets are nearly all positive, so there may be a
+  shared bias of about 1 cm. The suitcase end face is off by 9 cm, because the wheels stick out there and my corner click was poor.
+- **The edge step (snapping to image gradients) is not worth it by default.** It halves the distance to image edges, which is
+  what it optimises, but on average it gets no closer to the depth, and the keypoint residual rises on four of five objects. It did
+  help the screen height, so keep it as an option for crisp, high-contrast rectangles. Its formal sigmas (1-2 mm) are far too
+  optimistic. Spend the effort on pass 2.
 - Overlays on the photos look right by eye on all five objects. They stay local.
 
 Naive colours do **not** work. Object patch divided by a nearby wall patch varied between views by 3x (floor), 31x
 (wardrobe side) and 36x (chair), because of gloss and local light. The material section handles this differently.
 
 ## Options compared
+
+### (a) Parametric builders fitted to evidence
+
+Chosen for everything regular; the numbers are above. Published work fits procedural generators to images with differentiable
+rendering or genetic search (for example https://arxiv.org/abs/2310.13373, search summary). For boxes with known cameras that is
+overkill: named points and least squares converge in under a second per object. Infinigen Indoors (BSD-3) has many furniture generators and is worth
+reading for proportions, but I could not confirm that it runs in Blender 5, and its generators are random, not fitted.
 
 ### (b) Image-to-3D generators
 
@@ -116,7 +125,7 @@ Naive colours do **not** work. Object patch divided by a nearby wall patch varie
 | TRELLIS.2-4B | MIT; DINOv3 has its own licence | 16.2 GB | MPS port: 17.5-18.5 GB peak on an M1 Max 64 GB, 5 min without texture, texture bake 66-224 min and noisy | too big for 16 GB |
 | Hunyuan3D-2mini / 2.1 | Tencent community licence, not valid in EU, UK, South Korea | 3.8 GB / 14.9 GB | 2.1 port: 5.7 min shape on an M4 Pro 24 GB; textures swap about 8 GB | plausible for shape only; owner must accept the licence |
 | TripoSG 1.5B | MIT | 8.0 GB | pure PyTorch; no published Mac numbers found | the natural upgrade to try next; over my 6 GB test limit |
-| **MIDI-3D** | Apache-2.0 | 5.1 GB | pure PyTorch, **tested here**: 6.5 GB Metal memory, 6-8 min per object on a busy machine | **use it** for irregular objects |
+| **MIDI-3D** | Apache-2.0 | 5.1 GB | pure PyTorch, **tested here**: 6.5 GB Metal memory, 6-8 min per object on a busy machine | **use it** for irregular objects (two tested) |
 | TripoSplat (June 2026) | MIT | 4.5 GB | community Core AI port, about 2 min | outputs splats, which is the look we are leaving |
 | Pixal3D (2026) | tagged MIT, reports conflict | 46 GB | MLX port in development | too big |
 | Hi3D v1.0 | own licence | 3.8 GB at 512 | MLX, 6.5 GB peak, about 2 min on an M5 | refines an existing mesh, does not create one |
@@ -127,8 +136,8 @@ materials. You still need our cameras to place it.
 
 **Test: MIDI-3D on two objects from the photos (measured).** Masks came from SAM 2.1 small with box and point prompts
 (0.4-0.7 s each after warm-up). MIDI ran at fp16 on MPS with 35 steps, one object at a time (`midi_mps.py`; only `torch_cluster` had to
-be stubbed). Denoising took 17-31 s and decoding 63-68 s. The rest of the 6.4 and 7.8 minutes was mostly moving weights in a machine deep
-in swap. I looked at both meshes in Blender from four sides:
+be stubbed). Denoising took 17-31 s and decoding 63-68 s. The rest of the 6.4 and 7.8 minutes was probably weights moving in
+and out of swap. I looked at both meshes in Blender from four sides:
 
 - **Chair (from 7280): good.** Right design, with the tall rectangular back, arms, tapered legs and cushion. The unseen front is
   plausible. Flaws: slightly wavy surfaces, one lumpy leg, cushion ties turned into small spikes, a few floating bits.
@@ -193,8 +202,8 @@ photos + cams.json + shell.json (+ depth if present)
 ```json
 {"schema": "roomtwin.objects/1", "frame": "metric, y up, floor y=0", "session": "A",
  "objects": [{"id": "wardrobe_1", "category": "wardrobe", "builder": "wardrobe", "movable": false,
-   "support": "floor", "against": "wall1", "sessions": {"A": {"x": -1.417, "z": -0.458, "yaw_deg": 89.1}},
-   "params": {"w": 0.933, "h": 1.998, "d": 0.408, "n_doors": 2},
+   "support": "floor", "against": "wall1", "sessions": {"A": {"x": -1.406, "z": -0.461, "yaw_deg": 88.6}},
+   "params": {"w": 0.931, "h": 1.993, "d": 0.406, "n_doors": 2},
    "sigma": {"w": 0.01}, "materials": {"body": {"preset": "laminate", "rgb": [0.012, 0.011, 0.011], "rough": 0.38}},
    "evidence": {"views": ["7280", "7281", "7282", "7285"], "kp_px": 3.4}, "source": "fit", "status": "ok"}]}
 ```
@@ -267,8 +276,8 @@ sum_k  | proj_v(P_k(p)) - u_vk |^2 / s_k^2          keypoints, s = 4 px pass 1, 
 - Depth term: sample 200 pixels per visible face, inside the face shrunk by 15 %. Use the robust loss, since clutter sits in
   front of tops. Solve one offset per view with a 2 cm prior, because per-view depth is biased.
 - Edges are for **checking**, not for fitting: draw the wireframe on the photo, and report the median distance to the nearest
-  aligned gradient. If the edge step is ever switched on (`fit.py` has it), keep its result only when the median keypoint
-  residual does not grow and no size moves more than 2 cm.
+  aligned gradient. When the optional edge step is on (`fit.py` has it, for screens and posters), keep its result only if no
+  size moves more than 2 cm.
 - Rounded corners: ask for the point where the two straight edges would meet, not for the visible rounded corner.
 - **Meshes** (`fit_mesh.py`): drop components under 2 % of the largest, normalise the footprint to 1, set the feet to y = 0,
   cluster vertices to about 6k faces. Minimise with CMA-ES (population 12, 45 iterations, the best 4 of 16 yaw starts, 256 px):
@@ -361,6 +370,8 @@ apart per object are enough; one view works only if the object touches a known p
 - **The bed corner is seen by few views**, so mattress length is the weakest size.
 - **My keypoints are one reader on one room.** Expect worse from a smaller or unattended model.
 - **Only two objects were generated**, each from one photo and one seed. The blanket and the sack are untested.
+- **Specified but not tested here:** the depth and silhouette terms for boxes, the mirror test, layout snapping, the
+  render-and-compare colour loop, clutter proxies, and decimating the generated meshes.
 - **Generation needs quiet memory.** 6.5 GB on the GPU side in a 16 GB machine means one job at a time, behind the lock.
 
 ## Sources
