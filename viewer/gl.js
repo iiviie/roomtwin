@@ -56,7 +56,8 @@ void main() {
 #ifdef ROUGHMAP
   rough = texture(uRoughMap, vUv).r;
 #endif
-  vec3 V = normalize(cameraPosition - vW), N = normalize(gl_FrontFacing ? vN : -vN); float nv = clamp(dot(N, V), .02, 1.);
+  vec3 V = normalize(cameraPosition - vW), N = normalize(gl_FrontFacing ? vN : -vN), bend = fwidth(N); rough = clamp(sqrt(sqrt(pow(rough, 4.) + min(dot(bend, bend), .5))), 0., 1.);      // a highlight smaller than a pixel spreads instead of sparkling
+  float nv = clamp(dot(N, V), .02, 1.);
 #ifdef GLOWING
   vec3 glow = uGlow;
   #ifdef MAPPED
@@ -269,7 +270,7 @@ export class Room {
     const over = L.slice(this.spots.length), all = L.reduce((a, q) => a + q.e, 0), kept = L.slice(0, this.spots.length).reduce((a, q) => a + q.e, 0), k = over.length ? all / kept : 1;
     this.spots.forEach((l, i) => { const q = L[i]; if (!q) { l.intensity = 0; return; } l.position.copy(q.p); l.target.position.copy(mid); l.target.updateMatrixWorld(); l.color.setRGB(...q.c); l.intensity = q.s * k; l.angle = Math.min(1.25, Math.atan((tall * .5 + .35) / Math.max(.2, q.p.distanceTo(mid)))); l.shadow.needsUpdate = true; });
     // everything else that reaches them: the room as seen from their chest
-    const vis = [this.me.visible, this.blob.visible]; this.me.visible = this.blob.visible = false; this.setGlow(S, false); this.meC.position.copy(this.head).lerp(mid, .35); this.U.uShine.value = 0; const m = this.mirrors.map(q => q.mesh.visible); this.mirrors.forEach(q => q.mesh.visible = false); this.r.shadowMap.needsUpdate = true; this.meC.update(this.r, this.scene); this.mirrors.forEach((q, i) => q.mesh.visible = m[i]); this.U.uShine.value = 1; this.setGlow(S); [this.me.visible, this.blob.visible] = vis;
+    const vis = [this.me.visible, this.blob.visible]; this.me.visible = this.blob.visible = false; this.setGlow(S, false); this.meC.position.copy(this.head).lerp(mid, .35); this.U.uShine.value = 0; const m = this.mirrors.map(q => q.mesh.visible); this.mirrors.forEach(q => q.mesh.visible = false); this.r.shadowMap.needsUpdate = true; this.look(this.meC); this.mirrors.forEach((q, i) => q.mesh.visible = m[i]); this.U.uShine.value = 1; this.setGlow(S); [this.me.visible, this.blob.visible] = vis;
     this.meEnv?.dispose(); this.meEnv = this.pmrem.fromCubemap(this.meT.texture); this.scene.environment = this.meEnv.texture; this.r.shadowMap.needsUpdate = true;
   }
 
@@ -293,11 +294,14 @@ export class Room {
     }
   }
 
+  /* the room seen in all directions from one place. Without clearing, the nearest thing ever drawn there would stay for good */
+  look(cube) { this.r.setClearColor(0, 1); this.r.autoClear = true; cube.update(this.r, this.scene); this.r.autoClear = false; }
+
   clear(t, c = 0x000000) { this.r.setRenderTarget(t); this.r.setClearColor(c, 1); this.r.clear(); }
 
   prepareLight() {
     if (this.fade && !this.envDirty && !this.personDirty) return; const m = this.U.uMix.value; if (this.fade) this.U.uMix.value = 1;      // light on the person and shine jump to the new set-up while the walls fade
-    if (this.envDirty) { const v = this.me && this.me.visible; if (v) this.me.visible = false; const b = this.blob.visible; this.blob.visible = false; this.mirrors.forEach(q => q.mesh.visible = false); this.U.uShine.value = 0; this.U.uEnv.value = this.meT.texture; this.envC.update(this.r, this.scene); this.U.uEnv.value = this.envT.texture; this.U.uShine.value = 1; this.mirrors.forEach(q => q.mesh.visible = true); if (v) this.me.visible = true; this.blob.visible = b; this.envDirty = false; }
+    if (this.envDirty) { const v = this.me && this.me.visible; if (v) this.me.visible = false; const b = this.blob.visible; this.blob.visible = false; this.mirrors.forEach(q => q.mesh.visible = false); this.U.uShine.value = 0; this.U.uEnv.value = this.meT.texture; this.look(this.envC); this.U.uEnv.value = this.envT.texture; this.U.uShine.value = 1; this.mirrors.forEach(q => q.mesh.visible = true); if (v) this.me.visible = true; this.blob.visible = b; this.envDirty = false; }
     if (this.personDirty) { this.lightPerson(); this.personDirty = false; } this.U.uMix.value = m;
   }
 

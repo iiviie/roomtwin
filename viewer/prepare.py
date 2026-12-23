@@ -11,7 +11,7 @@ import argparse, gzip, hashlib, json, os, pathlib, shutil, subprocess, sys, temp
 import numpy as np
 from PIL import Image
 HERE = pathlib.Path(__file__).resolve().parent; REPO = HERE.parent; sys.path[:0] = [str(REPO), str(HERE)]
-import states
+import patches, states
 from roomtwin import spec
 
 BLENDER = os.environ.get("BLENDER", "/Applications/Blender.app/Contents/MacOS/Blender")
@@ -94,6 +94,8 @@ def main(argv=None):
 
     # ---- write everything for the browser into a fresh folder, then swap it in
     out.parent.mkdir(parents=True, exist_ok=True); tmp = pathlib.Path(tempfile.mkdtemp(prefix=".new-", dir=out.parent)); [(tmp / d).mkdir() for d in ("tex", "light")]; size = {}
+    Z = dict(Z); I = patches.find(D, Z, a.atlas); lost = 0
+    if I: M, G = patches.outline(I, Z); uv2, lost = patches.borrow(I, Z, patches.brightness(I, Z, (np.load(ld / f"{k}.npz")["atlas"] for k in L))); w = I["wide"]; print(f"  light picture: {len(w)} patches, {(w < patches.THIN).sum()} hair-thin ones borrow from a neighbour ({lost} of them from further away), {((w >= patches.THIN) & (w < patches.WIDE)).sum()} narrow ones evened out", flush=True); Z["uv2"] = uv2
     raw = pack(D, Z, tmp); size["geometry"] = (tmp / "room.bin.gz").stat().st_size; (tmp / "film.bin").write_bytes(Z["lut"].tobytes()); size["textures"] = 0
     for q in D["mats"] + D["views"]:
         for k in ("map", "rmap", "dusk", "day"):
@@ -105,7 +107,7 @@ def main(argv=None):
         for t in D["things"]:
             if t["role"] != "lamp": continue
             v = q["lamp_" + t["body"]] if "lamp_" + t["body"] in q else next((q["lamp_" + b].mean(0, keepdims=True) for b, l in by_id.items() if l == t["id"] and "lamp_" + b in q), 0); C[t["texel"]:t["texel"] + t["n"]] = v      # a body made after this layer was baked: near enough
-        A, ta = encode(q["atlas"].astype(np.float32)[::-1], seed=i); C, tc = encode(np.concatenate([C, np.zeros((H * W - len(C), 3), np.float32)]).reshape(H, W, 3), dither=False); size["light"] += webp(A, tmp / "light" / f"{k}.webp", quality=88) + webp(C, tmp / "light" / f"{k}_c.webp", lossless=True); layers[k] = {"top": ta, "top_c": tc, "mean": float(np.mean(q["atlas"][q["atlas"].max(-1) > 0].astype(np.float32)))}
+        A = q["atlas"].astype(np.float32); A, ta = encode((patches.even(A, I, M, G) if I else A)[::-1], seed=i); C, tc = encode(np.concatenate([C, np.zeros((H * W - len(C), 3), np.float32)]).reshape(H, W, 3), dither=False); size["light"] += webp(A, tmp / "light" / f"{k}.webp", quality=95) + webp(C, tmp / "light" / f"{k}_c.webp", lossless=True); layers[k] = {"top": ta, "top_c": tc, "mean": float(np.mean(q["atlas"][q["atlas"].max(-1) > 0].astype(np.float32)))}
     judge(J, shots, of, S); keep = lambda s: {k: s[k] for k in SHOT_KEYS if k in s}; walls = [{"a": w["A"].tolist(), "b": w["B"].tolist(), "n": w["n"].tolist()} for w in spec.walls(J)]
     scene = {"schema": "roomtwin.viewer/1", "name": name, "stops": STOPS, "corner_w": W, "corner_h": H, "atlas": a.atlas, "room": {"polygon": J["room"]["polygon_xz"], "height": J["room"]["height"], "main_yaw": round(spec.main_yaw(J), 3), "openings": [{k: o[k] for k in ("wall", "kind", "s0", "s1", "y0", "y1") if k in o} for o in J["room"].get("openings", [])], "walls": walls},
              "objects": [{"id": o["id"], "name": o.get("name", o["id"].replace("_", " ")), "kind": o["kind"], "pos": o["pos"], "yaw_deg": o.get("yaw_deg", 0), "size": spec.size_of(o), "seat": o["kind"] in states.SEATS or "chair" in o["id"], "on": spec.support(o), "mirror": bool(o.get("mirror"))} for o in J["objects"]],
