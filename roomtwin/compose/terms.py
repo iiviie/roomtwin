@@ -99,7 +99,7 @@ def grade(raw, col, tall, T, n):
     T[VERTICALS] = trap(raw[VERTICALS], -2., -1., 2., 9.) if col < 3 else .3 + .7 * trap(raw[VERTICALS], -2., -1., 2., 14.) if col == 3 else trap(raw[VERTICALS], -2., -1., 4., 24.)
     # where the lower edge cuts the legs, in metres above the floor of a 1.75 m person: feet or knees just cut off look like a mistake, the shin between them is
     # half a mistake. Below 0 the shoes are in, above .6 the cut is at the thigh or the lap
-    c = raw[CROP]; T[CROP] = 1 - .75 * max(trap(c, -.06, .03, .26, .36), trap(c, .38, .44, .54, .62) if c < 9 else 0., .67 * trap(c, -.06, .03, .54, .62) if c < 9 else 0.)
+    c = raw[CROP]; T[CROP] = 1 - .75 * max(trap(c, -.08, .05, .23, .37), trap(c, .37, .46, .52, .64) if c < 9 else 0., .67 * trap(c, -.08, .05, .52, .64) if c < 9 else 0.)
     # degrees between the way the person faces and the phone. -1: looking away is wanted
     T[FACING] = trap(raw[FACING], -2., -1., 35., 80.) if col < 2 else trap(raw[FACING], -2., -1., 42., 100.)
     if n <= ARITH:
@@ -136,7 +136,7 @@ def interest(T, col):
 def total(T, raw, col, bound):
     """0..100: how free of faults the picture is, times what its ideas make of it. An idea counts only as far as no fault spoils it: nobody sees the
     fine lamp behind somebody whose head sprouts a pole. bound: count every term that needs a picture as perfect, which gives an upper limit."""
-    s = w = REST[col]; worst = spoilt = 1.                  # spoilt leaves out two faults that come and go within a centimetre: they cost enough as the worst term
+    s = w = REST[col]; worst = spoilt = 1.                  # spoilt leaves out three faults that come and go within a centimetre or half a degree: they cost enough as the worst term
     for i in range(IDEA0):
         wi = WEIGHTS[col, i]
         if wi == 0 or (i == LOOKROOM and raw[LOOKROOM] < 0):
@@ -145,7 +145,7 @@ def total(T, raw, col, bound):
         s += wi * t; w += wi
         if CRITICAL[col, i]:
             worst = min(worst, t)
-            if i != MERGER and i != CROP: spoilt = min(spoilt, t)
+            if i != MERGER and i != CROP and i != PLACE_X: spoilt = min(spoilt, t)
     return 100 * (.7 * s / w + .3 * worst) * (1. if bound else 1 - STAKE * (1 - spoilt * interest(T, col)))
 
 
@@ -216,7 +216,7 @@ BAD = {
     "light": lambda r: f"too dark with these lights: only about {max(1, round(r['light']))} lux on your face, a phone needs 60 or more for a clean picture",
     "separation": lambda r: "you blend into what is behind you: put more light on yourself, darken the background or wear another colour",
     "gap": lambda r: f"only {max(0, r['gap']):.1f} m between you and what is behind you: move away from it",
-    "merger": lambda r: "busy: several things touch the outline of your head: clear them away or choose another direction" if r.get("merge") == "many" else f"{r.get('behind', 'an edge')} {dict(top='seems to grow out of your head', side='draws a line through your head or neck').get(r.get('merge'), 'touches the outline of your head')}: shift the phone or yourself 10 to 20 cm sideways",
+    "merger": lambda r: "busy: several things touch the outline of your head: clear them away or choose another direction" if r.get("merge") == "many" else f"{r.get('behind', 'an edge')} {dict(top=('seems', 'seem'), side=('draws', 'draw')).get(r.get('merge'), ('touches', 'touch'))[many(r.get('behind', ''))]}{dict(top=' to grow out of your head', side=' a line through your head or neck').get(r.get('merge'), ' the outline of your head')}: shift the phone or yourself 10 to 20 cm sideways",
     "clutter_ring": lambda r: "busy detail right around your face: clear it or shift the phone sideways", "clutter": lambda r: "the background is busy: take things away or choose another direction",
     "rivals": lambda r: f"the phone shows in the {r['mirror']}: move it {cm(r['mirror_move'])} sideways" if r.get("mirror") else f"{r.get('rival', 'something bright')} competes with your face: {r.get('rival_fix', 'turn it off, remove it or keep it out of the frame')}", "balance": lambda r: "all the weight is on one side",
     "tidy": lambda r: f"{r.get('mess', 'the clutter')} in the picture looks untidy: {r.get('mess_fix', 'take it away or turn the phone')}"}

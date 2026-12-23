@@ -56,12 +56,13 @@ PRACTICAL = {"lamp": .7, "fairy": .65, "pendant": .55}
 FAINT = .15, .3                                    # what is left of that in a bright room: (a lamp, fairy lights, whose bulbs are seen as bright dots anyway)
 BARE_TUBE = 15.
 CLUTTERED = .15                                    # one small thing on a desk or shelf that a tidy person would put away
+FOREGROUND = ("desk", "table", "chair", "office_chair", "plant", "shelf", "lamp", "bed", "sofa", "frame", "curtain", "wardrobe", "cabinet")      # near the lens these read as depth; an air purifier or a suitcase just stands in the way
 TALL_KIND = ("wardrobe", "shelf", "curtain", "column")      # upright masses that can frame a person from the side of the picture; so can the leaf of an open door
 
 CALLED = {"frame": "picture", "rounded_box": "box", "office_chair": "chair", "note_grid": "notes", "wall_plate": "switch", "mesh": "thing", "blob": "heap", "tube": "tube light", "ring": "ring light"}
 
 Arr = namedtuple("Arr", """poly height quads qnorm boxes chair0 chair_local chair_home box_light lum ca cb group rival rival_ms frame detail notice nice
-    mess tall prac key lamps lamp_id bounce member hero_box solid_c solid_w solid_col solid_cls marks clothes pose_h outline cover mirrors tripod""")
+    mess tall fore prac key lamps lamp_id bounce member hero_box solid_c solid_w solid_col solid_cls marks clothes pose_h outline cover mirrors tripod""")
 
 
 def srgb(hexa):
@@ -268,7 +269,7 @@ class Scene:
         self.groups = [("floor", None), ("ceiling", None)] + what + [(o["kind"], o["id"]) for o in J["objects"] + self.all_lights]; by = {o["id"]: o for o in J["objects"] + self.all_lights}
         gid = {g[1]: i for i, g in enumerate(self.groups) if isinstance(g[1], str)}; gid.update({i: gid[self.seat] for i in on_seat}); self.gid = gid; self.first_object = 2 + len(what)
         n = len(self.groups); outline = np.array([SOFT_OUTLINE.get(g[0], OUTLINE) for g in self.groups]); cover = np.array([COVER.get(g[0], 1.) for g in self.groups])
-        rival, notice, detail, rival_ms, nice, mess = (np.zeros(n) for _ in range(6)); frame, tall = np.zeros(n, np.int64), np.zeros(n, np.int64)
+        rival, notice, detail, rival_ms, nice, mess = (np.zeros(n) for _ in range(6)); frame, tall, fore = (np.zeros(n, np.int64) for _ in range(3))
         for i, op in zip(range(2 + self.n_walls, 2 + len(what)), R.get("openings", [])):
             frame[i], notice[i], nice[i] = 1, .5 if self.groups[i][0] != "door" else .25, NICE_KIND.get(self.groups[i][0], 0); mess[i] = DARK_HOLE * is_hall(op)
         for k, i in gid.items():
@@ -276,7 +277,7 @@ class Scene:
             if k in on_seat and k != self.seat: continue
             rival[i] = max([RIVAL_TAG.get(t, 0) for t in tags if t != "screen_on"] + [2.5 if kind == "ring" else 0] + [RIVAL_TAG["mirror"] * (g[2] - g[0]) * (g[3] - g[1]) / (w * h) if g else 0])
             notice[i] = o.get("interest", max([spec.KINDS.get(kind, (0, .4))[1]] + [.7 for t in tags if t in ("books", "plant")]))
-            detail[i] = o.get("detail", max([DETAIL_TAG.get(t, 0) for t in tags] + [DETAIL_KIND.get(kind, 0)])); frame[i] = int("frame" in tags and not g); tall[i] = kind in TALL_KIND and h > 1.4 or k.endswith("_leaf")
+            detail[i] = o.get("detail", max([DETAIL_TAG.get(t, 0) for t in tags] + [DETAIL_KIND.get(kind, 0)])); frame[i] = int("frame" in tags and not g); fore[i] = kind in FOREGROUND or spec.is_seat(o); tall[i] = kind in TALL_KIND and h > 1.4 or k.endswith("_leaf")
             nice[i] = 0. if rival[i] >= .3 else max([NICE_TAG.get(t, 0) for t in tags] + [NICE_KIND.get(kind, 0)])
             low = o.get("tidy") == "remove" and not spec.support(o) and o["pos"][1] < .1; mess[i] = max([MESS_TAG.get(t, 0) for t in tags] + [MESS_KIND.get(kind, 0) if o.get("movable") else 0, LITTER if low else CLUTTERED if o.get("tidy") == "remove" else 0])
             if kind in ("bed", "mattress") and "unmade_bed" in tags and any("unmade_bed" in q.get("tags", []) and q["id"] != k and q["kind"] not in ("bed", "mattress") for q in all_there): mess[i] = MADE
@@ -323,7 +324,7 @@ class Scene:
         self.height = float(height or (J.get("subject") or {}).get("height") or 1.75); self.poses = []
         self._poses = ([], [], [], [], [], [])
         self.by_id = by; zero = np.zeros(0); self.A = Arr(self.poly, H, quads, qn, np.ascontiguousarray(B), chair0, np.ascontiguousarray(loc), home, np.zeros(len(B), np.int64), zero, ca, cb, np.array(group, np.int64), np.append(rival, 0.),
-                     np.append(rival_ms, 0.), np.append(frame, 0), np.append(detail, 0.), np.append(notice, 0.), np.append(nice, 0.), np.append(mess, 0.), np.append(tall, 0), np.zeros((0, 6)), 0., np.zeros((0, 8)), np.zeros(0, np.int64), 0., *self._heroes(gid, owner), *[zero] * 5,
+                     np.append(rival_ms, 0.), np.append(frame, 0), np.append(detail, 0.), np.append(notice, 0.), np.append(nice, 0.), np.append(mess, 0.), np.append(tall, 0), np.append(fore, 0), np.zeros((0, 6)), 0., np.zeros((0, 8)), np.zeros(0, np.int64), 0., *self._heroes(gid, owner), *[zero] * 5,
                      Y[self.room_surfaces:].copy(), zero, np.append(outline, 0.), np.append(cover, 0.), self._mirrors(gid), float((J.get("phone") or {}).get("tripod_m", TRIPOD)))
         self.hero_box0 = self.A.hero_box; self.relight(self.preset, key); self.pose("standing"); self.pose("talking", .47)
 
@@ -382,10 +383,10 @@ class Scene:
         Its worth is scaled by the share it has of the light 35 cm away from it."""
         by = {o["id"]: o for o in L}
         for k, i in enumerate(self.prac_ids):
-            r = prac[:, 4] == k; P, w = prac[r, :3], prac[r, 3] * .35; near = np.linalg.norm(P[:, None] - P[None], axis=2) < .3; own = by[i]["lumens"] * ((near @ w) if by[i]["kind"] == "fairy" else 1.) / (4 * math.pi * .35 ** 2); rest = np.full(len(P), max(self.bounce, .5))
-            for o in L:
-                if o["on"] and o["id"] != i: s = self._lamp_alone(o)[0]; d2 = ((P[:, None] - s[None, :, :3]) ** 2).sum(-1) + .05; rest += .5 * o["lumens"] * (s[:, 6] / d2).sum(1)
-            prac[r, 5] *= np.maximum(FAINT[by[i]["kind"] == "fairy"], np.interp(own / (own + rest), (.08, .45), (0., 1.)))
+            r = prac[:, 4] == k; P, w = prac[r, :3], prac[r, 3] * .35; near = np.linalg.norm(P[:, None] - P[None], axis=2) < .3; own = by[i]["lumens"] * ((near @ w) if by[i]["kind"] == "fairy" else 1.) / (4 * math.pi * .35 ** 2); rest = np.full(len(P), max(self.bounce * (1 - sum(q["lumens"] for q in L if q["on"] and q["kind"] in PRACTICAL) / max(sum(q["lumens"] for q in L if q["on"]), 1.)), .5))
+            for o in L:                            # small lamps do not drown each other
+                if o["on"] and o["kind"] not in PRACTICAL: s = self._lamp_alone(o)[0]; d2 = ((P[:, None] - s[None, :, :3]) ** 2).sum(-1) + .05; rest += .5 * o["lumens"] * (s[:, 6] / d2).sum(1)
+            prac[r, 5] *= np.maximum(FAINT[by[i]["kind"] == "fairy"], np.interp(own / (own + rest), (.1, .75), (0., 1.)))
         return prac
 
     def _lamp_alone(self, o):

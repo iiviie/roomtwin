@@ -14,6 +14,7 @@ WEIGHTS = dict(level=.17, direction=.17, eyes=.15, ratio=.13, background=.13, cl
 STYLE = {"natural": [(-.2, .6), (.7, 1), (2., 1), (3, .5), (4.5, .1)], "dramatic": [(0, .2), (1.2, .6), (2, 1), (3, 1), (4.5, .3)],
          "flat": [(0, 1), (1, 1), (2, .6), (3, .2)]}
 ip = lambda x, pts: np.interp(x, *zip(*pts))
+SMALL = 300.                                                        # lumens up to which a lamp is one that people like to see in a picture
 LONG_43 = 43.267 * 4 / 5                                            # long side (mm) of the 4:3 frame that phone "35 mm equivalents" refer to
 
 
@@ -87,10 +88,10 @@ def stack(lights, head, cam, coarse=1, skin=RHO_SKIN):
     d = np.array([np.linalg.norm(L.pos.mean(0) - head.pos) for L in lights]); size = np.array([L.size for L in lights])
     return dict(face=F["face"], vec=F["vec"] @ head.M.T, sca=F["sca"], bg=F["patch"][:, bi], direct=F["direct"][:, FRONT].mean(1), main=F["face"][:, FRONT].mean(1), vis=seen_side(head, cam), mired=np.array([1e6 / L.cct for L in lights]),
                 delta=np.degrees(2 * np.arctan(size / 2 / d)), Lsrc=np.array([L.lm / np.pi / L.area for L in lights]), inframe=np.array(shown),
-                surface=np.array([float(L.surface) for L in lights]), bw=bw, names=[L.id for L in lights], cam=cam, skin=skin)
+                surface=np.array([float(L.surface) for L in lights]), small=np.array([float(L.lm <= SMALL) for L in lights]), bw=bw, names=[L.id for L in lights], cam=cam, skin=skin)
 
 
-PER_LAMP = ("face", "vec", "sca", "bg", "direct", "main", "mired", "delta", "Lsrc", "inframe", "surface", "E", "shine", "glow")
+PER_LAMP = ("face", "vec", "sca", "bg", "direct", "main", "mired", "delta", "Lsrc", "inframe", "surface", "small", "E", "shine", "glow")
 
 
 def join(S, X, i=slice(None)):
@@ -112,7 +113,7 @@ def measure(W, S):
     if not S["bw"].any():
         back = Lf                                                         # nothing to be seen around the person: no verdict on it
     m["face_nits"], m["back_nits"] = Lf, back; m["bg_ev"] = np.log2(back / Lf + 1e-9)
-    m["hot"] = np.clip(np.log2(bg / Lf[:, None] + 1e-9) - .5, 0, 1) @ S["bw"]                                                                      # share of the background that outshines the face: the patch of wall under a tube
+    big = (W * (1 - S["small"])) @ S["bg"]; m["hot"] = np.clip(np.log2(big / Lf[:, None] + 1e-9) - .5, 0, 1) @ S["bw"]                          # share of the background that outshines the face: the patch of wall under a tube. The pool of light round a small lamp is wanted
     over = lambda L: np.clip(2 * np.log2(np.maximum(L, 1e-9) / white[:, None]), 0, 1)              # burnt out from half a stop above white; a ramp, so that nothing hangs on one lumen
     m["clip"] = over(bg) @ S["bw"] + over(own) @ S["inframe"]
     m["hair_ev"] = np.log2(RHO_HAIR * f[:, HAIR].mean(1) / np.pi / (back + 1e-9))
@@ -132,7 +133,7 @@ def score(W, S, style="natural"):
         ip(m["el"], [(-30, .1), (-5, .5), (12, 1), (45, 1), (60, .55), (75, .15)])
     s["eyes"] = ip(m["eye"], [(.15, .05), (.35, .5), (.6, 1)]) * ip(m["eye_dark"], [(.05, .4), (.3, 1)])
     s["ratio"] = ip(m["ratio_ev"], STYLE[style])
-    s["background"] = ip(m["bg_ev"], [(-5, .3), (-3, .8), (-2, 1), (-1, 1), (0, .85), (1, .65), (2, .35), (3.5, .05)]) * ip(m["hot"], [(.03, 1), (.3, .5)])       # one to two stops darker is what makes a face stand out; as bright as the face is flat
+    s["background"] = ip(m["bg_ev"], [(-5, .3), (-3, .8), (-2, 1), (-1, 1), (-.4, .97), (0, .87), (1, .65), (2, .35), (3.5, .05)]) * ip(m["hot"], [(.01, 1), (.08, .7), (.3, .4)])       # one to two stops darker is what makes a face stand out; as bright as the face is flat
     s["clipping"] = np.exp(-m["clip"] / .02)
     s["softness"] = 1 - m["direct_share"] * (1 - ip(m["delta"], [(1, .2), (5, .5), (15, .9), (25, 1)]))
     s["separation"] = ip(np.abs(m["hair_ev"]), [(0, .3), (.5, .7), (1.5, 1)])
@@ -162,14 +163,14 @@ def glasses_glare(L, head, cam, tilt=8., curve=14.):
     return bool(np.any(np.degrees(np.arccos(np.clip(h @ n, -1, 1))) < curve))
 
 
-def mirrored(cam, pane, L, room):
+def mirrored(cam, pane, L, room, margin=1.):
     """Does the picture show lamp L as a reflection in a flat pane (mirror, screen, dark window)? pane = (centre, normal, half
     width, half height); its lower edge is level, it may lean back like a laptop lid. The lamp is mirrored through the pane; the line lens -> image must cross the pane, inside the frame."""
     c, n, hw, hh = pane; back = (L.pos - c) @ n; ahead = (cam.pos - c) @ n
     if ahead <= .02 or np.all(back <= .02):
         return False
     q = L.pos - 2 * back[:, None] * n; t = ahead / (ahead + np.abs(back)); hit = cam.pos + t[:, None] * (q - cam.pos)
-    side = np.cross(UP, n); side /= np.linalg.norm(side); ok = (back > .02) & (np.abs((hit - c) @ side) < hw) & (np.abs((hit - c) @ np.cross(n, side)) < hh) & cam.sees(hit)
+    side = np.cross(UP, n); side /= np.linalg.norm(side); ok = (back > .02) & (np.abs((hit - c) @ side) < hw) & (np.abs((hit - c) @ np.cross(n, side)) < hh) & cam.sees(hit, margin)
     if ok.any():                                                                # nothing may stand between lens and pane, or lamp and pane
         h = hit[ok] + .06 * n; ok = ~room.crosses(np.tile(cam.pos, (len(h), 1)), h) & ~room.crosses(L.pos[ok], h, L.body)
     return bool(ok.any())

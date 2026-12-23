@@ -8,6 +8,7 @@ import copy, functools, math
 import numpy as np
 from .. import spec
 from . import head as headmodel
+from .rays import hit_boxes
 
 HEAD = headmodel.load()
 REG = [str(n) for n in HEAD["names"]]
@@ -122,6 +123,8 @@ class Room:
         p = np.asarray(p, np.float32); d = np.asarray(q, np.float32) - p; hit = np.zeros(len(p), bool); B = self.boxes.astype(np.float32)
         if skip is not None:
             B = B[[o != skip for o in self.owner]]
+        if len(B) and len(p) and (fast := hit_boxes(p, d, B, eps)) is not None:
+            hit, B = fast, B[:0]
         cx, cy, cz, hx, hy, hz, c, s = B.T; n = max(1, 60000 // max(len(B), 1))
         for k in range(0, len(p) if len(B) else 0, n):                          # all boxes at once, in pieces that fit the processor's cache
             x, y, z = p[k:k + n, 0, None] - cx, p[k:k + n, 1, None] - cy, p[k:k + n, 2, None] - cz; dx, dy, dz = d[k:k + n, 0, None], d[k:k + n, 1, None], d[k:k + n, 2, None]; t0, t1 = 0., 1.

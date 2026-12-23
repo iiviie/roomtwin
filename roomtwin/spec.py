@@ -180,6 +180,8 @@ def lamp_in(o, state):
     if state.get("hide"):
         return None
     out = {**o, **{k: state[k] for k in PRESET_SETS if k in state}, "on": bool(state.get("on", False))}; out.pop("stands_on", None)
+    if "pos" in state:                                                            # put somewhere else, a stand is upright again, and its measured outline no longer holds
+        for k in ("lean_deg", "roll_deg", "boxes"): out.pop(k, None)
     if support(o) and "pos" not in state:                                         # a moved lamp no longer stands where it stood
         out["stands_on"] = support(o)
     return out

@@ -272,7 +272,7 @@ def measure(A, P, ids, iz, lab, cnt, order, k, stops, lux, hidden, ext, col, raw
             s = ids[r, c]; own = subj[s]; S[r, c] = own; m = weight[s]; bal += m * (c + .5); tot += m
             if own: continue
             w = iz[r, c]; d = 0.
-            if w > z75: fg += A.notice[A.group[s]] > 0 and A.mess[A.group[s]] < .1      # floor, bare wall and litter are no foreground
+            if w > z75: fg += A.fore[A.group[s]]      # floor, bare wall and litter are no foreground
             elif w > z100: mid += 1
             else: far += 1
             near += w > z80

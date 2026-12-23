@@ -110,3 +110,8 @@ def test_clearing_up_takes_along_what_stands_on_a_thing():
     A = spec.with_dress(J, [{"id": "case", "do": "take_away"}, {"id": "nothing", "do": "take_away"}]); assert [o["id"] for o in A["objects"]] == ["desk"] and len(A["lights"]) == 1 and len(J["objects"]) == 4
     B = {o["id"]: o for o in spec.with_dress(J, [{"id": "case", "do": "move", "pos": [2, 0, 1], "yaw_deg": 90}])["objects"]}; assert np.allclose(B["cup"]["pos"], [2.2, .34, 1]) and B["cup"]["yaw_deg"] == 90 and np.allclose(B["desk"]["pos"], 0)
     assert np.allclose(spec.with_dress(J, {"desk": {"pos": [0, 0, 3], "yaw_deg": 0}})["lights"][0]["pos"], [0, .75, 3]) and "desk" not in [o["id"] for o in spec.with_dress(J, {"desk": {"absent": True}})["objects"]]
+
+
+def test_a_moved_lamp_stands_upright():
+    o = {"id": "ring", "kind": "ring", "pos": [0, 0, 0], "size": [.3, 1.5, .3], "lumens": 900, "lean_deg": 4, "roll_deg": 2, "boxes": [[0, 1.4, .1, .3, .3, .1]]}
+    assert spec.lamp_in(o, {"on": True})["lean_deg"] == 4 and "boxes" in spec.lamp_in(o, {"on": True}); m = spec.lamp_in(o, {"on": True, "pos": [1, 0, 1]}); assert not {"lean_deg", "roll_deg", "boxes"} & set(m) and "lean_deg" in o

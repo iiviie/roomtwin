@@ -161,6 +161,7 @@ class Search:
         """Places for a lamp on a floor stand around the face or the thing: free floor under it, clear of the legs, nothing in the way, neither lamp nor pole in the picture."""
         h, cam, s = at.head, at.cam, o["size"]; D, A, E = np.meshgrid((.7, .9, 1.2, 1.5, 2., 2.6), range(-90, 91, 10), (0, 12, 25, 38, 50) if self.face else (0, 15, 30, 45, 60), indexing="ij"); a, e = np.radians(A.ravel()), np.radians(E.ravel())
         q = h.pos + D.ravel()[:, None] * (np.stack([np.cos(e) * np.sin(a), np.sin(e), np.cos(e) * np.cos(a)], 1) @ h.M); gap = cam.pos - h.pos; lo, hi = heights(o)
+        q[(q[:, 1] > hi) & (q[:, 1] < hi + .6), 1] = hi                                          # somebody who stands: as high as the stand goes
         inside_ring = o["kind"] == "ring" and .6 < np.linalg.norm(gap) < 2.
         if inside_ring:
             q = np.vstack([q, cam.pos])                                              # the phone in the middle of the ring
