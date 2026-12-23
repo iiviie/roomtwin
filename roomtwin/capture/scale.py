@@ -6,6 +6,7 @@ Photos alone never tell the size of a room. The opinions ("hints"), as (metres p
   MoGe-2     a second network that guesses metric depth from single photos
   ceiling    rooms are 2.4 to 3.0 m high
   door       doors are 2.0 to 2.1 m high (needs the door's top and bottom: from the answers, or an open door)
+  desk       desks are 0.70 to 0.78 m high (the office standard is 0.74 +- 0.02); same source
   known      a length the owner measured, or an object of known size: replaces all guesses and is checked against them
 
 The two networks are wrong in the same direction more often than not (similar training data), so they count as correlated.
@@ -18,9 +19,9 @@ from dataclasses import asdict, dataclass
 import cv2
 import numpy as np
 
-SIGMA = {"MASt3R": 0.07, "MoGe-2": 0.08, "ceiling": 0.065, "door": 0.02}
+SIGMA = {"MASt3R": 0.07, "MoGe-2": 0.08, "ceiling": 0.065, "door": 0.02, "desk": 0.04}
 SAME_ORIGIN = 0.5                 # correlation of the two networks' errors
-CEILING_M, DOOR_M = 2.70, 2.04
+CEILING_M, DOOR_M, DESK_M = 2.70, 2.04, 0.74
 KNOWN_SIGMA = 0.01                # a tape measure plus reading the two ends off the photos
 
 

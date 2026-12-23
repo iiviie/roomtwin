@@ -42,6 +42,7 @@ from ..geometry import projection_matrix, triangulate_refine
 SCHEMA = "roomtwin.answers/1"
 SHEET_LONG = 1536                       # sheet units along the long side of every photo
 SIGMA = {"seen": 1.5, "hidden": 5.0}    # sheet units, for points read on zoomed crops
+SOFT = ("office_chair", "chair", "sofa", "pillow", "blob", "clutter", "plant", "bed", "mattress")      # round corners: read less exactly
 OPENINGS = ("door", "window")           # holes in a wall: they become room.openings (a window also becomes a light)
 FACING = {"side": "the side you would call its front"}
 
@@ -76,7 +77,7 @@ def _feet(n, text):
 TOP4 = ("top_front_left", "top_front_right", "top_back_left", "top_back_right")
 FRONT4 = ("top_front_left", "top_front_right", "bottom_front_left", "bottom_front_right")
 RECT4 = ("top_left", "top_right", "bottom_left", "bottom_right")
-BLOB = {"base_center": P((0, 0, 0), "middle of where it touches the floor (or what it stands on)"), "top": P((None, 1, None), "highest point"),
+BLOB = {"base_center": P((0, 0, 0), "middle of where it touches the floor (or what it stands on)"), "top": P((None, 1, None), "highest point (of something round and flat on top, a mug, a box: the middle of the top)"),
         "left_most": P(None, "outermost point on the left side of the picture"), "right_most": P(None, "outermost point on the right side of the picture")}
 BOXY = Kind("the most important face (doors, grille); if all sides are alike, any side, the same one in every photo", _corners(), TOP4 + FRONT4[2:])
 
@@ -291,12 +292,14 @@ def check(answers, views, need_points=True):
     T = triangulated(answers, views)
     for o in answers["objects"]:
         i, t = o["id"], T.get(o["id"], {})
-        off = {n: r for n, r in t.items() if r["worst_px"] > 12 and r["angle_deg"] > 2}
+        off = {n: r for n, r in t.items() if r["worst_px"] > (20 if o["kind"] in SOFT else 12) and r["angle_deg"] > 2}
         if len(off) >= 2 and (m := _swapped(o, answers, views)):
             bad(f"left and right look swapped in {m}: the points fit together when they are exchanged there", i, photo=m)
             continue
         for n, r in off.items():
-            bad(f"does not fit between the photos: {r['worst_px']:.0f} units off, most likely in {r['worst_photo']}", i, photo=r["worst_photo"], point=n)
+            maybe = _looks_like(o, n, r["worst_photo"], t, views)
+            bad(f"does not fit between the photos: {r['worst_px']:.0f} units off, most likely in {r['worst_photo']}" + (f", where it looks like {maybe}" if maybe else ""),
+                i, photo=r["worst_photo"], point=n)
         if not any(r["angle_deg"] > 5 for r in t.values()):
             if o.get("on") in ("floor", "wall", "ceiling"):
                 note(f"no point is seen from two clearly different places: its place comes from the {o['on']} alone", i)
@@ -346,6 +349,17 @@ def _swapped(o, answers, views):
         if c < best[1]:
             best = photo, c
     return best[0] if best[1] < min(8, now / 3) else None
+
+
+def _looks_like(o, name, photo, tri, views):
+    """The other point of the object that lies where `name` was put in this photo: the usual way to be wrong."""
+    q = np.array(o["points"][photo][name][:2], float)
+    for n, r in tri.items():
+        if n != name and n not in o["points"][photo] and r["worst_px"] < 12:
+            px, z = views[photo].project(r["xyz"])
+            if z[0] > 0 and np.hypot(*(px[0] / unit(views[photo]) - q)) < 15:
+                return n
+    return None
 
 
 def stage(answers):

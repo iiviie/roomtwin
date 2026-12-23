@@ -8,8 +8,8 @@ import numpy as np
 
 from .. import spec
 from . import scale as sc, sheets, tasks as T
-from .new import _wall_length, apply_known, say
-from .rooms import Room
+from .new import apply_known
+from .rooms import Room, say
 
 WAITING = 2              # exit code: a task sheet waits for answers
 
@@ -109,7 +109,7 @@ def measured(answers, views, what):
 
 
 def refine_scale(room, answers):
-    """Doors and objects of known size sharpen a guessed scale; lengths written into answers.json replace it."""
+    """Doors, desks and objects of known size sharpen a guessed scale; lengths written into answers.json replace it."""
     rep, views = room.report(), room.views()
     if "scale" not in rep:
         return                                          # room1: its scale comes from the annotated MacBook
@@ -129,11 +129,13 @@ def refine_scale(room, answers):
     if rep["scale"]["source"] == "known length":
         return
     s = rep["scale"]["metres_per_unit"]
-    hints = [sc.Hint(**h) for h in rep["scale"]["hints"] if h["name"] not in ("door",) and not h["name"].startswith("size of")]
+    hints = [sc.Hint(**h) for h in rep["scale"]["hints"] if h["name"] not in ("door", "desk") and not h["name"].startswith("size of")]
     n = len(hints)
     for o in answers["objects"]:
         if o["kind"] == "door" and (h := _door_height(o, answers, views)):
             hints.append(sc.height_hint("door", h / s, sc.DOOR_M, sc.SIGMA["door"], f"measured {h:.2f} m before the correction"))
+        if o["kind"] == "desk" and (h := measured(answers, views, f"{o['id']} height")):
+            hints.append(sc.height_hint("desk", h / s, sc.DESK_M, sc.SIGMA["desk"], f"measured {h:.2f} m before the correction"))
         model = o.get("attrs", {}).get("model")
         from ..references import KNOWN_OBJECTS
         if o["kind"] == "laptop" and model in KNOWN_OBJECTS:
@@ -147,7 +149,7 @@ def refine_scale(room, answers):
     k = c["metres_per_unit"] / s
     if abs(k - 1) > .003:
         from .new import find_walls, rescale, write_empty_room
-        say(f"  The door or a known object corrects the scale by {100 * (k - 1):+.1f} %.")
+        say(f"  What was read off the photos ({', '.join(h.name for h in hints[n:])}) corrects the scale by {100 * (k - 1):+.1f} %.")
         rescale(room, k); find_walls(room); write_empty_room(room)
     room.note(scale=c)
     say(sc.describe(c))

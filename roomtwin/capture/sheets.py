@@ -109,7 +109,7 @@ def best_photos(o, views, count=4):
 
     def cut(n):
         b, v = o["boxes"][n], views[n]; w, h = v.width / T.unit(v), v.height / T.unit(v)
-        return .6 ** ((b[0] < 4) + (b[1] < 4) + (b[2] > w - 4) + (b[3] > h - 4))
+        return .45 ** ((b[0] < 4) + (b[1] < 4) + (b[2] > w - 4) + (b[3] > h - 4))
     for ses in sorted({views[n].session for n in o["boxes"]}) if o.get("movable") else [None]:
         have = [n for n in o["boxes"] if ses is None or views[n].session == ses]
         area = {n: ((b := o["boxes"][n])[2] - b[0]) * (b[3] - b[1]) for n in have}
@@ -199,7 +199,9 @@ def recheck(room, views, answers, problems):
     d = _fresh(room.tasks / "3_recheck")
     tri, items = T.triangulated(answers, views), []
     by_id = {o["id"]: o for o in answers["objects"]}
-    for p in problems:
+    # a point known from two photos only: nobody can say which one is wrong, so both are shown
+    for p in problems + [{**p, "photo": q} for p in problems if p.get("point") for r in [tri.get(p["object"], {}).get(p["point"])]
+                         if r and len(r["photos"]) == 2 for q in r["photos"] if q != p["photo"]]:
         i, photo, name = p.get("object"), p.get("photo"), p.get("point")
         if not photo or i not in by_id or photo not in views:
             continue
@@ -217,6 +219,7 @@ def recheck(room, views, answers, problems):
             box = (q[0] - m, q[1] - m, q[0] + m, q[1] + m)
         else:
             x0, y0, x1, y1 = o["boxes"][photo]; box = (x0 - 30, y0 - 30, x1 + 30, y1 + 30)
+        marks = [k for k in marks if box[0] <= k[0] <= box[2] and box[1] <= k[1] <= box[3]]
         grid_sheet(views[photo], box, marks=marks, path=d / f)
         items.append(dict(id=i, photo=photo, point=name, sheet=f, problem=p["text"]))
     task = dict(schema="roomtwin.tasks/1", round="recheck", fill_in=str(room.answers_path), rules=T.RULES, items=items)

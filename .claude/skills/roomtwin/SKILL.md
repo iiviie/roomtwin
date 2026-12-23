@@ -38,7 +38,7 @@ If a wall is wrong, say which one and what you see, and go on: walls can be corr
 
     rt objects rooms/<name> --tasks
 
-It writes a task folder and stops. Open its `README.md`, do the task, write `rooms/<name>/answers.json`, run the same command again. Repeat until it stops asking.
+Expect about 60 pictures to look at for 14 photos and 20 things. It writes a task folder and stops. Open its `README.md`, do the task, write `rooms/<name>/answers.json`, run the same command again. Repeat until it stops asking.
 
 **Round 1, inventory.** Read every sheet. Then list the things and give a box in each photo that shows them.
 - Go through the room in your mind: what stands along each wall, on the floor, on the desk, hangs on the walls and the ceiling. Doors (also closed ones),
@@ -50,11 +50,13 @@ It writes a task folder and stops. Open its `README.md`, do the task, write `roo
 - First decide which side is the front (the README says what counts for each kind) and where left is. Say it to yourself in one sentence per photo:
   "I look at the desk from its left end, so the front edge is on the right in this picture."
 - Read numbers off the grid between the lines, to one unit. The numbers mean the same on every sheet, zoomed or not. Never use picture pixels.
+- An edge that disappears behind another thing (a headboard behind a curtain, a desk behind a chair) does not end there. Leave that corner out.
+- A photo that shows the thing from its back or side is where left and right get mixed up. Look for what is next to the corner (the wall, the window) in all photos of the sheet.
 - Give a point in at least two photos taken from different places. Leave out what you would have to guess; `"hidden"` is for covered corners whose place
   follows from visible straight edges.
 - Save after every few objects. The program only asks for objects that have no points yet.
 
-**Recheck.** When points do not fit, it says which and writes close-ups to `3_recheck`. Look first, then correct. Usual causes: left and right swapped, the corner of the
+**Recheck.** When points do not fit, it says which, often also what they look like ("where it looks like mattress_front_right"), and writes close-ups to `3_recheck`. Look first, then correct. Usual causes: left and right swapped, the corner of the
 wrong thing, the numbers of the wrong photo. Never shift a number just to silence the message.
 
 **Then look** at `rooms/<name>/private/overlays/all_answers.jpg`: every outline sits on its object. This catches what numbers cannot.
@@ -65,7 +67,7 @@ If the user has given a length of a piece of furniture: `rt scale rooms/<name> -
 
     rt objects rooms/<name>      # fits the furniture into room.json; check private/overlays/all_objects.jpg
     rt shots rooms/<name> --aspect 16:9 9:16
-    rt light rooms/<name> --shot 1
+    rt light rooms/<name> --shot 1       # --when night for the evening
     rt blend rooms/<name>        # work/room.blend and work/room.glb, with the shots and light settings in it
 
 A step that is not in this version yet says so in one sentence. Tell the user; do not build a replacement.

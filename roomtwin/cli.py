@@ -22,13 +22,10 @@ import subprocess
 import sys
 from pathlib import Path
 
+from .capture.rooms import say
 from .views import ROOT
 
 BLENDER = next((p for p in (os.environ.get("BLENDER"), "/Applications/Blender.app/Contents/MacOS/Blender", shutil.which("blender")) if p and Path(p).exists()), None)
-
-
-def say(m=""):
-    print(m, flush=True)
 
 
 def part(name, what):
@@ -137,16 +134,19 @@ def cmd_light(a):
         raise SystemExit("room.json lists no lamps or windows. They come from `roomtwin objects`.")
     v = J["shots"][a.shot - 1]
     v = {**v, "subject": v.get("subject") or J.get("subject")}
-    out = L.advise(J, v)
-    say(f"For shot {a.shot}, {v['name']}. Light as it is now: {out['now'].get('total', out['now'].get('score', 0)):.0f}/100")
+    out = L.advise(J, v, when=a.when)
+    say(f"For shot {a.shot}, {v['name']}. {out.get('verdict', '')}")
+    for w in out["now"].get("why", []):
+        say(f"   now: {w}")
     for i, s in enumerate(out["ladder"], 1):
-        say(f"\n{i}. {s['step']}   {s['score']:.0f}/100   {s.get('lux', 0):.0f} lux on the face")
+        say(f"\n{i}. {s.get('title', s['step'])}   {s['score']:.0f}/100   {s.get('lux', 0):.0f} lux on the face")
+        for w in s.get("what_to_do", []):
+            say(f"   > {w}")
         for w in s.get("why", []):
             say(f"   + {w}")
-        if s.get("preset"):
-            J.setdefault("light_presets", {})[f"Advice {i}: {s['step']}"[:60]] = s["preset"]
-    spec.save(J, r.room_json)
-    say(f"\nThe light settings are saved in {r.room_json}; `roomtwin blend {r.root}` puts them into the Blender file.")
+    if out["ladder"]:
+        spec.save(L.apply(J, out), r.room_json)
+        say(f"\nThe light settings are saved in {r.room_json}; `roomtwin blend {r.root}` puts them into the Blender file.")
 
 
 def cmd_build(a):
@@ -159,7 +159,7 @@ def cmd_build(a):
         return rc
     a.aspect, a.count = ["16:9", "9:16"], 4
     a.shot = None
-    cmd_shots(a); a.shot = 1; cmd_light(a); cmd_blend(a)
+    cmd_shots(a); a.shot, a.when = 1, None; cmd_light(a); cmd_blend(a)
 
 
 def cmd_status(a):
@@ -264,7 +264,8 @@ def main(argv=None):
     add("blend", cmd_blend, "room.json -> room.blend, room.glb", room)
     add("shots", cmd_shots, "find camera angles", room, (("--aspect",), dict(nargs="*", default=["16:9"])), (("--count",), dict(type=int, default=6)),
         (("--shot",), dict(choices=["CU", "MCU", "MS", "WS"], help="only this shot size")))
-    add("light", cmd_light, "light advice", room, (("--shot",), dict(type=int, default=1, help="number of the shot (default 1)")))
+    add("light", cmd_light, "light advice", room, (("--shot",), dict(type=int, default=1, help="number of the shot (default 1)")),
+        (("--when",), dict(choices=["day", "night"], help="default: as the light is now")))
     add("build", cmd_build, "everything", *photos, *ai)
     add("scale", cmd_scale, "correct the size of the room", room, (("--known",), dict(action="append", metavar='"desk width=1.22"')), (("--known-file",), {}))
     add("status", cmd_status, "what is done, what is next", room)
