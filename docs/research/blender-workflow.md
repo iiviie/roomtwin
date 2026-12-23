@@ -101,7 +101,7 @@ Check: 100 lx on an 80 % wall, exposed at its own EV100, comes out at 0.180. ✔
 **The bounce trick.** EEVEE only knows bounces it can see on screen. The missing part is what a photometer sphere measures:
 `E = lumens · ρ / (A · (1 - ρ))`, A = all room surfaces, ρ = average reflectance. Put into the world colour and shaded by EEVEE's fast GI, it follows
 every lamp switch instantly. Result vs Cycles: @@MATCH@@
-The same formula gives ~40 lx for the lamps of the real room, where the photo-based estimate in `docs/lighting.md` was 41 lx.
+Sanity check on the real room: with its fitted 2 083 lm and 73 m² of surface the formula gives 35 lx; the two photo-based estimates in `lights.json` are 22 and 41 lx.
 Rejected: a baked Light Probe Volume, which must be re-baked after every light change.
 
 **View transforms, measured** (`test_view_transform.py`), 8-bit grey for scene-linear 0.18 · 2^stop:

@@ -4,7 +4,7 @@ keypoints (eyes, chin, head_top, neck, chest, hips, knees, hands, feet) as custo
 so a composition score never has to detect a person. Front = -y, origin on the floor under the hips."""
 import math
 import bpy, bmesh
-from mathutils import Vector, noise
+from mathutils import Matrix, Vector, noise
 from .geometry import Mesh, curve, rx
 
 SKIN = {"kind": "skin", "color": "#a87b60"}
@@ -76,10 +76,15 @@ def build_mesh(pose, H=1.75, seat_h=.47):
     parts = []
     for n, sx in (("l", -1), ("r", 1)):
         s = P["shoulder_" + n]; e = P["elbow_" + n]; h = P["hand_" + n]; d = (h - e).normalized()
-        parts += [("tube", [s.lerp(e, .6), e], [.043 * k, .038 * k]), ("tube", [e, e.lerp(h, .4), h], [.038 * k, .036 * k, .025 * k]),
-                  ("blob", (.021 * k, .036 * k, .045 * k), h + d * .045 * k, V((0, 0, 1)).rotation_difference(d).to_matrix(), 2.5), ("blob", (.02 * k, .03 * k, .042 * k), h + d * .1 * k, V((0, 0, 1)).rotation_difference((d + V((0, 0, -.35))).normalized()).to_matrix(), 2.4),
-                  ("tube", [h + d * .03 * k, h + d * .075 * k + V((-sx * .035, -.01, .0)) * k], [.013 * k, .01 * k])]
-    _soft(m, parts, SKIN, voxel=.007, smooth=4)
+        parts += [("tube", [s.lerp(e, .6), e], [.043 * k, .038 * k]), ("tube", [e, e.lerp(h, .4), h], [.038 * k, .036 * k, .025 * k])]
+        side = d.cross(V((0, 0, 1))); side = (side if side.length > .3 else V((0, 1, 0))).normalized(); palm = side.cross(d).normalized()     # palm normal, pointing down or inwards
+        if palm.z > .05: palm = -palm
+        R = Matrix((side, palm, d)).transposed(); at = lambda x, y, z: h + (side * x + palm * y + d * z) * k; th = -1 if side.x * sx > 0 else 1
+        parts.append(("blob", (.040 * k, .0155 * k, .046 * k), at(0, 0, .045), R, 2.7))
+        for i in range(4):       # relaxed, slightly curled fingers
+            x = (i - 1.5) * .0195; L = (.068, .076, .072, .058)[i if th < 0 else 3 - i]; parts.append(("tube", curve([at(x * .95, 0, .075), at(x * 1.05, .004, .085 + L * .45), at(x * 1.05, .026, .085 + L * .95)], 4), [.0095 * k] * 5 + [.0085 * k] * 3 + [.0075 * k]))
+        parts.append(("tube", curve([at(th * .025, .004, .02), at(th * .052, .012, .055), at(th * .056, .022, .088)], 4), [.013 * k] * 4 + [.0105 * k] * 4 + [.009 * k]))
+    _soft(m, parts, SKIN, voxel=.0052, smooth=4)
     # head: a friendly shop-window figure, not a portrait. Real proportions and a real nose (nose shadows decide a lighting
     # set-up), simple dark eyes that show where he looks
     c = P["head"]; q = lambda x, y, z: c + V((x, y, z)) * k
