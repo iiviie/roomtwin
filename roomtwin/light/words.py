@@ -118,7 +118,7 @@ def strengths(s, m, j=0, top=3):
     if q["direction"] < .3 or q["level"] < .4:                          # a face in the dark has no good sides worth naming
         return []
     say = {"level": f"Enough light on your face: {num(g['lux'])} lux, {iso(g['iso'])}, so a clean picture.",
-           "direction": f"The light comes {where(g['az'], g['el'])}{' and above your eyes' if 12 < g['el'] <= 48 else ''}, which gives a face shape.",
+           "direction": f"The light comes {where(g['az'], g['el'])}{', a bit above your eyes' if 12 < g['el'] <= 48 else ''}. That gives a face shape.",
            "eyes": "Your eyes are well lit.",
            "ratio": f"One side of your face is a little darker than the other ({r:.1f} to 1). That gives it shape." if r > 1.3 else "Both sides of your face get nearly the same light.",
            "background": f"What is behind you is {times(g['bg_ev'])} times darker than your face, so people look at you." if g["bg_ev"] < -.2 else "What is behind you is about as bright as your face.",

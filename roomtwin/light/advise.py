@@ -361,6 +361,8 @@ def watch_out(b):
     glare = [words.the(e) for l, e in on if e.get("placed") in ("stand", "perch") and glasses_glare(l, b.head, b.cam)]
     if b.lab.room.in_box(b.cam.pos[None], .02)[0] or not spec.inside(b.lab.J, b.cam.pos[0], b.cam.pos[2]):
         out.append("The phone would be inside a piece of furniture or a wall in this view.")
+    if b.lab.room.in_box(b.head.pos[None], .05)[0] or not spec.inside(b.lab.J, b.head.pos[0], b.head.pos[2]):
+        out.append("Your head would be inside a piece of furniture or a wall in this view.")
     return out + ([f"If you wear glasses, {words.both(glare)} will show in them. Raise the lamp or move it further to the side until it is gone."] if glare else [])
 
 
