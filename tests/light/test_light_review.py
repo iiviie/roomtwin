@@ -258,3 +258,14 @@ def test_nothing_is_bought_once_the_light_is_good():
 
 def test_a_hung_sheet_is_never_in_the_picture():
     lab = light.prepare(DEMO); q = Search(lab, DESK, "night"); s = [c for c in (q.sheet(q.now), q.sheet(q.switches())) if c]; assert s and all(not shown(lab.room, b.cam, body(b.entries[-1])) for b in s)
+
+
+def test_your_own_shadow_on_the_wall_costs_points():
+    """A lamp beside the phone throws your shadow onto the wall next to you. It does not show when the lamp stands above the phone, when the wall is far behind you or black, or in a close picture where its edge is a wide blur."""
+    def cast(gap=.7, az=40, wall="#EFE9DC", lens="0.5x", far=1.6):
+        me = [0, 1.6, -2 + gap]; a = np.radians(az); J = {"units": "m", "room": {"polygon_xz": [[-3, -2], [3, -2], [3, 4], [-3, 4]], "height": 2.7, "wall_mat": {"kind": "plaster", "color": wall}}, "objects": [], "light_presets": {}, "shots": [],
+            "lights": [{"id": "ring", "kind": "ring", "pos": [1.3 * np.sin(a), 0, me[2] + 1.3 * np.cos(a)], "size": [.45, 1.65, .45], "yaw_deg": 180 + az, "lumens": 2000, "cct": 4500, "on": True}]}
+        v = {"name": "v", "pos": [0, 1.6, me[2] + far], "look_at": me, "lens": lens, "aspect": "16:9", "subject": {"pos": [0, 0, me[2]], "yaw_deg": 0, "pose": "standing", "height": 1.75}}
+        b = Search(light.prepare(J), v, "night").now; return float(np.ravel(b.m["cast"])[0]), b.total
+    (seen, low), (none, high) = cast(), cast(az=5); assert seen > .05 and none < .25 * seen and high > low
+    assert cast(gap=3)[0] < .3 * seen and cast(wall="#0A0A0A")[0] < .01 and cast(lens="2x", far=1.2)[0] < .5 * seen
