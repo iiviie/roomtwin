@@ -32,7 +32,7 @@ def move_to(o, c):
 # ------------------------------------------------------------------------------------------------ objects
 
 BUILDERS = {**furniture.BUILDERS, **things.BUILDERS}
-COMMON = {"id", "name", "kind", "pos", "yaw_deg", "lean_deg", "roll_deg", "on", "stands_on", "points", "size", "sessions", "movable", "tidy", "tags", "boxes", "source", "sigma", "evidence", "note", "lumens", "cct", "owned", "desc", "rows", "cols", "screen", "open", "absent", "sigma_lumens"}
+COMMON = {"id", "name", "kind", "pos", "yaw_deg", "lean_deg", "roll_deg", "on", "stands_on", "points", "size", "sessions", "movable", "tidy", "tags", "boxes", "source", "sigma", "evidence", "note", "lumens", "cct", "owned", "desc", "seat_h", "model", "rows", "cols", "screen", "open", "absent", "sigma_lumens"}
 
 
 def place(o, spec, by_id):
@@ -50,7 +50,7 @@ def local_points(spec):
 
 
 def build_object(spec, C, by_id, root=".", wall_mat=None):
-    kind = spec["kind"]; fn = BUILDERS[kind]; kw = {k: v for k, v in spec.items() if k not in COMMON}; known = inspect.signature(fn).parameters
+    kind = spec["kind"]; fn = BUILDERS[kind]; known = inspect.signature(fn).parameters; kw = {k: v for k, v in spec.items() if k not in COMMON or k in known and k != "name"}
     for k in kw:
         if k not in known and k not in ("doors", "drawers"): print(f"BLEND {spec['id']}: {kind} has no option {k!r}; it knows {', '.join(q for q in known if q not in ('name', '_'))}")
     if "points" in spec or "heaps" in spec:
