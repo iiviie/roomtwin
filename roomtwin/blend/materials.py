@@ -125,10 +125,24 @@ def _marks(g, col, marks, seed=0.0):
     return col
 
 
-def plaster(g, color="#e4dfd3", rough=0.85, mottling=0.025, bump_mm=0.25, waves_mm=2.5, trowel_mm=0, stains=0, grime=0, cracks=0, scuffs=0, marks=(), seed=0, **_):
+def _lines(g, lines, px=.0012):
+    """Hairline cracks with a known course, drawn as a picture of the whole wall: [{"at": [[u, v], ..], "w": width in mm, "k": strength}, ..] -> 0..1. Between the points the line wanders a little, thins out and comes back."""
+    P = np.vstack([q["at"] for q in lines]); W, H = P.max(0) + .05
+    w, h = int(W / px), int(H / px); a = np.zeros((h, w), np.float32); R = np.random.default_rng(len(P))
+    for q in lines:
+        p = np.asarray(q["at"], float); d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]; n = max(8, int(d[-1] / (px * .4))); t = np.linspace(0, d[-1], n); wob = lambda step, amp: np.interp(t, k := np.arange(0, d[-1] + 2 * step, step), R.normal(0, amp, len(k)))
+        x = np.interp(t, d, p[:, 0]) + wob(.05, .0035) + wob(.012, .0011); y = np.interp(t, d, p[:, 1]) + wob(.05, .002); k = q.get("k", 1) * np.clip(.75 + wob(.06, .35), .12, 1) * np.clip(np.minimum(t, d[-1] - t) / .03, 0, 1); r = q.get("w", 1) / 1000 / px * np.clip(1 + wob(.03, .3), .5, 1.8) / 2
+        for i in range(-2, 3):
+            for j in range(-2, 3):
+                X, Y = (x / px + i).astype(int), (y / px + j).astype(int); ok = (X >= 0) & (Y >= 0) & (X < w) & (Y < h); v = k * np.clip(r + .5 - np.hypot(X + .5 - x / px, Y + .5 - y / px), 0, 1); np.maximum.at(a, (Y[ok], X[ok]), v[ok])
+    im = bpy.data.images.new("cracks", w, h, alpha=False); im.colorspace_settings.name = "Non-Color"; b = np.ones((h, w, 4), np.float32); b[..., :3] = a[..., None]; im.pixels.foreach_set(b.ravel()); im.pack()
+    return g.node("RGBToBW", {0: g.node("TexImage", {"Vector": g.scale(g.uv, (1 / (w * px), 1 / (h * px), 1))}, image=im, extension="CLIP").outputs[0]}).outputs[0]
+
+
+def plaster(g, color="#e4dfd3", rough=0.85, mottling=0.025, bump_mm=0.25, waves_mm=2.5, trowel_mm=0, stains=0, grime=0, cracks=0, scuffs=0, marks=(), lines=(), seed=0, **_):
     """Painted wall: roller stipple (~6 mm), trowel waviness (~30 cm, visible in raking light), +-2.5 % patchy tone, slight sheen spread.
     A wall somebody lives with, all 0 = new, 1 = badly kept: stains (yellowish clouds and faint runs), grime (grey just above the skirting), cracks (hairlines), scuffs (short grey strokes, nail holes);
-    trowel_mm = height of hard-edged smears of filler, visible only when light grazes the wall; marks = dirt at known places, see _marks."""
+    trowel_mm = height of hard-edged smears of filler, visible only when light grazes the wall; marks = dirt at known places, see _marks; lines = cracks with a known course, see _lines."""
     c = srgb(color); uv = g.shift(g.uv, (seed * 3.7, seed * 1.9, 0)) if seed else g.uv
     big = g.noise(uv, 1.7, 4, 0.55); mid = g.noise(uv, 9, 3, 0.6)
     tone = g.math("ADD", g.range(big, .3, .7, -mottling, mottling), g.range(mid, .3, .7, -mottling / 2, mottling / 2))
@@ -145,7 +159,8 @@ def plaster(g, color="#e4dfd3", rough=0.85, mottling=0.025, bump_mm=0.25, waves_
         col = g.mix(g.math("MULTIPLY", g.math("MAXIMUM", g.math("MULTIPLY", st, .5), dot), min(1, .8 * scuffs)), col, _times(c, (.22, .19, .17))); n = g.bump(g.math("SUBTRACT", 1.0, dot), .0012, normal=n)
     if cracks:
         w = _wander(g, _wander(g, uv, .055, 3.2, 2.7, 6), .006, 30, 6.1, 2); e = g.node("TexVoronoi", {"Vector": g.scale(w, (1.15, .55, 1)), "Scale": 1.0, "Randomness": .9}, feature="DISTANCE_TO_EDGE").outputs["Distance"]
-        line = g.math("MULTIPLY", g.range(e, .0004, .0022, 1, 0), g.range(g.noise(g.shift(uv, (7.7, 3.3, 0)), 1.25, 3, .55), .60 - .16 * min(1, cracks), .66 - .16 * min(1, cracks), 0, 1)); col = g.mix(g.math("MULTIPLY", line, .62), col, _times(c, (.30, .24, .19))); n = g.bump(g.math("SUBTRACT", 1.0, line), .0008, normal=n)
+        line = g.math("MULTIPLY", g.range(e, .0002, .0011, 1, 0), g.range(g.noise(g.shift(uv, (7.7, 3.3, 0)), 1.25, 3, .55), .60 - .16 * min(1, cracks), .66 - .16 * min(1, cracks), 0, 1)); col = g.mix(g.math("MULTIPLY", line, .62), col, _times(c, (.30, .24, .19))); n = g.bump(g.math("SUBTRACT", 1.0, line), .0008, normal=n)
+    if lines: line = _lines(g, lines); col = g.mix(g.math("MULTIPLY", line, .72), col, _times(c, (.26, .21, .17))); n = g.bump(g.math("SUBTRACT", 1.0, line), .0008, normal=n)
     n = g.bump(g.noise(uv, 160, 4, 0.65), bump_mm / 1000, normal=n)
     g.principled(color=_marks(g, col, marks), rough=g.range(big, .3, .7, rough - .05, rough + .05), normal=n, spec=0.35)
 
@@ -218,17 +233,24 @@ def wood_planks(g, color="#b58f63", dark=None, plank_w=0.19, plank_l=1.28, rough
     g.principled(color=col, rough=ro, normal=n, spec=0.45)
 
 
-def laminate(g, color="#3a2a21", dark=None, rough=0.38, grain="v", figure=1.0, seed=1.7, contrast=0.42, spec=0.45, style="plain", scale=1.0, **_):
+def laminate(g, color="#3a2a21", dark=None, rough=0.38, grain="v", figure=1.0, seed=1.7, contrast=0.42, spec=0.45, style="plain", scale=1.0, wear=0, **_):
     """One continuous wood-look sheet (wardrobe door, desk top). grain 'u' or 'v' = which UV axis the grain follows.
     figure 0 = straight stripes only, 1 = with arches; contrast 0 = plain colour. style "wavy" = the lively walnut of _wavy
-    (then contrast 1 is strong, and scale > 1 makes the figure finer)."""
+    (then contrast 1 is strong, and scale > 1 makes the figure finer). wear 0..1 = a used table top: dull film with rings of cups and wiped paths, fine scratches in all directions."""
     li = srgb(color); da = srgb(dark) if dark else tuple(x * (1 - contrast) for x in li)
     x, y, _z = g.xyz(g.uv)
     v = g.vec(y, x, 0.0) if grain == "v" else g.uv
     if style == "wavy": col, f = _wavy(g, g.scale(v, (scale, scale, 1)), seed, li, contrast); pores = f
     else: col, f, pores = _grain(g, v, seed, li, da, figure, 2.0)
-    n = g.bump(g.math("SUBTRACT", 1.0, pores), 0.00004)
-    g.principled(color=col, rough=g.math("ADD", rough, g.math("MULTIPLY", f, .1)), normal=n, spec=spec)
+    n = g.bump(g.math("SUBTRACT", 1.0, pores), 0.00004); ro = g.math("ADD", rough, g.math("MULTIPLY", f, .1))
+    if wear:
+        film = g.range(g.noise(g.shift(g.uv, (seed, 0, 0)), 4.5, 5, .62), .38, .66, 0, 1); fine = g.noise(g.uv, 60, 4, .7); vo = g.node("TexVoronoi", {"Vector": _wander(g, g.uv, .003, 20, seed, 2), "Scale": 3.4}); r = vo.outputs["Distance"]      # Distance is in units of the pattern: / 3.4 = metres
+        ring = g.math("MULTIPLY", g.math("MULTIPLY", g.range(g.math("ABSOLUTE", g.math("SUBTRACT", r, .125)), .003, .012, 1, 0), g.math("GREATER_THAN", g.xyz(vo.outputs["Color"])[1], .45)), g.range(g.noise(g.uv, 14, 3, .6), .42, .62, 0, 1))
+        cut = 0
+        for i, a in enumerate((.35, 1.25, 2.3)): u = g.node("VectorRotate", {"Vector": g.shift(g.uv, (i * 1.7 + seed, 0, 0)), "Angle": a}, rotation_type="Z_AXIS").outputs[0]; q = g.range(g.noise(g.scale(_wander(g, u, .02, 4, i + .5, 2), (5, 420, 1)), 1.0, 1, .5), .745, .765, 0, 1); cut = g.math("MAXIMUM", cut, q)
+        cut = g.math("MULTIPLY", cut, g.range(film, .2, .8, .2, 1)); dust = g.math("MULTIPLY", film, g.range(fine, .35, .65, .4, 1))
+        col = g.mix(g.math("MULTIPLY", dust, .10 * wear), col, (.50, .45, .39)); col = g.mix(g.math("MULTIPLY", cut, .38 * wear), col, (.55, .46, .36)); col = g.mix(g.math("MULTIPLY", ring, .30 * wear), col, (.42, .36, .30)); ro = g.math("ADD", ro, g.math("MULTIPLY", g.math("SUBTRACT", dust, .3), .28 * wear))
+    g.principled(color=col, rough=ro, normal=n, spec=spec)
 
 
 def brushed_metal(g, color="#c8c9cc", rough=0.28, grain="u", **_):
@@ -496,10 +518,17 @@ def mirror(g, color="#eef0ef", rough=0.01, **_):
     g.principled(color=srgb(color), metal=1.0, rough=rough)
 
 
-def screen(g, nits=0.0, w=0.6, h=0.35, look="desktop", color="#1a2a4a", **_):
-    """Display panel: glossy black glass; if nits > 0 it glows with a soft wallpaper gradient and a window-ish block."""
+def screen(g, nits=0.0, w=0.6, h=0.35, look="desktop", color="#1a2a4a", rough=.12, dust=0, wiped=(), **_):
+    """Display panel: glossy black glass; if nits > 0 it glows with a soft wallpaper gradient and a window-ish block.
+    dust 0..1 = grey film with specks; wiped = strokes where a finger took it off: [[x0, y0, x1, y1, width], ..] in metres from the middle of the panel."""
     x, y, _z = g.xyz(g.uv)
-    kw = dict(color=(0.006, 0.006, 0.007), rough=0.12, spec=0.5)
+    kw = dict(color=(0.006, 0.006, 0.007), rough=rough, spec=0.5)
+    if dust:
+        film = g.math("MULTIPLY", g.range(g.noise(g.uv, 7, 5, .6), .3, .7, .55, 1.15), g.range(y, -h / 2, h / 2, 1.25, .8)); vo = g.node("TexVoronoi", {"Vector": g.uv, "Scale": 95}); speck = g.math("MULTIPLY", g.range(vo.outputs["Distance"], .05, .12, 1, 0), g.math("GREATER_THAN", g.xyz(vo.outputs["Color"])[0], .8)); px, py, _z = g.xyz(_wander(g, g.uv, .004, 28, 2.2, 3))
+        for x0, y0, x1, y1, wd in wiped:      # distance to each stroke
+            dx, dy = x1 - x0, y1 - y0; L = dx * dx + dy * dy or 1e-9; ax, ay = g.math("SUBTRACT", px, x0), g.math("SUBTRACT", py, y0); t = g.range(g.math("ADD", g.math("MULTIPLY", ax, dx / L), g.math("MULTIPLY", ay, dy / L)), 0, 1, 0, 1); d = g.math("SQRT", g.math("ADD", g.math("POWER", g.math("SUBTRACT", ax, g.math("MULTIPLY", t, dx)), 2.0), g.math("POWER", g.math("SUBTRACT", ay, g.math("MULTIPLY", t, dy)), 2.0)))
+            film = g.math("MULTIPLY", film, g.range(d, wd * .35, wd * .62, .12, 1))
+        kw.update(color=g.mix(g.math("MULTIPLY", g.math("ADD", film, g.math("MULTIPLY", speck, 1.2)), .055 * dust), kw["color"], (.55, .50, .44)), rough=g.math("ADD", rough, g.math("MULTIPLY", film, .16 * dust)))
     if nits > 0:
         t = g.math("ADD", g.math("DIVIDE", x, w), g.math("MULTIPLY", g.noise(g.uv, 3.0, 2, .5), .6))
         col = g.mix(g.range(t, 0, 1.6, 0, 1), srgb(color), srgb("#d98a5b"))

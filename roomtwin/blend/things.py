@@ -17,12 +17,12 @@ def face_quad(m, w, h, y, z0, mat, M4=None):
 
 # ------------------------------------------------------------------------------------------------ electronics
 
-def monitor(name, size=(.61, .46, .2), nits=0.0, look="desktop", panel_h=None, stand="center", bezel=.008, lean_deg=0, feet_x=.32, **_):
-    """lean_deg tips the panel back, the foot stays flat. stand: "center" (foot and neck), "feet" (two splayed feet, like a TV), "none" (on the wall). panel_h defaults to 16:9."""
+def monitor(name, size=(.61, .46, .2), nits=0.0, look="desktop", panel_h=None, stand="center", bezel=.008, lean_deg=0, feet_x=.32, dust=0, wiped=(), **_):
+    """lean_deg tips the panel back, the foot stays flat. stand: "center" (foot and neck), "feet" (two splayed feet, like a TV), "none" (on the wall). panel_h defaults to 16:9. dust, wiped: see the material "screen"."""
     w, h, d = size; m = Mesh(name); sh = min(panel_h or w * 9 / 16, h - (0 if stand == "none" else .02)); z0 = h - sh; T = Matrix.Translation((0, 0, z0)) @ Matrix.Rotation(math.radians(-lean_deg), 4, "X")
     q = Mesh("_"); q.slab(w, sh, .012, (0, 0, 0), DARK, r=.005, edge=.002); q.slab(w * .82, sh * .72, .028, (0, -sh * .06, -.028), DARK, r=.03, edge=.012)      # built lying down, face up
     m.join(q, T @ Matrix.Translation((0, 0, sh / 2)) @ Matrix.Rotation(math.radians(90), 4, "X"))
-    face_quad(m, w - 2 * bezel, sh - bezel * 2.6, -.0126, bezel * 1.7, {"kind": "screen", "nits": nits, "w": w - 2 * bezel, "h": sh - 2.6 * bezel, "look": look}, T)
+    face_quad(m, w - 2 * bezel, sh - bezel * 2.6, -.0126, bezel * 1.7, {"kind": "screen", "nits": nits, "w": w - 2 * bezel, "h": sh - 2.6 * bezel, "look": look, **({"dust": dust, "wiped": [list(q) for q in wiped]} if dust else {})}, T)
     if stand == "center": m.box((.05, .02, z0 + .12), (0, .032, 0), STEEL, bevel=.004); m.slab(.24, d, .008, (0, .02, 0), STEEL, r=.02, edge=.002)
     elif stand == "feet":
         for s in (-1, 1):
@@ -47,8 +47,14 @@ def laptop(name, size=(.31, .22, .22), nits=0.0, open_deg=105, mat=None, emblem=
     return m.finish()
 
 
-def suitcase(name, size, mat=None, open_deg=0.0, ribs="diamond", wheels="left", pose=None, lying=None, inside=None, lid_shift=(0, 0), lid_turn=0, **_):
-    """lid_shift, lid_turn: a case that was only dropped shut: how far the upper shell lies to the right and back, and how many degrees it is turned. Hard-shell case. pose "flat": lies on one shell, w = its long side, wheels at the "left" or "right" end, h = both shells;
+def blend_hex(a, b, k):
+    """Colour between two "#rrggbb"."""
+    p, q = ([int(c.lstrip("#")[i:i + 2], 16) for i in (0, 2, 4)] for c in (a, b)); return "#" + "".join(f"{round(x + (y - x) * k):02x}" for x, y in zip(p, q))
+
+
+def suitcase(name, size, mat=None, open_deg=0.0, ribs="diamond", wheels="left", pose=None, lying=None, inside=None, lid_shift=(0, 0), lid_turn=0, stickers=(), **_):
+    """ribs: "diamond", "dashes", "lines", "facets" (a shell pressed into shallow slanting facets with pale worn lines) or "none". stickers = [["lid" | "base" | "lid_end" | "base_end", place along that side from its middle, height on the shell, width, height, turn in degrees], ..].
+    lid_shift, lid_turn: a case that was only dropped shut: how far the upper shell lies to the right and back, and how many degrees it is turned. Hard-shell case. pose "flat": lies on one shell, w = its long side, wheels at the "left" or "right" end, h = both shells;
     "upright": stands on its wheels (what is lower than wide lies), size = [short side, tall side, thickness]. open_deg lifts the upper shell, opening at the front."""
     w, h, d = size; up = pose == "upright" if pose else not (h < w if lying is None else lying); m = Mesh(name)
     if up: w, h, d = h, d, w                                     # built flat, turned at the end
@@ -65,8 +71,18 @@ def suitcase(name, size, mat=None, open_deg=0.0, ribs="diamond", wheels="left", 
             n = max(2, round(L / .17)); xs = [-k + 2 * k * i / n for i in range(n + 1)]
             for i in range(n):
                 for (ax, ay), (bx, by) in ((((xs[i], -e)), ((xs[i + 1], e))), (((xs[i], e)), ((xs[i + 1], -e)))): R += [[(ax + (bx - ax) * u, ay + (by - ay) * u, z), (ax + (bx - ax) * v, ay + (by - ay) * v, z)] for u, v in ((.04, .30), (.62, .92))]
+        elif ribs == "facets":                                      # upside-down Vs in two broken strokes, over folds of the shell a few millimetres deep
+            p = L * .41; X, Y = L / 2 - .045, D / 2 - .045; tri = lambda q: abs(2 * (q - math.floor(q + .5)))
+            for c in (-.54 * L, -.13 * L, .28 * L):
+                for q in (-1, 1): R += [[(c + q * p * .55 * a, Y * (.92 - 1.84 * a), z + s * .0035) for a in f] for f in ((.05, .20, .37), (.54, .75, .97)) if all(abs(c + q * p * .55 * a) < X for a in f)]
+            if not top and not up: R = []                            # it lies on that face
+            def fold(i, j, X=X, Y=Y):
+                x, y = (2 * i - 1) * X, (2 * j - 1) * Y; e = min(1, min(X - abs(x), Y - abs(y)) / .03); return T @ Vector((x * s, y, z + s * (-.0006 + e * (.0014 + .0042 * tri((x + y * .62) / p) + .0016 * tri((x - y * .62) / p + .3)))))
+            if top or up: m.grid(fold, 72, 50, sh)
         elif ribs == "lines": R = [[(-k, y, z), (k, y, z)] for y in (e * (2 * i / 6 - 1) for i in range(7))]
-        for a0, b0 in R: m.tube([T @ Vector(p) for p in (a0, b0)], .0026 if ribs == "dashes" else .0032, sh, seg=8)
+        worn = {**sh, "color": blend_hex(sh.get("color", "#1f7d86"), "#c9c6bd", .22)} if ribs == "facets" else sh
+        for l in R: m.tube([T @ Vector(p) for p in l], {"dashes": .0026, "facets": .0017}.get(ribs, .0032), worn, seg=8)
+        if ribs == "facets": m.tube([T @ Vector((*p, t * (.50 if top else .42))) for p in out(-.0002)], .0016, worn, seg=6, closed=True)      # the pressed line all round each shell
     I = Matrix.Translation((x0, 0, 0)); m.loft(out, prof(t, True), (x0, 0, 0), sh); ridges(False, I)
     hinge = Matrix.Translation((x0, D / 2, t + gap)) @ Matrix.Rotation(-a, 4, "X") @ Matrix.Translation((lid_shift[0], -D / 2 + lid_shift[1], 0)) @ Matrix.Rotation(math.radians(lid_turn), 4, "Z"); b = Mesh("_"); b.loft(out, prof(t, False), mat=sh); m.join(b, hinge); ridges(True, hinge)
     for T, z in ((I, t - .010), (hinge, -.001)):                    # black rim with the zip on both shells, dark lining inside
@@ -76,7 +92,10 @@ def suitcase(name, size, mat=None, open_deg=0.0, ribs="diamond", wheels="left", 
     for z0 in (.03, h - D * 0 - .035 if not open_deg else 2 * t + gap - .03):
         for y in (-1, 1): c = (s * (w / 2 - wr), y * (D / 2 - .05), z0); [m.cyl(wr, .011, (c[0], c[1] + q * .008 - .0055, c[2]), BLACK, seg=24, rot=rx(-90)) for q in (-1, 1)]; m.slab(.035, .032, .04, (c[0] - s * .008, c[1], c[2] - .02), DARK, r=.008, edge=.004)
     m.tube(curve([(x0 - .08, -D / 2 + .002, t - .03), (x0 - .07, -D / 2 - .012, t - .03), (x0 + .07, -D / 2 - .012, t - .03), (x0 + .08, -D / 2 + .002, t - .03)], 5), .007, BLACK, seg=12)
-    m.slab(.05, .022, .006, (x0 + L * .3, -D / 2 + .001, t - .03), DARK, r=.006, edge=.0015, rot=rx(90))
+    m.slab(.098, .032, .008, (x0 + L * .33 * -s, -D / 2 + .001, t - .034), DARK, r=.007, edge=.002, rot=rx(90)); [m.cyl(.0032, .009, (x0 + L * .33 * -s + q * .013, -D / 2 - .001, t - .034), {"kind": "plastic", "color": "#8c8c8e", "rough": .4}, seg=12, rot=rx(90)) for q in (0, 1, 2)]
+    for k, (where, a0, z0, sw, sh_, *turn) in enumerate(stickers):
+        T = (hinge if where.startswith("lid") else I) @ (Matrix.Translation((-s * (L / 2 + .0006), a0, z0)) @ Matrix.Rotation(math.radians(-90 * s if s < 0 else 90), 4, "Z") if where.endswith("end") else Matrix.Translation((a0, -D / 2 - .0006, z0))) @ Matrix.Rotation(math.radians(turn[0] if turn else 0), 4, "Y")
+        m.grid(lambda i, j: T @ Vector(((i - .5) * sw, 0, (j - .5) * sh_)), 1, 1, {"kind": "label", "color": "#e9e6de", "ink": "#3a3a3c", "w": sw, "h": sh_, "seed": 5 + k}, size_uv=(sw, sh_))
     if up: q = -s; m.turn(Matrix(((0, 1, 0, 0), (0, 0, q, -q * h / 2), (q, 0, 0, w / 2), (0, 0, 0, 1))))      # wheels down, one big face to the front
     return m.finish()
 

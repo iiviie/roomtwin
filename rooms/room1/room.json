@@ -24,8 +24,8 @@
     -1.7212
    ],
    [
-    2.1449,
-    1.4029
+    2.1438,
+    1.4379
    ],
    [
     -2.8327,
@@ -60,7 +60,7 @@
     "stains": 0.45,
     "grime": 0.45,
     "scuffs": 0.5,
-    "cracks": 0.35,
+    "cracks": 0.15,
     "trowel_mm": 0.5,
     "waves_mm": 3.5,
     "seed": 1
@@ -72,7 +72,7 @@
     "stains": 0.45,
     "grime": 0.45,
     "scuffs": 0.5,
-    "cracks": 0.35,
+    "cracks": 0.12,
     "trowel_mm": 0.5,
     "waves_mm": 3.5,
     "seed": 2,
@@ -127,6 +127,86 @@
       0.025,
       "#f6f2ea",
       0.8
+     ],
+     [
+      1.675,
+      2.76,
+      [
+       0.006,
+       0.05
+      ],
+      "#1d1815",
+      1.0
+     ],
+     [
+      1.684,
+      2.66,
+      [
+       0.007,
+       0.02
+      ],
+      "#2a231e",
+      0.8
+     ],
+     [
+      1.688,
+      2.59,
+      [
+       0.012,
+       0.014
+      ],
+      "#3a322b",
+      0.8
+     ],
+     [
+      1.748,
+      2.505,
+      [
+       0.016,
+       0.02
+      ],
+      "#4a4037",
+      0.7
+     ],
+     [
+      0.86,
+      2.261,
+      [
+       0.012,
+       0.008
+      ],
+      "#4a4037",
+      0.9
+     ],
+     [
+      0.984,
+      2.263,
+      [
+       0.005,
+       0.005
+      ],
+      "#3a322b",
+      0.9
+     ],
+     [
+      1.32,
+      2.838,
+      [
+       0.03,
+       0.008
+      ],
+      "#6b5f52",
+      0.5
+     ],
+     [
+      1.0,
+      2.85,
+      [
+       0.7,
+       0.012
+      ],
+      "#8b7d6c",
+      0.35
      ]
     ]
    },
@@ -137,7 +217,7 @@
     "stains": 0.45,
     "grime": 0.45,
     "scuffs": 0.5,
-    "cracks": 0.8,
+    "cracks": 0,
     "trowel_mm": 1.0,
     "waves_mm": 5,
     "seed": 3,
@@ -212,6 +292,488 @@
       "#8d7850",
       0.25
      ]
+    ],
+    "lines": [
+     {
+      "w": 1.0,
+      "k": 0.8,
+      "at": [
+       [
+        0.474,
+        2.524
+       ],
+       [
+        0.448,
+        2.457
+       ],
+       [
+        0.462,
+        2.356
+       ],
+       [
+        0.497,
+        2.222
+       ],
+       [
+        0.501,
+        2.111
+       ],
+       [
+        0.48,
+        2.015
+       ],
+       [
+        0.432,
+        1.972
+       ],
+       [
+        0.418,
+        1.862
+       ],
+       [
+        0.446,
+        1.782
+       ],
+       [
+        0.518,
+        1.69
+       ]
+      ]
+     },
+     {
+      "w": 1.0,
+      "k": 0.9,
+      "at": [
+       [
+        0.81,
+        2.475
+       ],
+       [
+        0.812,
+        2.416
+       ],
+       [
+        0.831,
+        2.32
+       ],
+       [
+        0.818,
+        2.263
+       ],
+       [
+        0.808,
+        2.187
+       ],
+       [
+        0.812,
+        2.073
+       ],
+       [
+        0.821,
+        2.018
+       ],
+       [
+        0.834,
+        1.946
+       ],
+       [
+        0.867,
+        1.845
+       ]
+      ]
+     },
+     {
+      "w": 0.9,
+      "k": 0.8,
+      "at": [
+       [
+        0.866,
+        1.845
+       ],
+       [
+        0.876,
+        1.762
+       ],
+       [
+        0.873,
+        1.68
+       ],
+       [
+        0.887,
+        1.588
+       ],
+       [
+        0.879,
+        1.529
+       ],
+       [
+        0.84,
+        1.474
+       ],
+       [
+        0.829,
+        1.418
+       ],
+       [
+        0.833,
+        1.314
+       ],
+       [
+        0.839,
+        1.253
+       ],
+       [
+        0.813,
+        1.185
+       ]
+      ]
+     },
+     {
+      "w": 1.0,
+      "k": 0.8,
+      "at": [
+       [
+        0.824,
+        1.138
+       ],
+       [
+        0.868,
+        1.103
+       ],
+       [
+        0.896,
+        1.069
+       ],
+       [
+        0.935,
+        1.009
+       ],
+       [
+        0.978,
+        0.976
+       ],
+       [
+        0.984,
+        0.928
+       ],
+       [
+        1.003,
+        0.894
+       ]
+      ]
+     },
+     {
+      "w": 0.8,
+      "k": 0.6,
+      "at": [
+       [
+        0.962,
+        0.867
+       ],
+       [
+        0.96,
+        0.908
+       ],
+       [
+        0.97,
+        0.926
+       ],
+       [
+        0.978,
+        0.842
+       ]
+      ]
+     },
+     {
+      "w": 1.1,
+      "k": 0.8,
+      "at": [
+       [
+        1.188,
+        2.434
+       ],
+       [
+        1.199,
+        2.375
+       ],
+       [
+        1.205,
+        2.325
+       ],
+       [
+        1.235,
+        2.244
+       ],
+       [
+        1.267,
+        2.186
+       ],
+       [
+        1.282,
+        2.107
+       ],
+       [
+        1.28,
+        2.057
+       ],
+       [
+        1.25,
+        1.973
+       ],
+       [
+        1.234,
+        1.902
+       ]
+      ]
+     },
+     {
+      "w": 1.0,
+      "k": 0.8,
+      "at": [
+       [
+        1.227,
+        1.83
+       ],
+       [
+        1.234,
+        1.769
+       ],
+       [
+        1.254,
+        1.706
+       ],
+       [
+        1.296,
+        1.658
+       ],
+       [
+        1.329,
+        1.622
+       ],
+       [
+        1.346,
+        1.587
+       ],
+       [
+        1.346,
+        1.518
+       ],
+       [
+        1.338,
+        1.456
+       ],
+       [
+        1.342,
+        1.33
+       ],
+       [
+        1.324,
+        1.29
+       ],
+       [
+        1.318,
+        1.213
+       ]
+      ]
+     },
+     {
+      "w": 1.0,
+      "k": 0.8,
+      "at": [
+       [
+        1.526,
+        1.762
+       ],
+       [
+        1.543,
+        1.696
+       ],
+       [
+        1.552,
+        1.63
+       ],
+       [
+        1.533,
+        1.587
+       ],
+       [
+        1.523,
+        1.521
+       ],
+       [
+        1.492,
+        1.469
+       ],
+       [
+        1.484,
+        1.405
+       ],
+       [
+        1.495,
+        1.371
+       ],
+       [
+        1.531,
+        1.333
+       ],
+       [
+        1.551,
+        1.28
+       ],
+       [
+        1.53,
+        1.229
+       ],
+       [
+        1.492,
+        1.224
+       ],
+       [
+        1.464,
+        1.213
+       ]
+      ]
+     },
+     {
+      "w": 0.8,
+      "k": 0.6,
+      "at": [
+       [
+        1.806,
+        1.781
+       ],
+       [
+        1.831,
+        1.732
+       ],
+       [
+        1.855,
+        1.676
+       ],
+       [
+        1.857,
+        1.595
+       ],
+       [
+        1.835,
+        1.541
+       ]
+      ]
+     },
+     {
+      "w": 1.0,
+      "k": 0.7,
+      "at": [
+       [
+        1.796,
+        1.479
+       ],
+       [
+        1.795,
+        1.437
+       ],
+       [
+        1.807,
+        1.387
+       ],
+       [
+        1.827,
+        1.323
+       ],
+       [
+        1.811,
+        1.236
+       ],
+       [
+        1.791,
+        1.184
+       ],
+       [
+        1.802,
+        1.14
+       ],
+       [
+        1.814,
+        1.115
+       ]
+      ]
+     },
+     {
+      "w": 1.0,
+      "k": 0.7,
+      "at": [
+       [
+        1.819,
+        1.033
+       ],
+       [
+        1.767,
+        0.99
+       ],
+       [
+        1.755,
+        0.966
+       ]
+      ]
+     },
+     {
+      "w": 0.8,
+      "k": 0.6,
+      "at": [
+       [
+        1.77,
+        0.922
+       ],
+       [
+        1.791,
+        0.901
+       ],
+       [
+        1.819,
+        0.885
+       ]
+      ]
+     },
+     {
+      "w": 0.8,
+      "k": 0.5,
+      "at": [
+       [
+        1.827,
+        0.817
+       ],
+       [
+        1.876,
+        0.831
+       ],
+       [
+        1.91,
+        0.835
+       ],
+       [
+        1.898,
+        0.856
+       ]
+      ]
+     },
+     {
+      "w": 0.9,
+      "k": 0.6,
+      "at": [
+       [
+        1.874,
+        1.422
+       ],
+       [
+        1.921,
+        1.42
+       ],
+       [
+        1.963,
+        1.418
+       ]
+      ]
+     }
     ]
    },
    "3": {
@@ -221,7 +783,7 @@
     "stains": 0.45,
     "grime": 0.45,
     "scuffs": 0.5,
-    "cracks": 0.35,
+    "cracks": 0.15,
     "trowel_mm": 0.5,
     "waves_mm": 3.5,
     "seed": 4,
@@ -275,7 +837,7 @@
     "stains": 0.45,
     "grime": 0.45,
     "scuffs": 0.5,
-    "cracks": 0.35,
+    "cracks": 0.15,
     "trowel_mm": 0.5,
     "waves_mm": 3.5,
     "seed": 5,
@@ -363,7 +925,7 @@
     "stains": 0.45,
     "grime": 0.45,
     "scuffs": 0.5,
-    "cracks": 0.35,
+    "cracks": 0.15,
     "trowel_mm": 0.5,
     "waves_mm": 3.5,
     "seed": 6
@@ -379,11 +941,11 @@
   "floor_mat": {
    "kind": "wood_planks",
    "grain": "wavy",
-   "color": "#855a37",
+   "color": "#865a36",
    "plank_w": 0.1827,
    "plank_l": 1.2035,
    "rough": 0.3,
-   "contrast": 1.0,
+   "contrast": 1.35,
    "variation": 0.07,
    "gap_mm": 1.2,
    "joints": {
@@ -487,12 +1049,12 @@
     "tags": [
      "frame"
     ],
-    "s0": 0.19,
-    "s1": 0.9833,
+    "s0": 0.162,
+    "s1": 0.9526,
     "y0": 0.0,
     "y1": 2.1,
     "open": true,
-    "open_deg": 76,
+    "open_deg": 77,
     "hinge": "left",
     "style": "flat",
     "mat": {
@@ -726,33 +1288,33 @@
     "0": {
      "kind": "patchwork",
      "pieces": "mosaic",
-     "color": "#1b1715",
-     "contrast": 0.035,
+     "color": "#171312",
+     "contrast": 0.02,
      "gloss": 0.05,
-     "rough": 0.4,
-     "bump_mm": 0.18,
+     "rough": 0.36,
+     "bump_mm": 0.14,
      "lean": 0.01,
-     "spec": 0.17
+     "spec": 0.12
     },
     "1": {
      "kind": "patchwork",
      "pieces": "mosaic",
-     "color": "#1e1a18",
-     "contrast": 0.045,
-     "gloss": 0.11,
-     "rough": 0.36,
+     "color": "#181413",
+     "contrast": 0.03,
+     "gloss": 0.13,
+     "rough": 0.29,
      "bump_mm": 0.25,
      "lean": 0.01,
-     "spec": 0.28
+     "spec": 0.26
     }
    },
    "drawer_mat": {
     "kind": "patchwork",
     "pieces": "mosaic",
-    "color": "#1b1715",
-    "contrast": 0.045,
-    "gloss": 0.1,
-    "rough": 0.38,
+    "color": "#171312",
+    "contrast": 0.03,
+    "gloss": 0.12,
+    "rough": 0.31,
     "bump_mm": 0.25,
     "lean": 0.01,
     "spec": 0.2
@@ -775,7 +1337,7 @@
     0.0,
     -1.4949
    ],
-   "yaw_deg": -2.31,
+   "yaw_deg": -1.97,
    "size": [
     1.2315,
     0.7707,
@@ -829,20 +1391,21 @@
     "worst": "IMG_7289 top_front_right",
     "px_without": 3.3,
     "depth_cm": {
-     "front": 0.2,
-     "right": 0.0,
+     "front": 0.4,
+     "right": -0.0,
      "top": 2.6
     }
    },
    "mat": {
     "kind": "laminate",
     "style": "wavy",
-    "color": "#5f412c",
+    "color": "#523725",
     "contrast": 1.2,
     "grain": "v",
-    "rough": 0.42,
+    "rough": 0.44,
     "spec": 0.35,
-    "scale": 1.5
+    "scale": 1.5,
+    "wear": 0.8
    },
    "edge_mat": {
     "kind": "plastic",
@@ -866,7 +1429,7 @@
     0.0,
     -1.3755
    ],
-   "yaw_deg": 88.15,
+   "yaw_deg": 88.03,
    "size": [
     0.9201,
     0.7521,
@@ -941,7 +1504,7 @@
     0.0,
     0.002
    ],
-   "yaw_deg": 268.15,
+   "yaw_deg": 268.03,
    "size": [
     0.31,
     0.465,
@@ -1328,7 +1891,7 @@
       0.7707,
       -1.2745
      ],
-     "yaw_deg": -1.85,
+     "yaw_deg": -1.97,
      "absent": false
     }
    },
@@ -1360,7 +1923,7 @@
      "front": -0.8,
      "right": 0.2,
      "left": -0.3,
-     "top": 0.7
+     "top": 0.8
     }
    },
    "shape": "books",
@@ -1393,7 +1956,7 @@
     0.7812,
     -1.357
    ],
-   "yaw_deg": -1.85,
+   "yaw_deg": -1.97,
    "size": [
     0.1794,
     0.028,
@@ -1566,7 +2129,73 @@
     }
    },
    "stand": "feet",
-   "bezel": 0.006
+   "bezel": 0.006,
+   "dust": 0.8,
+   "wiped": [
+    [
+     0.023,
+     0.181,
+     0.105,
+     0.127,
+     0.009
+    ],
+    [
+     0.105,
+     0.127,
+     0.193,
+     0.036,
+     0.008
+    ],
+    [
+     0.109,
+     0.19,
+     0.077,
+     0.003,
+     0.009
+    ],
+    [
+     -0.034,
+     0.12,
+     0.068,
+     0.074,
+     0.009
+    ],
+    [
+     0.068,
+     0.074,
+     0.166,
+     0.009,
+     0.008
+    ],
+    [
+     0.178,
+     0.155,
+     0.172,
+     0.128,
+     0.05
+    ],
+    [
+     0.228,
+     0.004,
+     0.238,
+     -0.014,
+     0.05
+    ],
+    [
+     -0.234,
+     0.2,
+     -0.265,
+     0.155,
+     0.028
+    ],
+    [
+     -0.265,
+     0.155,
+     -0.287,
+     0.09,
+     0.012
+    ]
+   ]
   },
   {
    "id": "macbook",
@@ -2071,21 +2700,21 @@
   {
    "id": "folder_blue",
    "kind": "clutter",
-   "name": "Greeting card standing open",
+   "name": "Dark blue folder",
    "on": "desk",
    "pos": [
-    -0.7,
+    -0.695,
     0.7707,
-    -1.715
+    -1.705
    ],
-   "yaw_deg": 28,
+   "yaw_deg": 22,
    "size": [
     0.2,
-    0.175,
-    0.12
+    0.155,
+    0.07
    ],
    "proxy": "card",
-   "open_deg": 58,
+   "open_deg": 16,
    "mat": {
     "kind": "paint",
     "color": "#2b2875",
@@ -2093,11 +2722,11 @@
    },
    "mat2": {
     "kind": "paint",
-    "color": "#c79bbd",
-    "rough": 0.3
+    "color": "#a99aa6",
+    "rough": 0.35
    },
-   "lean_deg": -14,
-   "roll_deg": 9,
+   "lean_deg": -24,
+   "roll_deg": 11,
    "movable": true,
    "source": "user",
    "tidy": "remove",
@@ -3012,7 +3641,7 @@
     2.085,
     -1.7647
    ],
-   "yaw_deg": -1.85,
+   "yaw_deg": -1.97,
    "size": [
     0.088,
     0.088,
@@ -3038,7 +3667,7 @@
     0.3,
     -1.7425
    ],
-   "yaw_deg": -1.85,
+   "yaw_deg": -1.97,
    "size": [
     0.122,
     0.09,
@@ -3065,7 +3694,7 @@
     0.303,
     -1.7384
    ],
-   "yaw_deg": -1.85,
+   "yaw_deg": -1.97,
    "size": [
     0.085,
     0.088,
@@ -3092,7 +3721,7 @@
     0.335,
     -1.6984
    ],
-   "yaw_deg": -1.85,
+   "yaw_deg": -1.97,
    "size": [
     0.05,
     0.1,
@@ -3125,11 +3754,11 @@
    "kind": "wall_plate",
    "name": "Light switch beside the door",
    "pos": [
-    0.8698,
+    0.869,
     1.043,
-    1.3547
+    1.3807
    ],
-   "yaw_deg": 178.15,
+   "yaw_deg": 178.03,
    "size": [
     0.22,
     0.09,
@@ -3152,11 +3781,11 @@
    "kind": "wall_plate",
    "name": "Switch near the balcony door",
    "pos": [
-    -2.5824,
+    -2.5825,
     1.043,
-    1.2442
+    1.246
    ],
-   "yaw_deg": 178.15,
+   "yaw_deg": 178.03,
    "size": [
     0.085,
     0.09,
@@ -3183,7 +3812,7 @@
     2.155,
     -1.6689
    ],
-   "yaw_deg": 88.15,
+   "yaw_deg": 88.03,
    "size": [
     0.1,
     0.1,
@@ -3209,7 +3838,7 @@
     1.081,
     -0.9724
    ],
-   "yaw_deg": 88.15,
+   "yaw_deg": 88.03,
    "size": [
     0.06,
     0.06,
@@ -5460,7 +6089,7 @@
    "tags": [
     "plant"
    ],
-   "count": 6,
+   "count": 7,
    "movable": true,
    "source": "user",
    "tidy": "remove"
@@ -5970,6 +6599,39 @@
    "tidy": "remove"
   },
   {
+   "id": "folder_clear",
+   "kind": "box",
+   "name": "Clear sleeve behind the folder",
+   "on": "desk",
+   "pos": [
+    -0.72,
+    0.7707,
+    -1.745
+   ],
+   "yaw_deg": 24,
+   "size": [
+    0.2,
+    0.205,
+    0.0015
+   ],
+   "lean_deg": -12,
+   "roll_deg": -9,
+   "bevel": 0,
+   "mat": {
+    "kind": "paint",
+    "color": "#cdbcae",
+    "rough": 0.3
+   },
+   "movable": true,
+   "tidy": "remove",
+   "source": "user",
+   "sessions": {
+    "B": {
+     "absent": true
+    }
+   }
+  },
+  {
    "id": "suitcase",
    "name": "Suitcase",
    "kind": "suitcase",
@@ -5986,7 +6648,7 @@
    ],
    "open_deg": 5,
    "wheels": "left",
-   "ribs": "dashes",
+   "ribs": "facets",
    "lying": true,
    "movable": true,
    "source": "fit",
@@ -6028,27 +6690,53 @@
     -0.03,
     0.045
    ],
-   "lid_turn": -5
+   "lid_turn": -5,
+   "stickers": [
+    [
+     "lid",
+     0.235,
+     0.075,
+     0.04,
+     0.016,
+     12
+    ],
+    [
+     "base",
+     -0.215,
+     0.055,
+     0.052,
+     0.04,
+     4
+    ],
+    [
+     "lid_end",
+     -0.1,
+     0.06,
+     0.05,
+     0.035,
+     -5
+    ]
+   ]
   },
   {
    "id": "suitcase_clothes",
-   "name": "Dark clothes hanging out",
-   "kind": "blob",
+   "name": "Clothes hanging out of the suitcase",
+   "kind": "mesh",
    "pos": [
-    0.27,
-    0.05,
-    0.715
+    0.3206,
+    0.0065,
+    0.7879
    ],
-   "yaw_deg": 178,
+   "yaw_deg": 0.0,
    "size": [
-    0.26,
-    0.16,
-    0.13
+    0.5031,
+    0.187,
+    0.2868
    ],
    "wrinkle": 0.055,
    "flat": 0.1,
    "movable": true,
-   "source": "fit",
+   "source": "generated",
    "tidy": "remove",
    "tags": [
     "laundry"
@@ -6064,27 +6752,92 @@
     "color": "#0c0c0e",
     "thread_mm": 1.2,
     "sheen": 0.05
-   }
+   },
+   "mesh": "../../work/room1/meshes/suitcase_cloth.npz",
+   "parts": [
+    {
+     "group": 0,
+     "name": "white",
+     "mat": {
+      "kind": "fabric",
+      "color": "#dcdde0",
+      "sheen": 0.1
+     }
+    },
+    {
+     "group": 1,
+     "name": "pale",
+     "mat": {
+      "kind": "fabric",
+      "color": "#cfd0d2",
+      "sheen": 0.1
+     }
+    },
+    {
+     "group": 2,
+     "name": "black",
+     "mat": {
+      "kind": "fabric",
+      "color": "#0f0f11",
+      "sheen": 0.08
+     }
+    },
+    {
+     "group": 3,
+     "name": "black hem",
+     "mat": {
+      "kind": "fabric",
+      "color": "#0f0f11",
+      "sheen": 0.08
+     }
+    }
+   ],
+   "boxes": [
+    [
+     0.011,
+     0.0,
+     -0.083,
+     0.194,
+     0.062,
+     0.12
+    ],
+    [
+     0.014,
+     0.062,
+     0.002,
+     0.476,
+     0.062,
+     0.208
+    ],
+    [
+     0.0,
+     0.125,
+     0.049,
+     0.503,
+     0.062,
+     0.189
+    ]
+   ]
   },
   {
    "id": "mattress",
    "name": "Floor mattress",
-   "kind": "mattress",
+   "kind": "mesh",
    "pos": [
-    1.695,
-    0,
+    1.6947,
+    0.0038,
     -0.695
    ],
-   "yaw_deg": -4.5,
+   "yaw_deg": 0.0,
    "size": [
-    0.95,
-    0.055,
-    1.905
+    1.098,
+    0.0779,
+    1.9769
    ],
    "radius": 0.045,
    "wrinkle": 0.014,
    "movable": true,
-   "source": "fit",
+   "source": "generated",
    "tags": [
     "unmade_bed"
    ],
@@ -6131,12 +6884,65 @@
     "wrinkle_mm": 7,
     "crease_mm": 2.5
    },
-   "desc": "blue, black and white check, 3.8 cm repeat (measured on the straight-down view)"
+   "desc": "blue, black and white check, 3.8 cm repeat (measured on the straight-down view)",
+   "mesh": "../../work/room1/meshes/mattress_cloth.npz",
+   "parts": [
+    {
+     "group": 0,
+     "name": "sheet",
+     "mat": {
+      "kind": "fabric_check",
+      "bands": [
+       [
+        "#15181c",
+        1.3
+       ],
+       [
+        "#2c5296",
+        1.25
+       ],
+       [
+        "#e9e3d8",
+        1.25
+       ]
+      ],
+      "check_m": 0.0098,
+      "wrinkle_mm": 2,
+      "crease_mm": 0.6
+     }
+    }
+   ],
+   "boxes": [
+    [
+     0.0,
+     0.0,
+     0.0,
+     1.098,
+     0.026,
+     1.977
+    ],
+    [
+     0.0,
+     0.026,
+     0.0,
+     1.098,
+     0.026,
+     1.977
+    ],
+    [
+     -0.001,
+     0.052,
+     -0.001,
+     1.079,
+     0.026,
+     1.959
+    ]
+   ]
   },
   {
    "id": "pillow_white",
    "name": "Off-white pillow, upright",
-   "kind": "pillow",
+   "kind": "mesh",
    "on": "mattress",
    "pos": [
     1.785,
@@ -6145,9 +6951,9 @@
    ],
    "yaw_deg": -2,
    "size": [
-    0.42,
-    0.14,
-    0.38
+    0.4677,
+    0.4251,
+    0.1815
    ],
    "stand_deg": 90,
    "lean_deg": 9,
@@ -6164,7 +6970,7 @@
     }
    },
    "movable": true,
-   "source": "fit",
+   "source": "generated",
    "tidy": "keep",
    "sigma": {
     "pos": 0.03
@@ -6193,12 +6999,60 @@
     ],
     "unit_m": 0.01,
     "along": "u"
-   }
+   },
+   "mesh": "../../work/room1/meshes/pillow_white_cloth.npz",
+   "parts": [
+    {
+     "group": 0,
+     "name": "case",
+     "mat": {
+      "kind": "stripes",
+      "bands": [
+       [
+        "#cfc6b4",
+        3
+       ],
+       [
+        "#bdb3a0",
+        0.5
+       ]
+      ],
+      "unit_m": 0.01,
+      "along": "u"
+     }
+    }
+   ],
+   "boxes": [
+    [
+     0.0,
+     0.0,
+     0.005,
+     0.466,
+     0.142,
+     0.171
+    ],
+    [
+     -0.0,
+     0.142,
+     -0.0,
+     0.422,
+     0.142,
+     0.181
+    ],
+    [
+     0.0,
+     0.283,
+     -0.006,
+     0.468,
+     0.142,
+     0.17
+    ]
+   ]
   },
   {
    "id": "pillow_striped",
    "name": "Striped pillow, upright",
-   "kind": "pillow",
+   "kind": "mesh",
    "on": "mattress",
    "pos": [
     1.96,
@@ -6207,9 +7061,9 @@
    ],
    "yaw_deg": 1,
    "size": [
-    0.41,
-    0.11,
-    0.37
+    0.4437,
+    0.3924,
+    0.1939
    ],
    "stand_deg": 90,
    "lean_deg": 14,
@@ -6227,7 +7081,7 @@
     }
    },
    "movable": true,
-   "source": "fit",
+   "source": "generated",
    "sigma": {
     "pos": 0.03
    },
@@ -6280,12 +7134,84 @@
     "unit_m": 0.01,
     "along": "v"
    },
-   "desc": "grey, dusty pink and cream stripes"
+   "desc": "grey, dusty pink and cream stripes",
+   "mesh": "../../work/room1/meshes/pillow_striped_cloth.npz",
+   "parts": [
+    {
+     "group": 0,
+     "name": "case",
+     "mat": {
+      "kind": "stripes",
+      "bands": [
+       [
+        "#4f4c4e",
+        2.6
+       ],
+       [
+        "#c8bdaa",
+        0.4
+       ],
+       [
+        "#4f4c4e",
+        0.4
+       ],
+       [
+        "#c8bdaa",
+        0.4
+       ],
+       [
+        "#90605e",
+        2.4
+       ],
+       [
+        "#c8bdaa",
+        0.4
+       ],
+       [
+        "#90605e",
+        0.4
+       ],
+       [
+        "#c8bdaa",
+        0.4
+       ]
+      ],
+      "unit_m": 0.01,
+      "along": "v"
+     }
+    }
+   ],
+   "boxes": [
+    [
+     0.002,
+     0.0,
+     0.015,
+     0.44,
+     0.131,
+     0.164
+    ],
+    [
+     -0.0,
+     0.131,
+     -0.0,
+     0.402,
+     0.131,
+     0.187
+    ],
+    [
+     -0.003,
+     0.262,
+     -0.015,
+     0.438,
+     0.131,
+     0.164
+    ]
+   ]
   },
   {
    "id": "pillow_floral",
    "name": "Pillow under a flowered cloth",
-   "kind": "pillow",
+   "kind": "mesh",
    "on": "mattress",
    "pos": [
     1.75,
@@ -6294,9 +7220,9 @@
    ],
    "yaw_deg": -4,
    "size": [
-    0.5,
-    0.12,
-    0.3
+    0.5849,
+    0.1464,
+    0.4045
    ],
    "stand_deg": 0,
    "lean_deg": 0,
@@ -6314,7 +7240,7 @@
     }
    },
    "movable": true,
-   "source": "fit",
+   "source": "generated",
    "sigma": {
     "pos": 0.03
    },
@@ -6341,12 +7267,57 @@
     "print_m": 0.11,
     "print_size": 0.24
    },
-   "desc": "pink cotton with large pale flowers"
+   "desc": "pink cotton with large pale flowers",
+   "mesh": "../../work/room1/meshes/pillow_floral_cloth.npz",
+   "parts": [
+    {
+     "group": 0,
+     "name": "case",
+     "mat": {
+      "kind": "fabric",
+      "color": "#dcaaa8",
+      "thread_mm": 1.2,
+      "print": [
+       "#f0e4dc",
+       "#7a94a8",
+       "#b8545c"
+      ],
+      "print_m": 0.11,
+      "print_size": 0.24
+     }
+    }
+   ],
+   "boxes": [
+    [
+     -0.003,
+     0.0,
+     0.004,
+     0.555,
+     0.049,
+     0.371
+    ],
+    [
+     0.0,
+     0.049,
+     -0.0,
+     0.585,
+     0.049,
+     0.404
+    ],
+    [
+     0.0,
+     0.098,
+     -0.0,
+     0.549,
+     0.049,
+     0.368
+    ]
+   ]
   },
   {
    "id": "pillow_low",
    "name": "Off-white pillow, flat",
-   "kind": "pillow",
+   "kind": "mesh",
    "on": "mattress",
    "pos": [
     2.0,
@@ -6355,13 +7326,13 @@
    ],
    "yaw_deg": -10,
    "size": [
-    0.36,
-    0.12,
-    0.28
+    0.4594,
+    0.1132,
+    0.3925
    ],
    "seed": 7.0,
    "movable": true,
-   "source": "fit",
+   "source": "generated",
    "sigma": {
     "pos": 0.04,
     "size": [
@@ -6397,7 +7368,45 @@
     "kind": "fabric",
     "color": "#d3ccbd",
     "thread_mm": 1.6
-   }
+   },
+   "mesh": "../../work/room1/meshes/pillow_low_cloth.npz",
+   "parts": [
+    {
+     "group": 0,
+     "name": "case",
+     "mat": {
+      "kind": "fabric",
+      "color": "#d3ccbd",
+      "thread_mm": 1.6
+     }
+    }
+   ],
+   "boxes": [
+    [
+     0.003,
+     0.0,
+     -0.0,
+     0.441,
+     0.038,
+     0.378
+    ],
+    [
+     0.0,
+     0.038,
+     0.0,
+     0.459,
+     0.038,
+     0.392
+    ],
+    [
+     -0.003,
+     0.075,
+     0.0,
+     0.424,
+     0.038,
+     0.361
+    ]
+   ]
   },
   {
    "id": "laptop_2",
@@ -7169,11 +8178,11 @@
    "name": "Wall socket",
    "kind": "wall_plate",
    "pos": [
-    0.0362,
+    0.0355,
     0.5,
-    1.3288
+    1.349
    ],
-   "yaw_deg": 178.15,
+   "yaw_deg": 178.03,
    "size": [
     0.22,
     0.09,
@@ -7354,44 +8363,44 @@
    ],
    "points": [
     [
-     0.057,
+     0.0564,
      0.52,
-     1.315
+     1.3349
     ],
     [
-     0.022,
+     0.0214,
      0.455,
-     1.314
+     1.3339
     ],
     [
-     0.012,
+     0.0114,
      0.388,
-     1.314
+     1.3339
     ],
     [
-     -0.003,
+     -0.0036,
      0.343,
-     1.313
+     1.3329
     ],
     [
-     -0.063,
+     -0.0636,
      0.312,
-     1.312
+     1.3319
     ],
     [
-     -0.065,
+     -0.0656,
      0.264,
-     1.311
+     1.3309
     ],
     [
-     -0.023,
+     -0.0236,
      0.16,
-     1.313
+     1.3329
     ],
     [
-     0.047,
+     0.0464,
      0.03,
-     1.315
+     1.3349
     ]
    ],
    "r": 0.0028,
@@ -9213,7 +10222,9 @@
   "cable_bundle and notebook_art overlap by 1.8 cm in height",
   "cable_heap and screen overlap by 1.1 cm in height",
   "cable_heap and screen overlap by 1.7 cm in height",
-  "gel_bottle_2 and folder_blue overlap by 7.9 cm",
+  "folder_clear and hand_grip overlap by 3.0 cm in height",
+  "folder_clear and tulips overlap by 4.0 cm",
+  "gel_bottle_2 and folder_blue overlap by 5.7 cm",
   "gel_bottle_2 and tulips overlap by 4.0 cm",
   "hand_grip and folder_blue overlap by 3.0 cm in height",
   "hand_grip and gel_bottle_2 overlap by 2.1 cm in height",
@@ -9239,7 +10250,9 @@
   "session A: cable_bundle and notebook_art overlap by 1.8 cm in height",
   "session A: cable_heap and screen overlap by 1.1 cm in height",
   "session A: cable_heap and screen overlap by 1.7 cm in height",
-  "session A: gel_bottle_2 and folder_blue overlap by 7.9 cm",
+  "session A: folder_clear and hand_grip overlap by 3.0 cm in height",
+  "session A: folder_clear and tulips overlap by 4.0 cm",
+  "session A: gel_bottle_2 and folder_blue overlap by 5.7 cm",
   "session A: gel_bottle_2 and tulips overlap by 4.0 cm",
   "session A: hand_grip and folder_blue overlap by 3.0 cm in height",
   "session A: hand_grip and gel_bottle_2 overlap by 2.1 cm in height",
@@ -9280,6 +10293,12 @@
   "desk-side.json: ring keeps the place or size written there, not the fitted one",
   "desk-side.json: fairy keeps the place or size written there, not the fitted one",
   "floor-side.json: purifier keeps the place or size written there, not the fitted one",
-  "floor-side.json: fan keeps the place or size written there, not the fitted one"
+  "floor-side.json: fan keeps the place or size written there, not the fitted one",
+  "soft_cloth.json: pillow_low keeps the place or size written there, not the fitted one",
+  "soft_cloth.json: mattress keeps the place or size written there, not the fitted one",
+  "soft_cloth.json: pillow_floral keeps the place or size written there, not the fitted one",
+  "soft_cloth.json: pillow_white keeps the place or size written there, not the fitted one",
+  "soft_cloth.json: pillow_striped keeps the place or size written there, not the fitted one",
+  "soft_cloth.json: suitcase_clothes keeps the place or size written there, not the fitted one"
  ]
 }
