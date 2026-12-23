@@ -24,13 +24,13 @@ def judge(v, shot):
     """The engine's score of ready-made buffers, the way real render passes would be fed in."""
     s, cam = v["subj"], v["cam"]; H, W = v["ids"].shape; asp = W / H; col = terms.SHOTS.index(shot); raw, ext, T = np.zeros(terms.NT), np.zeros(view.NX), np.zeros(terms.NT)
     hh = s["chin"][1] - s["crown"][1]; ids = v["ids"]; n = ids.max() + 1; meta = v["meta"]
-    raw[terms.VERTICALS] = np.degrees(np.arctan(W / 2 / cam["fx"] * np.tan(np.radians(abs(cam["pitch"]))))); raw[terms.LOOKROOM] = -1 if abs(s["yaw"]) <= 12 else (1 - s["eyes"][0] if s["yaw"] > 0 else s["eyes"][0])
+    raw[terms.VERTICALS] = np.degrees(np.arctan(W / 2 / cam["fx"] * np.tan(np.radians(abs(cam["pitch"]))))); raw[terms.CROP] = 9; raw[terms.LOOKROOM] = -1 if abs(s["yaw"]) <= 12 else (1 - s["eyes"][0] if s["yaw"] > 0 else s["eyes"][0])
     raw[terms.SIZE], raw[terms.EYELINE], raw[terms.PLACE_X], raw[terms.DISTANCE], raw[terms.ELEVATION], raw[terms.STRETCH] = hh, s["eyes"][1], s["eyes"][0], s["D"], s["elev"], 1 / np.cos(np.radians(s["theta"])) - 1
     ext[view.HH], ext[view.HX], ext[view.HY], ext[view.VE], ext[view.VCROWN], ext[view.VCHIN], ext[view.VNECK] = hh, s["eyes"][0] * asp, (s["crown"][1] + s["chin"][1]) / 2, s["eyes"][1], s["crown"][1], s["chin"][1], s["neck"][1]
     ext[view.ZE], ext[view.RISE] = s["D"] * np.cos(np.radians(s["theta"])), s["D"] * np.sin(np.radians(s["elev"])); hw = .72 * hh / asp / 2
     bits = terms.arithmetic(raw, col, W < H, s["crown"][1], s["chin"][1], s["eyes"][0] - hw, s["eyes"][0] + hw) | (terms.ROLLED if abs(cam["roll"]) > 1.5 else 0)
     subj = np.isin(ids, [i for i, m in meta.items() if m.get("subject")]); face = ids == 100; tab = lambda k: np.array([float(meta.get(i, {}).get(k, 0)) for i in range(n)])
-    buf = dict(lab=v["lab"], subj=subj, z=np.where(v["depth"] > 0, v["depth"], 50.), group=ids, detail=np.zeros(ids.shape), rival=tab("rival"), frame=tab("opening"), hidden=(1 - s["vis"], 0.),
+    buf = dict(lab=v["lab"], subj=subj, z=np.where(v["depth"] > 0, v["depth"], 50.), group=ids, detail=np.zeros(ids.shape), rival=tab("rival"), frame=tab("opening"), nice=np.array([float(meta.get(i, {}).get("cls") in ("shelf", "plant")) for i in range(n)]), hidden=(1 - s["vis"], 0., 0.), quiet=np.zeros(ids.shape, bool),
                face_L=float(np.median(v["lab"][..., 0][face])) if face.any() else 60.)
     words = view.measure(buf, ext, col, raw); bits |= view.picture_bits(1 - s["vis"], words["foreground"], col); terms.grade(raw, col, W < H, T, terms.NT)
 

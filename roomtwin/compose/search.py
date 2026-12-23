@@ -68,14 +68,14 @@ def solve_all(A, G, L, stands, tans, S, C, col, allowed, sizes, U, turns, above,
     return best, Q
 
 
-def solve_heroes(A, G, stands, tans, C):
-    """Shots of a thing: directions round it, three sizes, three heights, three sideways places."""
+def solve_heroes(A, h, tans, C):
+    """Shots of thing h: directions round it, four sizes, three heights, three sideways places."""
     out = []
-    for h in range(len(A.member)):
+    for h in (h,):
         c, r = spots.hero_centre(A, h); big = max(r[1], .6 * max(r[0], r[2])) * 2
         for l, (tu, tv) in enumerate(tans):
             for a in range(AZ):
-                for f in (.42, .56):
+                for f in (.34, .46, .6, .8):
                     for el in (0., 12., 26.):
                         D = big / (2 * tv) / f + max(r[0], r[2]) * .7; az, e = 2 * math.pi * a / AZ, math.radians(el)
                         out += [[0, 0, -1 - h, c[0] + D * math.cos(e) * math.sin(az), c[1] + D * math.sin(e), c[2] + D * math.cos(e) * math.cos(az), u, .52, 0, l] for u in (.38, .5, .62)]
@@ -183,11 +183,11 @@ class Search:
         wall = np.array([spots.wall_behind(self.A.poly, p[CX], p[CZ], math.sin(p[view.YAW] + a), math.cos(p[view.YAW] + a)) for p, a in zip(P, np.arctan((1 - 2 * Q[:, QU]) * P[:, TU]))]) if len(P) else np.zeros(0, int)
         return Pool(Q, P, out, sig, wall)
 
-    def first_look(self, col, budget, rng):
+    def first_look(self, col, budget, rng, hero=0):
         """Best variant of every place and direction, drawn in order of the upper limit until the budget is spent or the rest cannot win."""
         self.allowed = np.array([k == col for k in range(4)]); self.L = self.L._replace(turn=.8 if self.wish.get("look") == "away" else MAX_TURN[SHOTS[col]], busy=int(col in (2, 3))); s = terms.SHOT[col] if col < 5 else None
         if col == BROLL:
-            Q = solve_heroes(self.A, self.G, self.stands, self.tans, self.places.C); Q = Q[spots.feasible_many(self.A, self.G, self.L, self.stands, Q)]; bound = np.full(len(Q), 100.)
+            Q = solve_heroes(self.A, hero, self.tans, self.places.C); Q = Q[spots.feasible_many(self.A, self.G, self.L, self.stands, Q)]; bound = np.full(len(Q), 100.)
         else:
             sizes = (np.array([s[1], (s[1] * s[2]) ** .5, s[2]]) if col < 3 else np.array([s[1], .095, s[2], .15])) * (terms.TALL if self.tans[0, 0] < self.tans[0, 1] else 1); U = np.array([u for u in ((.42, .5, .58) if self.tans[0, 0] < self.tans[0, 1] else (.36, .43, .5, .57, .64)) if self.L.u0 <= u <= self.L.u1])
             above = np.array([ABOVE["wide"] if m < 20 else ABOVE["normal"] * 2 for m in self.mm]); v = float(terms.EYES[col, 1:3].mean())
@@ -224,36 +224,37 @@ class Search:
 
 
 #            first look per kind, polish (seeds, difference, rounds, shakes), then candidates for the last two rankings
-PLANS = {"quick": (4000, ((64, .4, 4, 16), (24, .5, 5, 24)), 100, 30), "normal": (12000, ((256, .35, 4, 16), (96, .45, 5, 24), (32, .6, 7, 32)), 300, 100),
+PLANS = {"quick": (4000, ((64, .4, 4, 16), (24, .5, 5, 24)), 100, 30), "normal": (12000, ((300, .35, 4, 16), (120, .45, 5, 24), (45, .6, 7, 32)), 400, 210),
          "slow": (40000, ((512, .35, 5, 24), (256, .4, 5, 24), (64, .5, 8, 48)), 800, 300)}
 
 
 def candidates(F, shots, plan, seed=0, clock=None):
     """Steps 2 to 4. -> Pool of everything good that was seen, ranked by small pictures."""
     rng = np.random.default_rng(seed); pools = []; cols = [SHOTS.index(s) for s in shots]; T0 = time.perf_counter()
-    for col in cols:
-        a = F.first_look(col, plan[0] if col < BROLL else plan[0] // 2, rng)
+    todo = [(c, 0) for c in cols if c < BROLL] + [(BROLL, h) for h in range(len(F.S.heroes)) if BROLL in cols]
+    for col, hero in todo:
+        a = F.first_look(col, plan[0] if col < BROLL else plan[0] // 6, rng, hero)
         if a is None or not len(a): continue
         for seeds, tau, rounds, lam in plan[1]:
             if clock and time.perf_counter() - T0 > clock * .75: break         # a slow or busy machine: better fewer polish steps than late
-            bag = [a]; F.polish(a, max(8, seeds // len(cols)), tau, rounds, lam, rng, bag); a = Pool.cat(bag)
+            bag = [a]; F.polish(a, max(8, seeds // len(todo)), tau, rounds, lam, rng, bag); a = Pool.cat(bag)
         pools.append(a)
     return Pool.cat(pools) if pools else None
 
 
 def choose(F, a, k, shots, plan, per_wall=2):
     """Step 5: best average under placement errors, all requested kinds of shot where the room allows it, different pictures."""
-    F.allowed = np.array([s in shots for s in SHOTS[:4]]); desk = F.at_desk(a.Q); per = [np.flatnonzero(a.col == SHOTS.index(s)) for s in shots]; keep = []
-    for i in per:
-        for j in (i, i[desk[i]]) if len(i) else ():
-            if len(j): keep += list(j[pick(a[j], plan[2] // len(shots) // (1 if j is i else 3), .3, 20000)])
-    keep = sorted(set(keep))
-    a = a[np.array(keep, int)]; a.score = .3 * a.score + .7 * F.steady(a, 24); desk = F.at_desk(a.Q); keep = []
-    for s in shots:
-        i = np.flatnonzero(a.col == SHOTS.index(s)); n = max(12, plan[3] // len(shots))
-        for j, m in ((i, n), (i[desk[i]], n // 2)): keep += list(j[pick(a[j], m, .5)]) if len(j) else []
-    a = a[np.array(sorted(set(keep)), int)]
-    b = F.score(a.Q, F.big); s = F.steady(b, 12, F.big, 1); b.score = np.where(b.score > 0, .3 * b.score + .7 * s, 0); b.steady = s
+    F.allowed = np.array([s in shots for s in SHOTS[:4]])
+
+    def shortlist(a, n, tau):
+        """The best n of every kind that differ a little; people at the desk and every single thing get their own places on the list."""
+        desk = F.at_desk(a.Q); keep = set(); lots = [(np.flatnonzero(a.col == SHOTS.index(s)), n // len(shots)) for s in shots if s != "BROLL"]
+        lots += [(i[desk[i]], m // 3) for i, m in lots] + [(np.flatnonzero(a.Q[:, QT] == -1 - h), n // len(shots) // len(F.S.heroes)) for h in range(len(F.S.heroes)) if "BROLL" in shots]
+        for i, m in lots:
+            if len(i): keep |= set(i[pick(a[i], max(8, m), tau, 20000)])
+        return a[np.array(sorted(keep), int)]
+    a = shortlist(a, plan[2], .3); a.score = .3 * a.score + .7 * F.steady(a, 24); a = shortlist(a, plan[3], .5)
+    b = F.score(a.Q, F.big); s = F.steady(b, 10, F.big, 1); b.score = np.where(b.score > 0, .3 * b.score + .7 * s, 0); b.steady = s
     chosen, start = [], []
     if shots == ("BROLL",): return broll(F, b, k)
     for s in shots:                                # one of each kind first, unless it is clearly worse than what the room can do
@@ -293,7 +294,7 @@ def find_shots(J, k=6, shots=("MCU", "MS", "WS"), aspect="16:9", subject=None, w
     F = Search(J, aspect, subject, wish, preset, threads); F.warm(); t1 = time.perf_counter(); a = candidates(F, shots, plan, seed, budget_s); t2 = time.perf_counter()
     if a is None or not len(a): return []
     b, steady = choose(F, a, k, shots, plan); t3 = time.perf_counter(); out = [words.shot(F, b.Q[i], b.P[i], SHOTS[b.col[i]], float(steady[i])) for i in range(len(b))]
-    names = {}
+    names = {}; out.sort(key=lambda s: -s["score"])
     for s in out: n = names[s["name"]] = names.get(s["name"], 0) + 1; s["name"] += f" ({n})" if n > 1 else ""
     if info is not None: info.update(setup=t1 - t0, search=t2 - t1, choose=t3 - t2, explain=time.perf_counter() - t3, total=time.perf_counter() - t0, renders=F.renders, pool=len(a), F=F)
-    return sorted(out, key=lambda s: -s["score"])
+    return out

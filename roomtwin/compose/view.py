@@ -9,7 +9,7 @@ import numpy as np
 from .. import spec
 from . import framing, person, terms
 from ._jit import jit
-from .scene import NPART, Scene, expose, lit_side, person_light, to_lab, hit, blocked
+from .scene import DARK_FACE, NPART, Scene, expose, lit_side, person_light, to_lab, hit, blocked
 from .terms import (ARITH, BALANCE, BROLL, CLEAR, CLUTTER, CLUTTER_RING, CROP, DISTANCE, ELEVATION, EYELINE, FRAME_IN, GAP, LAYERS, LINES, LOOKROOM, MERGER, NT, PLACE_X,
                     RIVALS, SEPARATION, SETTING, SIZE, STRETCH, VERTICALS)
 
@@ -148,7 +148,7 @@ def shade(A, V, ids, notes=None):
     seen = lum[ids.ravel()]; n = len(seen); high = np.partition(seen, n - 1 - int(.03 * n))[n - 1 - int(.03 * n)]
     if V[POSE] < 0: face = max(float(np.minimum(seen, 8 * np.partition(seen, n // 2)[n // 2]).mean()), 1e-6)
     k = expose(face, albedo, high)
-    if notes is not None: notes.update(exposure=k, face_lux=lum[room] * math.pi / A.clothes[0] if V[POSE] >= 0 else 0., pulled=k * face < .7 * expose(face, albedo, 0.) * face)
+    if notes is not None: notes.update(stops=max(0., math.log2(expose(face, albedo, 0.) / k)) if V[POSE] >= 0 else 0., exposure=k, face_lux=lum[room] * math.pi / A.clothes[0] if V[POSE] >= 0 else 0., pulled=k * face < .7 * expose(face, albedo, 0.) * face)
     return np.array([to_lab(k * l, a, b) if c else (0., 0., 0.) for l, a, b, c in zip(lum, A.ca, A.cb, counts)])
 
 
@@ -161,7 +161,7 @@ def dilate(m, r):
 
 def measure(buf, ext, col, raw):
     """The picture terms. buf: lab (H, W, 3), subj (H, W) bool, z (H, W) depth, group (H, W) int, detail (H, W) edge share of flat-looking things,
-    rival[group], frame[group], nice[group], face_L, hidden (head, chest, rest), quiet (H, W) bool: the chair the person sits on. Fills raw; returns extras for the sentences. Works on real render passes too."""
+    rival[group], frame[group], nice[group], face_L, hidden (head, chest, rest), quiet (H, W) bool: the chair the person sits on, stops: how much a bright window made the phone darken the face. Fills raw; returns extras for the sentences. Works on real render passes too."""
     lab, S, Z, group = buf["lab"], buf["subj"], buf["z"], buf["group"]; H, W = S.shape; bg = ~S; n_bg = max(bg.sum(), 1); X_ = {}
     y, x = np.mgrid[:H, :W]; X, Y = (x + .5) / H, (y + .5) / H; hh, cx, cy, ze = ext[HH], ext[HX], ext[HY], ext[ZE]; hw = .72 * hh; hero = col == BROLL; L = lab[..., 0]
     q = np.hypot((X - cx) / (hw / 2), (Y - cy) / (hh / 2))                   # 1 = outline of the head
@@ -192,7 +192,7 @@ def measure(buf, ext, col, raw):
     else:
         raw[MERGER] = raw[CLUTTER_RING] = 0.
     # rivals: bright patches and tagged things
-    lit = bg & (L > max(buf["face_L"] + 12, 88)); tag = np.bincount(group[bg], minlength=len(buf["rival"])) * buf["rival"] / S.size; raw[RIVALS] = 3 * lit.mean() + 2 * tag.sum()
+    lit = bg & (L > max(buf["face_L"] + 12, 88)); tag = np.bincount(group[bg], minlength=len(buf["rival"])) * buf["rival"] / S.size; raw[RIVALS] = 3 * lit.mean() + 2 * tag.sum() + DARK_FACE * buf.get("stops", 0.)
     if raw[RIVALS] > 0:
         hot = np.bincount(group[lit], minlength=len(buf["rival"])) * 3 / S.size; X_["rival_group"], X_["rival_bright"] = int((hot + 2 * tag).argmax()), bool(hot.max() > 2 * tag.max())
     seen = np.bincount(group[bg], minlength=len(buf["nice"])) / S.size; good = buf["nice"] * np.minimum(1, seen / .03); raw[SETTING] = min(1., good.sum())
@@ -288,7 +288,7 @@ def score_view(J, view, height=HEIGHT, parts=False):
     if col < 0 and want: col, bits = terms.SHOTS.index(want), bits | arithmetic(A, V, np.ones(4, bool), raw, ext)[1] | terms.WRONG_SIZE
     if col < 0: col = int(np.argmin([abs(math.log(max(raw[SIZE], 1e-3) / m)) for m in terms.SHOT[:4, 1:3].mean(1)]))
     if abs(view.get("roll_deg", 0)) > 1.5: bits |= terms.ROLLED
-    W, H = frame_size(V[TU], V[TV], height); ids, iz, hidden = render(A, V, W, H); notes = {}; lab = shade(A, V, ids, notes); buf = buffers(A, ids, iz, lab, hidden, col, V)
+    W, H = frame_size(V[TU], V[TV], height); ids, iz, hidden = render(A, V, W, H); notes = {}; lab = shade(A, V, ids, notes); buf = buffers(A, ids, iz, lab, hidden, col, V, notes["stops"])
     words = measure(buf, ext, col, raw); bits |= picture_bits(hidden[0], words["foreground"], col); terms.grade(raw, col, W < H, T, NT)
     impossible = physical(S, V); r = dict(result(T, raw, words, bits, col, impossible, S.name, ext), shot=terms.SHOTS[col])
     if notes["pulled"] and V[POSE] >= 0 and "rival_group" in words: r["fix"] = [f"the {S.name(words['rival_group'])} in the picture makes the phone darken your face: turn away from it or cover it"] + r["fix"][:2]
@@ -296,10 +296,10 @@ def score_view(J, view, height=HEIGHT, parts=False):
     return r
 
 
-def buffers(A, ids, iz, lab, hidden, col, V):
+def buffers(A, ids, iz, lab, hidden, col, V, stops=0.):
     """Per-pixel pictures from surface numbers and the colour table."""
     H = ids.shape[0]; room = len(A.lum) - NPART; group = A.group[ids]; z = 1 / np.maximum(iz, 1e-6)
-    return dict(lab=lab[ids], subj=A.member[int(V[HERO])][group] if V[HERO] >= 0 else ids >= room, z=z, group=group, hidden=hidden, rival=A.rival_ms if col == 2 else A.rival, frame=A.frame, nice=A.nice, quiet=(group == A.group[2 + len(A.quads) + 6 * A.chair0]) if V[CHAIR] == 1 else np.zeros(ids.shape, bool),
+    return dict(stops=stops, lab=lab[ids], subj=A.member[int(V[HERO])][group] if V[HERO] >= 0 else ids >= room, z=z, group=group, hidden=hidden, rival=A.rival_ms if col == 2 else A.rival, frame=A.frame, nice=A.nice, quiet=(group == A.group[2 + len(A.quads) + 6 * A.chair0]) if V[CHAIR] == 1 else np.zeros(ids.shape, bool),
                 face_L=lab[room, 0] if V[POSE] >= 0 else 60., detail=np.minimum(.10, A.detail[group] * z * 2 * V[TV] / 180))
 
 

@@ -7,7 +7,7 @@ import numba as nb
 from . import terms
 from ._jit import compiled
 from .person import CHEST, HEAD
-from .scene import NPART, expose, lit_side, person_light, to_lab
+from .scene import DARK_FACE, NPART, expose, lit_side, person_light, to_lab
 from .terms import (ARITH, BALANCE, BROLL, CLEAR, CLUTTER, CLUTTER_RING, FRAME_IN, GAP, LAYERS, LINES, MERGER, NT, RIVALS, SEPARATION, SETTING, WEIGHTS)
 from .view import (CHAIR, CX, CY, CZ, EDGE, HERO, HH, HX, HY, NV, NX, PITCH, POSE, PX, PYAW, PZ, TU, TV, VCHIN, VCROWN, VE, VNECK, YAW, ZE, arithmetic, picture_bits)
 
@@ -198,11 +198,11 @@ def shade(A, P, C, cnt, lab, lit, order, lum):
         face = max(t / N, 1e-6)
     f = expose(face, albedo, high)
     for j in range(k): i = order[j]; lab[i, 0], lab[i, 1], lab[i, 2] = to_lab(f * lum[i], A.ca[i], A.cb[i])
-    return k
+    return k, max(0., math.log2(expose(face, albedo, 0.) / f)) if P[POSE] >= 0 else 0.
 
 
 @fast
-def measure(A, P, ids, iz, lab, cnt, order, k, hidden, ext, col, raw, B, sig):
+def measure(A, P, ids, iz, lab, cnt, order, k, stops, hidden, ext, col, raw, B, sig):
     """view.measure on surface numbers. B: scratch pictures (bool). sig: what the picture is made of, per group. -> foreground share"""
     H, W = ids.shape; ns = len(A.lum); room = ns - NPART; ng = len(A.notice); N = H * W; hero = col == BROLL; hi = int(P[HERO])
     hh, cx, cy, ze = ext[HH], ext[HX], ext[HY], ext[ZE]; hw = .72 * hh; px = 1. / H
@@ -226,7 +226,7 @@ def measure(A, P, ids, iz, lab, cnt, order, k, hidden, ext, col, raw, B, sig):
         tagged += rival[A.group[s]] * cnt[s]
     t = 0.
     for g in range(ng): t += A.nice[g] * min(1., area[g] / N / .03) if not (hero and A.member[hi, g]) else 0.
-    raw[SETTING] = min(1., t); raw[RIVALS] = 3 * bright / N + 2 * tagged / N; n_bg = max(N - nS, 1)
+    raw[SETTING] = min(1., t); raw[RIVALS] = 3 * bright / N + 2 * tagged / N + DARK_FACE * stops; n_bg = max(N - nS, 1)
     # one pass: edges between background pixels, depth layers, balance, small detail
     e_scale, m_per_px = H / 180., 2 * P[TV] / 180; dens = 0.; fg = mid = far = near = 0; bal = tot = 0.
     want_lines = WEIGHTS[col, LINES] >= .03; n_line = n_hit = 0; z75, z100, z80 = F(1 / (.75 * ze)), F(1 / (ze + 1)), F(1 / (.8 * ze))
@@ -352,7 +352,7 @@ def score_one(A, P, allowed, H, ids, iz, own, near, cls, V, B, cnt, lab, order, 
     if P[POSE] >= 0 and not lit_ready:
         h = A.marks[int(P[POSE]), 4]; c, s = math.cos(P[PYAW]), math.sin(P[PYAW])
         person_light(A, A.chair0 if P[CHAIR] > 0 else len(A.boxes), P[PX] + c * h[0] + s * h[2], h[1], P[PZ] - s * h[0] + c * h[2], lit)
-    k = shade(A, P, C, cnt, lab, lit, order, lum); fg = measure(A, P, ids, iz, lab, cnt, order, k, hidden, ext, col, raw, B, sig); bits |= picture_bits(hidden[0], fg, col)
+    k, stops = shade(A, P, C, cnt, lab, lit, order, lum); fg = measure(A, P, ids, iz, lab, cnt, order, k, stops, hidden, ext, col, raw, B, sig); bits |= picture_bits(hidden[0], fg, col)
     terms.grade(raw, col, W < H, T, NT); out[BITS] = bits; out[SCORE] = 0. if bits else terms.total(T, raw, col, False)
     for i in range(NT): out[OUT_T + i] = T[i]
 

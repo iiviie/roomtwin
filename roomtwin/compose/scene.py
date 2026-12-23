@@ -131,6 +131,7 @@ def lit_side(A, lit, vx, vy, vz):
 
 FACE_TARGET = (1.2, .18, .42)                      # expose skin a little brighter than it is, inside these limits
 WINDOW_PULL = 2.83                                 # a phone on auto darkens the picture at most 1.5 stops to save the highlights
+DARK_FACE = .22                                    # what each of those stops adds to "rivals": the window wins against the face
 
 
 @jit

@@ -54,7 +54,8 @@ def wall_name(S, i):
 def seen_behind(S, buf, V):
     """The most noticeable thing near and behind the head, None when there is only wall."""
     ids, iz, ext = buf["ids"], buf["iz"], buf["ext"]; A = S.A; H, W = ids.shape; g = A.group[ids]; y, x = np.mgrid[:H, :W]; d = np.hypot((x + .5) / H - ext[view.HX], (y + .5) / H - ext[view.HY])
-    ok = (iz < 1 / (ext[view.ZE] + .15)) & (g < len(S.groups)); w = np.bincount(g[ok], np.exp(-(d[ok] / .45) ** 2), len(S.groups)) * S.notice / (H * W); best = None; own = S.A.member[int(V[HERO])] if V[HERO] >= 0 else np.zeros(len(S.groups), bool)
+    ok = (iz < 1 / (ext[view.ZE] + .15)) & (g < len(S.groups)); w = np.bincount(g[ok], np.exp(-(d[ok] / .45) ** 2), len(S.groups)) * S.notice / (H * W); best = None; own = S.A.member[int(V[HERO])].copy() if V[HERO] >= 0 else np.zeros(len(S.groups) + 1, bool)
+    if V[HERO] >= 0: own[[g[1] for g in S.groups].index(S.heroes[int(V[HERO])].replace("on:", ""))] = True
     for i in np.argsort(-w):
         if w[i] < .004: break
         if S.groups[i][0] not in QUIET and not own[i]: best = int(i); break
@@ -93,9 +94,10 @@ def support_of(F, V):
 
 
 def desk_near(S, x, z):
+    from .spots import NEAR
     for o in S.J["objects"]:
         d, s = side_of(o, x, z)
-        if o["kind"] in ("desk", "table") and s == "in front of" and d < .75: return o
+        if o["kind"] in ("desk", "table") and s == "in front of" and d < NEAR: return o
     return None
 
 

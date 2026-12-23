@@ -24,7 +24,7 @@ WEIGHTS = np.array([     # size eye  plcx look dist elev strc vert crop clr  sep
     (.08, .12, .10, .05, .12, .09, .03, .01, .00, .05, .12, .03, .10, .08, .02, .03, .00, .00, .00, .02, .04),
     (.08, .12, .10, .05, .10, .08, .03, .03, .00, .06, .11, .06, .09, .07, .04, .04, .01, .01, .01, .02, .10),
     (.08, .10, .08, .04, .04, .05, .03, .05, .05, .06, .10, .07, .07, .05, .07, .06, .04, .03, .03, .03, .10),
-    (.08, .05, .06, .03, .00, .02, .02, .08, .07, .05, .10, .05, .05, .03, .09, .06, .10, .08, .06, .05, .10),
+    (.08, .05, .06, .03, .04, .02, .02, .08, .07, .05, .10, .05, .05, .03, .09, .06, .10, .08, .06, .05, .10),
     (.12, .08, .12, .00, .00, .08, .04, .10, .00, .16, .10, .00, .00, .00, .08, .10, .08, .04, .00, .04, .00)])
 CRITICAL = np.array([1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1, 0, 1, 0, 0, 0, 0, 0], bool)       # one of these being bad sinks the shot
 BONUS = ("lines", "layers", "frame_in", "setting")           # their absence is never reported as a fault
@@ -140,7 +140,7 @@ def _pct(x):
 # each entry: r = {name: raw value, plus extras}; the BAD ones always say what to do
 GOOD = {
     "size": lambda r: "you are the right size in the frame for this kind of shot", "eyeline": lambda r: f"your eyes sit {_pct(r['eyeline'])} of the way down, about a third, where people like them",
-    "place_x": lambda r: "you sit in the middle" if abs(r["place_x"] - .5) < .06 else "you sit a little off centre, safely inside the third line",
+    "place_x": lambda r: "you are in the middle" if abs(r["place_x"] - .5) < .06 else "you are a little off centre, safely inside the third line",
     "lookroom": lambda r: "there is open space in the direction you face", "distance": lambda r: f"the phone is {r['distance']:.1f} m away, so your face keeps its real proportions",
     "elevation": lambda r: "the phone is at your eye level", "stretch": lambda r: "the lens does not stretch your face", "verticals": lambda r: "walls and doors stand upright", "crop": lambda r: "the frame does not cut you at a joint",
     "clear": lambda r: "nothing stands in front of you", "separation": lambda r: "you stand out clearly from what is behind you",
@@ -175,18 +175,21 @@ HERO_BAD = {"size": "it is the wrong size: change the distance or the lens", "ey
 
 
 def explain(T, raw, r, col, n=3):
-    """(why, fix) sentences. A reason needs a score above .8; a fix is ordered by the points it would give back."""
+    """(why, fix) sentences. A reason needs a score above .8, and at most one is about plain placement: a solved frame always has that, so it
+    says nothing about this one. A fix is ordered by the points it would give back; under 1.5 points it is not worth a sentence."""
     w = WEIGHTS[col]; now = total(T, raw, col, False); why, fix = [], []
     used = [i for i in range(NT) if w[i] > 0 and not (i == LOOKROOM and raw[LOOKROOM] < 0)]
     good = {k: (lambda r, s=s: s) for k, s in HERO_GOOD.items()} if col == BROLL else GOOD
     bad = {k: (lambda r, s=s: s) for k, s in HERO_BAD.items()} if col == BROLL else BAD
+    placed = 0
     for i in sorted(used, key=lambda i: -w[i] * (T[i] - .5)):
-        if T[i] > .8 and NAMES[i] in good and len(why) < n:
-            why.append(good[NAMES[i]](r))
+        plain = i in (SIZE, EYELINE, PLACE_X, LOOKROOM, STRETCH, ELEVATION, CROP)
+        if T[i] > .8 and NAMES[i] in good and len(why) < n and not (plain and placed):
+            why.append(good[NAMES[i]](r)); placed += plain
     gain = []
     for i in used:
         if T[i] < .75 and w[i] >= .03 and NAMES[i] not in BONUS and NAMES[i] in bad:
             U = np.array(T, float); U[i] = 1.; gain.append((total(U, raw, col, False) - now, i))
     for g, i in sorted(gain, reverse=True)[:n]:
-        fix.append(bad[NAMES[i]](r))
+        if g > 1.5: fix.append(bad[NAMES[i]](r))
     return why, fix

@@ -23,6 +23,7 @@ NQ = 10
 Places = namedtuple("Places", "pose chair face turn edge rule busy")
 Limits = namedtuple("Limits", "u0 u1 window_x window_z window_lo window_hi turn busy")      # what the wish and the kind of shot allow
 STANDS = ("desk", "table", "cabinet", "shelf", "box", "rounded_box", "stool", "suitcase", "purifier", "wardrobe")      # a phone stands on these, not on a bed
+NEAR = .65                                         # hips this close to the front of a desk = sitting at it
 RAISE = (.10, .27, .45)                            # lens above the surface: phone on its small stand, on a few books, on a table tripod
 
 
@@ -193,7 +194,7 @@ class Spots:
             if ok("standing", "stand", "floor"):
                 t = kind("standing", None, "standing", 0., 2 if seat and seat.get("movable", True) else 0); spots += [(x, z, t) for x, z in grid if inside(A.poly, x, z, .25) and clear(A.boxes, A.chair0 if seat and seat.get("movable", True) else len(A.boxes), x, z, .26, .1, 1.8)]
             desks = [o for o in J["objects"] if o["kind"] in ("desk", "table") and .55 < o["pos"][1] + spec.size_of(o)[1] < .9 and spec.size_of(o)[0] > .7]
-            near_desk = lambda x, z: any(abs(lx) < spec.size_of(o)[0] / 2 + .2 and 0 < lz - spec.size_of(o)[2] / 2 < .8 for o in desks for lx, lz in [spec.yaw_xz(-o.get("yaw_deg", 0.), x - o["pos"][0], z - o["pos"][2])])
+            near_desk = lambda x, z: any(abs(lx) < spec.size_of(o)[0] / 2 + .2 and 0 < lz - spec.size_of(o)[2] / 2 < NEAR for o in desks for lx, lz in [spec.yaw_xz(-o.get("yaw_deg", 0.), x - o["pos"][0], z - o["pos"][2])])
             if seat and seat.get("movable", True) and ok("chair", S.seat, seat["kind"], "desk"):
                 t = kind("chair", S.seat, "talking", seat_h, 1, rule_=1); here = [(float(A.chair_home[0]), float(A.chair_home[1]))]
                 here += [(x, z) for x, z in grid if inside(A.poly, x, z, .32) and clear(A.boxes, A.chair0, x, z, .30, .1, 1.2)]; spots += [(x, z, t) for x, z in here if wish is None or wish != "desk" or near_desk(x, z)]
