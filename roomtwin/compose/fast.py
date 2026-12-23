@@ -220,14 +220,18 @@ def _lamps(A, P, ids, iz, subj, hero, right, ext, raw):
 
 
 @fast
-def _side(A, ids, iz, subj, ze, c0, step):
+def _tone(a, na, b, nb_): return terms.trap(abs(a / na - b / nb_), 4., 15., 998., 999.) if na > 0 and nb_ > 0 else 0.
+
+
+@fast
+def _side(A, ids, iz, lab, subj, ze, c0, step, all_L, all_n):
     """view.side_mass from column c0 on."""
-    H, W = ids.shape; n = tot = near = 0; lim = F(1 / (ze + .3))
+    H, W = ids.shape; n = tot = near = 0; own = 0.; lim = F(1 / (ze + .3))
     for r in range(H):
         c = c0; w = 0
-        while w < W and A.tall[A.group[ids[r, c]]] and not subj[ids[r, c]]: w += 1; c += step
+        while w < W and A.tall[A.group[ids[r, c]]] and not subj[ids[r, c]]: own += lab[ids[r, c], 0]; w += 1; c += step
         if w: n += 1; tot += w; near += iz[r, c0] > lim
-    return terms.trap(n / H, .55, .85, 98., 99.) * terms.trap(tot / n / W, .03, .07, .24, .36) * (1. if 2 * near >= n else .5) if n else 0.
+    return terms.trap(n / H, .55, .85, 98., 99.) * terms.trap(tot / n / W, .03, .07, .24, .36) * (1. if 2 * near >= n else .5) * _tone(own, tot, all_L - own, all_n - tot) if n else 0.
 
 
 @fast
@@ -354,14 +358,25 @@ def measure(A, P, ids, iz, lab, cnt, order, k, stops, lux, hidden, ext, col, raw
         if m: raw[GAP] = 1 / max(zi / m, 1e-3) - ze
     raw[FRAME_IN] = 0.
     if not hero:
+        all_L = 0.; all_n = 0
+        for i in range(k):
+            if not subj[order[i]]: all_L += cnt[order[i]] * lab[order[i], 0]; all_n += cnt[order[i]]
         for g in range(ng):
             if A.frame[g] and area[g] >= .015 * N:
                 a0, a1, b0, b1 = W, 0, H, 0
                 for r in range(H):
                     for c in range(W):
                         if A.group[ids[r, c]] == g: a0, a1, b0, b1 = min(a0, c), max(a1, c + 1), min(b0, r), max(b1, r + 1)
-                raw[FRAME_IN] = max(raw[FRAME_IN], around(a0 * px, a1 * px, b0 * px, b1 * px, cx, hw, ext[VCROWN], hh, W / H))
-        a, b = _side(A, ids, iz, subj, ze, 0, 1), _side(A, ids, iz, subj, ze, W - 1, -1); raw[FRAME_IN] = max(raw[FRAME_IN], .45 * max(a, b) + .55 * min(a, b))
+                f = around(a0 * px, a1 * px, b0 * px, b1 * px, cx, hw, ext[VCROWN], hh, W / H)
+                if f <= raw[FRAME_IN]: continue
+                own = out = 0.; n = m = 0; d = max(2, int(.06 * H))
+                for i in range(k):
+                    if A.group[order[i]] == g: own += cnt[order[i]] * lab[order[i], 0]; n += cnt[order[i]]
+                for r in range(max(0, b0 - d), min(H, b1 + d)):
+                    for c in range(max(0, a0 - d), min(W, a1 + d)):
+                        if not (b0 <= r < b1 and a0 <= c < a1) and not subj[ids[r, c]]: out += lab[ids[r, c], 0]; m += 1
+                raw[FRAME_IN] = max(raw[FRAME_IN], f * _tone(own, n, out, m))
+        a, b = _side(A, ids, iz, lab, subj, ze, 0, 1, all_L, all_n), _side(A, ids, iz, lab, subj, ze, W - 1, -1, all_L, all_n); raw[FRAME_IN] = max(raw[FRAME_IN], .45 * max(a, b) + .55 * min(a, b))
     # what the picture is made of: area per group, weighted by how much one notices it; all bare walls count as one thing
     for g in range(ng): sig[g] = 0.
     for g in range(ng - 1):

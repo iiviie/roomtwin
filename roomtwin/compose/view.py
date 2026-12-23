@@ -265,10 +265,10 @@ def measure(buf, ext, col, raw):
         m = (group == g) & bg
         if m.sum() < .015 * S.size: continue
         r, c = np.flatnonzero(m.any(1)), np.flatnonzero(m.any(0)); x0, x1, y0, y1 = c[0] / H, (c[-1] + 1) / H, r[0] / H, (r[-1] + 1) / H
-        f = around(x0, x1, y0, y1, cx, hw, ext[VCROWN], hh, W / H)
+        f = around(x0, x1, y0, y1, cx, hw, ext[VCROWN], hh, W / H); d = max(2, int(.06 * H)); near = np.zeros_like(bg); near[max(0, r[0] - d):r[-1] + 1 + d, max(0, c[0] - d):c[-1] + 1 + d] = True; near[r[0]:r[-1] + 1, c[0]:c[-1] + 1] = False; f *= tone(L[m], L[near & bg])
         if f > raw[FRAME_IN]: raw[FRAME_IN] = f; X_["frame_group"] = int(g)
     if not hero and "tall" in buf:                                           # or upright masses at the sides of the picture, near or beside you: the edge of a wardrobe, a door, a curtain
-        t = buf["tall"][group].astype(bool) & bg; sides = [side_mass(q[:, ::s], Z[:, ::s], ze) for q in (t,) for s in (1, -1)]
+        t = buf["tall"][group].astype(bool) & bg; sides = [side_mass(t[:, ::s], Z[:, ::s], ze, L[:, ::s], bg[:, ::s]) for s in (1, -1)]
         if .45 * max(sides) + .55 * min(sides) > raw[FRAME_IN]: raw[FRAME_IN] = .45 * max(sides) + .55 * min(sides); X_.pop("frame_group", None); X_["frame_sides"] = [int(group[H // 2, c]) if v > .3 else None for v, c in zip(sides, (0, W - 1))]
     M = np.abs(L - np.partition(L.ravel(), L.size // 2)[L.size // 2]) + 25. * S; raw[BALANCE] = (M * (x + .5)).sum() / max(M.sum(), 1e-9) / W - .5
     X_["foreground"] = (zb < .8 * ze).sum() / S.size
@@ -281,11 +281,16 @@ def around(x0, x1, y0, y1, cx, hw, crown, hh, asp):
     t = terms.trap; return t((cx - x0) / hw, .55, .95, 98., 99.) * t((x1 - cx) / hw, .55, .95, 98., 99.) * t((crown - y0) / hh, .0, .25, 98., 99.) * t(x0, .0, .04, 98., 99.) * t(asp - x1, .0, .04, 98., 99.) * t((x1 - x0) * (y1 - y0) / asp, .05, .14, .6, .85)
 
 
-def side_mass(t, Z, ze):
+def tone(a, b):
+    """Does something stand out from the rest by its brightness (L*)? A white door in a white wall is no frame."""
+    return terms.trap(abs(a.mean() - b.mean()), 4., 15., 998., 999.) if a.size and b.size else 0.
+
+
+def side_mass(t, Z, ze, L, bg):
     """How well the marked surfaces that start at the left edge of the picture stand there like the side of a frame: high, not too thin, not too wide."""
     H, W = t.shape; w = np.where(t.all(1), W, t.argmin(1)); on = w > 0; n = on.sum()
     if not n: return 0.
-    return terms.trap(n / H, .55, .85, 98., 99.) * terms.trap(w[on].mean() / W, .03, .07, .24, .36) * (1. if np.median(Z[on, 0]) < ze + .3 else .5)
+    return terms.trap(n / H, .55, .85, 98., 99.) * terms.trap(w[on].mean() / W, .03, .07, .24, .36) * (1. if np.median(Z[on, 0]) < ze + .3 else .5) * tone(L[m := np.arange(W) < w[:, None]], L[bg & ~m])
 
 
 def sector(dx, dy, hw, hh):
