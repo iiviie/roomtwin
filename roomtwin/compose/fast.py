@@ -8,7 +8,7 @@ from . import terms
 from ._jit import compiled
 from .person import CHEST, HEAD
 from .scene import DARK_FACE, GLARE, HIGHLIGHT, NPART, expose, lit_side, person_light, to_lab
-from .terms import (ARITH, BALANCE, BROLL, CLEAR, CLUTTER, CLUTTER_RING, FRAME_IN, GAP, LAYERS, LINES, MERGER, NT, RIVALS, SEPARATION, SETTING, WEIGHTS)
+from .terms import (BALANCE, BROLL, CLEAR, CLUTTER, CLUTTER_RING, FRAME_IN, GAP, LAYERS, LINES, MERGER, NT, RIVALS, SEPARATION, SETTING, WEIGHTS)
 from .view import (CHAIR, CX, CY, CZ, EDGE, HERO, HH, HX, HY, NV, NX, PITCH, POSE, PX, PYAW, PZ, TU, TV, VCHIN, VCROWN, VE, VNECK, YAW, ZE, arithmetic, picture_bits)
 
 F = np.float32

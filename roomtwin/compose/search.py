@@ -13,11 +13,11 @@ import numba as nb
 from .. import spec
 from . import framing, spots, terms, view, words
 from ._jit import compiled, jit
-from .fast import NOUT, OUT_EXT, OUT_T, evaluate
+from .fast import OUT_EXT, evaluate
 from .scene import Scene
 from .spots import NQ, QCX, QCY, QCZ, QLENS, QT, QTURN, QU, QV, QX, QZ, Limits
 from .terms import ARITH, BROLL, NT, SHOTS
-from .view import CHAIR, CX, CY, CZ, HERO, NV, NX, POSE, PX, PYAW, PZ, TU, TV
+from .view import CX, CZ, HERO, NV, NX, POSE, TU
 
 SMALL = 54                                         # rows of the pictures the search looks at; view.HEIGHT decides
 AZ = 36                                            # directions round a person

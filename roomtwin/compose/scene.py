@@ -9,7 +9,7 @@ import math
 from collections import namedtuple
 import numpy as np
 from .. import spec
-from . import framing, person
+from . import person
 from ._jit import jit
 
 FLOOR, CEILING = 0, 1                              # surface and group numbers; walls are groups 2 .. 2 + number of walls

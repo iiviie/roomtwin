@@ -1,5 +1,5 @@
 """find_shots and backdrops: enough shots, clearly different, possible in the room, scored by the one score, and explained."""
-import copy, json, math, pathlib, sys
+import json, math, pathlib, sys
 import numpy as np, pytest
 from roomtwin import spec
 from roomtwin.compose import backdrops, find_shots, framing, score_view, spots, view

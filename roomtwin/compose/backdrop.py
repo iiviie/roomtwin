@@ -8,7 +8,7 @@ import numpy as np
 from . import search, terms, view, words
 from .scene import person_light
 from .spots import QX, QZ
-from .view import CHAIR, CX, CY, CZ, POSE, PX, PYAW, PZ, YAW
+from .view import CHAIR, CX, CZ, POSE, PX, PYAW, PZ
 
 CORNER = math.radians(11)                          # a corner this close behind the head is a corner shot, not a wall shot
 

@@ -1,5 +1,5 @@
 """Random furnished rooms as room.json dicts, for tests and for the comparison with brute force. Not anybody's real room."""
-import math
+import copy
 import numpy as np
 from roomtwin import spec
 
@@ -52,7 +52,6 @@ def make_room(seed, turn_deg=0.):
 
 def turned(J, deg):
     """The same room turned about the vertical axis."""
-    import copy
     K = copy.deepcopy(J); K["room"]["polygon_xz"] = [list(spec.yaw_xz(deg, *p)) for p in J["room"]["polygon_xz"]]
     for o in K["objects"] + K["lights"]:
         x, z = spec.yaw_xz(deg, o["pos"][0], o["pos"][2]); o["pos"] = [x, o["pos"][1], z]; o["yaw_deg"] = o.get("yaw_deg", 0.) + deg

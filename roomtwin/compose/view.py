@@ -9,8 +9,8 @@ import numpy as np
 from .. import spec
 from . import framing, person, terms
 from ._jit import jit
-from .scene import DARK_FACE, GLARE, HIGHLIGHT, NPART, Scene, expose, lit_side, person_light, to_lab, hit, blocked
-from .terms import (ARITH, BALANCE, BROLL, CLEAR, CLUTTER, CLUTTER_RING, CROP, DISTANCE, ELEVATION, EYELINE, FRAME_IN, GAP, LAYERS, LINES, LOOKROOM, MERGER, NT, PLACE_X,
+from .scene import DARK_FACE, GLARE, HIGHLIGHT, NPART, Scene, expose, lit_side, person_light, to_lab
+from .terms import (BALANCE, BROLL, CLEAR, CLUTTER, CLUTTER_RING, CROP, DISTANCE, ELEVATION, EYELINE, FRAME_IN, GAP, LAYERS, LINES, LOOKROOM, MERGER, NT, PLACE_X,
                     RIVALS, SEPARATION, SETTING, SIZE, STRETCH, VERTICALS)
 
 HEIGHT = 180                                       # rows of the picture that decides. The search looks at smaller ones first
