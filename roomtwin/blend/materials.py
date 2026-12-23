@@ -217,13 +217,18 @@ def _weave(g, thread_mm):
     return g.range(a, -1, 1, 0, 1)
 
 
+def _creases(g, n, mm):
+    """Sharp winding creases `mm` high, on top of the bump n."""
+    for k, s in ((1.0, 6), (.4, 17)): n = g.bump(g.math("ABSOLUTE", g.math("SUBTRACT", g.noise(g.scale(g.uv, (1, 1.7, 1)), s, 2, .45), .5)), 6 * k * mm / 1000, normal=n)
+    return n
+
+
 def fabric(g, color="#6b7684", rough=0.95, thread_mm=1.6, sheen=0.25, mottling=0.06, bump_mm=0.35, wrinkle_mm=0, print=None, print_m=.025, print_size=.3, **_):
     """print = colour or colours of small irregular patches scattered over the cloth (dots, flowers), one per print_m metres, print_size = their size as a share of that.
     wrinkle_mm = height of sharp creases (worn clothes), on top of the folds of the mesh."""
     c = srgb(color); w = _weave(g, thread_mm)
     n = g.bump(w, bump_mm / 1000); n = g.bump(g.noise(g.uv, 7, 3, .5), 0.003, normal=n)
-    if wrinkle_mm:
-        for k, s in ((1.0, 6), (.4, 17)): n = g.bump(g.math("ABSOLUTE", g.math("SUBTRACT", g.noise(g.scale(g.uv, (1, 1.7, 1)), s, 2, .45), .5)), 6 * k * wrinkle_mm / 1000, normal=n)
+    if wrinkle_mm: n = _creases(g, n, wrinkle_mm)
     v = g.range(g.noise(g.uv, 14, 4, .6), .3, .7, 1 - mottling, 1 + mottling)
     for k, q in enumerate([print] if isinstance(print, str) else print or []):
         P = g.node("VectorMath", {0: g.uv, 1: (k * .37, k * .61, 0)}, operation="ADD").outputs[0]; vo = g.node("TexVoronoi", {"Vector": g.scale(P, (1 / print_m, 1 / print_m, 1)), "Scale": 1.0, "Randomness": .75})
@@ -240,14 +245,14 @@ def _bands(g, t, bands, unit):
     return r.outputs[0]
 
 
-def fabric_check(g, color="#e9e4da", stripe="#33485f", check_m=0.055, bands=None, rough=0.95, thread_mm=1.4, wrinkle_mm=4.0, **_):
+def fabric_check(g, color="#e9e4da", stripe="#33485f", check_m=0.055, bands=None, rough=0.95, thread_mm=1.4, wrinkle_mm=4.0, crease_mm=0, **_):
     """Woven check: warp and weft carry the same row of stripes and mix where they cross, so two colours give three tones.
     bands [["#hex", width], ...] with check_m = metres per width 1; without bands: `color` and `stripe` in equal squares."""
     bands = bands or [[color, 1], [stripe, 1]]; x, y, _z = g.xyz(g.uv); w = _weave(g, thread_mm)
     root = lambda c, p: g.node("Gamma", {"Color": c, "Gamma": p}).outputs[0]      # crossing threads: the dark one wins, black on white looks dark grey, not half way
     col = root(g.mix(0.5, root(_bands(g, x, bands, check_m), .25), root(_bands(g, y, bands, check_m), .25)), 4.0)
     col = g.node("HueSaturation", {"Color": g.dust(col, .05), "Value": g.range(w, 0, 1, .84, 1.06)}).outputs[0]
-    n = g.bump(w, 0.0003); n = g.bump(g.noise(g.uv, 6, 3, .5), wrinkle_mm / 1000, normal=n)
+    n = g.bump(w, 0.0003); n = g.bump(g.noise(g.uv, 6, 3, .5), wrinkle_mm / 1000, normal=n); n = _creases(g, n, crease_mm) if crease_mm else n
     g.principled(color=col, rough=rough, sheen=0.2, sheen_rough=0.5, normal=n, spec=0.2)
 
 

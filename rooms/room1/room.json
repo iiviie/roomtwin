@@ -5349,7 +5349,8 @@
      ]
     ],
     "check_m": 0.0098,
-    "wrinkle_mm": 7
+    "wrinkle_mm": 7,
+    "crease_mm": 2.5
    },
    "desc": "blue, black and white check, 3.8 cm repeat (measured on the straight-down view)"
   },

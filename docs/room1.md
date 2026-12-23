@@ -72,6 +72,6 @@ Worst first, from laying renders over the photos (mean brightness difference per
 3. **Everything is clean.** Stains, cracks in the plaster, scratched door edges, a chipped floor board and dust are left out on purpose or only hinted at.
 4. **Bedding**: the sheet lies flat where the real one is rumpled, and the pillows are plain cushions with a guessed print.
 5. **Small things are stand-ins**: right size, colour and place, plain labels, simplified shapes (tulips, cans, toy).
-6. **Room door**: in the wide-angle photo from the doorway the door frame at the left edge covers 3 to 4 cm more of the picture than it should.
+6. **Room door**: in the wide-angle photo from the doorway the door frame at the left edge covers a little more of the picture than it should: that wall or its frame is about 2 cm off.
 7. **Session B** moves what was measured in both sittings; things that only appear there (a second tripod, crumpled paper) are missing.
 8. **Daylight, hallway and balcony** are invented, see the table.
