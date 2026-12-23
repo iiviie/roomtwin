@@ -35,7 +35,7 @@ def in_blender(a):
     every = a.preset == "all"; first = sc.get("rt_preset") if every else a.preset or sc.get("rt_preset"); first and S.apply_preset(sc, first)
     if a.blend: RR.default_view(sc); bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(a.blend), compress=True)
     p = bpy.data.objects.get("Subject")
-    if p and not a.subject: p.hide_render = True
+    if p and not a.subject: S.hide(p, True)
     RR.settings(sc, a.engine, a.samples); v = sc.view_settings; r.film_transparent = False
     for c in pick(a):
         o = bpy.data.objects[c["name"]]; k = a.long / max(c["width"], c["height"]); sc.camera = o; r.resolution_x, r.resolution_y = round(c["width"] * k), round(c["height"] * k); target = np.load(os.path.join(a.out, c["name"] + "_target.npy")); f = os.path.join(a.out, c["name"] + "_linear.exr")
@@ -47,7 +47,7 @@ def in_blender(a):
             v.exposure += 1.2 * step
         bpy.data.images.remove(i); a.exr or os.remove(f); print(f"COMPARE {c['name']} exposure {v.exposure:.2f}", flush=True)
     for o, n in ((o, n) for n in (json.loads(sc["rt_presets"]) if every else [None]) for o in shots):
-        sc.camera = o; n and S.apply_preset(sc, n); RR.phone.apply_aspect(sc, o.data["rt_aspect"], a.long); p and setattr(p, "hide_render", not a.subject); v.exposure = RR.meter(sc, engine=a.engine, samples=8, face_weight=.5 if a.subject else 0); RR.settings(sc, a.engine, a.samples)
+        RR.goto(sc, o, a.long); m = n or a.preset; m and S.apply_preset(sc, m); p and not a.subject and S.hide(p, True); v.exposure = RR.meter(sc, engine="CYCLES", face_weight=.5 if a.subject else 0); RR.settings(sc, a.engine, a.samples)
         RR.still(sc, os.path.join(a.out, (o.name + (f" - {n}" if n else "")).replace(" ", "_") + ".jpg")); print(f"COMPARE {o.name} {n or ''} exposure {v.exposure:.2f}", flush=True)
 
 

@@ -126,7 +126,7 @@ def main():
             bpy.context.view_layer.update(); y = [world_to_camera_view(s, s.camera, o.matrix_world @ Vector(c)).y for o in s.objects if o.get("rt_id") and o.type == "MESH" and o["rt_id"] not in ("key", "fill") for c in o.bound_box]
             rows.append({"row": n, "top": round(max(0, .93 - max(y)), 3), "marks": [(t, round(world_to_camera_view(s, s.camera, Vector((x, -z, 0))).x, 4)) for t, x, z, _ in marks if t]}); json.dump(rows, open(os.path.join(a.out, "rows.json"), "w"))
             if a.engine == "SKETCH": bpy.context.view_layer.update(); buffers.save(buffers.sketch(s, s.camera, a.long), os.path.join(os.path.abspath(a.out), n + "_sketch.jpg")); print(f"GALLERY {n} sketched in {time.time() - t:.1f} s", flush=True); continue
-            RR.settings(s, a.engine, a.samples or (48 if a.engine == "CYCLES" else 32)); s.view_settings.exposure = RR.meter(s, engine=a.engine, samples=6, target=.36); t = time.time(); RR.still(s, os.path.join(os.path.abspath(a.out), n + ".jpg"), 90); print(f"GALLERY {n} rendered in {time.time() - t:.1f} s, exposure {s.view_settings.exposure:.2f}", flush=True)
+            RR.settings(s, a.engine, a.samples or (48 if a.engine == "CYCLES" else 32)); s.view_settings.exposure = RR.meter(s, engine=a.engine, target=.36); t = time.time(); RR.still(s, os.path.join(os.path.abspath(a.out), n + ".jpg"), 90); print(f"GALLERY {n} rendered in {time.time() - t:.1f} s, exposure {s.view_settings.exposure:.2f}", flush=True)
     print("\n".join("BAD " + b for b in bad) if bad else "GALLERY ALL OK"); return 1 if bad else 0
 
 
