@@ -6,6 +6,8 @@ behind you, and one list says "put the ring light away" while the other says "tu
 
 ![Planned shots of the invented demo room, rendered in Blender](img/direct-demo.jpg)
 
+*The invented demo room in the evening. First six: the plan for a phone held sideways. Then, for comparison, what most people do: phone on the desk, lamps as they are (69 points). Last row: the plan for an upright phone.*
+
 ```bash
 python -m roomtwin.direct rooms/demo/room.json                              # evening and day, sideways and upright: prints the shots with their steps
 python -m roomtwin.direct rooms/demo/room.json --when night --aspect 16:9 --write     # puts them into room.json
