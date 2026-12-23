@@ -15,7 +15,8 @@ from .terms import (ARITH, BALANCE, BROLL, CLEAR, CLUTTER, CLUTTER_RING, CROP, D
 
 HEIGHT = 180                                       # rows of the picture that decides. The search looks at smaller ones first
 EDGE = 8.                                          # Delta-E between neighbours that a viewer sees as an edge
-# one view as numbers: person x z yaw pose chair?, camera x y z yaw pitch tu tv, hero. pose -1 = nobody, hero -1 = none
+# one view as numbers: person x z yaw pose, chair, camera x y z yaw pitch tu tv, hero. pose -1 = nobody, hero -1 = none
+# chair: 0 it stands at home, 1 the person sits on it, 2 it is rolled out of the picture
 PX, PZ, PYAW, POSE, CHAIR, CX, CY, CZ, YAW, PITCH, TU, TV, HERO = range(13)
 NV = 13
 # what the arithmetic also finds out: head height, head centre, eye / crown / chin / neck rows, depth of the eyes, where the person looks, rise of the camera
@@ -58,16 +59,17 @@ def arithmetic(A, V, allowed, raw, ext):
     dx, dy, dz = V[CX] - ex, V[CY] - ey, V[CZ] - ez; flat = math.sqrt(dx * dx + dz * dz); d = math.sqrt(flat * flat + dy * dy)
     hh = uv[2, 1] - uv[0, 1]; hw = .72 * hh; u = uv[1, 0]
     turn = math.degrees(math.atan2(math.sin(V[PYAW] - math.atan2(dx, dz)), math.cos(V[PYAW] - math.atan2(dx, dz))))      # + = the nose points to frame right
-    raw[SIZE], raw[EYELINE], raw[PLACE_X], raw[DISTANCE], raw[ELEVATION] = hh, uv[1, 1], u, d, math.degrees(math.atan2(dy, max(flat, 1e-6)))
+    raw[SIZE], raw[EYELINE], raw[PLACE_X], raw[DISTANCE], raw[ELEVATION] = hh / (terms.TALL if tall else 1.), uv[1, 1], u, d, math.degrees(math.atan2(dy, max(flat, 1e-6)))
     if abs(turn) > 12: raw[LOOKROOM] = 1 - u if turn > 0 else u
     raw[STRETCH] = d / uv[1, 2] - 1
     low = V[PITCH] - math.atan(V[TV])              # the ray along the lower edge of the frame, where it passes the body
-    raw[CROP] = V[CY] + math.tan(low) * math.sqrt((V[CX] - V[PX]) ** 2 + (V[CZ] - V[PZ]) ** 2) * (1. if low > -1.5 else 9.); k = A.pose_h[int(V[POSE])] / .22; raw[CROP] /= k
-    if P[3, 1] < 1.25 * k and raw[CROP] > .36: raw[CROP] = 9.      # sitting: knees are in front of the body, only feet can be cut badly
+    k = A.pose_h[int(V[POSE])] / .22; shoe = P[7, 2]
+    raw[CROP] = (V[CY] + math.tan(low) * math.sqrt((V[CX] - V[PX] - s * shoe) ** 2 + (V[CZ] - V[PZ] - c * shoe) ** 2)) / k if low > -1.5 else 9.
+    if P[3, 1] < 1.25 * k and raw[CROP] > .36: raw[CROP] = 9.      # sitting: the frame may end at the lap or the knees, not at the feet
     ext[HH], ext[HX], ext[HY], ext[VE], ext[VCROWN], ext[VCHIN], ext[VNECK], ext[ZE], ext[LOOKS], ext[RISE] = \
         hh, uv[4, 0] * asp, (uv[0, 1] + uv[2, 1]) / 2, uv[1, 1], uv[0, 1], uv[2, 1], uv[3, 1], uv[1, 2], turn, dy
     ext[HU0], ext[HU1] = uv[4, 0] - hw / 2 / asp, uv[4, 0] + hw / 2 / asp
-    col = terms.kind_of(hh, allowed)
+    col = terms.kind_of(raw[SIZE], allowed)
     if col < 0: return col, terms.WRONG_SIZE
     return col, terms.arithmetic(raw, col, tall, uv[0, 1], uv[2, 1], ext[HU0], ext[HU1])
 
@@ -81,14 +83,15 @@ def frame_size(tu, tv, H=HEIGHT):
 def placed_boxes(A, V):
     """All boxes, with the chair where the person has taken it."""
     B = A.boxes.copy()
-    if V[CHAIR] > 0 and len(A.chair_local):
+    if V[CHAIR] == 2: return B[:A.chair0]
+    if V[CHAIR] == 1 and len(A.chair_local):
         L = A.chair_local; c, s = math.cos(V[PYAW]), math.sin(V[PYAW]); a = np.arctan2(L[:, 7], L[:, 6]) + V[PYAW]
         B[A.chair0:] = np.stack([V[PX] + c * L[:, 0] + s * L[:, 2], L[:, 1], V[PZ] - s * L[:, 0] + c * L[:, 2], L[:, 3], L[:, 4], L[:, 5], np.cos(a), np.sin(a)], 1)
     return B
 
 
 def render(A, V, W, H):
-    """-> ids, iz, hidden = share of (head or hero, chest) that something else covers."""
+    """-> ids, iz, hidden = share of (head or hero, chest, rest of the body) that something else covers."""
     C = V[[CX, CY, CZ]]; cy, sy, cp, sp = math.cos(V[YAW]), math.sin(V[YAW]), math.cos(V[PITCH]), math.sin(V[PITCH]); tu, tv = V[TU], V[TV]
     fw, rt, up = np.array([sy * cp, sp, cy * cp]), np.array([-cy, 0, sy]), np.array([-sy * sp, cp, -cy * sp])
     gx, gy = ((np.arange(W) + .5) / W * 2 - 1) * tu, (1 - (np.arange(H) + .5) / H * 2) * tv
@@ -119,7 +122,7 @@ def render(A, V, W, H):
                 M = w3 @ Rt; o = M @ (C - person.place(at, V[PX], V[PZ], V[PYAW])); d = D @ M.T; a = (d * d).sum(-1); b = d @ o; e = o @ o - 1; q = b * b - a * e
                 w = np.where((q > 0) & (b < 0), (-b + np.sqrt(np.maximum(q, 0))) / e, 0.); ok = w > near; near[ok] = w[ok]; own[ok] = nq + 6 * len(A.boxes) + col; cls[ok] = kind
     front = near > iz; share = lambda k: 1 - (front & (cls == k)).sum() / max((cls == k).sum(), 1)
-    hidden = share(person.HEAD), share(person.CHEST)
+    hidden = share(person.HEAD), share(person.CHEST), 1 - (front & (own >= 0) & (cls == person.OTHER)).sum() / max(((own >= 0) & (cls == person.OTHER)).sum(), 1)
     ids[front], iz[front] = own[front], near[front]
     return ids, iz, hidden
 
@@ -158,16 +161,16 @@ def dilate(m, r):
 
 def measure(buf, ext, col, raw):
     """The picture terms. buf: lab (H, W, 3), subj (H, W) bool, z (H, W) depth, group (H, W) int, detail (H, W) edge share of flat-looking things,
-    rival[group], frame[group], nice[group], face_L, hidden (head, chest). Fills raw; returns extras for the sentences. Works on real render passes too."""
+    rival[group], frame[group], nice[group], face_L, hidden (head, chest, rest), quiet (H, W) bool: the chair the person sits on. Fills raw; returns extras for the sentences. Works on real render passes too."""
     lab, S, Z, group = buf["lab"], buf["subj"], buf["z"], buf["group"]; H, W = S.shape; bg = ~S; n_bg = max(bg.sum(), 1); X_ = {}
     y, x = np.mgrid[:H, :W]; X, Y = (x + .5) / H, (y + .5) / H; hh, cx, cy, ze = ext[HH], ext[HX], ext[HY], ext[ZE]; hw = .72 * hh; hero = col == BROLL; L = lab[..., 0]
     q = np.hypot((X - cx) / (hw / 2), (Y - cy) / (hh / 2))                   # 1 = outline of the head
     # edges that a viewer sees between two background pixels
-    gx, gy = np.zeros((H, W)), np.zeros((H, W)); de = lambda a, b: np.sqrt(((a - b) ** 2).sum(-1))
-    gx[:, :-1] = de(lab[:, 1:], lab[:, :-1]) * (bg[:, 1:] & bg[:, :-1]); gy[:-1] = de(lab[1:], lab[:-1]) * (bg[1:] & bg[:-1]); E = np.maximum(gx, gy) >= EDGE
+    bk = bg & ~buf["quiet"]; gx, gy = np.zeros((H, W)), np.zeros((H, W)); de = lambda a, b: np.sqrt(((a - b) ** 2).sum(-1))
+    gx[:, :-1] = de(lab[:, 1:], lab[:, :-1]) * (bk[:, 1:] & bk[:, :-1]); gy[:-1] = de(lab[1:], lab[:-1]) * (bk[1:] & bk[:-1]); E = np.maximum(gx, gy) >= EDGE
     dens = (E * (H / 180) + buf["detail"]) * bg
     raw[CLUTTER] = dens.sum() / n_bg
-    raw[CLEAR] = max(buf["hidden"][0], ext[VNECK]) if hero else buf["hidden"][1]
+    raw[CLEAR] = max(buf["hidden"][0], ext[VNECK]) if hero else max(buf["hidden"][1], .7 * buf["hidden"][2] if col == 3 else 0.)       # in a wide shot the legs matter too
     # a ring just outside head and shoulders against the body just inside, in 24 directions
     up = S if hero else S & (Y < ext[VCHIN] + .9 * hh); r1, r2 = max(1, int(.02 * H + .5)), max(2, int(.05 * H + .5)); lim = 9. if hero else ext[VCHIN] + .7 * hh
     ring = dilate(up, r2) & ~dilate(up, r1) & bg & (Y < lim); inner = up & dilate(bg, r1); sec = ((np.arctan2(Y - cy, X - cx) + math.pi) / (2 * math.pi) * 24).astype(int) % 24
@@ -254,10 +257,11 @@ def to_numbers(S, view):
     elif p:
         V[PX], V[PZ], V[PYAW] = p["pos"][0], p["pos"][2], math.radians(p.get("yaw_deg", 0.)); V[POSE] = S.pose(p.get("pose", "standing"), p.get("seat_h", .47), p.get("height"))
         V[CHAIR] = chair_at(S.J, p) == S.seat and S.seat is not None
+    if V[CHAIR] == 0 and S.seat and (view.get("moves") or {}).get(S.seat, {}).get("absent"): V[CHAIR] = 2
     return V
 
 
-def physical(S, V, tripod=True):
+def physical(S, V):
     """Why nobody could put the phone or the person there; None when it is possible."""
     x, y, z = V[[CX, CY, CZ]]; A = S.A; B = placed_boxes(A, V)
     if not spec.inside(S.J, x, z) or not 0 < y < A.height: return "the phone is outside the room"
@@ -295,7 +299,7 @@ def score_view(J, view, height=HEIGHT, parts=False):
 def buffers(A, ids, iz, lab, hidden, col, V):
     """Per-pixel pictures from surface numbers and the colour table."""
     H = ids.shape[0]; room = len(A.lum) - NPART; group = A.group[ids]; z = 1 / np.maximum(iz, 1e-6)
-    return dict(lab=lab[ids], subj=A.member[int(V[HERO])][group] if V[HERO] >= 0 else ids >= room, z=z, group=group, hidden=hidden, rival=A.rival_ms if col == 2 else A.rival, frame=A.frame, nice=A.nice,
+    return dict(lab=lab[ids], subj=A.member[int(V[HERO])][group] if V[HERO] >= 0 else ids >= room, z=z, group=group, hidden=hidden, rival=A.rival_ms if col == 2 else A.rival, frame=A.frame, nice=A.nice, quiet=(group == A.group[2 + len(A.quads) + 6 * A.chair0]) if V[CHAIR] == 1 else np.zeros(ids.shape, bool),
                 face_L=lab[room, 0] if V[POSE] >= 0 else 60., detail=np.minimum(.10, A.detail[group] * z * 2 * V[TV] / 180))
 
 

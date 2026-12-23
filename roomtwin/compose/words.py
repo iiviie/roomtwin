@@ -5,7 +5,7 @@ from .. import spec
 from . import framing, terms, view
 from .view import CHAIR, CX, CY, CZ, HERO, PITCH, POSE, PX, PYAW, PZ, TU, YAW
 
-SIZE_WORD = {"CU": "Close-up", "MCU": "Chest-up", "MS": "Waist-up", "WS": "Wide", "BROLL": "Detail"}
+SIZE_WORD = {"CU": "Close-up", "MCU": "Chest-up", "MS": "Waist-up", "WS": "Wide", "BROLL": "B-roll"}
 LANDMARKS = ("desk", "table", "bed", "mattress", "sofa", "wardrobe", "cabinet", "shelf", "plant", "suitcase", "box", "rounded_box", "purifier", "mesh")
 QUIET = ("wall", "floor", "ceiling", "rug", "cable", "wall_plate", "beam", "column", "curtain", "blob", "clutter", "chair", "office_chair", "stool", "pillow", "blanket")
 
@@ -51,13 +51,13 @@ def wall_name(S, i):
     return "the wall with the " + (names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1])
 
 
-def seen_behind(S, buf, hero=None):
+def seen_behind(S, buf, V):
     """The most noticeable thing near and behind the head, None when there is only wall."""
     ids, iz, ext = buf["ids"], buf["iz"], buf["ext"]; A = S.A; H, W = ids.shape; g = A.group[ids]; y, x = np.mgrid[:H, :W]; d = np.hypot((x + .5) / H - ext[view.HX], (y + .5) / H - ext[view.HY])
-    ok = (iz < 1 / (ext[view.ZE] + .15)) & (g < len(S.groups)); w = np.bincount(g[ok], np.exp(-(d[ok] / .45) ** 2), len(S.groups)) * S.notice / (H * W); best = None
+    ok = (iz < 1 / (ext[view.ZE] + .15)) & (g < len(S.groups)); w = np.bincount(g[ok], np.exp(-(d[ok] / .45) ** 2), len(S.groups)) * S.notice / (H * W); best = None; own = S.A.member[int(V[HERO])] if V[HERO] >= 0 else np.zeros(len(S.groups), bool)
     for i in np.argsort(-w):
         if w[i] < .004: break
-        if S.groups[i][0] not in QUIET and S.groups[i][1] != hero: best = int(i); break
+        if S.groups[i][0] not in QUIET and not own[i]: best = int(i); break
     return best
 
 
@@ -69,18 +69,19 @@ def shot(F, q, V, kind, steady):
         hero, lab = None, F.places.labels[t]; e = S.A.marks[int(V[POSE]), 1]; mid = [V[PX] + math.sin(V[PYAW]) * e[2], e[1], V[PZ] + math.cos(V[PYAW]) * e[2]]
         subj = {"pos": r3(turn(V[PX], 0., V[PZ])), "yaw_deg": round((math.degrees(V[PYAW]) + F.back.yaw(0) + 180) % 360 - 180, 1), "pose": lab["pose"], "height": S.height}
         if lab["pose"] != "standing": subj["seat_h"] = round(lab["seat_h"], 3)
-        if V[CHAIR] > 0: subj["seat"] = S.seat
+        if V[CHAIR] == 1: subj["seat"] = S.seat
         elif lab["id"]: subj["seat"] = lab["id"]
     dist = math.dist(pos, mid); out = {"name": "", "pos": r3(turn(*pos)), "look_at": r3(turn(*framing.look_at(pos, V[YAW], V[PITCH], dist))), "lens": F.lens[int(q[9])], "aspect": F.aspect, "preset": S.preset, "subject": subj, "shot": kind}
     if hero: out["hero"] = hero
-    R = view.score_view(J, out, parts=True); buf = R["buffers"]; behind = seen_behind(S, buf, hero); back = S.name(behind) if behind is not None else "plain wall"
+    if V[CHAIR] == 2: out["moves"] = {S.seat: {"absent": True}}                 # rolled out of the picture
+    R = view.score_view(J, out, parts=True); buf = R["buffers"]; behind = seen_behind(S, buf, V); back = S.name(behind) if behind is not None else "plain wall"
     if hero:
-        name = f"{SIZE_WORD[kind]} of the {S.name([g[1] for g in S.groups].index(hero))}" + (f", {back} behind" if behind is not None else "")
+        name = f"{SIZE_WORD[kind]} of {S.hero_name(hero)}" + (f", {back} behind" if behind is not None else "")
     else: place, seat = person_place(F, lab, V); name = f"{SIZE_WORD[kind]} {place}, {back} behind"
     out.update(name=name, score=R["total"], steady=round(steady, 1), why=R["why"], fix=R["fix"], terms=R["terms"], how=directions(F, V, out, None if hero else (lab, seat), dist, hero))
     support = S.by_id[S.owner[i]]["id"] if (i := support_of(F, V)) >= 0 else "tripod"
     out["phone"] = {"height_cm": round(100 * float(pos[1])), "distance_m": round(dist, 2), "tilt_deg": round(math.degrees(V[PITCH]), 1), "support": support}
-    if V[CHAIR] > 0 and math.hypot(V[PX] - S.A.chair_home[0], V[PZ] - S.A.chair_home[1]) + abs(math.remainder(V[PYAW] - S.A.chair_home[2], math.tau)) > .02:
+    if V[CHAIR] == 1 and math.hypot(V[PX] - S.A.chair_home[0], V[PZ] - S.A.chair_home[1]) + abs(math.remainder(V[PYAW] - S.A.chair_home[2], math.tau)) > .02:
         out["moves"] = {S.seat: {"pos": subj["pos"], "yaw_deg": subj["yaw_deg"]}}            # where the chair has to go for this shot
     return out
 
@@ -117,15 +118,15 @@ def directions(F, V, s, who, dist, hero):
     if who:
         lab, seat = who; turn = math.degrees(math.remainder(V[PYAW] - math.atan2(V[CX] - V[PX], V[CZ] - V[PZ]), math.tau)); side = "right" if turn < 0 else "left"
         look = "facing the phone" if abs(turn) < 8 else f"body turned about {5 * round(abs(turn) / 5)} degrees to your {side}, eyes to the phone"; out.append(f"{seat}, {look}.")
-    of = "your face" if who else f"the {S.name([g[1] for g in S.groups].index(hero))}"
+    of = "your face" if who else S.hero_name(hero)
     if i >= 0: o = S.by_id[S.owner[i]]; up = y - S.A.boxes[i, 1] - S.A.boxes[i, 4]; raise_ = "" if up < .16 else f", raised {5 * round(20 * (up - .08))} cm with books or a table tripod"; put = f"Stand the phone on the {S.name(S.groups.index((o['kind'], o['id'])))}{raise_}: lens {cm} cm above the floor, {dist:.1f} m from {of}."
     else: put = f"Put the tripod {where(S, x, z)}: lens {cm} cm above the floor, {dist:.1f} m from {of}."
     out.append(put); tilt = math.degrees(V[PITCH]); hold = "sideways" if V[TU] > V[view.TV] else "upright"
     out.append(f"Use the {s['lens']} lens, phone {hold}" + (", level." if abs(tilt) < 1.5 else f", tilted {abs(tilt):.0f} degrees {'down' if tilt < 0 else 'up'}."))
     if who: u = R_u(V, S); out.append("Turn it until your eyes are a third from the top and " + ("in the middle." if abs(u - .5) < .035 else f"{'left' if u < .5 else 'right'} of the middle, at {round(100 * u)} % of the width."))
     if s["preset"]: out.append(f"Lights: {s['preset']}.")
-    for o in S.stowed:
-        u, v, d = framing.project(x, y, z, V[YAW], V[PITCH], V[TU], V[view.TV], o["pos"][0], 1.2, o["pos"][2])
+    for o in S.stowed + ([S.by_id[S.seat]] if V[CHAIR] == 2 else []):
+        u, v, d = framing.project(x, y, z, V[YAW], V[PITCH], V[TU], V[view.TV], o["pos"][0], 1.2 if o["kind"] == "ring" else .7, o["pos"][2])
         if (d > .1 and -.1 < u < 1.1) or math.hypot(o["pos"][0] - x, o["pos"][2] - z) < .3: out.append(f"Put the {o.get('name', o['kind']).lower()} away: it would be in the picture or in the way.")
     return out
 

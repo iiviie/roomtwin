@@ -51,7 +51,7 @@ def solve_all(A, G, L, stands, tans, S, C, col, allowed, sizes, U, turns, above,
                             if spots.phone_fits(A, stands, n, q[QCX], q[QCY], q[QCZ]) != 1: continue
                         else:
                             q[QCX], q[QCY], q[QCZ] = C[d - AZ, 0], C[d - AZ, 1], C[d - AZ, 2]; dist = math.hypot(q[QCX] - ex, q[QCZ] - ez)
-                            if dist < .5 or not terms.SHOT[col, 0] < hh / (2 * tans[l, 1]) / dist < terms.SHOT[col, 3]: continue
+                            if dist < .5 or not terms.SHOT[col, 0] < hh / (2 * tans[l, 1]) / dist / (terms.TALL if tall else 1.) < terms.SHOT[col, 3]: continue
                             if n < len(A.boxes) and not spots.clear(A.boxes, n, q[QCX], q[QCZ], .05, q[QCY] - .07, q[QCY] + .07): continue
                         q[QTURN] = math.atan2(math.sin(yaw - math.atan2(q[QCX] - q[QX], q[QCZ] - q[QZ])), math.cos(yaw - math.atan2(q[QCX] - q[QX], q[QCZ] - q[QZ])))
                         for u in range(len(U)):
@@ -189,7 +189,7 @@ class Search:
         if col == BROLL:
             Q = solve_heroes(self.A, self.G, self.stands, self.tans, self.places.C); Q = Q[spots.feasible_many(self.A, self.G, self.L, self.stands, Q)]; bound = np.full(len(Q), 100.)
         else:
-            sizes = np.array([s[1], (s[1] * s[2]) ** .5, s[2]]) if col < 3 else np.array([s[1], .095, s[2], .15]); U = np.array([u for u in ((.42, .5, .58) if self.tans[0, 0] < self.tans[0, 1] else (.36, .43, .5, .57, .64)) if self.L.u0 <= u <= self.L.u1])
+            sizes = (np.array([s[1], (s[1] * s[2]) ** .5, s[2]]) if col < 3 else np.array([s[1], .095, s[2], .15])) * (terms.TALL if self.tans[0, 0] < self.tans[0, 1] else 1); U = np.array([u for u in ((.42, .5, .58) if self.tans[0, 0] < self.tans[0, 1] else (.36, .43, .5, .57, .64)) if self.L.u0 <= u <= self.L.u1])
             above = np.array([ABOVE["wide"] if m < 20 else ABOVE["normal"] * 2 for m in self.mm]); v = float(terms.EYES[col, 1:3].mean())
             if not len(self.places.S_): return None
             bound, Q = solve_all(self.A, self.G, self.L, self.stands, self.tans, self.places.S_, self.places.C, col, self.allowed, sizes, U, np.array(TURNS["WS" if self.L.turn > .7 else SHOTS[col]]), above, v + (.02 if self.tans[0, 0] < self.tans[0, 1] else 0))
@@ -255,6 +255,7 @@ def choose(F, a, k, shots, plan, per_wall=2):
     a = a[np.array(sorted(set(keep)), int)]
     b = F.score(a.Q, F.big); s = F.steady(b, 12, F.big, 1); b.score = np.where(b.score > 0, .3 * b.score + .7 * s, 0); b.steady = s
     chosen, start = [], []
+    if shots == ("BROLL",): return broll(F, b, k)
     for s in shots:                                # one of each kind first, unless it is clearly worse than what the room can do
         i = np.flatnonzero(b.col == SHOTS.index(s))
         if s == "MS" and not F.wish.get("seat"):   # a waist-up shot is for desk tutorials: show the desk when that works at all
@@ -268,6 +269,16 @@ def choose(F, a, k, shots, plan, per_wall=2):
         if not p: break
         chosen.append(p[0]); start.append((b.sig[p[0]], b.x[p[0]], b.wall[p[0]]))
     return b[np.array(chosen, int)], b.steady[np.array(chosen, int)]
+
+
+def broll(F, b, k):
+    """One picture per thing before a second one of the same thing; pictures on the wall come last."""
+    hero = -1 - b.Q[:, QT].astype(int); rank = lambda h: F.S.by_id[F.S.heroes[h].replace("on:", "")]["kind"] == "frame"; out = []
+    for turn in range(2):
+        for h in sorted(set(hero), key=lambda h: (rank(h), -b.score[hero == h].max())):
+            c = b[np.arange(len(b))]; c.score[hero != h] = 0; p = pick(c, 1, 1., None, None, [(b.sig[j], b.x[j], b.wall[j]) for j in out])
+            if p and len(out) < k and b.score[p[0]] > 55: out.append(p[0])
+    return b[np.array(out, int)], b.steady[np.array(out, int)]
 
 
 def find_shots(J, k=6, shots=("MCU", "MS", "WS"), aspect="16:9", subject=None, wish=None, budget_s=10, preset=None, threads=4, seed=0, info=None):

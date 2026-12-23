@@ -35,6 +35,9 @@ REASONS = {HIDDEN: "something blocks {the face}", EDGE_SIDE: "{the head} leaves 
            ROLLED: "the phone is not level", STEEP: "extreme high or low angle", FOREGROUND: "something near the phone covers the frame"}
 
 
+TALL = .85                                         # an upright frame is narrow: people are framed this much smaller so that the shoulders fit
+
+
 @jit
 def trap(x, a, b, c, d):
     """0 below a, 1 from b to c, 0 above d, smooth in between."""

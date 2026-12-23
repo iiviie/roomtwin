@@ -63,8 +63,9 @@ def sheet(J, shots, path=None, long_side=480, title=""):
     pl = plan(J, shots); out = Image.new("RGB", (cols * w_cell + pl.width + 16, max(rows * (h + text) + 30, pl.height + 60)), "white"); d = ImageDraw.Draw(out); d.text((8, 6), title, fill="black", font=font(15))
     for i, s in enumerate(shots):
         x, y = 8 + (i % cols) * w_cell, 30 + (i // cols) * (h + text); im, r = picture(J, s, long_side); out.paste(im, (x, y)); c = max(28, w_cell // 6 - 2)
-        d.text((x, y + h + 3), f"{i + 1}  {s['score']:.0f}  {s['name']}"[:c + 14], fill="black", font=font(14)); ty = y + h + 21; p = s.get("phone")
-        if p: d.text((x, ty), f"{s['shot']}, {s['lens']}, {p['distance_m']} m, lens {p['height_cm']} cm, on {p['support']}, steady {s['steady']:.0f}", fill=(90, 90, 90), font=font(11)); ty += 14
+        ty = y + h + 3; p = s.get("phone")
+        for line in textwrap.wrap(f"{i + 1}  {s['score']:.0f}  {s['name']}", max(24, c - 10)): d.text((x, ty), line, fill="black", font=font(14)); ty += 17
+        if p: d.text((x, ty), f"{s['shot']}, {s['lens']}, {p['distance_m']} m, lens {p['height_cm']} cm, {p['support']}, steady {s['steady']:.0f}", fill=(90, 90, 90), font=font(11)); ty += 14
         for sign, L, col in (("+", s["why"], (30, 110, 50)), ("-", s["fix"], (170, 50, 40))):
             for t in L:
                 for line in textwrap.wrap(f"{sign} {t}", c)[:2]:

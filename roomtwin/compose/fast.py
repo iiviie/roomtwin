@@ -128,9 +128,10 @@ def draw(A, P, C, ids, iz, own, near, cls, V):
             V[j, 0], V[j, 1], V[j, 2] = -C[3] * x + C[4] * z, -C[4] * C[6] * x + C[5] * y - C[3] * C[6] * z, C[4] * C[5] * x + C[6] * y + C[3] * C[5] * z
         r0, r1 = _rows(V, 4, tv, H)
         if r1 > r0: _quad(ids, iz, V, 0, 1, 2, 3, 2 + i, W, H, tu, tv, r0, r1)
-    b = np.empty(8, np.float32); near[:] = F(0); cls[:] = 0; moved = P[CHAIR] > 0
+    b = np.empty(8, np.float32); near[:] = F(0); cls[:] = 0; chair = P[CHAIR]
     for i in range(nb_):
-        if moved and i >= A.chair0:
+        if chair == 2 and i >= A.chair0: break
+        if chair == 1 and i >= A.chair0:
             L = A.chair_local[i - A.chair0]; c, s = math.cos(P[PYAW]), math.sin(P[PYAW]); b[0], b[1], b[2] = P[PX] + c * L[0] + s * L[2], L[1], P[PZ] - s * L[0] + c * L[2]
             b[3], b[4], b[5], b[6], b[7] = L[3], L[4], L[5], L[6] * c - L[7] * s, L[7] * c + L[6] * s
         else:
@@ -138,7 +139,7 @@ def draw(A, P, C, ids, iz, own, near, cls, V):
         if hero >= 0 and A.hero_box[hero, i]: _box(b, nq + 6 * i, C, W, H, own, near, V)
         else: _box(b, nq + 6 * i, C, W, H, ids, iz, V)
     if hero < 0 and P[POSE] >= 0: _person(A, P, C, W, H, nq + 6 * nb_, own, near, cls)
-    n0 = n1 = h0 = h1 = 0
+    n0 = n1 = n2 = h0 = h1 = h2 = 0
     for r in range(H):
         for c in range(W):
             if near[r, c] > 0:
@@ -146,7 +147,8 @@ def draw(A, P, C, ids, iz, own, near, cls, V):
                 if front: ids[r, c] = own[r, c]; iz[r, c] = near[r, c]
                 if k == HEAD: n0 += 1; h0 += not front
                 elif k == CHEST: n1 += 1; h1 += not front
-    return h0 / max(n0, 1), h1 / max(n1, 1)
+                else: n2 += 1; h2 += not front
+    return h0 / max(n0, 1), h1 / max(n1, 1), h2 / max(n2, 1)
 
 
 @fast
@@ -204,8 +206,8 @@ def measure(A, P, ids, iz, lab, cnt, order, k, hidden, ext, col, raw, B, sig):
     """view.measure on surface numbers. B: scratch pictures (bool). sig: what the picture is made of, per group. -> foreground share"""
     H, W = ids.shape; ns = len(A.lum); room = ns - NPART; ng = len(A.notice); N = H * W; hero = col == BROLL; hi = int(P[HERO])
     hh, cx, cy, ze = ext[HH], ext[HX], ext[HY], ext[ZE]; hw = .72 * hh; px = 1. / H
-    rival = A.rival_ms if col == 2 else A.rival; area = np.zeros(ng); subj = np.zeros(ns, np.bool_)
-    for i in range(k): s = order[i]; g = A.group[s]; area[g] += cnt[s]; subj[s] = A.member[hi, g] if hero else s >= room
+    rival = A.rival_ms if col == 2 else A.rival; area = np.zeros(ng); subj = np.zeros(ns, np.bool_); off = np.zeros(ns, np.bool_); c0 = 2 + len(A.quads) + 6 * A.chair0
+    for i in range(k): s = order[i]; g = A.group[s]; area[g] += cnt[s]; subj[s] = A.member[hi, g] if hero else s >= room; off[s] = subj[s] or (P[CHAIR] == 1 and c0 <= s < room)     # off: makes no background edges
     S, UP, R1, R2, IN, TMP = B[0], B[1], B[2], B[3], B[4], B[5]; nS = 0
     # visible brightness: median, rivals
     Lm, run = 0., 0; ord2 = np.empty(k, np.int64)
@@ -245,10 +247,10 @@ def measure(A, P, ids, iz, lab, cnt, order, k, hidden, ext, col, raw, B, sig):
             gx = gy = 0.
             if c + 1 < W:
                 t = ids[r, c + 1]
-                if t != s and not subj[t]: gx = math.sqrt((lab[s, 0] - lab[t, 0]) ** 2 + (lab[s, 1] - lab[t, 1]) ** 2 + (lab[s, 2] - lab[t, 2]) ** 2)
+                if t != s and not off[t] and not off[s]: gx = math.sqrt((lab[s, 0] - lab[t, 0]) ** 2 + (lab[s, 1] - lab[t, 1]) ** 2 + (lab[s, 2] - lab[t, 2]) ** 2)
             if r + 1 < H:
                 t = ids[r + 1, c]
-                if t != s and not subj[t]: gy = math.sqrt((lab[s, 0] - lab[t, 0]) ** 2 + (lab[s, 1] - lab[t, 1]) ** 2 + (lab[s, 2] - lab[t, 2]) ** 2)
+                if t != s and not off[t] and not off[s]: gy = math.sqrt((lab[s, 0] - lab[t, 0]) ** 2 + (lab[s, 1] - lab[t, 1]) ** 2 + (lab[s, 2] - lab[t, 2]) ** 2)
             edge = gx >= EDGE or gy >= EDGE
             if edge: d += e_scale
             dens += d; X = (c + .5) * px
@@ -271,7 +273,7 @@ def measure(A, P, ids, iz, lab, cnt, order, k, hidden, ext, col, raw, B, sig):
         top_rows += in_top; vert_rows += in_vert
     raw[CLUTTER] = dens / n_bg; raw[CLUTTER_RING] = ring_d / ring_n if ring_n else 0.; raw[LINES] = n_hit / n_line if n_line > 20 else 0.; raw[BALANCE] = bal / max(tot, 1e-9) / W - .5
     raw[LAYERS] = (terms.trap(fg / n_bg, 0., .04, .22, .4) + terms.trap(mid / n_bg, .02, .10, 98., 99.) + terms.trap(far / n_bg, .05, .2, 98., 99.)) / 3
-    raw[CLEAR] = max(hidden[0], ext[VNECK]) if hero else hidden[1]
+    raw[CLEAR] = max(hidden[0], ext[VNECK]) if hero else max(hidden[1], .7 * hidden[2] if col == 3 else 0.)
     raw[MERGER] = 0.
     if not hero:
         w3 = max(1, int(H / 60 + .5)); m_h = 0.

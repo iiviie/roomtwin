@@ -284,10 +284,11 @@ class Scene:
     def _heroes(self, gid, owner):
         """Things worth a shot of their own, each with what stands on it: member[hero, group], hero_box[hero, box]. Clutter and mirrors are not."""
         root = lambda k: root(self.by_id[k]["on"]) if self.by_id[k].get("on") in self.by_id else k
-        self.heroes = []; M = []
+        self.heroes = []; M = []                   # "desk" = the desk with everything on it, "on:desk" = only the things on it
         for k, g in gid.items():
             o = self.by_id[k]; load = [q for q in gid if q != k and root(q) == k]
             if o["kind"] in spec.LIGHTS or RIVAL_TAG.keys() & (set(o.get("tags", [])) - {"screen_on"}) or root(k) != k or min(sorted(spec.size_of(o))[1:]) < .25: continue
+            if len(load) >= 2: self.heroes.append("on:" + k); m = np.zeros(len(self.groups) + 1, bool); m[[gid[q] for q in load]] = True; M.append(m)
             if self.notice[g] >= .5 or len(load) >= 2:
                 self.heroes.append(k); m = np.zeros(len(self.groups) + 1, bool); m[[g] + [gid[q] for q in load]] = True; M.append(m)
         M = np.array(M).reshape(-1, len(self.groups) + 1); return M, np.array([[m[gid[o]] for o in owner] for m in M], bool).reshape(len(M), len(owner))
@@ -301,6 +302,9 @@ class Scene:
             c, w, col, cls, m, h = (np.array(v) for v in self._poses)
             self.A = self.A._replace(solid_c=c, solid_w=w, solid_col=col[0].astype(np.int64), solid_cls=cls[0].astype(np.int64), marks=m, pose_h=h.astype(float))
         return self.poses.index(key)
+
+    def hero_name(self, h):
+        return "the things on the " + self.hero_name(h[3:])[4:] if h.startswith("on:") else "the " + self.by_id[h].get("name", self.by_id[h]["kind"].replace("_", " ")).lower()
 
     def name(self, g):
         """What to call group g in a sentence."""

@@ -18,7 +18,7 @@ from .view import CHAIR, CX, CY, CZ, HERO, NV, PITCH, POSE, PX, PYAW, PZ, TU, TV
 QX, QZ, QT, QCX, QCY, QCZ, QU, QV, QTURN, QLENS = range(10)
 NQ = 10
 
-# one row per kind of place: body pose, chair carried along?, where the body may face (centre, half width, radians), the edge it must sit on
+# one row per kind of place: body pose, what happens to the chair (0 stays, 1 carried along, 2 out of the way), where the body may face (centre, half width, radians), the edge it must sit on
 # (ax az bx bz, NaN = anywhere), rule: 0 standing, 1 chair, 2 edge of a bed or sofa, 3 fixed by the user; busy: 1 = working at the desk, need not face the phone
 Places = namedtuple("Places", "pose chair face turn edge rule busy")
 Limits = namedtuple("Limits", "u0 u1 window_x window_z window_lo window_hi turn busy")      # what the wish and the kind of shot allow
@@ -55,7 +55,7 @@ def standing_on(A, stands, x, y, z):
     for i in range(len(A.boxes)):
         b = A.boxes[i]; gap = y - b[1] - b[4]; dx, dz = x - b[0], z - b[2]
         if stands[i] and .06 < gap < .50 and gap < best and abs(b[6] * dx - b[7] * dz) < b[3] - .04 and abs(b[7] * dx + b[6] * dz) < b[5] - .04: best, k = gap, i
-    return k if k >= 0 and clear(A.boxes, len(A.boxes), x, z, .06, y - .08, y + .09) else -1
+    return k if k >= 0 and clear(A.boxes, A.chair0, x, z, .06, y - .08, y + .09) else -1
 
 
 @jit
@@ -70,7 +70,7 @@ def phone_fits(A, stands, n, x, y, z):
 def person_fits(A, G, q, t):
     """May the person be there? Seats on an edge are moved onto it."""
     x, z = q[QX], q[QZ]
-    if G.rule[t] == 0: return inside(A.poly, x, z, .25) and clear(A.boxes, len(A.boxes), x, z, .26, .1, 1.8)
+    if G.rule[t] == 0: return inside(A.poly, x, z, .25) and clear(A.boxes, A.chair0 if G.chair[t] else len(A.boxes), x, z, .26, .1, 1.8)
     if G.rule[t] == 1:
         if math.hypot(x - A.chair_home[0], z - A.chair_home[1]) < .10: return True
         return inside(A.poly, x, z, .32) and clear(A.boxes, A.chair0, x, z, .30, .1, 1.2)
@@ -112,7 +112,7 @@ def to_view(A, G, tans, q, V):
     """Candidate -> view row: the person turns, the camera is aimed so that the eyes (or the middle of the hero) land at (u, v)."""
     V[TU], V[TV] = tans[int(q[QLENS]), 0], tans[int(q[QLENS]), 1]; V[CX], V[CY], V[CZ] = q[QCX], q[QCY], q[QCZ]; t = int(q[QT]); V[HERO], V[POSE], V[CHAIR] = -1., -1., 0.
     if t < 0:
-        V[HERO] = -1 - t; c, _ = hero_centre(A, -1 - t); x, y, z = c[0], c[1], c[2]; V[PX] = V[PZ] = V[PYAW] = -1.
+        V[HERO] = -1 - t; c, _ = hero_centre(A, -1 - t); x, y, z = c[0], c[1], c[2]; V[PX] = V[PZ] = V[PYAW] = -1.; V[CHAIR] = 2. if len(A.chair_local) else 0.
     else:
         V[PX], V[PZ], V[POSE], V[CHAIR] = q[QX], q[QZ], G.pose[t], G.chair[t]; V[PYAW] = math.atan2(q[QCX] - q[QX], q[QCZ] - q[QZ]) + q[QTURN]; e = A.marks[G.pose[t], 1]
         x, y, z = q[QX] + math.sin(V[PYAW]) * e[2], e[1], q[QZ] + math.cos(V[PYAW]) * e[2]
@@ -132,7 +132,7 @@ def feasible(A, G, L, stands, q):
     """The rules above for one candidate the polish has moved. Changes q when a seat has to stay on its edge."""
     t = int(q[QT]); lo, hi = (L.u0, L.u1) if t >= 0 else (.2, .8)
     if not lo <= q[QU] <= hi or not .08 < q[QV] < .8 or (t >= 0 and not turn_ok(G, L, t, q[QTURN])): return False
-    if t < 0: return phone_fits(A, stands, len(A.boxes), q[QCX], q[QCY], q[QCZ]) > 0
+    if t < 0: return phone_fits(A, stands, A.chair0, q[QCX], q[QCY], q[QCZ]) > 0
     if not person_fits(A, G, q, t): return False
     dx, dz = q[QCX] - q[QX], q[QCZ] - q[QZ]
     if dx * dx + dz * dz < .3 or not face_ok(G, L, t, q[QX], q[QZ], math.atan2(dx, dz) + q[QTURN]): return False
@@ -191,7 +191,7 @@ class Spots:
             t = kind("fixed", None, pp, p.get("seat_h", .47), ch, math.radians(p.get("yaw_deg", 0)), math.radians(8) if "yaw_deg" in p else 9., (p["pos"][0], p["pos"][2], 0, 0), 3); spots.append((p["pos"][0], p["pos"][2], t))
         else:
             if ok("standing", "stand", "floor"):
-                t = kind("standing", None, "standing", 0., 0); spots += [(x, z, t) for x, z in grid if inside(A.poly, x, z, .25) and clear(A.boxes, len(A.boxes), x, z, .26, .1, 1.8)]
+                t = kind("standing", None, "standing", 0., 2 if seat and seat.get("movable", True) else 0); spots += [(x, z, t) for x, z in grid if inside(A.poly, x, z, .25) and clear(A.boxes, A.chair0 if seat and seat.get("movable", True) else len(A.boxes), x, z, .26, .1, 1.8)]
             desks = [o for o in J["objects"] if o["kind"] in ("desk", "table") and .55 < o["pos"][1] + spec.size_of(o)[1] < .9 and spec.size_of(o)[0] > .7]
             near_desk = lambda x, z: any(abs(lx) < spec.size_of(o)[0] / 2 + .2 and 0 < lz - spec.size_of(o)[2] / 2 < .8 for o in desks for lx, lz in [spec.yaw_xz(-o.get("yaw_deg", 0.), x - o["pos"][0], z - o["pos"][2])])
             if seat and seat.get("movable", True) and ok("chair", S.seat, seat["kind"], "desk"):
