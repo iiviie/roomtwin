@@ -37,7 +37,8 @@ def body(o):
     """Points on a ring light or panel with its whole stand, lit or not: glowing face, pole, feet. To ask whether it is in the picture."""
     p, L = np.array(o["pos"], float), _size(o)[0]; c = p + [0, _size(o)[1], 0] if o["kind"] == "ring" else p; foot = p[1] if o["kind"] == "ring" else 0.
     pole = np.c_[np.full(25, p[0]), np.linspace(foot + .05, c[1] + .16, 25), np.full(25, p[2])]
-    return np.vstack([pole, rect(c, direction(o.get("yaw_deg", 0.), tilt_of(o)), 1.25 * L, 1.25 * L, 5), ring(np.array([p[0], foot + .05, p[2]]), UP, .33, 8)])
+    ax = direction(o.get("yaw_deg", 0.), tilt_of(o)); face = ring(c, ax, L / 2, 16) if o["kind"] == "ring" or o.get("round") else rect(c, ax, 1.25 * L, 1.25 * _size(o)[1], 5)      # 5 cell centres of 1.25 L reach the edge
+    return np.vstack([pole, face, ring(np.array([p[0], foot + .05, p[2]]), UP, .33, 8)])
 
 
 def turns(o):

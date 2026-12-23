@@ -9,17 +9,17 @@ one second, with numpy alone, so it also runs inside Blender. Why these quantiti
 > The light scores 11 of 100 now. "Move a lamp you own" brings it to 99: that is enough. You do not need to buy a light.
 >
 > **Now: 11.** Most of the light comes from behind you, so your face is in shadow. Your face gets only 36 lux. The phone goes to ISO 890 and the
-> picture gets grainy. The monitor is in the picture and pure white: 4.8% of it is burnt out.
+> picture gets grainy. The monitor is in the picture and pure white: 4.7% of it is burnt out.
 >
 > **1. Switches only: 61.** Switch the monitor off, or show something black. Turn the ring light on.
 > *The price: one side of your face is 7.7 times darker than the other.*
 >
-> **1. Turn the whole set-up: 99.** Move your chair 30 cm to your right and turn it 20 degrees to your right. Take the phone along. *This changes
-> what is behind you.*
+> **1. Turn the whole set-up: 91.** Turn your chair 20 degrees to your right. Take the phone along: 2.0 m from you, almost straight in front of you.
+> This changes what is behind you. Turn the tube light off. Turn the ring light on.
 >
 > **2. Move a lamp you own: 99.** Put the ring light 0.9 m from your face, 30 degrees to your right (1 o'clock if you face 12). Middle of the ring
-> 1.47 m above the floor, tilted down so that it points at your face. Full power.
-> *Your face gets 1.8 times more light. The dark side of your face is now 4.1 times darker than the bright side, instead of 7.7.*
+> 1.28 m above the floor, pointing at your face. Full power.
+> *The dark side of your face is now 4.1 times darker than the bright side, instead of 7.7. The lamp shows as a small sparkle in your eyes.*
 
 Every number in a sentence comes out of the computation.
 
@@ -100,8 +100,8 @@ Put both numbers into the light in room.json. The advice then stops saying "nobo
 | known-bad light loses | only light behind: under 30. Window behind: under 25, facing it: over 80. Only a ceiling light: at least 25 points below the good set-up. Two lamps of different colours: loses to the same lamps in one colour |
 | more light never counts as less | a brighter, closer or larger soft light never lowers the "enough light" term |
 | the presets keep their promise | 160 random seats, views and hours: scoring each preset again gives the promised score within 1.5 |
-| what the advice buys there | median score before 34 to 68, after the advice (same shot) 98 to 99, per batch of 40 views. Lowest result 86, except three views where the head or the phone was inside furniture (the verdict says so first) |
-| speed | prepare a room 0.4 s; score 2 to 5 ms; `luminance` 1 to 1.5 ms per view on one seat, about 3 ms on changing seats; `advise` 0.6 to 0.9 s typically, 3.6 s worst; `joint` for 50 shots about 1 s |
+| what the advice buys there | median score before 34 to 68, after the advice (same shot) 98 to 99, per batch of 40 views. Lowest result 84, except three views where the head or the phone was inside furniture (the verdict says so first) |
+| speed | prepare a room 0.4 s; score 2 to 5 ms; `luminance` 1 to 1.5 ms per view on one seat, about 3 ms on changing seats; `advise` 0.6 to 0.9 s typically, 4.8 s worst; `joint` for 50 shots about 1 s |
 
 These compare the model with another computation and with itself. **No picture of a real person has been judged with it.**
 
