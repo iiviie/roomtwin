@@ -139,7 +139,7 @@ def _wavy(g, v, seed, light, contrast=1.0):
     mid = g.noise(at(3, 42, 4, add(off(big, 3.2), off(small, .8))), 1.0, 3, .6); fibre, pore = g.noise(at(9, 330), 1.0, 2, .6), g.noise(at(22, 600, 2), 1.0, 1)
     t = add(.53, mul(contrast, add(add(off(broad, .95), off(mid, .95)), add(mul(g.math("SUBTRACT", .42, ring), mul(some, .2)), add(off(fibre, .85), off(pore, .6))))))
     r = g.node("ValToRGB", {0: t}); e = r.color_ramp
-    for i, (p, k) in enumerate(((.14, (.30, .23, .19)), (.36, (.68, .60, .55)), (.56, (1.02, 1.0, .96)), (.82, (1.34, 1.40, 1.42)))): q = e.elements[i] if i < 2 else e.elements.new(p); q.position = p; q.color = (*(min(1, a * b) for a, b in zip(light, k)), 1)
+    for i, (p, k) in enumerate(((.14, (.30, .23, .19)), (.36, (.68, .60, .55)), (.56, (1.02, 1.0, .96)), (.82, (1.24, 1.25, 1.22)))): q = e.elements[i] if i < 2 else e.elements.new(p); q.position = p; q.color = (*(min(1, a * b) for a, b in zip(light, k)), 1)
     return r.outputs[0], g.math("SUBTRACT", 1.0, t)
 
 

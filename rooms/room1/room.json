@@ -54,7 +54,7 @@
   "floor_mat": {
    "kind": "wood_planks",
    "grain": "wavy",
-   "color": "#95653c",
+   "color": "#95623a",
    "plank_w": 0.1827,
    "plank_l": 1.2035,
    "rough": 0.3,
@@ -7350,7 +7350,7 @@
       "kind": "leatherette",
       "color": "#251f1b",
       "rough": 0.5,
-      "dusty": 0.6,
+      "dusty": 0.28,
       "wrinkle_mm": 5
      }
     }
@@ -7359,7 +7359,7 @@
     "kind": "leatherette",
     "color": "#251f1b",
     "rough": 0.5,
-    "dusty": 0.6,
+    "dusty": 0.28,
     "wrinkle_mm": 5
    },
    "boxes": [
