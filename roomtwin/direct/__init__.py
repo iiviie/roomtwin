@@ -3,23 +3,24 @@
     plan(J, group=None, when="night", aspect="16:9", k=6, wish=None)   -> {"shots": [...], "light_presets": {...}, "note": str}
     write(J, plan)                                                    puts them into J; what people made by hand stays
     save(path, plan)                                                  the same for a file, and for the parts it is built from
+    keep(path, shots, presets)                                        frames that somebody kept by hand in Blender, into the file
     improve(J, view, when)                                            a camera somebody placed: its score, what is good, the changes that help most, the improved shot
     rate(J, view)                                                     only its score, with reasons, in a few hundredths of a second: for live numbers while somebody moves the camera
 """
 import copy, json, pathlib
 from .. import spec
 
-BY = "direct"
+BY, MINE = "direct", "me"
 GROUPS = {"talk": ("MCU", "MS"), "desk": ("MS",), "wide": ("WS",), "detail": ("BROLL",)}
 
 from . import words                                # noqa: E402
 from .rate import rate                             # noqa: E402
 
 
-def improve(J, view, when="night", threads=3):
+def improve(J, view, when="night", threads=3, leave=()):
     """What helps a camera that stands already: better.py. Like plan it needs numba, which Blender's own Python does not have; rate works everywhere."""
     from .better import improve as f
-    return f(J, view, when, threads)
+    return f(J, view, when, threads, leave)
 
 
 def plan(J, group=None, when="night", aspect="16:9", k=6, wish=None, threads=3, seed=0, say=None):
@@ -55,6 +56,15 @@ def write(J, p):
         s = copy.deepcopy(s); n = s["name"]; i = 2
         while s["name"] in taken: s["name"] = f"{n} ({i})"; i += 1
         taken.add(s["name"]); L[s["name"]] = {**copy.deepcopy(p["light_presets"][n]), "name": s["name"]}; s["preset"] = s["name"]; J["shots"].append(s)
+    return J
+
+
+def keep(path, shots, presets):
+    """Frames that somebody kept in the Blender panel ("by": "me") go into rooms/x/room.json, and into its parts. These are all of them: one that is no longer among them was deleted there."""
+    path = pathlib.Path(path); J = json.loads(path.read_text()); mine = lambda q: q.get("by") == MINE; was = [s for s in J.get("shots", []) if mine(s)]
+    if was == shots: return J
+    J["shots"] = [s for s in J.get("shots", []) if not mine(s) and s["name"] not in {q["name"] for q in shots}] + shots; J["light_presets"] = {**{n: p for n, p in J.get("light_presets", {}).items() if not mine(p)}, **presets}; spec.save(J, path); part = path.parent / "parts/zz_mine.json"
+    if part.parent.is_dir(): part.write_text(json.dumps({"note": "Frames kept by hand in Blender, written by roomtwin blend.", "shots": shots, "light_presets": presets}, indent=1) + "\n")
     return J
 
 

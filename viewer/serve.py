@@ -54,35 +54,22 @@ FAST, FINE = 90, 180                             # rows of the little picture th
 
 def score(J, kept, v, height=FINE):
     """Frame and light of one view. FAST takes a third of the time and is mostly within one point, at worst seven: good while something moves, not as the last word."""
-    from roomtwin import light
     from roomtwin.compose import score_view
+    from roomtwin.direct.rate import light_of
+    from roomtwin.light import _advise, report
     K, v = view_of(J, kept, v); t = time.perf_counter(); f = score_view(K, v, height=height); r = {"frame": {k: f[k] for k in ("total", "terms", "why", "fix", "rejected", "shot")}, "light": None}
     if height == FAST and f["rejected"]: r["later"] = True      # the head is out of the frame: its light takes ten times as long to judge and can wait until things rest
-    elif v.get("subject") or v.get("hero"): q = light.score_light(K, v); r["light"] = {"total": q["total"], "why": q["why"], "fix": q["fix"], "lux": q["lux"]}
+    elif v.get("subject") or v.get("hero"): lit, q, ring = light_of(K, v); b = report(q.now); r["light"] = {"total": round(float(lit), 1), "why": b["why"], "fix": ["the ring light shows as a white circle in a mirror or a dark screen: move it sideways"] * ring + _advise.fixes(q), "lux": b["lux"]}
     return {**r, "ms": round((time.perf_counter() - t) * 1000)}
 
 
 def improve(J, kept, v):
-    """The same idea of a picture, but better: the director's search when it is installed, else a plain local one that only nudges the phone."""
-    K, v = view_of(J, kept, v)
-    try: from roomtwin.direct import improve as f
-    except ImportError: f = nudge
-    q = f(K, v); pts = lambda x: score(J, kept, x)["frame"]["total"]; new = {**v, **(q.get("view") or q)}; return {"view": new, "before": pts(v), "after": pts(new), "what": q.get("what", []), "by": "director" if f is not nudge else "nudge"}      # both numbers as the page shows them
-
-
-def nudge(J, view, rounds=5, tries=14):
-    """Stub until roomtwin.direct exists: shake the phone (at most 60 cm and 20 degrees), keep what scores better."""
-    import numpy as np
-    from roomtwin.compose import framing, score_view
-    import math
-    r = np.random.default_rng(0); y, p = framing.look(view["pos"], view["look_at"]) if "look_at" in view else (math.radians(view["yaw_deg"]), math.radians(view["pitch_deg"])); home = np.array([*view["pos"], y, p]); s0 = np.array([.3, .2, .3, .17, .1])
-    as_view = lambda x: {**{k: q for k, q in view.items() if k != "look_at"}, "pos": [round(float(q), 3) for q in x[:3]], "yaw_deg": math.degrees(x[3]), "pitch_deg": math.degrees(x[4])}; pts = lambda x: score_view(J, as_view(x), height=60)["total"]; best, top = home, pts(home); start = top
-    for i in range(rounds):
-        X = best + r.normal(size=(tries, 5)) * s0 * .6 ** i; X[:, :3] = np.clip(X[:, :3], home[:3] - .6, home[:3] + .6)
-        for x in X:
-            t = pts(x)
-            if t > top: best, top = x, t
-    return {"view": as_view(best), "before": round(start, 1), "after": round(top, 1), "what": []}
+    """The same picture, but better: the director turns or moves the phone and you, by a step at most. Lamps and furniture stay: this page shows only light that was worked out before."""
+    from roomtwin.direct import improve as f
+    from roomtwin.light import staged
+    K, w = view_of(J, kept, v); day = any(l["kind"] == "window" and spec.lit(l) for l in spec.with_preset(staged(K, w), w.get("preset"))["lights"]); q = f(K, w, "day" if day else "night", leave=("light", "clear")); say = [c["say"] for c in q["changes"]]
+    if not q["shots"]: return {"view": None, "what": [], "note": q["note"]}
+    s = q["shots"][0]; new = {**{k: x for k, x in v.items() if k not in ("yaw_deg", "pitch_deg")}, **{k: s[k] for k in ("pos", "look_at", "lens", "subject") if k in s}}; pts = lambda x: (lambda r: {"frame": r["frame"]["total"], "light": r["light"]["total"] if r["light"] else None})(score(J, kept, x)); return {"view": new, "before": pts(v), "after": pts(new), "what": say, "note": q["note"]}      # both as the page shows them
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
@@ -140,13 +127,18 @@ def warm(names):
         except Exception as e: print(f"{n}: no live score ({type(e).__name__}: {e})", flush=True)
 
 
-def main():
-    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0]); ap.add_argument("--port", type=int, default=8770); ap.add_argument("--phone", action="store_true", help="let phones in the same Wi-Fi open it"); a = ap.parse_args(); lan = None
+def main(argv=None, show=None):
+    """show: a room to open in the browser of this computer."""
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0]); ap.add_argument("--port", type=int, default=8770); ap.add_argument("--phone", action="store_true", help="let phones in the same Wi-Fi open it"); a = ap.parse_args(argv); lan = None
     if a.phone:
         s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.connect(("192.0.2.1", 9)); lan = s.getsockname()[0]; s.close()      # asks the system which address it would use; sends nothing
     class Server(http.server.ThreadingHTTPServer): daemon_threads = True; allow_reuse_address = True
-    srv = Server(("0.0.0.0" if a.phone else "127.0.0.1", a.port), Handler); srv.lan = lan; print(f"on this computer: http://localhost:{a.port}" + (f"\non the phone (same Wi-Fi): http://{lan}:{a.port}\neverybody in this network can see the room while this runs" if lan else "") + f"\nrooms: {', '.join(rooms()) or 'none yet, run viewer/prepare.py'}", flush=True)
+    page = f"http://localhost:{a.port}" + (f"/?room={urllib.parse.quote(show)}" if show else "")
+    try: srv = Server(("0.0.0.0" if a.phone else "127.0.0.1", a.port), Handler)
+    except OSError: raise SystemExit(f"Port {a.port} is taken, probably by this page in another window: look at {page}, or choose another one with --port")
+    srv.lan = lan; print(f"on this computer: {page}" + (f"\non the phone (same Wi-Fi): http://{lan}:{a.port}\neverybody in this network can see the room while this runs" if lan else "") + f"\nrooms: {', '.join(rooms()) or 'none yet, run viewer/prepare.py'}", flush=True)
     threading.Thread(target=warm, args=(rooms(),), daemon=True).start()
+    if show: import webbrowser; webbrowser.open(page)
     try: srv.serve_forever()
     except KeyboardInterrupt: pass
 

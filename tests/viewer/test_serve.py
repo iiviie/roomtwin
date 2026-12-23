@@ -43,8 +43,10 @@ def test_carried_away_things_are_gone_for_the_score(web):
 
 
 def test_improve_reports_the_points_the_page_shows(web):
-    ask, J = web; s = J["shots"][1]; v = {**{k: s[k] for k in ("pos", "look_at", "lens", "aspect", "preset")}, "subject": J["subject"]}; code, body, _ = ask("/api/improve", {"room": "demo", "view": v}); q = json.loads(body); assert code == 200 and q["after"] >= q["before"] - 1
-    r = json.loads(ask("/api/score", {"room": "demo", "view": q["view"]})[1]); assert abs(r["frame"]["total"] - q["after"]) < .5
+    ask, J = web; s = J["shots"][1]; v = {**{k: s[k] for k in ("pos", "look_at", "lens", "aspect", "preset")}, "subject": J["subject"]}; code, body, _ = ask("/api/improve", {"room": "demo", "view": v}); q = json.loads(body); assert code == 200
+    if not q["view"]: assert q["note"]; return
+    both = lambda p: (p["frame"] * p["light"]) ** .5; assert both(q["after"]) > both(q["before"]) and q["what"] and q["view"]["preset"] == v["preset"]
+    r = json.loads(ask("/api/score", {"room": "demo", "view": q["view"]})[1]); assert abs(r["frame"]["total"] - q["after"]["frame"]) < .5 and abs(r["light"]["total"] - q["after"]["light"]) < .5
 
 
 def test_a_scanned_chair_does_not_make_a_new_room_at_every_step(web):

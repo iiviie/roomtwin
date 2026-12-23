@@ -2,9 +2,11 @@
 
   roomtwin new photos/ --out rooms/x     cameras, scale, walls (about 20 minutes, mostly waiting)
   roomtwin objects rooms/x --tasks       what is in the room: writes task sheets, checks the answers
-  roomtwin blend rooms/x                 room.blend and room.glb
-  roomtwin shots rooms/x                 the best camera angles, with reasons
-  roomtwin light rooms/x                 what to do with the lamps
+  roomtwin shots rooms/x                 plans the best shots: phone, you and lamps together, for evening and day
+  roomtwin blend rooms/x                 room.blend with all of it in; open that in Blender
+  roomtwin pictures rooms/x              every shot as a finished picture, and one sheet with all
+  roomtwin view rooms/x                  the room in the browser, also on the phone
+  roomtwin light rooms/x --shot 1        why the light of a shot is as it is, and what else would work
   roomtwin build photos/ --out rooms/x   all of it; stops where answers are needed and goes on when called again
   roomtwin scale rooms/x --known "desk width=1.22"     correct the size with a measured length
   roomtwin wall rooms/x 2 --move 0.12    move a wall that was found in the wrong place
@@ -103,68 +105,151 @@ def cmd_wall(a):
         say(f"Furniture that stands against this wall:  roomtwin objects {r.root}  places it again.")
 
 
+def places(r):
+    """Where the heavy and private results of a room are. room1 is older than this command and has them in work/room1."""
+    d = ROOT / "work" / r.name if r.legacy else r.work
+    return dict(dir=d, blend=d / "room.blend", glb=d / "room.glb", shots=d / "shots", photos=d / "photos" if r.legacy else r.images)
+
+
+def ask(f, *args, **kw):
+    """Call a part of roomtwin; what it has to complain about becomes one sentence instead of a page of code."""
+    try:
+        return f(*args, **kw)
+    except ValueError as e:
+        if os.environ.get("ROOMTWIN_DEBUG"):
+            raise
+        raise SystemExit(f"That does not work: {e}")
+
+
+def furnished(r, J):
+    if not J.get("objects"):
+        raise SystemExit(f"There is no furniture in {r.room_json} yet. First run:  roomtwin objects {r.root}")
+
+
 def cmd_blend(a):
     r, J = load_room(a.room)
-    part("blend", "Building the Blender file")
+    furnished(r, J); part("blend", "Building the Blender file")
     if not BLENDER:
         raise SystemExit("Blender was not found. Install it from https://www.blender.org/download/ or set BLENDER=/path/to/blender")
     from .capture.new import LOCK, run
-    log = r.work / "log/blend.txt"
-    log.unlink(missing_ok=True)
-    say(f"Building {r.work / 'room.blend'} with {len(J.get('objects', []))} objects (a few seconds, plus waiting when other heavy jobs run) ...")
-    run([*LOCK, BLENDER, "-b", "--factory-startup", "--python-exit-code", "3", "--python", ROOT / "roomtwin/capture/blend_job.py", "--", r.room_json, r.work, *([r.cams] if r.cams.exists() else [])], log)
-    say(f"Done. Open it:  open {r.work / 'room.blend'}   (walk through the shots in the \"Room\" tab of the sidebar, key N)\nNext:  roomtwin shots {r.root}")
+    p = places(r); log = p["dir"] / "log/blend.txt"; log.unlink(missing_ok=True); n = len(J.get("shots", []))
+    say(f"Building {p['blend']}: {len(J['objects'])} things, {n} shots ({'about 15 seconds' if a.quick else 'two to four minutes, most of it for measuring the light'}, plus waiting when other heavy jobs run) ...")
+    if p["blend"].exists():
+        say("The file that is there is kept as room_before.blend. Frames you kept in it come along; furniture you moved in it does not (move it in room.json).")
+    run([*LOCK, BLENDER, "-b", "--factory-startup", "--python-exit-code", "3", "--python", ROOT / "roomtwin/capture/blend_job.py", "--", r.room_json, p["dir"],
+         *(["--cams", r.cams] if r.cams.exists() else []), *(["--photos", p["photos"]] if p["photos"].is_dir() else []), *(["--quick"] if a.quick else [])], log)
+    for t in log.read_text().splitlines():
+        if t.startswith("ROOMTWIN kept"):
+            say(t[9:])
+    say(f"Done. Open it:  addon/open_room.sh {p['blend']}   (the \"Room\" tab of the sidebar, key N, has everything)"
+        + (f"\nNext:  roomtwin pictures {r.root}   or   roomtwin view {r.root}" if n else f"\nNo shots in it yet:  roomtwin shots {r.root}"))
+
+
+KINDS = dict(talk="you talk to the camera", desk="you work at the desk", wide="you are small in the room", detail="things, nobody in the picture")
+
+
+def listed(J):
+    """Shots in the order in which everything shows them: this is what the numbers for --shot mean."""
+    from . import spec
+    return spec.in_order(J.get("shots", []))
+
+
+def print_shots(J, long=False):
+    head = None
+    for i, s in enumerate(listed(J), 1):
+        h = f"{'By day' if s['when'] == 'day' else 'In the evening'}, {'upright' if s.get('aspect') == '9:16' else 'sideways'}" if s.get("by") == "direct" else "Your own"
+        if h != head:
+            say(f"\n{h}"); head = h
+        q = s.get("scores") or {}; pts = f"{s['score']:.0f}" if s.get("score") is not None else ""
+        say(f"{i:3d}. {pts:>3}  {s['name']}" + (f"   (frame {q['frame']:.0f}, light {q['light']:.0f})" if {"frame", "light"} <= set(q) and None not in q.values() else ""))
+        for w in (s.get("steps") or []) if long else []:
+            say(f"          - {w}")
 
 
 def cmd_shots(a):
     r, J = load_room(a.room)
-    from . import spec
-    C = part("compose", "The shot finder")
-    shots = [a.shot] if a.shot else ("MCU", "MS", "WS")
+    if a.list:
+        if not J.get("shots"):
+            raise SystemExit(f"No shots yet. Find some:  roomtwin shots {r.root}")
+        return print_shots(J, a.steps)
+    furnished(r, J); D = part("direct", "The shot planner")
     if bad := [w for w in a.wish if "=" not in w]:
         raise SystemExit(f"--wish {bad[0]}: write it as background=shelf")
-    found, more, info = [], {"wish": dict(w.split("=", 1) for w in a.wish)} if a.wish else {}, {}
-    for aspect in a.aspect:
-        say(f"Looking for good {aspect} frames (about half a minute) ...")
-        found += C.find_shots(J, k=a.count, shots=tuple(shots), aspect=aspect, info=info, **more)
-    if not found:
-        raise SystemExit(f"No frame was good enough: {info.get('note', 'the search gave no reason')}. Is the furniture in room.json? (roomtwin objects)")
-    J["shots"] = found; spec.save(J, r.room_json)
-    for i, s in enumerate(found, 1):
-        say(f"\n{i}. {s['name']}   {s.get('score', 0):.0f}/100   {s['aspect']}, {s['lens']} lens")
-        x, y, z = s["pos"]; say(f"   phone at x {x:.2f}, z {z:.2f}, {100 * y:.0f} cm high")
-        for w in s.get("why", []):
-            say(f"   + {w}")
-        for w in s.get("fix", []):
-            say(f"   > better if: {w}")
-        for w in s.get("how", []):
-            say(f"   - {w}")
-    say(f"\nSaved in {r.room_json}. `roomtwin blend {r.root}` puts them into the Blender file. Next:  roomtwin light {r.root}")
+    if not J.get("lights"):
+        say("room.json lists no lamps and no window, so the light cannot be judged well. They come from `roomtwin objects`.")
+    wish = dict(w.split("=", 1) for w in a.wish) or None; plans = []
+    for when in a.when:
+        for aspect in a.aspect:
+            say(f"Looking for shots {'by day' if when == 'day' else 'in the evening'}, phone {'upright' if aspect == '9:16' else 'sideways'} (half a minute to a minute) ...")
+            p = ask(D.plan, J, a.kind, when, aspect, a.count, wish); plans.append(p)
+            if not p["shots"]:
+                say(f"   {p['note']}")
+    if not any(p["shots"] for p in plans):
+        raise SystemExit("No shot was good enough, nothing was changed.")
+    print_shots(D.save(r.room_json, [p for p in plans if p["shots"]]))
+    say(f"\nSaved in {r.room_json}. What to do for each one:  roomtwin shots {r.root} --list --steps\nNext:  roomtwin blend {r.root}   puts them into the Blender file")
 
 
 def cmd_light(a):
     r, J = load_room(a.room)
-    from . import spec
-    L = part("light", "The light advice")
-    if not J.get("shots"):
+    L = part("light", "The light advice"); S = listed(J)
+    if not S:
         raise SystemExit(f"The light is judged through a camera. First run:  roomtwin shots {r.root}")
     if not J.get("lights"):
         raise SystemExit("room.json lists no lamps or windows. They come from `roomtwin objects`.")
-    v = J["shots"][a.shot - 1]
-    v = {**v, "subject": v.get("subject") or J.get("subject")}
-    out = L.advise(J, v, when=a.when)
-    say(f"For shot {a.shot}, {v['name']}. {out.get('verdict', '')}")
+    if a.shot.isdigit():
+        if not 1 <= int(a.shot) <= len(S):
+            raise SystemExit(f"There are {len(S)} shots, so --shot goes from 1 to {len(S)}. The list:  roomtwin shots {r.root} --list")
+        v = S[int(a.shot) - 1]
+    elif not (v := next((s for s in S if a.shot.lower() in s["name"].lower()), None)):
+        raise SystemExit(f"No shot has \"{a.shot}\" in its name. The list:  roomtwin shots {r.root} --list")
+    if not v.get("hero"):
+        v = {**v, "subject": v.get("subject") or J.get("subject")}
+    say(f"{v['name']}" + (f": light {v['scores']['light']:.0f} of 100 as planned" if (v.get("scores") or {}).get("light") is not None else ""))
+    for w in v.get("steps", []):
+        say(f"   - {w}")
+    today = {k: q for k, q in v.items() if k != "preset"} if v.get("by") == "direct" else v
+    out = ask(L.advise, J, today, when=a.when or v.get("when"))
+    say(f"\nWith the lamps as they are in the room today: {out['now']['score']:.0f} of 100. {out.get('verdict', '')}")
     for w in out["now"].get("why", []):
-        say(f"   now: {w}")
+        say(f"   {w}")
+    say("\nWhat would help, from no work to some:")
     for i, s in enumerate(out["ladder"], 1):
-        say(f"\n{i}. {s.get('title', s['step'])}   {s['score']:.0f}/100   {s.get('lux', 0):.0f} lux on the face")
+        say(f"\n{i}. {s.get('title', s['step'])}: {s['score']:.0f} of 100, {s.get('lux', 0):.0f} lux on the face")
         for w in s.get("what_to_do", []):
-            say(f"   > {w}")
-        for w in s.get("why", []):
+            say(f"   - {w}")
+        for w in s.get("why", [])[:3]:
             say(f"   + {w}")
-    if out["ladder"]:
-        spec.save(L.apply(J, out), r.room_json)
-        say(f"\nThe light settings are saved in {r.room_json}; `roomtwin blend {r.root}` puts them into the Blender file.")
+    if not out["ladder"]:
+        say("   nothing; the lamps are right as they are.")
+
+
+def built(r):
+    p = places(r)
+    if not p["blend"].exists():
+        raise SystemExit(f"There is no Blender file yet. First run:  roomtwin blend {r.root}")
+    if p["blend"].stat().st_mtime < r.room_json.stat().st_mtime:
+        say(f"room.json has changed since the Blender file was built. To take that along:  roomtwin blend {r.root}")
+    return p
+
+
+def cmd_pictures(a):
+    r, J = load_room(a.room); p = built(r); F = part("blend.finals", "The pictures")
+    say(f"One picture takes 20 to 60 seconds. They go to {p['shots']}. Stop any time with Ctrl-C: pictures that are there are not made again.")
+    F.main([str(p["blend"]), str(p["shots"]), *(["--only", a.only] if a.only else []), *(["--again"] if a.again else []), "--samples", str(a.samples)])
+    say(f"All of them on one sheet:  {p['shots'] / 'sheet.jpg'}")
+
+
+def cmd_view(a):
+    r, J = load_room(a.room); furnished(r, J); sys.path.insert(0, str(ROOT / "viewer"))
+    import prepare
+    import serve
+    f = ROOT / "viewer/scenes" / r.root.resolve().name / "scene.json"
+    if a.again or not f.exists() or f.stat().st_mtime < r.room_json.stat().st_mtime:
+        say("Getting the room ready for the browser: the first time a few minutes, later only what is new ...")
+        prepare.main([str(r.root)])
+    if not a.prepare:
+        serve.main([*(["--phone"] if a.phone else []), "--port", str(a.port)], None if a.no_open else r.root.resolve().name)
 
 
 def cmd_build(a):
@@ -175,8 +260,8 @@ def cmd_build(a):
         if rc == 2:
             say("(`roomtwin build` goes on from here when it is called again.)")
         return rc
-    a.aspect, a.count, a.shot, a.wish = ["16:9", "9:16"], 4, None, []
-    cmd_shots(a); a.shot, a.when = 1, None; cmd_light(a); cmd_blend(a)
+    a.list, a.aspect, a.when, a.count, a.kind, a.wish, a.quick = False, ["16:9", "9:16"], ["night", "day"], 6, None, [], False
+    cmd_shots(a); cmd_blend(a)
 
 
 def cmd_status(a):
@@ -186,15 +271,17 @@ def cmd_status(a):
     r = Room(a.room)
     if left := r.report().get("unfinished"):
         say(f"Not finished: {', '.join(left)}. Repeat the `roomtwin new` command, it goes on there."); return
-    if not r.cams.exists():
+    if not r.cams.exists() and not r.room_json.exists():
         raise SystemExit(f"Nothing in {r.root} yet. Start with:  roomtwin new <photos> --out {r.root}")
-    if not r.legacy and r.room_json.exists():
+    if not r.legacy and r.capture_json.exists() and r.room_json.exists():
         say(summary(r))
     A = r.answers(); J = json.loads(r.room_json.read_text()) if r.room_json.exists() else {}
     say(f"\nObjects: {({'inventory': 'not listed yet', 'points': 'listed, corners missing', 'done': 'read off the photos'})[T.stage(A)]}; "
         f"{len(J.get('objects', []))} objects, {len(J.get('lights', []))} lamps, {len(J.get('shots', []))} shots, {len(J.get('light_presets', {}))} light settings in room.json")
-    nxt = "objects" if T.stage(A) != "done" or not J.get("objects") else "shots" if not J.get("shots") else "light" if not J.get("light_presets") else "blend"
-    say(f"Next:  roomtwin {nxt} {r.root}")
+    p = places(r); step = "objects" if T.stage(A) != "done" and not J.get("objects") else "shots" if not J.get("shots") else "blend" if not p["blend"].exists() or p["blend"].stat().st_mtime < r.room_json.stat().st_mtime else None
+    if step:
+        say(f"Next:  roomtwin {step} {r.root}"); return
+    say(f"The Blender file is up to date:  addon/open_room.sh {p['blend']}\nAlso:  roomtwin pictures {r.root}   roomtwin view {r.root}")
 
 
 def cmd_doctor(a):
@@ -208,7 +295,7 @@ def cmd_doctor(a):
     say("Program")
     line(sys.version_info >= (3, 11), "Python", sys.version.split()[0], "3.11 or 3.12 is needed:  uv venv --python 3.12 .venv")
     missing = []
-    for m, pkg in (("numpy", "numpy"), ("scipy", "scipy"), ("cv2", "opencv-python"), ("PIL", "pillow"), ("exifread", "exifread")):
+    for m, pkg in (("numpy", "numpy"), ("scipy", "scipy"), ("cv2", "opencv-python"), ("PIL", "pillow"), ("exifread", "exifread"), ("numba", "numba")):
         try:
             __import__(m)
         except ImportError:
@@ -245,7 +332,7 @@ def cmd_doctor(a):
         pass
     say("Parts of roomtwin")
     import importlib.util as iu
-    for m, what in (("fit", "corners to furniture"), ("blend", "Blender file"), ("compose", "shot finder"), ("light", "light advice")):
+    for m, what in (("fit", "corners to furniture"), ("blend", "Blender file"), ("compose", "judges a frame"), ("light", "judges the light"), ("direct", "plans the shots")):
         s = iu.find_spec(f"roomtwin.{m}")
         line(bool(s and s.origin), f"roomtwin/{m}", what, f"{what}: not merged into this version yet", needed=False)
     line(bool(shutil.which("claude")), "claude command", "only for `objects --auto`", "only for `objects --auto`", needed=False)
@@ -280,12 +367,18 @@ def main(argv=None):
     add("objects", cmd_objects, "task sheets -> answers -> furniture", room,
         (("--tasks",), dict(action="store_true", help="only write the next task sheet and check answers")), *ai,
         (("--accept",), dict(action="store_true", help="go on although some points do not fit")))
-    add("blend", cmd_blend, "room.json -> room.blend, room.glb", room)
-    add("shots", cmd_shots, "find camera angles", room, (("--aspect",), dict(nargs="*", default=["16:9"])), (("--count",), dict(type=int, default=6)),
-        (("--shot",), dict(choices=["CU", "MCU", "MS", "WS", "BROLL"], help="only this shot size; BROLL = a thing, nobody in the picture")),
-        (("--wish",), dict(nargs="*", default=[], metavar="WHAT=HOW", help="e.g. background=shelf side=left seat=desk (all of them: roomtwin/compose, find_shots)")))
-    add("light", cmd_light, "light advice", room, (("--shot",), dict(type=int, default=1, help="number of the shot (default 1)")),
-        (("--when",), dict(choices=["day", "night"], help="default: as the light is now")))
+    add("shots", cmd_shots, "plan the best shots", room,
+        (("--when",), dict(nargs="+", choices=["night", "day"], default=["night", "day"], help="default: both")), (("--aspect",), dict(nargs="+", choices=["16:9", "9:16"], default=["16:9", "9:16"], help="sideways, upright; default: both")),
+        (("--kind",), dict(choices=list(KINDS), help="; ".join(f"{k}: {v}" for k, v in KINDS.items()) + "; default: a mix")), (("--count",), dict(type=int, default=6, help="how many per time of day and shape (default 6)")),
+        (("--wish",), dict(nargs="*", default=[], metavar="WHAT=HOW", help="e.g. background=shelf side=left seat=desk (all of them: roomtwin/compose, find_shots)")),
+        (("--list",), dict(action="store_true", help="only print the shots that are there")), (("--steps",), dict(action="store_true", help="with --list: also what to do for each")))
+    add("blend", cmd_blend, "room.json -> room.blend, room.glb", room, (("--quick",), dict(action="store_true", help="leave the light measurements out: 15 seconds, brightness only roughly right")))
+    add("pictures", cmd_pictures, "all shots as finished pictures", room, (("--only",), dict(metavar="WORDS", help="only shots with this in their name")), (("--again",), dict(action="store_true", help="make all of them new")),
+        (("--samples",), dict(type=int, default=64, help="quality (default 64)")))
+    add("view", cmd_view, "the room in the browser", room, (("--phone",), dict(action="store_true", help="also for phones in the same Wi-Fi: everybody in it can see the room while this runs")), (("--port",), dict(type=int, default=8770)),
+        (("--prepare",), dict(action="store_true", help="only get it ready, do not start the page")), (("--again",), dict(action="store_true", help="get it ready again")), (("--no-open",), dict(action="store_true", help="do not open the browser")))
+    add("light", cmd_light, "the light of a shot, explained", room, (("--shot",), dict(default="1", help="its number in `roomtwin shots --list`, or a part of its name (default 1)")),
+        (("--when",), dict(choices=["day", "night"], help="default: the time the shot is planned for")))
     add("build", cmd_build, "everything", *photos, *ai)
     add("scale", cmd_scale, "correct the size of the room", room, (("--known",), dict(action="append", metavar='"desk width=1.22"', help="a length you measured; several are averaged")),
         (("--known-file",), dict(help="lengths marked in the photos (format: roomtwin/capture/known.py)")), (("--sure",), SURE), (("--forget",), dict(metavar='"desk width"', help="take a known length back")))

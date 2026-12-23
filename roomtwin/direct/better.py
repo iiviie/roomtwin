@@ -16,7 +16,8 @@ REACH = {"phone": ((.12, .08, .03, 0.), (.4, .25, .06, 0.)), "aim": ((0., 0., .0
 
 
 class Better:
-    def __init__(self, J, view, when="night", threads=3):
+    def __init__(self, J, view, when="night", threads=3, leave=()):
+        self.leave = set(leave)
         self.view = view = {"aspect": "16:9", "lens": "1x", **view}; hero = view.get("hero"); me = None if hero else view["subject"] if "subject" in view else J.get("subject"); view["subject"] = me = {k: v for k, v in me.items() if k != "hidden"} if me else None; J = spec.with_dress(J, view.get("dress") or [])
         P = J.get("light_presets") or {}; now = P.get(view.get("preset")); self.preset = NOW if now else None; J = {**J, "light_presets": {**P, **({NOW: {k: v for k, v in now.items() if k != "by"}} if now else {})}}
         if not me and not hero: raise ValueError("put a person or a thing in the shot first")
@@ -110,7 +111,7 @@ class Better:
             if not g: return R, None, None, []
             what, f = max(g, key=lambda x: x[1]["total"]); log.append(("phone" if what == "aim" and not self.inside else what, f["total"], dict(at=q, total=0., do=[], best=None), f))
         while len(log) < most:
-            o = self.options(f, {k for k, *_ in log})
+            o = self.options(f, {k for k, *_ in log} | self.leave)
             if not o: break
             gain, kind, g = max(o, key=lambda x: x[0]); a = next((x for x in o if x[1] == "aim"), None)
             if kind == "phone" and a and a[0] > .75 * gain: gain, kind, g = a                # turning it is less work than carrying it
@@ -150,12 +151,13 @@ class Better:
         return (" Turn " + ("it" if t else "the phone") + " " + " and ".join(w) + ".") if w else ""
 
 
-def improve(J, view, when="night", threads=3):
+def improve(J, view, when="night", threads=3, leave=()):
     """view: a shot of room.json, or a camera somebody placed: {"pos", "look_at" | "yaw_deg" + "pitch_deg", "lens", "aspect", "subject" | "hero", "preset"?, "moves"?, "dress"?}. Its preset is the light as it is now (none: every lamp as it is in the room).
+    leave: kinds of change that are not wanted, for example ("light", "clear") where neither lamps nor things can be moved.
     -> {"now": {"score", "scores", "good": [...], "bad": [...]}, "changes": [{"kind": "phone" | "aim" | "you" | "light" | "clear", "say", "gain", "score"}] (3 at most, in the order to try them; "score" = what the shot is worth after it),
         "shots": [the improved shot], "light_presets": {...}, "note", "when", "aspect", "group"}: write(J, answer) puts the improved shot into J, as with a plan."""
     from . import entry
-    B = Better(J, view, when, threads); D = B.D; R, first, f, log = B.run(); num = lambda f: {"score": round(f["total"]), "scores": {"frame": round(f["frame"]), "light": round(f["light"])}}
+    B = Better(J, view, when, threads, leave); D = B.D; R, first, f, log = B.run(); num = lambda f: {"score": round(f["total"]), "scores": {"frame": round(f["frame"]), "light": round(f["light"])}}
     if first: good, but = words.reasons(D, first); now = {**num(first), "good": good if first["total"] >= 40 else good[-1:] if first["light"] > 60 else [], "bad": worst(first, but)}
     else: L = D.lights.ask(B.view, B.preset).now; now = {"score": 0, "scores": {"frame": 0, "light": round(L.total)}, "good": [], "bad": [words.cap(R["rejected"] or "you are not in the picture") + "."]}
     out = {"now": now, "changes": [], "shots": [], "light_presets": {}, "when": when, "aspect": B.view["aspect"], "group": None}

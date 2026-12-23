@@ -86,7 +86,7 @@ def main(argv=None):
     for s in a.shots: q = json.loads(pathlib.Path(s).read_text()); J.setdefault("light_presets", {}).update(q.get("light_presets") or {} if isinstance(q, dict) else {}); shots += q["shots"] if isinstance(q, dict) else q
     people = [s for s in shots if not s.get("hero") and s.get("group") != "detail"]; base = J.get("subject") or {}
     if base and not base.get("hidden"): [s.setdefault("subject", {k: v for k, v in base.items() if k != "hidden"}) for s in people]      # as the Blender side does: a shot without its own person shows the room's
-    S, L, of, bodies = states.plan(J, shots); persons = states.persons(J, shots); wbs = sorted({p["wb"] for p in (J.get("light_presets") or {}).values() if p.get("wb")} | {5000})
+    shots = spec.in_order(shots); S, L, of, bodies = states.plan(J, shots); persons = states.persons(J, shots); wbs = sorted({p["wb"] for p in (J.get("light_presets") or {}).values() if p.get("wb")} | {5000})
     files = {o["mesh"]: os.path.getmtime(q) for o in J["objects"] if o.get("mesh") and os.path.exists(q := os.path.join(root, os.path.expanduser(o["mesh"])))}; code = hashlib.sha1((HERE / "bake.py").read_bytes().split(b"# ---- light")[0]).hexdigest()
     cache = pathlib.Path(a.cache) / f"{name}-{states.key(J['room'], J['objects'], J.get('look'), bodies, persons, wbs, files, a.atlas, code)}"; cache.mkdir(parents=True, exist_ok=True); job = {"room": J, "root": root, "cache": str(cache), "bodies": bodies, "persons": persons, "wb": wbs, "atlas": a.atlas}
     print(f"{name}: {len(shots)} shots, {len(S)} light set-ups, {len(L)} light layers", flush=True)

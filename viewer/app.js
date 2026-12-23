@@ -125,8 +125,8 @@ async function ask(exact) {
   ask.busy = false; if (S.free) live(); if (ask.again) { ask.again = false; ask(); } else if (!exact && S.free) ask.t = setTimeout(ask, 250, true);
 }
 async function better(b) {
-  b.disabled = true; b.textContent = 'Looking for a better one'; const before = score?.frame?.total;
-  try { const q = await api('improve', viewJson()), v = q.view || q; Object.assign(S.cam, camOf(v)); if (v.lens) S.lens = v.lens; if (v.subject) S.person = v.subject; score = null; buttons(); R.setPerson(person()); layout(); go(); plan(); await ask(); say(q.after !== undefined ? (q.after > q.before + 1 ? `Frame ${round(q.before)} before, ${round(q.after)} now` : 'Nothing better within half a metre') : `Frame ${round(before ?? 0)} before, ${round(score?.frame?.total ?? 0)} now`); } catch (e) { say('That did not work: ' + e.message); }
+  b.disabled = true; b.textContent = 'Looking for a better one';
+  try { const q = await api('improve', viewJson()), v = q.view; if (!v) { say(q.note, 6000); throw null; } Object.assign(S.cam, camOf(v)); if (v.lens) S.lens = v.lens; if (v.subject) S.person = v.subject; score = null; buttons(); R.setPerson(person()); layout(); go(); plan(); await ask(); const two = p => `frame ${round(p.frame)}${p.light === null ? '' : `, light ${round(p.light)}`}`; say(`${q.what.join(' ')} Before: ${two(q.before)}. Now: ${two(q.after)}.`, 9000); } catch (e) { if (e) say('That did not work: ' + e.message); }
   b.disabled = false; b.textContent = 'Improve this frame';
 }
 
