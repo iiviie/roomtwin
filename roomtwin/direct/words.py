@@ -107,8 +107,10 @@ def steps(D, f):
         how = cw.directions(F, V, {**shot, "preset": None}, None if hero else (f["lab"], seat), f["dist"], hero); how = [t for t in how if not t.endswith("in the way.")]
         sit = how.pop(0) if hero is None else None; aim = how[2] if len(how) > 2 else None
         if m.get("pos"): out.append(f"Move {chair}: {cw.where(S, V[PX], V[PZ])}, and turn it {facing(S, V)}.")
-        out += [how[0], how[1]]
-        out += [t for _, t in sorted(recipe(f["q"].now, b), key=lambda t: order(t[0]))]
+        todo = sorted(recipe(f["q"].now, b), key=lambda t: order(t[0])); held = next((e for e, w in zip(b.entries, b.w) if w > 0 and e.get("in_ring")), None)
+        if held:                                   # the ring carries the phone: one stand, one step
+            w = b.w[[e is held for e in b.entries].index(True)]; n = lw.the(held); how[0] = f"Put the phone into the clamp in the middle of {n} and stand it {cw.where(S, V[CX], V[CZ])}: lens {shot['phone']['height_cm']} cm above the floor, {f['dist']:.1f} m from your face. The ring is {'at full power' if w > .9 else f'dimmed to about {round(100 * w)}%'}."; todo = [t for t in todo if t[0] != f"move {n}"]
+        out += [how[0], how[1]]; out += [t for _, t in todo]
         of = "your face" if hero is None else S.hero_name(hero)
         if sit: t = sit.split(", ")[-1] if "body turned" in sit else "facing the phone."; up = f["lab"]["pose"] == "standing"; out.append((seat if up else ("Sit down on " + (chair if V[CHAIR] == 1 else the(S.name(S.gid[f["lab"]["id"]])) if f["lab"].get("id") in S.gid else "the seat"))) + (", " + sit.split(", ", sit.count(", ") - 1)[-1] if "body turned" in sit else ", facing the phone.") + (" Put a strip of tape on the floor where your feet are." if up else ""))
         if aim: out.append(aim.replace("Turn it", "Film three seconds, look at them, and turn the phone"))

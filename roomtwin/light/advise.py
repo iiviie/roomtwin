@@ -103,6 +103,11 @@ def pick(tot, eff):
     tot, eff = np.asarray(tot), np.asarray(eff); ok = np.nonzero(tot >= tot.max() - GAIN)[0]; return int(ok[np.lexsort((-tot[ok], np.round(eff[ok], 2)))[0]])
 
 
+def corners(B):
+    """The corners of boxes (spec.boxes rows) and the middles of their edges."""
+    k = np.array(list(itertools.product((-1, 0, 1), repeat=3)))[None] * B[:, None, 3:6]; c, s = B[:, 6:7], B[:, 7:8]; return (np.stack([c * k[..., 0] + s * k[..., 2], k[..., 1], -s * k[..., 0] + c * k[..., 2]], -1) + B[:, None, :3]).reshape(-1, 3)
+
+
 def shown(room, cam, P, margin=1.03):
     """Is any of the points P in the picture (made a bit larger) and not hidden behind furniture?"""
     P = P[cam.sees(P, margin)]; return len(P) > 0 and not room.blocked(cam.pos, P).all()
@@ -167,6 +172,7 @@ class Search:
             d = h.pos - p; yaw, tilt = round(math.degrees(math.atan2(d[0], d[2]))), round(-math.degrees(math.asin(d[1] / np.linalg.norm(d))))
             e = {**o, "yaw_deg": yaw, "tilt_deg": tilt, "placed": "stand", "in_ring": bool(np.allclose(p, cam.pos))}
             e.update({"pos": r2([p[0], 0, p[2]]), "size": [s[0], round(float(p[1]), 2), s[2] if len(s) > 2 else s[0]]} if o["kind"] == "ring" else {"pos": r2(p)})
+            if e["in_ring"] and o.get("phone") is False or not e["in_ring"] and len(B := spec.boxes({"lights": [e]})[0]) and (cam.sees(corners(B), 1.08)).any(): continue
             if not shown(self.room, cam, body(e), 1.08):                              # a stand is never put down to the centimetre
                 out.append(e)
         return out

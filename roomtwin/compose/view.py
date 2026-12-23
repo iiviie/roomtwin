@@ -335,14 +335,20 @@ def to_numbers(S, view):
     return V
 
 
+def holding(S, V):
+    """The ring light in whose middle the phone sits (it has a clamp for that): it is round the lens, not before it."""
+    return {o["id"] for o in S.J["lights"] if o["kind"] == "ring" and math.hypot(o["pos"][0] - V[CX], o["pos"][2] - V[CZ]) < .05}
+
+
 def physical(S, V):
     """Why nobody could put the phone or the person there; None when it is possible."""
     x, y, z = V[[CX, CY, CZ]]; A = S.A; B = placed_boxes(A, V)
     if not spec.inside(S.J, x, z) or not 0 < y < A.height: return "the phone is outside the room"
     if not spec.inside(S.J, x, z, .05): return "the phone is in a wall"
     out = lambda b, x, y, z, up=0.: (max(abs(b[6] * (x - b[0]) - b[7] * (z - b[2])) - b[3], 0), max(b[1] - b[4] - y, y - b[1] - b[4], 0), max(abs(b[7] * (x - b[0]) + b[6] * (z - b[2])) - b[5], 0))
+    held = holding(S, V)
     for b, o in zip(B, S.owner):
-        if math.hypot(*out(b, x, y, z)) < .03: return f"the phone is inside the {S.name([g[1] for g in S.groups].index(o))}"
+        if o not in held and math.hypot(*out(b, x, y, z)) < .03: return f"the phone is inside the {S.name([g[1] for g in S.groups].index(o))}"
     if V[POSE] >= 0:
         if not spec.inside(S.J, V[PX], V[PZ], .1): return "the person stands in a wall"
         k = int(V[POSE]); mid = S.A.marks[k, 3, 1] - .25                      # a point in the middle of the chest
@@ -356,7 +362,7 @@ def score_view(J, view, height=HEIGHT, parts=False):
     -> {"total": 0..100, "terms": {name: 0..1}, "why": [...], "fix": [...], "rejected": str | None, "shot": ...}. J may be a Scene (then its preset counts).
     What the view clears away first ("dress") is gone. parts=True adds the buffers under "buffers"."""
     p = view.get("subject"); S = scene_for(J, view.get("preset"), chair_at(J if isinstance(J, dict) else J.J, p) if p and not view.get("hero") else None, view.get("dress"))
-    V = to_numbers(S, view); A = S.A; raw, ext, T = np.zeros(NT), np.zeros(NX), np.zeros(NT)
+    V = to_numbers(S, view); held = holding(S, V); A = S.without(held) if held else S.A; raw, ext, T = np.zeros(NT), np.zeros(NX), np.zeros(NT)
     if V[POSE] < 0 and V[HERO] < 0: return dict(total=0., terms={}, why=[], fix=["put a person or a thing in the shot"], rejected="nobody and nothing to look at", shot=None)
     want = view.get("shot"); allowed = np.array([want in (None, "BROLL", s) for s in terms.SHOTS[:4]]); col, bits = arithmetic(A, V, allowed, raw, ext)
     if col < 0 and want: col, bits = terms.SHOTS.index(want), bits | arithmetic(A, V, np.ones(4, bool), raw, ext)[1] | terms.WRONG_SIZE

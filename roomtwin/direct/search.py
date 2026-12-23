@@ -27,6 +27,10 @@ def worth(frame, lit):
     return np.sqrt(np.maximum(frame, 0) * np.maximum(lit, 0))
 
 
+#            first look per kind, polish (seeds, difference, rounds, shakes), last two numbers unused: compose/search.py
+PLAN = 8000, ((140, .4, 4, 16), (60, .45, 6, 24)), 0, 0
+
+
 class Director:
     def __init__(self, J, when="night", aspect="16:9", wish=None, threads=3, group=None, seed=0, subject=None):
         old = {n for n, p in (J.get("light_presets") or {}).items() if p.get("by") == "direct"}; self.J = {**J, "shots": [], "light_presets": {n: p for n, p in (J.get("light_presets") or {}).items() if n not in old}}
@@ -37,14 +41,14 @@ class Director:
 
     # ---- 1
 
-    def frames(self, plan="quick"):
+    def frames(self, plan=PLAN):
         """Good frames of two rooms: the one where every chore is done, which shows what is possible, and the one as it is now, which costs nobody any work."""
-        F = self.F; F.warm(); kinds = tuple(dict.fromkeys(s for g in ([self.group] if self.group else GROUPS) for s in GROUPS[g])); pools = [cs.candidates(F, kinds, cs.PLANS[plan], self.seed)]; spots, C, gone = F.places.S_, F.places.C, self.S.hidden
+        F = self.F; F.warm(); kinds = tuple(dict.fromkeys(s for g in ([self.group] if self.group else GROUPS) for s in GROUPS[g])); pools = [cs.candidates(F, kinds, plan, self.seed)]; spots, C, gone = F.places.S_, F.places.C, self.S.hidden
         if self.chores:
             F.A = self.S.hide(()).A; q = np.zeros(cs.NQ); ok = []
             for x, z, t in spots: q[[cs.QX, cs.QZ, QT]] = x, z, t; ok.append(cs.spots.person_fits(F.A, F.G, q, int(t)))
             F.places.S_ = np.ascontiguousarray(spots[np.array(ok, bool)]); F.places.C = np.ascontiguousarray(C[[cs.spots.phone_fits(F.A, F.stands, F.A.chair0, *p) > 0 for p in C]]) if len(C) else C
-            if len(F.places.S_): pools.append(cs.candidates(F, kinds, cs.PLANS[plan], self.seed + 1))
+            if len(F.places.S_): pools.append(cs.candidates(F, kinds, plan, self.seed + 1))
             F.places.S_, F.places.C, F.A = spots, C, self.S.hide(gone).A
         F.allowed = np.ones(4, bool); out, self.groups = [], []
         for a in pools:

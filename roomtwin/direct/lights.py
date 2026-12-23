@@ -9,6 +9,8 @@ from ..light.score import join, mirrored, score, stack
 DIMS = (.25, .5, 1.)
 WORK = 1.                                          # points of the total that one unit of effort (light/advise.py: a switch .3, moving a lamp about .8) has to bring
 
+MIRRORED = 8.                                      # points off for a ring that shows in a black screen or a mirror of the picture
+
 
 class Lights:
     """The lamps of one room at one time of day. combos: every mix of the lamps that stay where they are."""
@@ -38,12 +40,11 @@ class Lights:
         aside = {n.entries[k]["id"]: q.put_aside(n.entries[k], n.cam, n.head.pos, q.view.get("subject")) for k in move if seen[k]} if thorough else {}
         for k in move:
             o = n.entries[k]; there = q.perches(n, o) if tabletop(self.lab.by_id.get(o["id"], o)) else q.stands(n, o, 1 if thorough else 5)
-            if thorough and there: glass = panes(self.lab, {i for i, v in self.windows.items() if v}); there = [e for e, l in zip(there, self.lab.lamps(there)) if not any(mirrored(n.cam, p, l, q.room) for _, p in glass)]      # not where a black screen or a mirror shows it
             if not there: continue
-            X = stack(self.lab.lamps(there, 4), n.head, n.cam, 4, n.S["skin"] if "skin" in n.S else .25); work = q.reach(n)
+            X = stack(self.lab.lamps(there, 4), n.head, n.cam, 4, n.S["skin"] if "skin" in n.S else .25); work = q.reach(n); glass = [p for _, p in panes(self.lab, {i for i, v in self.windows.items() if v})] if thorough else []; full = self.lab.lamps(there) if glass else []
             for c, e in enumerate(there):
-                S = join(n.S, X, slice(c, c + 1))
-                for d in DIMS: rows.append((score(np.c_[V, np.full(len(V), d)], S)[0], flips + work(e), e, d))
+                S = join(n.S, X, slice(c, c + 1)); shows = MIRRORED if glass and not e.get("in_ring") and any(mirrored(n.cam, p, full[c], q.room) for p in glass) else 0.
+                for d in DIMS: rows.append((score(np.c_[V, np.full(len(V), d)], S)[0], flips + work(e) + shows / WORK, e, d))
         T = np.array([r[0] - WORK * r[1] for r in rows]); pick = [divmod(int(np.argmax(np.where(own == k, T, -1e9))), len(V)) for k in range(len(W0))]
 
         def setup(k):
