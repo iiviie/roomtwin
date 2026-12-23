@@ -28,7 +28,7 @@ def test_wrong_input_gives_one_sentence_that_helps(room, tmp_path):
 
 
 def test_the_list_and_the_light_mean_the_same_numbers(room, capsys):
-    t = said(capsys, "shots", room, "--list"); J = spec.load(room / "room.json"); L = spec.in_order(J["shots"]); assert all(f"{i:3d}. " in t and s["name"] in t for i, s in enumerate(L, 1)); assert t.index("In the evening") < t.index("By day") < t.index("Your own")
+    t = said(capsys, "shots", room, "--list"); J = spec.load(room / "room.json"); L = spec.in_order(J["shots"]); assert all(f"{i:3d}. " in t and s["name"] in t for i, s in enumerate(L, 1)); assert t.index("In the evening") < t.index("By day") < t.index("Looking around")
     n = next(i for i, s in enumerate(L, 1) if s["group"] == "desk"); before = (room / "room.json").read_text(); t = said(capsys, "light", room, "--shot", n); assert L[n - 1]["name"] in t and "lamps as they are in the room today" in t and all(s in t for s in L[n - 1]["steps"]); assert (room / "room.json").read_text() == before      # explaining changes nothing
 
 

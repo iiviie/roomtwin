@@ -78,14 +78,21 @@ misunderstood for this thing: rename all its corners. If a thing really stands w
 
 A length of a piece of furniture works from here on: `rt scale rooms/<name> --known "desk width=1.22"`.
 
-## 4. Room, shots, light
+## 4. Shots, Blender file, pictures
 
     rt objects rooms/<name>      # fits the furniture into room.json; check private/overlays/all_objects.jpg
-    rt shots rooms/<name> --aspect 16:9 9:16      # wishes: --shot MCU --wish background=shelf seat=desk; --shot BROLL films a thing, nobody in it
-    rt light rooms/<name> --shot 1       # --when night for the evening
-    rt blend rooms/<name>        # work/room.blend and work/room.glb, with the shots and light settings in it
+    rt shots rooms/<name>        # evening and day, phone sideways and upright: 2 to 4 minutes. Prints the list with points
+    rt blend rooms/<name>        # work/room.blend with shots, light and panel data in it: 2 to 4 minutes, plus waiting for the queue
+    rt pictures rooms/<name>     # every shot as a finished picture, work/shots/sheet.jpg with all: half a minute each. Run it in the background
 
-A step that is not in this version yet says so in one sentence. Tell the user; do not build a replacement.
+- Wishes: `rt shots rooms/<name> --when night --aspect 9:16 --kind talk --wish background=shelf seat=desk`. Kinds: talk (to the camera), desk (working at it), wide (small in the room), detail (a thing, nobody in it).
+  New shots replace older planned ones of the same time of day, shape and kind. Frames the user kept in Blender ("Keep this frame") are never replaced and come along when `rt blend` builds the file again.
+- `rt shots rooms/<name> --list --steps` prints what to do for each shot. `rt light rooms/<name> --shot 3` explains the light of number 3 and what else would help (`--when day` for daylight).
+- `rt view rooms/<name>` opens the room in the browser; with `--phone` also on a phone in the same Wi-Fi. Then everybody in that network can see the room, so only when the user wants it.
+- **Look** (Read) at `sheet.jpg` and at the single pictures of the first three shots before you recommend anything: is the person well placed, is the light plausible, does anything look broken? The points do not see everything.
+
+How the user opens the file: `addon/open_room.sh <room.blend>`, or once `addon/build_extension.sh --install` (ask first: it adds a panel to their Blender), then a double click. The tab "Room" at the right (key N) has everything:
+shots, live points while they move the camera, "Improve this frame", "Keep this frame", the steps, light, pictures. Do not click around in a Blender the user has open.
 
 ## 5. When to ask the user, and when not
 

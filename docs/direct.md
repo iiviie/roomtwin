@@ -20,7 +20,11 @@ p = direct.plan(J, group=None, when="night", aspect="16:9", k=6, wish=None)    #
 direct.write(J, p)                       # into J. Older generated shots for the same time of day, picture shape and group make room; what people made by hand is never touched
 direct.save("rooms/demo/room.json", p)   # the same for the file; a room built from parts/ also gets parts/zz_direct.json, so that building it again keeps the shots
 r = direct.improve(J, view, "night")     # {"now": {"score", "scores", "good", "bad"}, "changes": [...], "shots": [the improved shot], "light_presets", "note"}: also goes into write()
+r = direct.rate(J, view)                 # {"score", "scores", "good", "bad", "fix", ...} in under a tenth of a second: the live number of the panel and the browser page, the same as in the plan
 ```
+
+The Blender panel does not wait for any of this: it talks to `python -m roomtwin.direct.helper`, a process that takes one question per line and answers per line. `rate` also runs in Blender's own Python;
+`plan` and `improve` need the project's (`.venv`), because they need numba. `improve(..., leave=("light", "clear"))` changes only phone and person: the browser page uses that, since its light is baked.
 
 `group`: `"talk"` (you talk to the camera), `"desk"` (you work or explain something at the desk), `"wide"` (you in the room), `"detail"` (a thing, nobody in it), `None` = a mix of all (3, 1, 1, 1 of six).
 `wish` is the one of `compose.find_shots` (seat, lens, side, background ...). The first run on a computer compiles for about half a minute and says so; after that a plan takes 20 to 35 seconds, `improve` 3 to 8.
@@ -36,7 +40,7 @@ A normal shot of `room.json` ([design.md](design.md)) and:
 | `dress` | what to clear away or move first: `[{"id", "do": "take_away" or "move", "pos"?, "yaw_deg"?, "why"}]`. `spec.with_dress(J, shot["dress"])` is the room afterwards |
 | `idea` | the picture idea that carries it: `{"name", "why", "guides": [{"kind": "line", "rect" or "point", "xy": [[x, y], ...], "label"?}]}`, x and y from 0 to 1 from the top left corner, to draw over the picture |
 | `steps`, `why`, `but` | one ordered list of what to do; up to three reasons; the one drawback, or "" |
-| `group`, `when`, `by` | see above; `"day"` or `"night"`; `"direct"` = generated, may be replaced |
+| `group`, `when`, `by` | see above; `"day"` or `"night"`; `"direct"` = generated, may be replaced; `"me"` = kept by hand in Blender, never replaced. Lists show the planned ones first (`spec.in_order`) |
 | `steady` | average frame score when phone and person end up a few centimetres off |
 
 ## How it decides

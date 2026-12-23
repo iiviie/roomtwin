@@ -17,7 +17,8 @@ import glob, os, sys; from PIL import Image, ImageOps
 os.makedirs(sys.argv[1], exist_ok=True)
 for f in glob.glob("data/room1/images/*.[Jj][Pp]*"): i = ImageOps.exif_transpose(Image.open(f)).convert("RGB"); i.thumbnail((1600, 1600)); i.save(os.path.join(sys.argv[1], os.path.splitext(os.path.basename(f))[0] + ".jpg"), quality=85)
 P
-$PY roomtwin/gpulock.py -- $BLENDER -b --factory-startup --python-exit-code 3 --python roomtwin/blend/make.py -- $J $B --session $S --cams $CAMS --photos $OUT/photos 2>&1 | grep -E "^(BUILD|SAVED|METER|BLEND)|Error" | grep -v "Not freed"
+if [ $S = A ]; then $PY -m roomtwin.cli blend rooms/room1      # the room as it is now: the same command as for every room; the old file stays as room_before.blend
+else $PY roomtwin/gpulock.py -- $BLENDER -b --factory-startup --python-exit-code 3 --python roomtwin/blend/make.py -- $J $B --session $S --cams $CAMS --photos $OUT/photos 2>&1 | grep -E "^(BUILD|SAVED|METER|BLEND)|Error" | grep -v "Not freed"; fi
 [ "$1" = --looks ] || exit 0
 C="$PY -m roomtwin.blend.compare $J $CAMS --photos data/room1/images --session $S --samples 48 --out $OUT/compare_$S"
 if [ $S = B ]; then $C --long 1100 --views 7287,7289,7291,7292,7293

@@ -157,7 +157,7 @@ def listed(J):
 def print_shots(J, long=False):
     head = None
     for i, s in enumerate(listed(J), 1):
-        h = f"{'By day' if s['when'] == 'day' else 'In the evening'}, {'upright' if s.get('aspect') == '9:16' else 'sideways'}" if s.get("by") == "direct" else "Your own"
+        h = f"{'By day' if s['when'] == 'day' else 'In the evening'}, {'upright' if s.get('aspect') == '9:16' else 'sideways'}" if s.get("by") == "direct" else "Kept by you" if s.get("by") == "me" else "Looking around"
         if h != head:
             say(f"\n{h}"); head = h
         q = s.get("scores") or {}; pts = f"{s['score']:.0f}" if s.get("score") is not None else ""

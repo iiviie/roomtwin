@@ -65,8 +65,11 @@ score_light(J, view, preset) -> {"total", "terms", "why", "fix"}
 # direct: frame, light and clearing up decided together
 plan(J, group=None, when="night", aspect="16:9", k=6, wish=None) -> {"shots": [...], "light_presets": {...}, "note"};  write(J, plan) -> J
 improve(J, view, when) -> {"now": {"score", "scores", "good", "bad"}, "changes": [{"kind", "say", "gain", "score"}], "shots": [improved], "light_presets", "note"}
+rate(J, view) -> {"score", "scores": {"frame", "light"}, "good": [str], "bad": [str], "fix", "rejected", "lux", "shot"}      THE number of a view: panel, browser page and plan all use it; under 0.1 s, needs no numba
+keep(path, shots, presets) -> J     frames somebody kept in Blender ("by": "me") go into room.json and parts/zz_mine.json
 # blend (inside Blender)
 blend.build(J) -> {id: object};  blend.render(...);  blend.export_glb(path)
+blend.state.room(scene), .view(scene), .light(scene)      the open file read back as room.json, camera and light set-up, with everything people have moved in it
 ```
 
 `score_view` works on small buffers (object id, depth, luminance) drawn from `spec.boxes`; Blender-side checks may feed it real id and depth
@@ -79,11 +82,12 @@ roomtwin new photos/ --out rooms/x        cameras, scale, shell, depth         (
 roomtwin scale rooms/x --known "desk width=1.20"     corrects the size of everything, at any time
 roomtwin wall rooms/x 2 --move 0.12       corrects one wall by hand
 roomtwin objects rooms/x                  keypoint tasks → answers → fit → room.json      (a Claude session answers the tasks, or a click page)
-roomtwin blend rooms/x                    room.blend + room.glb
-roomtwin shots rooms/x                    finds shots, writes them into room.json and the .blend, prints reasons
-roomtwin light rooms/x                    light advice
-python -m roomtwin.direct rooms/x/room.json --write          plans complete shots with their light and writes them into room.json
-roomtwin build photos/ --out rooms/x      all of the above
+roomtwin shots rooms/x                    plans complete shots with their light (evening and day, sideways and upright), writes them into room.json, prints them
+roomtwin blend rooms/x                    room.blend + room.glb; frames kept in the old file come along
+roomtwin pictures rooms/x                 every shot as a finished picture, and a sheet
+roomtwin view rooms/x                     the room in the browser (--phone: also in the same Wi-Fi)
+roomtwin light rooms/x --shot 1           explains the light of one shot; changes nothing
+roomtwin build photos/ --out rooms/x      new, objects, shots, blend
 roomtwin status rooms/x; roomtwin doctor  what is there and what is missing
 ```
 
