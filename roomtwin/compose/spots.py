@@ -79,10 +79,10 @@ def phone_fits(A, stands, n, x, y, z):
 def person_fits(A, G, q, t):
     """May the person be there? Seats on an edge are moved onto it."""
     x, z = q[QX], q[QZ]
-    if G.rule[t] == 0: return inside(A.poly, x, z, .25) and clear(A.boxes, A.chair0 if G.chair[t] else len(A.boxes), x, z, .26, .1, 1.8)
+    if G.rule[t] == 0: return inside(A.poly, x, z, .25) and clear(A.boxes, A.chair0 if G.chair[t] else len(A.boxes), x, z, .26, .04, 1.8)
     if G.rule[t] == 1:
         if math.hypot(x - A.chair_home[0], z - A.chair_home[1]) < .10: return True
-        return inside(A.poly, x, z, .32) and clear(A.boxes, A.chair0, x, z, .30, .1, 1.2)
+        return inside(A.poly, x, z, .32) and clear(A.boxes, A.chair0, x, z, .30, .04, 1.2)
     ax, az, bx, bz = G.edge[t]
     if G.rule[t] == 2:
         dx, dz = bx - ax, bz - az; s = min(1., max(0., ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))); q[QX], q[QZ] = ax + s * dx, az + s * dz
@@ -191,6 +191,11 @@ def walls_behind(poly, P, Q):
 
 # ------------------------------------------------------------------------------------------------ the lists
 
+def worktop(o):
+    """A desk, or a table high and wide enough to work at; not a folding table for the floor."""
+    return o["kind"] in ("desk", "table") and .55 < o["pos"][1] + spec.size_of(o)[1] < .9 and spec.size_of(o)[0] > .7
+
+
 def at_front(o, x, z):
     """Are hips at (x, z), numbers or arrays, sitting at the front of this desk?"""
     lx, lz = spec.yaw_xz(-o.get("yaw_deg", 0.), x - o["pos"][0], z - o["pos"][2]); w, _, d = spec.size_of(o); return (abs(lx) < w / 2 + .2) & (lz > d / 2) & (lz < d / 2 + NEAR)
@@ -214,12 +219,12 @@ class Spots:
             t = kind("fixed", None, pp, p.get("seat_h", .47), ch, math.radians(p.get("yaw_deg", 0)), math.radians(8) if "yaw_deg" in p else 9., (p["pos"][0], p["pos"][2], 0, 0), 3); spots.append((p["pos"][0], p["pos"][2], t))
         else:
             if ok("standing", "stand", "floor"):
-                t = kind("standing", None, "standing", 0., 2 if seat and seat.get("movable", True) else 0); spots += [(x, z, t) for x, z in grid if inside(A.poly, x, z, .25) and clear(A.boxes, A.chair0 if seat and seat.get("movable", True) else len(A.boxes), x, z, .26, .1, 1.8)]
-            desks = [o for o in J["objects"] if o["kind"] in ("desk", "table") and .55 < o["pos"][1] + spec.size_of(o)[1] < .9 and spec.size_of(o)[0] > .7]
+                t = kind("standing", None, "standing", 0., 2 if seat and seat.get("movable", True) else 0); spots += [(x, z, t) for x, z in grid if inside(A.poly, x, z, .25) and clear(A.boxes, A.chair0 if seat and seat.get("movable", True) else len(A.boxes), x, z, .26, .04, 1.8)]
+            desks = [o for o in J["objects"] if worktop(o)]
             near_desk = lambda x, z: any(at_front(o, x, z) for o in desks)
             if seat and seat.get("movable", True) and ok("chair", S.seat, seat["kind"], "desk"):
                 t = kind("chair", S.seat, "talking", seat_h, 1, rule_=1); here = [(float(A.chair_home[0]), float(A.chair_home[1]))]
-                here += [(x, z) for x, z in grid if inside(A.poly, x, z, .32) and clear(A.boxes, A.chair0, x, z, .30, .1, 1.2)]; spots += [(x, z, t) for x, z in here if wish is None or wish != "desk" or near_desk(x, z)]
+                here += [(x, z) for x, z in grid if inside(A.poly, x, z, .32) and clear(A.boxes, A.chair0, x, z, .30, .04, 1.2)]; spots += [(x, z, t) for x, z in here if wish is None or wish != "desk" or near_desk(x, z)]
             for o in desks if ok("desk", "chair") else []:      # working at the desk: the body faces it, the phone looks from the side
                 w, h, d = spec.size_of(o); yaw = o.get("yaw_deg", 0.)
                 t = kind("desk", o["id"], "talking", seat_h, int(seat is not None), math.radians(yaw + 180), math.radians(20), rule_=1 if seat else 0, busy_=1)
@@ -229,6 +234,7 @@ class Spots:
             for o in J["objects"]:
                 if o["kind"] not in ("bed", "mattress", "sofa") or not ok(o["kind"], o["id"], "edge"): continue
                 w, h, d = spec.size_of(o); yaw = o.get("yaw_deg", 0.); top = o["pos"][1] + (min(h, .52) if o["kind"] == "bed" else o.get("seat_h", .43) if o["kind"] == "sofa" else h) - .03
+                if top < .25 and wish is None: continue                            # nobody sits down on a mattress on the floor to talk to a phone, unless they ask for it
                 for nx, nz, L, r in ((1, 0, d, w), (-1, 0, d, w), (0, 1, w, d)) if o["kind"] != "sofa" else ((0, 1, w, d),):
                     at = lambda s, out: (lambda q: (o["pos"][0] + q[0], o["pos"][2] + q[1]))(spec.yaw_xz(yaw, nx * out + (0 if nx else s), nz * out + (s if nx else 0)))
                     free = [s for s in np.linspace(-L / 2 + .3, L / 2 - .3, max(2, round((L - .6) / .3) + 1)) if L > .6 and inside(A.poly, *at(s, r / 2 + .3), .12) and clear(A.boxes, A.chair0, *at(s, r / 2 + .3), .14, .03, .45)

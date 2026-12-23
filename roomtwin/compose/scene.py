@@ -53,6 +53,9 @@ LITTER = .55                                       # small things on the floor t
 DARK_HOLE = .4                                     # an open door to a dark corridor behind somebody: eyes wait for who comes in
 # Small lamps that are on and in the picture ("practical lights"): how much of the idea one of them is worth
 PRACTICAL = {"lamp": .7, "fairy": .65, "pendant": .55}
+FAINT = .15, .3                                    # what is left of that in a bright room: (a lamp, fairy lights, whose bulbs are seen as bright dots anyway)
+BARE_TUBE = 15.
+CLUTTERED = .15                                    # one small thing on a desk or shelf that a tidy person would put away
 TALL_KIND = ("wardrobe", "shelf", "curtain", "column")      # upright masses that can frame a person from the side of the picture; so can the leaf of an open door
 
 CALLED = {"frame": "picture", "rounded_box": "box", "office_chair": "chair", "note_grid": "notes", "wall_plate": "switch", "mesh": "thing", "blob": "heap", "tube": "tube light", "ring": "ring light"}
@@ -275,7 +278,7 @@ class Scene:
             notice[i] = o.get("interest", max([spec.KINDS.get(kind, (0, .4))[1]] + [.7 for t in tags if t in ("books", "plant")]))
             detail[i] = o.get("detail", max([DETAIL_TAG.get(t, 0) for t in tags] + [DETAIL_KIND.get(kind, 0)])); frame[i] = int("frame" in tags and not g); tall[i] = kind in TALL_KIND and h > 1.4 or k.endswith("_leaf")
             nice[i] = 0. if rival[i] >= .3 else max([NICE_TAG.get(t, 0) for t in tags] + [NICE_KIND.get(kind, 0)])
-            low = o.get("tidy") == "remove" and not spec.support(o) and o["pos"][1] < .1; mess[i] = max([MESS_TAG.get(t, 0) for t in tags] + [MESS_KIND.get(kind, 0) if o.get("movable") else 0, LITTER if low else 0])
+            low = o.get("tidy") == "remove" and not spec.support(o) and o["pos"][1] < .1; mess[i] = max([MESS_TAG.get(t, 0) for t in tags] + [MESS_KIND.get(kind, 0) if o.get("movable") else 0, LITTER if low else CLUTTERED if o.get("tidy") == "remove" else 0])
             if kind in ("bed", "mattress") and "unmade_bed" in tags and any("unmade_bed" in q.get("tags", []) and q["id"] != k and q["kind"] not in ("bed", "mattress") for q in all_there): mess[i] = MADE
         self.notice = notice; self._rival = rival
         # surfaces: floor, ceiling, quads, then 6 faces per box (+x -x +y -y +z -z in the box's own axes), then the person's clothes
@@ -366,11 +369,24 @@ class Scene:
                 v = spec.screen_in(o); emit[self.surface[o["id"], int(o["kind"] == "laptop")] + 4] = .6 * v
                 if v > 0: rival[self.gid[o["id"]]] = max(rival[self.gid[o["id"]]], RIVAL_TAG["screen_on"])
         rival_ms = np.where(rival == .8, .25, rival)                             # in a desk tutorial the screen belongs to the topic
+        for o in L:                                # a lit tube without a shade is the first thing anybody sees in a picture, however thin it is
+            if o["kind"] == "tube" and o["on"] and o["id"] in self.gid: rival[self.gid[o["id"]]] = BARE_TUBE
         flux = sum(o["lumens"] for o in L if o["on"]); self.bounce = flux * self.rho / (self.skin_m2 * (1 - self.rho)) + .5 + (key[1] if key else 0.)
         lum = np.concatenate([self.albedo[:self.room_surfaces] * (E + self.bounce) / math.pi, np.zeros(NPART)]) + emit
         self.A = self.A._replace(boxes=np.ascontiguousarray(B), lum=lum, lamps=np.concatenate(lamps) if lamps else np.zeros((0, 8)), lamp_id=np.array(lamp_id, np.int64), box_light=np.array([ids.index(o) if o in ids else -1 for o in self.owner], np.int64), bounce=float(self.bounce),
-                                 key=float(key[0]) if key else 0., rival=np.append(rival, 0.), rival_ms=np.append(rival_ms, 0.), prac=np.array(prac, float).reshape(-1, 6))
+                                 key=float(key[0]) if key else 0., rival=np.append(rival, 0.), rival_ms=np.append(rival_ms, 0.), prac=self._glow(np.array(prac, float).reshape(-1, 6), L))
         return self
+
+    def _glow(self, prac, L):
+        """A small lamp only glows when the wall beside it gets more light from it than from the rest of the room: at 1700 lumens from the ceiling tube a 70 lumen lamp is a thing, not a light.
+        Its worth is scaled by the share it has of the light 35 cm away from it."""
+        by = {o["id"]: o for o in L}
+        for k, i in enumerate(self.prac_ids):
+            r = prac[:, 4] == k; P, w = prac[r, :3], prac[r, 3] * .35; near = np.linalg.norm(P[:, None] - P[None], axis=2) < .3; own = by[i]["lumens"] * ((near @ w) if by[i]["kind"] == "fairy" else 1.) / (4 * math.pi * .35 ** 2); rest = np.full(len(P), max(self.bounce, .5))
+            for o in L:
+                if o["on"] and o["id"] != i: s = self._lamp_alone(o)[0]; d2 = ((P[:, None] - s[None, :, :3]) ** 2).sum(-1) + .05; rest += .5 * o["lumens"] * (s[:, 6] / d2).sum(1)
+            prac[r, 5] *= np.maximum(FAINT[by[i]["kind"] == "fairy"], np.interp(own / (own + rest), (.08, .45), (0., 1.)))
+        return prac
 
     def _lamp_alone(self, o):
         """(samples, glowing area, lux on every surface) of one lamp at one lumen."""

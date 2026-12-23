@@ -38,7 +38,7 @@ IDEA = np.array([        # sett lamp layr line fram thrd calm
     (.40, .45, .50, .45, .50, .20, .15),
     (.30, .60, .45, .35, .00, .20, .35)])
 STAKE = .18                                        # what a picture without any idea loses at most. It has to stay below what a clear fault costs (tests/compose/test_sanity.py: every faultless frame beats every faulty one)
-FULL = .70                                         # interest from which on more ideas add nothing: one strong and one fair idea
+FULL = .85                                         # interest from which on more ideas add nothing: two strong ones
 CRITICAL = np.array([1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 0, 1, 1] + [0] * (NT - IDEA0), bool) & (WEIGHTS >= .03)       # one of these being bad sinks the shot
 CRITICAL[3, VERTICALS] = True                      # a wide shot is about the room: walls that fall over ruin it
 # how good a term usually is in a decent shot: a reason that is true of every shot says nothing about this one
@@ -118,7 +118,7 @@ def grade(raw, col, tall, T, n):
     T[TIDY] = 1 - .85 * trap(raw[TIDY], .10, .9, 98., 99.)
     # ideas: how strong each is, 0 = not there
     T[SETTING] = raw[SETTING]; T[LAMPS] = raw[LAMPS]; T[FRAME_IN] = raw[FRAME_IN]
-    T[LAYERS] = trap(raw[LAYERS], .60, .97, 98., 99.) * T[CLEAR] * T[FRONT]     # what stands before you is no layer. middle and far ground are nearly always there; the idea is that something near completes them
+    T[LAYERS] = trap(raw[LAYERS], .60, .97, 98., 99.) * T[CLEAR] * T[FRONT] * (.35 + .65 * min(1., raw[SETTING] + raw[LAMPS]))      # depth needs somewhere to go: with a bare wall at the far end the thing in front only gets in the way. What stands before you is no layer. middle and far ground are nearly always there; the idea is that something near completes them
     T[LINES] = trap(raw[LINES], .10, .38, 98., 99.)
     T[THIRD] = raw[THIRD] * trap(off, .05, .10, .18, .26)                      # what balances you on the other side, and you off the middle
     T[CALM] = trap(off, -2., -1., .04, .11) * trap(raw[CLUTTER], -2., -1., .02, .06) * T[TIDY] * trap(raw[RIVALS], -2., -1., .04, .2)

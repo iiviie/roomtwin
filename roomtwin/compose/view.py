@@ -239,9 +239,9 @@ def measure(buf, ext, col, raw):
     if good.max() > .2: X_["nice_group"] = int(good.argmax())
     # the side of the picture you are not on: is something worth looking at there?
     right = raw[PLACE_X] < .5; other = np.bincount(group[bg & (Z > ze + .1) & ((x + .5 > W / 2) == right)], minlength=len(buf["nice"])) / S.size; raw[THIRD] = min(1., (buf["nice"] * np.minimum(1, other / .05)).sum())
-    mess = np.bincount(group[bg], minlength=len(buf["rival"])) / S.size / MESSY; mess = np.minimum(1, mess) * buf.get("mess", np.zeros(len(mess))); raw[TIDY] = min(1., mess.sum()); X_["mess_groups"] = [int(i) for i in np.argsort(-mess) if mess[i] > .08][:4]
-    # small lamps that are on: seen, behind, clear of the head, and in a room darker than the face, or nobody notices that they are on
-    got = {}; dim = .3 + .7 * terms.trap(buf["face_L"] - np.partition(L.ravel(), L.size // 2)[L.size // 2], -22., 6., 98., 99.)
+    mess = np.bincount(group.ravel() if hero else group[bg], minlength=len(buf["rival"])) / S.size / MESSY; mess = np.minimum(1, mess) * buf.get("mess", np.zeros(len(mess))); raw[TIDY] = min(1., mess.sum()); X_["mess_groups"] = [int(i) for i in np.argsort(-mess) if mess[i] > .08][:4]
+    # small lamps that are on: seen, behind and clear of the head
+    got = {}
     for lx, ly, lz, w, k, v in buf.get("lamps", ()):
         r, c = int(ly * H), int(math.floor(lx * H))
         if lz < (.4 if hero else .85) * ze or not (0 <= r < H and 0 <= c < W) or (S[r, c] and not hero) or Z[r, c] < lz - .13: continue
@@ -249,8 +249,8 @@ def measure(buf, ext, col, raw):
         if k not in X_.setdefault("lamps", []): X_["lamps"].append(int(k))
         raw[THIRD] = max(raw[THIRD], v * min(1., got[k]) * ((lx * H > W / 2) == right))
     q_ = 1.
-    for k, w in got.items(): q_ *= 1 - next(v for *_, i, v in buf["lamps"] if i == k) * min(1., w)
-    raw[LAMPS] = dim * (1 - q_)
+    for k, w in got.items(): q_ *= 1 - max(v for *_, i, v in buf["lamps"] if i == k) * min(1., w)
+    raw[LAMPS] = 1 - q_
     # near, middle, far
     zb = Z[bg]; fg, mid = (zb < .75 * ze).sum() / n_bg, ((zb >= .75 * ze) & (zb < ze + 1)).sum() / n_bg; far = (zb >= ze + 1).sum() / n_bg
     raw[LAYERS] = (terms.trap(fg, 0, .04, .22, .4) + terms.trap(mid, .02, .10, 98, 99) + terms.trap(far, .05, .2, 98, 99)) / 3

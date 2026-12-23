@@ -208,7 +208,7 @@ class Search:
         """Sitting at a desk?"""
         sits = np.array([l["what"] in ("chair", "desk", "fixed") for l in self.places.labels] + [False]); t = Q[:, QT].astype(int); near = np.zeros(len(Q), bool)
         for o in self.S.J["objects"]:
-            if o["kind"] in ("desk", "table"): near |= spots.at_front(o, Q[:, QX], Q[:, QZ])
+            if spots.worktop(o): near |= spots.at_front(o, Q[:, QX], Q[:, QZ])
         return near & (t >= 0) & sits[np.maximum(t, -1)]
 
     def score(self, Q, size=None, wished=True):

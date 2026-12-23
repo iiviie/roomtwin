@@ -25,7 +25,7 @@ def side_of(o, x, z):
 
 def where(S, x, z, n=2, skip=()):
     """"60 cm in front of the desk, 90 cm left of the bed": the nearest big things, or the nearest wall."""
-    near = sorted((side_of(o, x, z) + (o["id"],) for o in S.J["objects"] if o["kind"] in LANDMARKS and not spec.is_seat(o) and o["id"] not in skip and o["pos"][1] < .3 and max(spec.size_of(o)) > .35), key=lambda t: t[0])
+    near = sorted((side_of(o, x, z) + (o["id"],) for o in S.J["objects"] if o["kind"] in LANDMARKS and not spec.is_seat(o) and o.get("tidy") != "remove" and o["id"] not in skip and o["pos"][1] < .3 and max(spec.size_of(o)) > .35), key=lambda t: t[0])
     say = [f"{metres(d)} {s} the {S.name(S.groups.index((S.by_id[i]['kind'], i)))}" for d, s, i in near[:n] if .04 < d < 2.5]
     if len(say) < n: d, w = min((float(abs((np.array([x, z]) - w["A"]) @ w["n"])), w["i"]) for w in S.walls); say.append(f"{metres(d)} from {wall_name(S, w)}")
     return ", ".join(say)
@@ -168,8 +168,8 @@ def support_of(F, V):
 
 
 def desk_near(S, x, z):
-    from .spots import at_front
-    return next((o for o in S.J["objects"] if o["kind"] in ("desk", "table") and at_front(o, x, z)), None)
+    from .spots import at_front, worktop
+    return next((o for o in S.J["objects"] if worktop(o) and at_front(o, x, z)), None)
 
 
 def person_place(F, lab, V):
@@ -177,7 +177,7 @@ def person_place(F, lab, V):
     S, x, z = F.S, V[PX], V[PZ]; what = lab["what"]
     if what == "fixed": return "where you are", "Stay where you are"
     if what == "standing":
-        near = sorted((side_of(o, x, z)[0], o["id"]) for o in S.J["objects"] if o["kind"] in LANDMARKS and not spec.is_seat(o) and o["pos"][1] < .3 and max(spec.size_of(o)) > .35)
+        near = sorted((side_of(o, x, z)[0], o["id"]) for o in S.J["objects"] if o["kind"] in LANDMARKS and not spec.is_seat(o) and o.get("tidy") != "remove" and o["pos"][1] < .3 and max(spec.size_of(o)) > .35)
         return f"standing by the {S.name(S.groups.index((S.by_id[near[0][1]]['kind'], near[0][1])))}" if near and near[0][0] < .75 else "standing in the middle", f"Stand {where(S, x, z)}"
     if what in ("bed", "mattress", "sofa"): n = S.name(S.groups.index((S.by_id[lab["id"]]["kind"], lab["id"]))); return f"on the edge of the {n}", f"Sit on the edge of the {n}, {where(S, x, z, 1, (lab['id'],))}"
     chair = f"the {S.name(S.groups.index((S.by_id[S.seat]['kind'], S.seat)))}" if S.seat else "a chair"; d = desk_near(S, x, z); home = math.hypot(x - S.A.chair_home[0], z - S.A.chair_home[1]) < .12

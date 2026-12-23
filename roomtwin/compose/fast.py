@@ -204,7 +204,7 @@ def shade(A, P, C, cnt, lab, lit, order, lum):
 
 
 @fast
-def _lamps(A, P, ids, iz, subj, Lm, face_L, hero, right, ext, raw):
+def _lamps(A, P, ids, iz, subj, hero, right, ext, raw):
     """Small lamps that are on, see view.measure."""
     H, W = ids.shape; got, worth = np.zeros(16), np.zeros(16); hh = ext[HH]; hw = .72 * hh; asp = P[TU] / P[TV]
     for i in range(len(A.prac)):
@@ -212,11 +212,11 @@ def _lamps(A, P, ids, iz, subj, Lm, face_L, hero, right, ext, raw):
         if z < (.4 if hero else .85) * ext[ZE] or z < .1 or not (0 <= u < 1 and 0 <= v < 1): continue
         x = u * asp; r, c = int(v * H), int(math.floor(x * H))
         if c >= W or (subj[ids[r, c]] and not hero) or iz[r, c] * (z - .13) > 1: continue
-        k = int(q[4]) % 16; worth[k] = q[5]; got[k] += q[3] * (1. if hero else terms.trap(math.hypot((x - ext[HX]) / (hw / 2), (v - ext[HY]) / (hh / 2)), 1.25, 1.9, 98., 99.))
+        k = int(q[4]) % 16; worth[k] = max(worth[k], q[5]); got[k] += q[3] * (1. if hero else terms.trap(math.hypot((x - ext[HX]) / (hw / 2), (v - ext[HY]) / (hh / 2)), 1.25, 1.9, 98., 99.))
         if (x * H > .5 * W) == right: raw[THIRD] = max(raw[THIRD], q[5] * min(1., got[k]))
     t = 1.
     for k in range(16): t *= 1 - worth[k] * min(1., got[k])
-    raw[LAMPS] = (.3 + .7 * terms.trap(face_L - Lm, -22., 6., 98., 99.)) * (1 - t)
+    raw[LAMPS] = 1 - t
 
 
 @fast
@@ -250,9 +250,10 @@ def measure(A, P, ids, iz, lab, cnt, order, k, stops, lux, hidden, ext, col, raw
     face_L, bright, tagged = lab[room, 0] if P[POSE] >= 0 else 60., 0., 0.; seen = np.zeros(ng)
     for i in range(k):
         s = order[i]
+        if hero or not subj[s]: seen[A.group[s]] += cnt[s]
         if subj[s]: nS += cnt[s]; continue
         bright += cnt[s] * glare(lab[s, 0], face_L)
-        tagged += rival[A.group[s]] * cnt[s]; seen[A.group[s]] += cnt[s]
+        tagged += rival[A.group[s]] * cnt[s]
     mirror = 0.
     for j in range(len(A.mirrors)):
         ms, mu, mv, _ = mirror_seen(A, P, j)
@@ -313,7 +314,7 @@ def measure(A, P, ids, iz, lab, cnt, order, k, stops, lux, hidden, ext, col, raw
     for g in range(ng): t += A.nice[g] * min(1., behind[g] / N / .06)
     raw[SETTING] = min(1., t); t = u = 0.
     for g in range(ng): t += A.nice[g] * min(1., other[g] / N / .05); u += A.mess[g] * min(1., seen[g] / N / MESSY)
-    raw[THIRD] = min(1., t); raw[TIDY] = min(1., u); _lamps(A, P, ids, iz, subj, Lm, face_L, hero, right, ext, raw)
+    raw[THIRD] = min(1., t); raw[TIDY] = min(1., u); _lamps(A, P, ids, iz, subj, hero, right, ext, raw)
     raw[MERGER] = 0.
     if not hero:
         w3 = max(1, int(H / 60 + .5)); m_h = 0.
