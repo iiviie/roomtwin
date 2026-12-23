@@ -27,7 +27,7 @@ from .rooms import Room, say
 STEPS = ("photos", "cameras", "mono", "frame", "depth", "shell")
 MODEL_PY = ROOT / "envs/mast3r/bin/python"
 LOCK = [sys.executable, str(ROOT / "roomtwin/gpulock.py"), "--"]
-SEC_PER_PAIR, SEC_PER_PHOTO = 9, 13             # measured on a busy M1 Pro
+SEC_PER_PAIR, SEC_PER_PHOTO = 6, 10             # measured on a busy M1 Pro
 
 
 def run(cmd, log, ok=(0,)):
@@ -79,11 +79,11 @@ def new(folder, out, known=(), known_file=None, gap_min=ph.GAP_MIN, redo=None):
     items = json.loads(listed.read_text())
     n = len(items); pairs = n * (n - 1) // 2
     step("cameras", (room.recon / "recon.npz").exists,
-         f"Where each photo was taken (MASt3R, {pairs} photo pairs, about {_minutes(pairs * SEC_PER_PAIR + 120)} when nothing else runs)",
+         f"Where each photo was taken (MASt3R, {pairs} photo pairs, about {_minutes(pairs * SEC_PER_PAIR + 60)} when nothing else runs)",
          lambda: _cameras(room))
     step("mono", (room.mono / "depths.npz").exists, f"Depth of each photo (MoGe-2, about {_minutes(n * SEC_PER_PHOTO + 20)})", lambda: _mono(room))
     step("frame", room.cams.exists, "Floor, up and scale", lambda: measure(room, known, known_file))
-    step("depth", (room.depth / "stats.json").exists, f"Depth in metres (about {_minutes(15 * n)})",
+    step("depth", (room.depth / "stats.json").exists, f"Depth in metres (about {_minutes(10 * n + 10)})",
          lambda: run([*LOCK, sys.executable, "-m", "roomtwin.metric_depth", "--scene", room.root], room.work / "log/depth.txt"))
     step("shell", room.shell_path.exists, "Walls, ceiling and openings", lambda: _shell(room, known))
     room.note(seconds={**room.report().get("seconds", {}), **took})

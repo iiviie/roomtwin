@@ -104,6 +104,10 @@ def test_a_real_reading_of_the_demo_photos(views, demo):
     assert np.median([r["worst_px"] for q in t.values() for r in q.values()]) < 1.5
     for what, true in (("desk width", 1.5), ("desk height", .74), ("bookshelf height", 1.75), ("laptop width", .31)):
         assert O.measured(A, views, what) == pytest.approx(true, abs=.03), what
+    truth = {o["id"]: o for o in demo["objects"]} | {"poster_1": next(o for o in demo["objects"] if o["id"] == "poster")}
+    d = {(i, n): np.linalg.norm(r["xyz"] - true_point(truth[i], true_at(truth[i]["kind"], n))) for i in ("desk", "shelf", "wardrobe", "laptop", "poster_1")
+         for n, r in t[i].items() if not n.startswith("foot_") and true_at(truth[i]["kind"], n)}
+    assert len(d) > 15 and np.median(list(d.values())) < .012 and np.percentile(list(d.values()), 90) < .03, d      # stiff things: about 1 cm
     door = next(o for o in A["objects"] if o["kind"] == "door")
     assert O._door_height(door, A, views) == pytest.approx(2.03, abs=.02)
     wrong = json.loads(json.dumps(A)); bed = obj(wrong, "bed")["points"]["IMG_4109"]

@@ -26,7 +26,7 @@ Status: work in progress. See `docs/` for the method log and A/B results.
 ```bash
 uv venv --python 3.12 .venv && uv pip install --python .venv -e . pytest
 .venv/bin/roomtwin doctor                                    # what is installed, what is missing, how to get it
-.venv/bin/roomtwin new ~/Desktop/photos --out rooms/x        # cameras, scale, walls: 20 to 30 minutes, nearly all waiting
+.venv/bin/roomtwin new ~/Desktop/photos --out rooms/x        # cameras, scale, walls: about 15 minutes for 14 photos
 .venv/bin/roomtwin objects rooms/x --tasks                   # the furniture: somebody with eyes names corners, the program checks them
 .venv/bin/roomtwin status rooms/x                            # what is done and what comes next
 ```

@@ -21,7 +21,7 @@ Do not use `--auto` unless the user asks for it.
   width? Without it all sizes can be about 5 % off; proportions are fine either way."
 - Fewer than 8 photos: say that 12 or more would be better, from every corner, standing, each piece of furniture in two photos from clearly different spots with its feet visible.
 
-## 2. Cameras, scale, walls (20 to 30 minutes, nearly all waiting)
+## 2. Cameras, scale, walls (about 15 minutes for 14 photos, longer when other heavy jobs run)
 
     rt new <photo folder> --out rooms/<name> [--known "ceiling=2.60"]
 
