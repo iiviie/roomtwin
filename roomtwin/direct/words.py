@@ -158,6 +158,8 @@ def reasons(D, f):
     else:
         good, bad = cw.facts(D.F, S, V, R, s, behind, f["lab"]); bad = [q for q in bad if not q[1].startswith(("nothing behind you says", "the light", "no lamp shines", "it is a simple", "it is dim", "light from", "the wall behind you is plain")) and " has to move first" not in q[1] and "behind you, so your face" not in q[1]]; why += [cap(t) + "." for k, _, t in good if k in ("depth", "use")]
     dark = b.faults(); bad += [(1.1 * (1 - b.total / 100), low(t)) for t in dark[:1] if b.total < 85]; bad += [(.3 if "glasses" in t else .6, low(t.rstrip("."))) for t in watch_out(b) if "glasses" in t or ("in the picture. Cover" in t or "in the picture. Close" in t) and not only_small(D, t)][:1]
+    cast = float(np.ravel(b.m.get("cast", 0))[0])
+    if cast > .04: bad.append((2.5 * cast, "your shadow shows on the wall behind you: one step further away from the wall makes it softer"))
     top = max(bad, default=(0, "")); return why[:3], cap(top[1].rstrip(".")) + "." if top[0] > .12 else ""
 
 
