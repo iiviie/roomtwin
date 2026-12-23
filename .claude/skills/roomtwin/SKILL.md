@@ -10,7 +10,8 @@ you, with the Read tool. Everything else is measured, never estimated by you.
 
 Run commands from the repository folder. `rt` below stands for `.venv/bin/python -m roomtwin.cli`.
 
-**Privacy.** The photos show a private home. Everything in `rooms/<name>/private` and `rooms/<name>/work` stays on this machine: never commit,
+**Privacy.** The photos show a private home. The pictures you open with Read go to Anthropic, like everything in this conversation. If the user asks where the photos go, say so; never
+claim that nothing leaves the computer. Apart from that, everything in `rooms/<name>/private` and `rooms/<name>/work` stays on this machine: never commit,
 upload or publish it, and never quote readable text or names from the photos in files that go into git (`answers.json`, `room.json`).
 Do not use `--auto` unless the user asks for it.
 

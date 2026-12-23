@@ -159,7 +159,7 @@ desk corner half behind the lamp (5.6 cm). The bed, whose corners lie under a bl
 The checker caught one real mistake (left and right of the bed in a photo taken from its side) and named the right corner. It did not catch a rug corner hidden behind a tripod foot (10 cm off) and the foot of a plant half behind
 the chair (17 cm off along the line of sight): two photos from similar directions agree on a wrong point. Comparing such points with the depth maps does not help (tried: the depth agrees to 1 % with the wrong points too).
 
-`--auto` lets the `claude` command do the reading. It is off by default because it sends the sheets, photos of a private home, to Anthropic.
+`--auto` lets the `claude` command do the reading. It is off by default because it sends the sheets, photos of a private home, to Anthropic. The same happens when you ask a Claude Code session to do the reading: the pictures it opens go to Anthropic. Only reading the sheets yourself keeps them on your computer.
 
 ## Colours
 

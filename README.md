@@ -69,7 +69,9 @@ the wall) and simple ideas that carry a picture (lamps glowing behind you, a fra
 
 ## What it cannot do
 
-- Make a room out of photos by itself: somebody, or Claude, has to point at the furniture. Fewer than 8 photos give a sketch.
+- Recognise furniture without help. The program finds the camera positions, walls, sizes and colours, but somebody has to look at the photos, name each thing and mark its corners. Claude can do that for
+  you, or you do it yourself (step 2 above).
+- Work from a handful of photos. With fewer than 8 too much is hidden or seen only once, and you get a rough layout. Take 12 or more.
 - Judge taste, faces or clothes. The person in the pictures is a mannequin of your height. Nobody but its makers has judged the pictures so far.
 - Know your lamps. One photo of a white sheet of paper per lamp would tell it ([docs/light.md](docs/light.md)).
 - Follow you: it plans fixed shots, no moving camera.
@@ -77,7 +79,10 @@ the wall) and simple ideas that carry a picture (lamps glowing behind you, a fra
 ## Private things stay private
 
 Photos, everything made from them, `.blend` files and pictures of a real room stay in folders that git ignores (`rooms/x/private`, `rooms/x/work`, `work/`). A `.blend` contains small copies of your photos: whoever gets the
-file gets them. Nothing is sent anywhere, except with `roomtwin objects --auto`, which says so.
+file gets them.
+
+The program itself works on your computer and sends your photos nowhere. **When Claude reads the photos, they go to Anthropic**, like any picture you show Claude: both when you ask Claude Code to build the room and
+with `roomtwin objects --auto`. If you do not want that, do step 2 yourself: `roomtwin objects rooms/x --tasks` writes the pictures and a guide for it.
 
 ## Reading on
 
