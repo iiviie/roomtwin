@@ -125,11 +125,11 @@ class ROOM_OT_cancel(Operator):
 
 
 class ROOM_OT_keep(Room, Operator):
-    bl_idname = "room.keep"; bl_label = "Keep this frame"; bl_description = "Put exactly what you see now, with this light and your place, into the list as a shot of its own. Save the file (Cmd or Ctrl + S) to have it tomorrow"
+    bl_idname = "room.keep"; bl_label = "Keep this frame"; bl_description = "Put exactly what you see now, with this light and your place, into the list as a shot of your own: a new search never replaces it. Save the file (Cmd or Ctrl + S) to have it tomorrow"
     def execute(self, ctx):
         sc = ctx.scene; q = state.view(sc)
         if not q: self.report({"INFO"}, "This is the place of a photo. Go to a shot first"); return {"CANCELLED"}
-        old = full(sc.camera); r = live.now["score"] or {}; same = not live.changed(); L = state.light(sc); name = free_name("My frame"); size = r.get("shot")
+        old = full(sc.camera); r = live.now["score"] or {}; same = not live.changed(); L = state.light(sc); name = free_name(f"{sc.camera.name} (kept)" if same and old.get("by") == "direct" else "My frame"); size = r.get("shot")
         group = "detail" if q.get("hero") else {"WS": "wide", "BROLL": "detail"}.get(size, "desk" if old.get("group") == "desk" else "talk") if q.get("subject") else None
         s = {**q, "name": name, "preset": name, "by": "me", "group": group, "when": moment(sc), "shot": size, "why": r.get("good", []), "fix": [t for t in [r.get("fix")] if t], **{k: old[k] for k in ("steps", "idea", "but") if same and k in old}}
         if r: s.update(score=round(r["score"]), scores={k: round(v) for k, v in r["scores"].items()})

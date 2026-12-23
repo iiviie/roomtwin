@@ -378,7 +378,7 @@ def build(J, session=None, tidy=False, cams=None, root=None):
     s.frame_start = 1; s.frame_end = len(J["shots"]); s["rt_presets"] = json.dumps(J.get("light_presets", {})); s["rt_lights"] = json.dumps(J["lights"]); s["rt_json"] = json.dumps({k: v for k, v in J.items() if k not in ("shots", "light_presets")}); s["rt_schema"] = SCHEMA; s["rt_room"] = json.dumps(J["room"])
     cam = next((o for o in shots.objects), None)
     if cam: s.camera = cam; phone.apply_aspect(s, cam.data["rt_aspect"], 1920)
-    first = J.get("start_preset", next(iter(J.get("light_presets", {})), None))
+    first = J.get("start_preset") if J.get("start_preset") in J.get("light_presets", {}) else next(iter(J.get("light_presets", {})), None)
     for n in [n for n in J.get("light_presets", {}) if n != first] + [first] * bool(first): apply_preset(s, n)      # going through all of them models every lamp any of them needs
     if not first: set_ambient(s)
     k = 0

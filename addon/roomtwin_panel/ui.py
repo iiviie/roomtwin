@@ -193,6 +193,7 @@ class ROOM_PT_frame(P_, Panel):
                 say(ctx, b, f"From {a['now']['score']} to {a['shots'][0]['score']} points:", less=1.)
                 for x in a["changes"]: say(ctx, b, f"{x['say']} (+{x['gain']})", "DOT", 1.)
                 b.operator("room.better", icon="HIDE_OFF")
+        if not live.changed() and q.get("by") == "direct": l.operator("room.keep", text="Keep this shot", icon="ADD")
         if not live.changed() and not B: say(ctx, l, "Move the phone and the points follow: turn the view with the mouse, or see “Camera”.")
 
 

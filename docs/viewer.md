@@ -4,9 +4,10 @@ Walk through the modelled room and flick through the planned shots on the laptop
 beside this project: the page is plain files, and a small Python program on your own computer hands them out and answers score questions.
 
 ```bash
-.venv/bin/python viewer/prepare.py rooms/demo      # once per room, and again after new shots or light set-ups
-.venv/bin/python viewer/serve.py                   # then open http://localhost:8770
-.venv/bin/python viewer/serve.py --phone           # also for a phone in the same Wi-Fi: prints the address to type
+roomtwin view rooms/demo                           # gets the room ready when needed and opens it in the browser
+roomtwin view rooms/demo --phone                   # also for a phone in the same Wi-Fi: prints the address to type
+.venv/bin/python viewer/prepare.py rooms/demo      # the two steps by hand: getting ready (once per room, and again after new shots or light set-ups) ...
+.venv/bin/python viewer/serve.py                   # ... and the server, then open http://localhost:8770
 ```
 
 `--phone` lets everybody in the same network open the page while it runs. The page shows your home, so use it at home and stop it with Ctrl-C. Without
@@ -25,7 +26,8 @@ it only this computer can connect. Prepared rooms stay in `viewer/scenes/` and a
 - **Person** takes you out of the picture and puts you back. **Before** shows the same picture in the room as it is today:
   nothing cleared away, the lamps as they are, with the points of that. Only the chair is already where you sit.
 - **Your own view.** Drag the picture to look around; W A S D walk, Q and E lower and raise the phone, on a phone there is a round pad. The points follow at once, with what would
-  help. Lens 0.5x, 1x, 2x and the two shapes are the buttons below the picture. **Improve this frame** moves the phone a little until the frame scores better. **Keep it** adds the view
+  help. Lens 0.5x, 1x, 2x and the two shapes are the buttons below the picture. **Improve this frame** turns or moves the phone and you by a step at most until the picture is better, and says what it did. It leaves lamps and furniture alone, because this page
+  shows only light that was worked out before; the panel in Blender changes those too. **Keep it** adds the view
   to the list on this device.
 - **Floor plan.** Drag the yellow phone or the blue person; the small dots turn them. The phone keeps you at the same spot of the picture while you drag it.
 - **From outside** shows the room like a doll's house, with the phone, its tripod and what it sees.

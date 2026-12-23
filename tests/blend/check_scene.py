@@ -79,3 +79,6 @@ k = next(i for i, m in enumerate(me.materials) if json.loads(m["rt_spec"])["kind
 # a person who starts hidden leaves the chair where it was measured until somebody shows them
 J["objects"] = [{"id": "chair", "kind": "chair", "pos": [0, 0, 1]}]; J["subject"]["hidden"] = True; J["subject"]["seat_h"] = .45; J["shots"] = [{"name": "a", "pos": [0, 1, 1.4], "look_at": [0, .6, 0]}]; ids = S.build(J); sc = bpy.context.scene; ch = ids["chair"]; RR.goto(sc, bpy.data.objects["a"])
 assert near(S.p_y(ch.location), [0, 0, 1]) and ids["subject"].hide_render; S.show_person(sc, True); assert near(S.p_y(ch.location), [0, 0, .5]) and not ids["subject"].hide_render; print("SCENE a hidden person moves no chair")
+
+# the browser's baker builds the room without its light set-ups, but the room still names the one it starts with
+S.build({**{k: v for k, v in J.items() if k != "shots"}, "light_presets": {}, "start_preset": "Daylight"}); print("SCENE a start preset that is not there does no harm")
