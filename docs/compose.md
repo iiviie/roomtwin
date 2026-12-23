@@ -106,23 +106,23 @@ On an M1 Pro that other jobs kept busy (load 7 to 17). `python tests/compose/val
 | Do the placement terms order crops as people do? | 353 photos with one face, about 86 crops each, rated by 7 people (GAICD v2): rank correlation 0.66 inside a photo, 0.65 on the 41 test photos (bar: 0.60), 0.15 with the face position of another photo (bar: under 0.10, **missed**: people like large crops, and that part needs no face). The best crop is in the human top 10 in 37 % (chance 12 %, bar 55 %, **missed**: these terms ignore everything but the face) |
 | Does the crop people like best beat the same crop moved? | slid by 10 %: 68 %, by 20 %: 80 %, by 30 %: 87 % (bar: 70 % at 20 %, rising); head 25 % smaller 69 %, larger 75 %. Test photos: 70, 81, 85, 77, 73 % |
 
-| fault | demo room: smallest, median drop | named in the first two fixes | real room, two states: smallest, median drop | named |
+| fault | demo room: smallest, median drop | named in the first two fixes | real room: smallest, median drop | named |
 |---|---|---|---|---|
-| back against the wall | 26, 29 | 10 of 10 | 24, 27 | 20 of 20 |
-| dark pole behind the head | 11, 14 | 10 | 10, 14 | 20 |
-| pole in the colour of the wall | 11, 14 | 10 | 10, 14 | 20 |
-| edge of a door behind the head | 9, 13 | 9 | 8, 13 | 20 |
-| mirror right behind the head | 14, 23 | 10 | 11, 21 | 19 |
-| screen in front of the face | 93, 96 | 10 | 93, 96 | 20 |
-| lamp in front of the belly | 8, 24 | 10 | 12, 26 | 20 |
-| plant close to the lens | 32, 65 | 10 | 34, 94 | 20 |
-| camera too low | 24, 39 | 10 | 24, 78 | 19 |
-| body turned by 75 degrees | 15, 32 | 10 | 1, 33 | 18 |
-| back to the phone | 93, 96 | 10 | 93, 96 | 20 |
-| all lights off | 28, 31 | 10 | 27, 31 | 19 |
+| back against the wall | 27, 33 | 10 of 10 | 21, 28 | 10 of 10 |
+| dark pole behind the head | 11, 13 | 10 of 10 | 6, 12 | 10 of 10 |
+| pole in the colour of the wall | 11, 13 | 10 of 10 | 6, 12 | 10 of 10 |
+| edge of a door behind the head | 11, 14 | 10 of 10 | 5, 11 | 9 of 10 |
+| mirror right behind the head | 15, 20 | 10 of 10 | 15, 21 | 10 of 10 |
+| screen in front of the face | 88, 94 | 10 of 10 | 80, 89 | 10 of 10 |
+| lamp in front of the belly | 14, 33 | 10 of 10 | 0, 25 | 6 of 10 |
+| plant close to the lens | 37, 66 | 10 of 10 | 34, 61 | 10 of 10 |
+| camera too low | 22, 91 | 9 of 10 | 43, 88 | 9 of 10 |
+| body turned by 75 degrees | 22, 38 | 10 of 10 | 12, 32 | 9 of 10 |
+| back to the phone | 88, 94 | 10 of 10 | 80, 89 | 10 of 10 |
+| all lights off | 32, 38 | 10 of 10 | 25, 33 | 10 of 10 |
 
-The real room is the measured one, with and without the things on the floor; it is not in this repository, so only the numbers are here. The drop of 1 point is a
-person who already sat turned away: 75 degrees more brought them round to the phone again.
+The real room is the measured one as it is, with everything that lies about; it is not in this repository, so only the numbers are here. In four of its ten shots the planted lamp falls below the lower edge of the picture or just touches it, so
+there is no fault to find. The brute-force table below was measured before the ideas changed the scale.
 
 **Against brute force.** Reference: a grid with a place every 25 cm, 10 degrees between directions, 4 sizes, 5 camera heights, 7 places across and all lenses (at most
 1.2 million pictures per kind of shot, drawn at random when the grid has more), then ten times the normal polish and the same final choice. So it is a

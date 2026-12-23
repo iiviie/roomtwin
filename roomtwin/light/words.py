@@ -151,6 +151,6 @@ def gains(a, b, top=3):
     good = [say[k] for k in sorted(w, key=lambda k: -w[k]) if w[k] > .1 * up and say[k]][:top]
     worst = min(w, key=w.get); bad = {
         "level": "there is less light on your face", "direction": f"the light comes {where(m1['az'], m1['el'])}", "eyes": "your eyes are a bit darker than your forehead",
-        "ratio": f"one side of your face is {times(m1['ratio_ev'])} times darker than the other" if m1["ratio_ev"] > 1 else "your face looks a bit flatter", "background": f"what is behind you is {rel(b1)} your face",
+        "ratio": f"one side of your face is {times(m1['ratio_ev'])} times darker than the other" if m1["ratio_ev"] > 1 else "your face looks a bit flatter", "background": "a part of what is behind you is lit brighter than your face" if m1.get("hot", 0) > .02 and b1 < 0 else f"what is behind you is {rel(b1)} your face",
         "clipping": f"{num(100 * m1['clip'])}% of the picture is burnt out", "softness": "shadows have harder edges", "separation": "your hair stands out less", "colour": "the colours on your face differ a little more"}[worst]
     return good, f"The price: {bad}." if s0[worst] - s1[worst] > .12 else None

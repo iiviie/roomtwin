@@ -129,7 +129,7 @@ product is used so one bad fault cannot be averaged away.
 | direction | .17 | side 0° .85, 25–50° 1, 65° .7, 90° .35, 120° .05; times height −12° .5, −2° .93, 8–45° 1, 60° .55, 75° .15 |
 | eyes | .15 | mean eye/forehead .15→.05, .35→.5, .6→1; times darker eye .05→.4, .3→1 |
 | ratio | .13 | stops: −.2→.6, .7–2→1, 3→.5, 4.5→.1 ("dramatic" and "flat" styles shift the peak) |
-| background | .13 | stops vs face: −3→.8, −2..0→1, +1→.7, +2→.35, +3.5→.05 |
+| background | .13 | stops vs face: −3→.8, −2..−1→1, −.4→.97, 0→.87, +1→.65, +2→.35, +3.5→.05 (was flat from −2 to 0: rendered side by side, a wall as bright as the face looks flat); times the share of the background that outshines the face, small lamps not counted: 1 %→1, 8 %→.7, 30 %→.4 |
 | clipping | .08 | exp(−share/2 %); a patch counts from the white limit (0) to half a stop above it (fully) |
 | softness | .07 | δ 1°→.2, 5°→.5, 15°→.9, 25°→1, applied to the direct share only |
 | colour | .06 | mired 20→1, 60→.6, 120→.2 |
