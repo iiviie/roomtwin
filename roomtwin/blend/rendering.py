@@ -74,8 +74,8 @@ def meter(sc, w=96, engine="EEVEE", samples=4, target=.27, face_weight=.5):
             if v: v.sort(); face = v[len(v) // 2]
     e = units.auto_exposure(mean, target)
     if face: e = (1 - face_weight) * e + face_weight * units.auto_exposure(face, .26)
-    Y.sort(); caps = [units.auto_exposure(Y[int(q * len(Y))], top) for q, top in ((.98, 4.0), (.90, .95)) if Y[int(q * len(Y))] > 0]
-    return min(e, *caps) if caps else e     # at most 2 % of the frame beyond 4x white; the brightest tenth (pale walls) stays below white: .57 to .83 in the phone photos
+    Y.sort(); caps = [units.auto_exposure(Y[int(q * len(Y))], top) for q, top in ((.98, 4.0), (.90, 1.2)) if Y[int(q * len(Y))] > 0]
+    return min(e, *caps) if caps else e     # at most 2 % of the frame beyond 4x white; the brightest tenth (pale walls) stays around white, which Filmic shows as light but not burnt out
 
 
 def meter_presets(sc, engine="CYCLES", samples=8):
