@@ -105,6 +105,15 @@ def turned_photos(rec, R, normals):
     return out
 
 
+def without(rec, lost, trust=1.5):
+    """The reconstruction without some photos. Its points are stored photo after photo: the pixels with a confidence over `trust`."""
+    names = list(map(str, rec["names"])); keep = np.array([n not in lost for n in names])
+    of = np.repeat(np.arange(len(names)), [int((rec[f"conf_{n}"] > trust).sum()) for n in names])
+    if len(of) != len(rec["points"]) or keep.all():
+        return rec
+    return {**rec, **{k: np.asarray(rec[k])[keep] for k in ("names", "K", "R", "t", "width", "height")}, **{k: rec[k][keep[of]] for k in ("points", "colors")}}
+
+
 def find_frame(rec, unit=1.0):
     """-> dict(R, floor_n, floor_d, ...) for a reconstruction in its own units; `unit` = rough number of those per metre."""
     P = rec["points"][np.isfinite(rec["points"]).all(1)].astype(float)

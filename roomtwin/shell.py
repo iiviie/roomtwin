@@ -612,8 +612,11 @@ def room_shell(room, photo_refine=True):
     """Shell of a new room from its metric depth maps. Writes rooms/<name>/shell.json and a plan picture (private)."""
     from roomtwin.views import load_views, scene_paths
     t0, paths = time.time(), scene_paths(room)
+    report = paths["root"] / "capture.json"
+    lost = [n for n, _ in json.loads(report.read_text()).get("misplaced", [])] if report.exists() else []          # photos in a wrong place would bend the walls
     with np.load(paths["recon"] / "points.npz") as z:
-        scene = sp.Scene.from_views(load_views(room), {k: z[k] for k in ("xyz", "rgb")})
+        keep = ~np.isin(z["names"].astype(str)[z["view"]], lost)
+        scene = sp.Scene.from_views({n: v for n, v in load_views(room).items() if n not in lost}, {k: z[k][keep] for k in ("xyz", "rgb")})
     geo = detect_structure(scene, photo_refine=photo_refine, assume_height=2.6)
     geo["openings"] = detect_openings(scene, geo)
     for o in geo["openings"]:
