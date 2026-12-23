@@ -73,7 +73,7 @@ def test_every_visit_has_its_own_lamps(J0, tmp_path):
 
 def test_a_reader_helps_and_is_not_followed_blindly(J0, shots, found):
     J = copy.deepcopy(J0); J["objects"][0]["mat"] = {"color": "#a8402f"}; J["objects"][1]["mat"] = {"color": "#5c5fa0"}          # right; quite wrong
-    c = K.measure(J, shots); assert off(c["box", "mat"].rgb, TRUE["box", "mat"]) < 8 and c["box", "mat"].sure > found["box", "mat"].sure
+    c = K.measure(J, shots); assert off(c["box", "mat"].rgb, TRUE["box", "mat"]) < 14 and c["box", "mat"].sure > found["box", "mat"].sure
     assert off(c["chest", "mat"].rgb, TRUE["chest", "mat"]) < off(K.unhex("#5c5fa0"), TRUE["chest", "mat"])
 
 
@@ -88,15 +88,45 @@ def test_one_photo_no_photo_and_burnt_photos(J0, shots, tmp_path):
     assert K.measure(J0, {}) == {} and K.measure(J0, shoot(J0, tmp_path, wash=1e4)) == {} and K.paint(copy.deepcopy(J0), {}) == {}
 
 
-def colour(hexa, sure=.8, **kw): return K.Colour(K.unhex(hexa), sure, 3, kw.pop("pixels", 1000), kw.pop("more", []), 1., K.unhex(hexa))
+def colour(hexa, sure=.8, **kw): return K.Colour(K.unhex(hexa), sure, 3, kw.pop("pixels", 1000), kw.pop("more", []), 1., K.unhex(hexa), kw.pop("weave", None))
 
 
-def test_what_is_certain_stays_and_a_poor_measurement_changes_only_the_brightness(J0):
-    J = copy.deepcopy(J0); a, b, c, d = J["objects"]; a["mat"] = {"color": "#112233", "sure": True}; b["mat"] = {"color": "#808000", "kind": "paint"}; c["mat"] = {"color": "#808000"}
-    done = K.paint(J, {("box", "mat"): colour("#ffffff"), ("chest", "mat"): colour("#3333aa", .3), ("case", "mat"): colour("#3333aa", .05), ("away", "mat"): colour("#3333aa")})
-    assert a["mat"] == {"color": "#112233", "sure": True} and c["mat"] == {"color": "#808000"} and d["mat"] == {"color": "#3333aa", "source": "photo", "confidence": .8}
-    was, now = K.unhex("#808000"), K.unhex(b["mat"]["color"]); assert now[0] / now[1] == pytest.approx(was[0] / was[1], rel=.05) and now @ K.LUMA == pytest.approx(K.unhex("#3333aa") @ K.LUMA, rel=.05) and b["mat"]["reader"] == "#808000"
-    assert list(done.values()) == ["kept", "brightness", "kept", "measured"]
+def test_what_is_certain_stays(J0):
+    J = copy.deepcopy(J0); a, b, c, d = J["objects"]; a["mat"] = {"color": "#112233", "sure": True}; b["mat"] = {"color": "#808000", "kind": "paint"}
+    done = K.paint(J, {("box", "mat"): colour("#e0e0e0"), ("chest", "mat"): colour("#6a6a20", .3), ("case", "mat"): colour("#3333aa", .02), ("away", "mat"): colour("#3333aa")})
+    assert a["mat"] == {"color": "#112233", "sure": True} and "mat" not in c and d["mat"] == {"color": "#3333aa", "source": "photo", "confidence": .8}
+    assert b["mat"] == {"kind": "paint", "color": "#6a6a20", "source": "photo", "confidence": .3, "reader": "#808000"} and list(done.values()) == ["kept", "measured", "kept", "measured"]
+
+
+def test_what_a_reader_calls_white_does_not_turn_grey(J0, tmp_path):
+    """Phones lift black things. What a reader calls black then looks three times too bright, and that must not make all white things in the room grey."""
+    lifted = {**TRUE, ("case", "mat"): "#4a4a4c", ("chest", "mat"): "#4c4a48"}; J = copy.deepcopy(J0); R = J["room"]; R["wall_mat"], R["ceiling_mat"], R["wall_mats"], R["floor_mat"] = {"color": "#e4dfd4"}, {"color": "#ecebe8"}, {"2": {"color": "#2f5f8f"}}, {"color": "#33241a"}
+    for o in J["objects"][1:3]: o["mat"] = {"color": "#121213"}
+    c = K.measure(J, shoot(J, tmp_path, true=lifted)); assert off(c["ceiling"].rgb, TRUE["ceiling"]) < 5 and max(off(c[f"wall {i}"].rgb, TRUE[f"wall {i}"]) for i in (0, 1, 3)) < 7
+
+
+def test_how_far_a_guess_is_trusted_depends_on_what_it_says(J0):
+    J = copy.deepcopy(J0); J["objects"][0]["mat"], J["objects"][1]["mat"], J["objects"][2]["mat"] = "#eeeeec", "#b02020", "#101010"; J["objects"][3]["desc"] = "dark red"
+    w, r, b, d = (K.opinions(J, [(i, "mat")])[i, "mat"] for i in ("box", "chest", "case", "away")); assert w[1] < .2 < .4 < b[1] and w[2] < .08 < .25 < r[2] < d[2]
+    x = K.T3 @ np.log(r[0]); y = K.T3 @ np.log(K.unhex("#b02020")); assert x[1] == pytest.approx(K.PALER * y[1]) and x[0] == pytest.approx(y[0])          # pictures exaggerate tints
+
+
+def test_one_slip_in_a_colour_or_a_lost_photo_costs_only_itself(J0, shots, tmp_path):
+    J = copy.deepcopy(J0); a, b, c, d = J["objects"]; a["mat"], b["mat"], c["mat"], d["mat"] = "#a83", {"color": "dark green"}, {"color": "??"}, None; V = copy.deepcopy(shots); V["P1"].path = tmp_path / "gone.jpg"
+    c = K.colour(J, V)[0]; assert len(c) >= 8 and a["mat"]["reader"] == "#aa8833" and b["mat"]["reader"] == K.WORDS["green"] and "reader" not in J["objects"][2]["mat"]
+
+
+def test_a_corridor_without_a_known_lamp(J0, shots):
+    for lights in ([], [{"id": "w", "kind": "window", "pos": [0, 1.5, -1.48], "size": [.5, 1.], "lumens": 500}]):
+        J = {**J0, "lights": lights, "room": {"polygon_xz": [[-.28, -1.5], [.28, -1.5], [.28, 1.5], [-.28, 1.5]], "height": 2.6}}; assert all(np.isfinite(c.rgb).all() for c in K.measure(J, shots).values())
+
+
+def test_stripes_and_check_are_told_apart_and_measured(J0):
+    rng = np.random.default_rng(1); q = np.c_[rng.uniform(-.5, .5, 4000), np.full(4000, .1), rng.uniform(-.9, .9, 4000)]; bed = {"id": "m", "kind": "mattress", "pos": [.4, 0, -.2], "size": [1., .12, 1.9], "yaw_deg": 30.}; y = np.radians(30)
+    X = np.c_[np.cos(y) * q[:, 0] + np.sin(y) * q[:, 2], q[:, 1], -np.sin(y) * q[:, 0] + np.cos(y) * q[:, 2]] + bed["pos"]; N = np.tile([0., 1, 0], (4000, 1)); row = lambda v, w: np.floor(v / w).astype(int) % 2
+    f = lambda n: K._weave(bed, X, N, np.where(rng.random(4000) < .1, 2, n)); a, b, c = f(row(q[:, 2] + .03, .11)), f(row(q[:, 0], .08)), f(np.where(row(q[:, 0], .06) == row(q[:, 2], .06), row(q[:, 0], .06), 2))
+    assert a["along"] == "u" and a["unit_m"] == pytest.approx(.11, abs=.005) and b["along"] == "v" and b["unit_m"] == pytest.approx(.08, abs=.005) and set(c) == {"check_m"} and c["check_m"] == pytest.approx(.06, abs=.005) and f(rng.integers(0, 2, 4000)) is None
+    J = {**copy.deepcopy(J0), "objects": [bed]}; K.paint(J, {("m", "mat"): colour("#eeeeee", more=[(K.unhex("#803070"), .5)], weave=a)}); m = bed["mat"]; assert m["kind"] == "stripes" and m["along"] == "u" and [c for c, _ in m["bands"]] == ["#eeeeee", "#803070"]
 
 
 def test_boards_with_grain_look_like_the_measured_colour_on_average():

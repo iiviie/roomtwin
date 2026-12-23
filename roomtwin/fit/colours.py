@@ -298,7 +298,7 @@ USUAL = {"ceiling": (.82, .10, .03, .01, -.03), "wall": (.72, .18, .06, .02, -.0
 # what a colour is before anybody looks: brightness 0..1, how unsure (log), tint unsure, tint (log r/g, b/g). Nothing in a photo tells a white room in dim light from a grey one in bright light;
 # this does. Paint is a little warm. A wall far from it is believed after all (cauchy): one blue wall does not make the light yellow.
 DYE = 1.                         # a coloured wall is darker than a white one: by this much (log) per unit of tint (log)
-PALER, DEEPER = .85, 1.1         # pictures exaggerate: phones add colour, and who reads a colour off a photo adds it too (tint in log times this); they also lift what is dark (distance from white, log, times
+PALER, DEEPER = .85, 1.15       # pictures exaggerate: phones add colour, and who reads a colour off a photo adds it too (tint in log times this); they also lift what is dark (distance from white, log, times
 # that; readers know this and allow for it). The same in the ten sets of photos, three of which no part of this was ever tuned on
 DULL = .9, .35, .35              # how much more wrong a measured colour is (log of brightness, r/g, b/g) the more a thing mirrors
 SAME = (.06, .03)                # how much walls of one paint seem to differ (log): brightness, tint
@@ -336,7 +336,7 @@ def ls(rows, prior, n, sign=1.):
     return np.linalg.solve(A + np.diag(1 / s ** 2 + 1e-9), b + m / s ** 2)
 
 
-def solve(P, light=None, guess=None, film=.75, rounds=8, glare=1., tint=.3, log=None):
+def solve(P, light=None, guess=None, film=.75, rounds=8, glare=1., log=None):
     """-> own colour per key (log of linear rgb), camera factor per photo (log), and per pixel the light on it and what it mirrors. light: function (X, N, own) -> Light, None = the same light everywhere."""
     from scipy.optimize import nnls
     y = np.log(np.maximum(developed(P.rgb, film), 1e-5)); K, I = len(P.keys), len(P.photos); cell = np.floor(P.X / CELL).astype(int); face = np.round(P.N * 2).astype(int); of = [k if isinstance(k, str) else k[0] for k in P.keys]
@@ -347,7 +347,7 @@ def solve(P, light=None, guess=None, film=.75, rounds=8, glare=1., tint=.3, log=
     else:
         U = light(X, N, [of[k] for k in gk]); R, names = U.E, U.names; M = glare * U.mirrored(X[og], N[og], P.C[oi], np.array([P.rough[k] for k in ok]))
     s = R.mean(); R, M = R / s, M / s; q = [expected(k, (guess or {}).get(k)) for k in P.keys]; pm, ps = np.array([a[0] for a in q]), np.array([a[1] for a in q]); hist = []; S = np.zeros((I + K, 3)); wp = np.ones((K, 3))
-    visit = np.unique(P.visit, return_inverse=True)[1]; vo = visit[oi]; phi = np.ones((visit.max() + 1, R.shape[1], 3)); at = lambda A, g, v: np.einsum("ij,ijk->ik", A[g], phi[v])      # light per row: every visit has its own lamps on
+    visit = np.unique(P.visit, return_inverse=True)[1]; vo = visit[oi]; phi = np.ones((visit.max() + 1, R.shape[1])); at = lambda A, g, v: (A[g] * phi[v]).sum(1)[:, None]      # light per row: every visit has its own lamps on. Lamps of one tint each fitted no better than white ones
     walls = np.array([j for j, k in enumerate(P.keys) if str(k).startswith("wall")], int); paint = {}; [paint.setdefault(tuple((guess or {}).get(P.keys[j], ("",))[0]), []).append(j) for j in walls]; paint = list(paint.values()); T = len(paint); firm = np.array([k == "ceiling" for k in P.keys])
     # walls that nobody told apart share one paint, an unknown of its own; each wall is that or, now and then, something quite different (cauchy)
     tie = np.array([(I + j, I + K + t) for t, w in enumerate(paint) for j in w], int).reshape(-1, 2); wt = np.ones((len(tie), 3)); wq = np.ones((T, 3)); pt, st = np.array([pm[w[0]] for w in paint]).reshape(-1, 3), np.array([ps[w[0]] for w in paint]).reshape(-1, 3); ps[walls] = 5.; S = np.zeros((I + K + T, 3)); row = np.r_[np.c_[oi, I + ok], tie]; own = np.array([P.keys[w[0]] not in (guess or {}) for w in paint], bool)
@@ -358,7 +358,7 @@ def solve(P, light=None, guess=None, film=.75, rounds=8, glare=1., tint=.3, log=
         for c in range(3):                                              # camera and own colours, given the light: brightness and the two tints each on their own. All pixels of one surface share the errors of the light on it: together they count as one opinion
             t, d1 = TRUST[min(c, 1)], SAME[min(c, 1)]; one = np.r_[np.ones(O), -np.ones(len(tie))]
             for _ in range(4 if r else 6):
-                new[:, c] = ls((row, np.r_[Z[:, c], np.zeros(len(tie))], np.r_[sure / t ** 2 * huber(e[:, c], .6 * t), wt[:, c] / d1 ** 2]), (np.r_[np.zeros(I), pm[:, c], pt[:, c]], np.r_[np.full(I, 3. if c == 0 else .5), ps[:, c] / np.sqrt(wp[:, c]), st[:, c] / np.sqrt(wq[:, c])]), I + K + T, one)
+                new[:, c] = ls((row, np.r_[Z[:, c], np.zeros(len(tie))], np.r_[sure / t ** 2 * huber(e[:, c], .6 * t), wt[:, c] / d1 ** 2]), (np.r_[np.zeros(I), pm[:, c], pt[:, c]], np.r_[np.full(I, 3. if c == 0 else 1.), ps[:, c] / np.sqrt(wp[:, c]), st[:, c] / np.sqrt(wq[:, c])]), I + K + T, one)
                 e[:, c] = Z[:, c] - new[oi, c] - new[I + ok, c]; d = (new[I:I + K, c] - pm[:, c]) / ps[:, c]; wp[:, c] = np.where(firm, 1, 1 / (1 + (d / 1.5) ** 2)); wt[:, c] = 1 / (1 + ((new[tie[:, 0], c] - new[tie[:, 1], c]) / (1.5 * d1)) ** 2); wq[:, c] = 1 / (1 + ((new[I + K:, c] - pt[:, c]) / st[:, c] / 1.5) ** 2)
                 if c == 0: hot = new[I:I + K, 0] > np.log(.88); pm[hot, 0], ps[hot, 0], wp[hot, 0] = np.log(.85), .05, 1.                    # nothing sends back more than white paint does
         S = new @ T3i.T; e = Y + np.log(share) - np.log(L) - S[oi] - S[I + ok]; hist.append(float(np.sqrt(np.average(e.mean(1) ** 2 * huber(e.mean(1), .3), weights=w1))))
@@ -366,10 +366,9 @@ def solve(P, light=None, guess=None, film=.75, rounds=8, glare=1., tint=.3, log=
             rho = np.exp(S[I + ok]); F = np.exp(Y - S[oi]); A = R[og][:, :, None] * rho[:, None, :] + M[:, :, None]; W = np.sqrt(w0[:, None] * huber(e, .2)) / np.maximum(np.sqrt(F * rho * L), 1e-6)
             for u in range(len(phi)):
                 m = vo == u; lam = np.sqrt(m.sum()) * R.mean(0); a, f, w = A[m], F[m], W[m]
-                grey = nnls(np.r_[np.concatenate([a[:, :, c] * w[:, c:c + 1] for c in range(3)]) * 3 ** -.5, np.diag(.015 * lam)], np.r_[(f * w).T.ravel() * 3 ** -.5, 0 * lam])[0]      # how bright each lamp is, given camera and own colours
-                for c in range(3): phi[u, :, c] = nnls(np.r_[a[:, :, c] * w[:, c:c + 1], np.diag(tint * lam)], np.r_[f[:, c] * w[:, c], tint * lam * grey])[0]                              # then its tint: near white unless the photos insist
-                phi[u] /= max((R[og[m]] @ phi[u]).mean(), 1e-9)
-    if log is not None: log.update(hist=hist, phi=[[(a, b.round(2).tolist()) for a, b in zip(names, p)] for p in phi], cam=S[:I])
+                phi[u] = nnls(np.r_[np.concatenate([a[:, :, c] * w[:, c:c + 1] for c in range(3)]), np.diag(.026 * lam)], np.r_[(f * w).T.ravel(), 0 * lam])[0]      # how bright each lamp is, given camera and own colours
+                phi[u] /= max(float((R[og[m]] @ phi[u]).mean()), 1e-9)
+    if log is not None: log.update(hist=hist, phi=[dict(zip(names, p.round(2).tolist())) for p in phi], cam=S[:I])
     return S[I:I + K], S[:I], np.maximum(at(R, og, vo), 1e-6)[o], at(M, np.arange(O), vo)[o]
 
 
