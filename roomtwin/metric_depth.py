@@ -296,7 +296,10 @@ def pair_consistency(views):
             x, y = (px[ok] * [w / o.width, h / o.height]).astype(int).T
             r = (np.abs(z[ok] - D.depth_m[y, x]) / z[ok])[D.mask[y, x]]
             err.append(r[r < 0.10])
-        err = np.concatenate(err)
+        err = np.concatenate(err or [[]])
+        if not len(err):                                     # the only photo of its session: one more taken an hour later
+            out[n] = dict(n=0)
+            continue
         out[n] = dict(n=int(len(err)), median_pct=float(np.median(err) * 100), p90_pct=float(np.percentile(err, 90) * 100))
     return out
 

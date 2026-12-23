@@ -3,8 +3,8 @@ import cv2
 import numpy as np
 
 from roomtwin.align import rot_angle_deg
-from roomtwin.metric_depth import flying_pixels, merge_points, snap_edges, surface_correction
-from roomtwin.views import DepthMap
+from roomtwin.metric_depth import flying_pixels, merge_points, pair_consistency, snap_edges, surface_correction
+from roomtwin.views import DepthMap, View
 
 
 def test_blurred_edge_becomes_a_step_and_slopes_survive():
@@ -61,3 +61,13 @@ def test_surface_correction_shifts_and_tilts_surfaces_but_does_not_copy_noise():
     err = np.abs(np.log(out / true))
     assert np.median(err) < 0.008 and np.percentile(err, 99) < 0.04              # target noise is 0.02, D was 0.05 off
     assert np.abs(np.diff(np.log(out / true), axis=1))[:, :98].max() < 0.002     # no steps inside a surface
+
+
+def test_one_photo_taken_later_has_nobody_to_agree_with_and_that_is_no_crash():
+    one, K = np.ones((20, 20)), np.array([[20., 0, 10], [0, 20., 10], [0, 0, 1]]); R, t = np.eye(3), np.zeros(3)
+
+    class Wall(View):                                                            # all look at a wall 2 m away
+        def depth(self):
+            return DepthMap(depth_m=2 * one, normal_cam=np.dstack([0 * one, 0 * one, -one]), mask=one > 0, agree=one, violate=0 * one, K=K, R=R, t=t)
+    c = pair_consistency({n: Wall(n, None, K, R, t, 20, 20, s, None) for n, s in (("a", 0), ("b", 0), ("later", 1))})
+    assert c["later"] == {"n": 0} and c["a"]["n"] > 0 and c["a"]["median_pct"] < 1e-6
