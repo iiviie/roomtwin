@@ -84,7 +84,7 @@ def inside():
     def parts():
         yield 2.5
         for p in ("steps", "camera", "me", "light", "show", "picture"):
-            only(p); yield .8; shot(p)
+            only(p); v = area().spaces[0]; v.show_region_ui = False; yield .4; v.show_region_ui = True; yield .9; shot(p)      # closed and opened: only then Blender lays it out anew
         only("light"); op("advise"); yield from wait_job(); yield .6; shot("advice"); op("setup", i=0); yield 1.5; shot("advice_1"); op("setup", i=-2); yield 1.5; shot("today"); op("setup", i=-1); yield 1.
         s = bpy.context.scene; s.rt_thirds = s.rt_idea = True; only("show"); yield 1.; shot("lines"); s.rt_thirds = s.rt_idea = False; everything(); yield 1.; shot("all")
 

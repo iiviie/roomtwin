@@ -43,7 +43,7 @@ def above(area, poly, cut=2.1):
     lies before the near limit of the view, so nothing in the file has to be hidden."""
     s = area.spaces[0]; r3 = s.region_3d; keep = {(o, k): getattr(o, k).copy() if hasattr(getattr(o, k), "copy") else getattr(o, k) for o, K in ((r3, ("view_perspective", "view_location", "view_rotation", "view_distance")), (s, ("lens", "clip_start"))) for k in K}
     r = {r.type: r for r in area.regions}; W, H = max(r["WINDOW"].width, 1), max(r["WINDOW"].height, 1); side = r["UI"].width if s.show_region_ui and r["UI"].width > 40 else 0
-    X, Y = zip(*poly); w, h = max(X) - min(X) + .6, max(Y) - min(Y) + .6; m = max(w / max(W - side, 1), h / H)      # metres per pixel on the floor
+    X, Y = zip(*poly); w, h = max(X) - min(X) + 1.5, max(Y) - min(Y) + 1.5; m = max(w / max(W - side, 1), h / H)      # metres per pixel on the floor; the tops of the walls are nearer and need more room
     lens = 50.; far = m * max(W, H) * lens / 72; s.lens = lens; r3.view_perspective = "PERSP"; r3.view_rotation = Quaternion((1, 0, 0, 0)); r3.view_distance = far      # Blender: the long side of a view is 72 mm wide
     r3.view_location = ((max(X) + min(X)) / 2 + m * side / 2, (max(Y) + min(Y)) / 2, 0); s.clip_start = max(.02, far - cut)
 
