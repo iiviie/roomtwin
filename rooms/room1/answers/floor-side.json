@@ -1,0 +1,38 @@
+{"schema": "roomtwin.answers/1", "read_by": "claude session (floor-side)", "objects": [
+ {"id": "purifier", "kind": "purifier", "name": "Air purifier", "on": "floor", "look": "off-white rounded box; round corners, so place and size in parts/floor-side.json come from its outline", "tags": [], "attrs": {}, "movable": true, "size_guess": [0.31, 0.465, 0.155],
+  "boxes": {"IMG_7282": [673, 1457, 919, 1504], "IMG_7280": [475, 1230, 610, 1331], "IMG_7283": [455, 1202, 679, 1347], "IMG_7293": [601, 292, 699, 324]},
+  "points": {
+   "IMG_7282": {"bottom_back_right": [687.7, 1489.4], "bottom_back_left": [904.2, 1471.8]},
+   "IMG_7280": {"bottom_back_left": [594.9, 1245.0], "bottom_back_right": [490.0, 1316.0]},
+   "IMG_7283": {"bottom_front_left": [470.0, 1332.0], "bottom_front_right": [664.0, 1217.0]},
+   "IMG_7293": {"bottom_back_left": [616.0, 307.0], "bottom_front_left": [684.0, 309.0]}}},
+ {"id": "macbook", "kind": "laptop", "name": "Laptop", "on": "purifier", "look": "grey aluminium, closed", "tags": [], "attrs": {"open": false, "model": "macbook_pro_14_2021"}, "movable": true, "sessions": {"B": {"on": "desk"}},
+  "boxes": {"IMG_7282": [679, 1082, 923, 1261], "IMG_7283": [357, 793, 746, 1071], "IMG_7284": [442, 1016, 841, 1369], "IMG_7285": [541, 1268, 806, 1481], "IMG_7280": [406, 1037, 628, 1119], "IMG_7287": [958, 663, 1318, 880], "IMG_7291": [941, 540, 1304, 688], "IMG_7293": [399, 632, 993, 989], "IMG_7289": [455, 922, 871, 1237]},
+  "points": {
+   "IMG_7282": {"base_front_left": [694.0, 1106.8], "base_back_left": [842.2, 1096.7], "base_back_right": [907.7, 1233.0], "base_front_right": [728.2, 1245.9]},
+   "IMG_7283": {"base_back_right": [372.1, 872.6], "base_front_right": [543.5, 808.0], "base_front_left": [731.4, 961.5], "base_back_left": [547.5, 1056.3]},
+   "IMG_7284": {"base_back_right": [621.8, 1031.1], "base_front_right": [825.6, 1091.9], "base_front_left": [696.5, 1354.4], "base_back_left": [457.1, 1253.8]},
+   "IMG_7285": {"base_back_left": [621.1, 1283.0], "base_back_right": [791.3, 1333.5], "base_front_right": [736.0, 1465.9], "base_front_left": [556.2, 1397.9]},
+   "IMG_7280": {"base_front_left": [421.0, 1052.4], "base_back_right": [613.1, 1057.6], "base_front_right": [530.4, 1103.9]},
+   "IMG_7287": {"base_back_left": [973.5, 678.3], "base_back_right": [1255.4, 682.4], "base_front_right": [1303.3, 865.2], "base_front_left": [987.4, 857.7]},
+   "IMG_7291": {"base_back_left": [961.9, 555.4], "base_back_right": [1246.4, 569.2], "base_front_right": [1289.1, 673.5], "base_front_left": [955.7, 652.2]},
+   "IMG_7293": {"base_front_right": [414.0, 661.9], "base_front_left": [869.7, 646.8], "base_back_left": [978.0, 916.8], "base_back_right": [413.8, 973.7]},
+   "IMG_7289": {"base_front_left": [470.3, 989.4], "base_front_right": [599.0, 1222.2], "base_back_right": [856.4, 1136.3], "base_back_left": [675.5, 936.6]}}},
+ {"id": "floor_table", "kind": "table", "name": "Folding floor table", "on": "floor", "look": "grey printed top with fine light and yellow wavy lines, pale pink tube legs", "tags": [], "attrs": {"legs": "U"},
+  "boxes": {"IMG_7284": [322, 768, 751, 941], "IMG_7281": [712, 958, 895, 1078], "IMG_7280": [873, 1208, 1154, 1322]},
+  "points": {
+   "IMG_7284": {"top_front_left": [337.4, 871.5], "top_front_right": [671.5, 926.3], "top_back_left": [434.5, 783.5], "top_back_right": [736.4, 815.7]},
+   "IMG_7281": {"top_front_right": [726.5, 1022.5], "top_back_left": [880.4, 973.2], "top_back_right": [839.2, 1063.1]},
+   "IMG_7280": {"top_front_right": [888.0, 1223.0], "top_back_right": [1139.0, 1307.5]}}},
+ {"id": "fan", "kind": "fan", "name": "Ceiling fan", "on": "ceiling", "look": "dark wood-look blades, dark motor with a pale ring", "tags": [], "attrs": {"blades": 3},
+  "boxes": {"IMG_7281": [500, 105, 830, 362]},
+  "points": {
+   "IMG_7281": {"canopy": [645.0, 184.0], "hub": [640.0, 315.0], "blade_1": [588.0, 116.0], "blade_2": [814.0, 300.0], "blade_3": [514.0, 356.0]}}},
+ {"id": "doormat", "kind": "rug", "name": "Doormat", "on": "floor", "look": "woven, broad stripes in dark brown, brown and cream", "tags": [], "attrs": {}, "size_guess": [0.4, 0.012, 0.6],
+  "boxes": {"IMG_7282": [542, 846, 578, 940], "IMG_7280": [56, 936, 150, 1014], "IMG_7281": [278, 866, 343, 921], "IMG_7285": [92, 1228, 122, 1258]},
+  "points": {
+   "IMG_7282": {"front_left": [557.5, 925.0], "back_left": [563.0, 861.0]},
+   "IMG_7280": {"front_right": [135.0, 999.5], "back_right": [71.0, 951.0]},
+   "IMG_7281": {"front_right": [328.0, 906.0], "back_right": [293.0, 881.0]},
+   "IMG_7285": {"front_right": [107.0, 1243.0]}}}
+]}
