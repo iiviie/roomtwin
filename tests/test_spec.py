@@ -73,6 +73,18 @@ def test_a_lamp_on_a_missing_thing_is_reported():
     assert any("'desk'" in b for b in spec.validate(J))
 
 
+def test_a_preset_says_everything_about_lamps_and_screens():
+    J = copy.deepcopy(J0); J["objects"][1].update(nits=150., tags=["screen_on", "text"])
+    J["lights"] = [{"id": "ring", "kind": "ring", "pos": [0, 0, 0], "size": [.3, 1.4, .3], "lumens": 900}, {"id": "lamp", "kind": "lamp", "pos": [0, .75, -1.6], "lumens": 300, "on": "desk"}, {"id": "tube", "kind": "tube", "pos": [0, 2, -1.9], "lumens": 1500}]
+    J["light_presets"] = {"plain": {"lights": {"tube": {"on": True, "lumens": 1000}}},
+                          "moved": {"lights": {"ring": {"on": True, "pos": [1, 0, 1], "size": [.3, 1.2, .3], "tilt_deg": 10}, "tube": {"on": False, "hide": True}, "screen": {"on": False}, "sheet": {"on": True}}, "add": [{"id": "sheet", "kind": "panel", "pos": [0, 1, 0], "lumens": 50}]}}
+    assert spec.validate(J) == []; by = lambda K: {o["id"]: o for o in K["lights"] + K["objects"]}
+    a, b, c = (by(spec.with_preset(J, n)) for n in ("plain", "moved", None))
+    assert "sheet" not in a and a["tube"]["lumens"] == 1000 and a["tube"]["on"] and not a["ring"]["on"] and a["screen"]["nits"] == 150 and a["lamp"]["stands_on"] == "desk" and a["lamp"]["on"] is False
+    assert b["ring"]["pos"] == [1, 0, 1] and b["ring"]["size"][1] == 1.2 and b["ring"]["tilt_deg"] == 10 and "tube" not in b and b["sheet"]["on"] and b["screen"]["nits"] == 0 and b["screen"]["tags"] == ["text"]
+    assert c["ring"]["on"] and c["screen"]["nits"] == 150 and "sheet" not in c and spec.validate(spec.with_preset(J, "plain")) == [] and J["lights"][0]["pos"] == [0, 0, 0]
+    J["light_presets"]["moved"]["add"][0]["id"] = "ring"; assert any("already taken" in t for t in spec.validate(J))
+    J["light_presets"]["moved"]["add"] = [{"id": "sheet", "kind": "panel"}]; assert any("not a complete lamp" in t for t in spec.validate(J))
 def test_a_lamp_that_is_switched_off_or_on_is_not_standing_on_something():
     J = copy.deepcopy(J0); J["lights"][0]["on"] = False; assert spec.validate(J) == [] and spec.for_session(J)["lights"]
     J["lights"][0]["on"] = True; assert spec.validate(J) == [] and spec.for_session(J)["lights"]

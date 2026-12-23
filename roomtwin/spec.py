@@ -96,9 +96,15 @@ def validate(J):
         if support(o) and support(o) not in ids:
             bad.append(f"{o['id']}: stands on {support(o)!r}, which does not exist")
     for name, p in J.get("light_presets", {}).items():
+        new = {a.get("id") for a in p.get("add", [])}
         for k in p.get("lights", {}):
-            if k not in ids:
+            if k not in ids and k not in new:
                 bad.append(f"light preset {name!r} names unknown light {k!r}")
+        for a in p.get("add", []):
+            if not a.get("id") or a["id"] in ids:
+                bad.append(f"light preset {name!r} adds a lamp whose id {a.get('id')!r} is missing or already taken")
+            elif a.get("kind") not in LIGHTS or "lumens" not in a or len(a.get("pos", ())) != 3 or not finite(a["pos"]):
+                bad.append(f"light preset {name!r} adds {a['id']!r}, which is not a complete lamp (kind, pos, lumens)")
     return bad
 
 
@@ -115,6 +121,45 @@ def for_session(J, session=None, tidy=False):
     for k in ("objects", "lights"):
         J[k] = [o for o in J.get(k, []) if o["id"] in keep and (support(o) is None or support(o) in keep)]
     return J
+
+
+PRESET_SETS = ("pos", "yaw_deg", "tilt_deg", "size", "lumens", "cct", "covered")   # what a light preset may change about a lamp
+SCREEN_NITS = 120.                                                                # a screen that is on, when nobody gave its brightness
+
+
+def lamp_in(o, state):
+    """The lamp `o` in the state a preset gives it, or None when the preset carries it out of the room ("hide")."""
+    if state.get("hide"):
+        return None
+    out = {**o, **{k: state[k] for k in PRESET_SETS if k in state}, "on": bool(state.get("on", False))}; out.pop("stands_on", None)
+    if support(o) and "pos" not in state:                                         # a moved lamp no longer stands where it stood
+        out["stands_on"] = support(o)
+    return out
+
+
+def screen_in(o, state=None):
+    """Brightness (cd/m2) of a monitor or laptop in the state a preset gives it. No state: as it is today."""
+    today = float(o.get("nits", SCREEN_NITS if "screen_on" in o.get("tags", ()) else 0.))
+    return today if state is None else 0. if not state.get("on", True) else float(state.get("nits", today or SCREEN_NITS))
+
+
+def with_preset(J, preset=None):
+    """Copy of J in the state a light preset describes: THE meaning of a preset, for Blender, the viewer, the shot search and the light score.
+
+    preset: a name, a dict, or None (every lamp as its own "on" says). A preset is {"lights": {id: state}, "add": [lamp], "wb", "exposure", ...}:
+      lamp    {"on", "lumens"?, "cct"?, "pos"?, "yaw_deg"?, "tilt_deg"?, "size"?}. A lamp it does not name is off. "hide": true = carried out of the room
+      window  the same, and "covered": "curtain" or "sheet" = that hangs in front of the glass now (its "lumens" are already what comes through)
+      screen  id of a monitor or laptop: {"on", "nits"?}. A screen it does not name stays as it is
+      add     lamps that exist in this preset only (a white sheet, a lamp nobody bought yet): never in J["lights"], so no other preset or shot shows them
+    In the result every lamp has "on": true or false and its own place, hidden lamps are gone, screens have "nits" (0 = dark)."""
+    p = J.get("light_presets", {})[preset] if isinstance(preset, str) else preset; K = copy.deepcopy(J)
+    if p is None:
+        p = {"lights": {o["id"]: {"on": lit(o)} for o in K.get("lights", [])}}
+    q = p.get("lights", {}); K["lights"] = [l for l in (lamp_in(o, q.get(o["id"], {})) for o in K.get("lights", []) + copy.deepcopy(p.get("add", []))) if l]
+    for o in K.get("objects", []):
+        if o["id"] in q:
+            o["nits"] = screen_in(o, q[o["id"]]); o["tags"] = [t for t in o.get("tags", []) if t != "screen_on"] + ["screen_on"] * (o["nits"] > 0)
+    return K
 
 
 # ------------------------------------------------------------------------------------------------ geometry for search and light

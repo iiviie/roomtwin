@@ -8,7 +8,8 @@ thumbnail-sized picture of only the promising ones, polish many different starti
 On synthetic rooms this returns six different shots in **about 2.4 s** (worst 2.7 s; target was 10 s) on the M1 Pro while other jobs
 were running. Their average score is **0.006 below** a reference that needed 6–46 million renders per room (scores run 0–1).
 
-The prototype is in [`lab/viewsearch/`](../../lab/viewsearch). The score in it is a **stand-in**: these numbers say how well the
+**Built since:** the search now runs on any `room.json` with the real score, see [docs/compose.md](../compose.md). This note keeps the reasons and the
+measurements of the prototype (its code is in git at `2de43f7`, its raw numbers in [`lab/viewsearch/`](../../lab/viewsearch)). The score in it was a **stand-in**: these numbers say how well the
 search finds what a score asks for, not whether the pictures are beautiful. The real score comes from the composition research.
 
 ## 1. How big is "a gazillion"?
@@ -39,7 +40,7 @@ At our measured 8.5 µs per view (6 threads) that is 26 years. How each step shr
 **Closed-form framing (biggest win).** Without it only 7.5 % of random views even contain the face. With the same number of random
 tries, solving the aim cuts the shortfall from 0.139 to 0.042. The idea is Lino & Christie's: the camera positions that put two targets
 at given screen positions form a torus-shaped surface, which turns a 6D search into a 2D one [1–3]. For one person with a level phone we
-need three slices of it; all are in `framing.py` and tested (section 5).
+need three slices of it; all are in `roomtwin/compose/framing.py` and tested (section 5).
 
 **Visibility belongs to the position, not the aim.** Whether furniture hides the face depends only on where person and phone are. One
 9-ray test (1.4 µs) covers all 72 lens / aspect / position / facing combinations of that pair. The same goes for "what is behind the
@@ -174,7 +175,7 @@ standing 12 cm above furniture 0.55–1.4 m high. Screen position −⅓ / 0 / �
 Polish (seeds, minimum difference, rounds, samples): (512, .35, 5, 24) → (256, .4, 5, 24) → (64, .5, 8, 32) → final 6 (10, 48).
 Forgiving: 400 shots × 48 shared error draws. Difference threshold 1.0. Use 6 threads.
 
-**API** (as in `search.py`): `search(room, k=6, budget=100000, aspects=(0, 1), robust=True)` → `shots.P` (person x, z, posture; phone x, y, z;
+**API of the prototype** (the product has `find_shots`, docs/compose.md): `search(room, k=6, budget=100000, aspects=(0, 1), robust=True)` → `shots.P` (person x, z, posture; phone x, y, z;
 u, v; facing; lens; aspect), `shots.o` (score, A, R, V, per-term values, yaw, pitch), timings, and whether the grid part was proven.
 
 **Before wiring it in**
@@ -182,7 +183,7 @@ u, v; facing; lens; aspect), `shots.o` (score, A, R, V, per-term values, yaw, pi
 2. Take the lens list from the actual phone (EXIF). iPhones differ: 24 or 26 mm main lens, 77 / 100 / 120 mm telephoto [8]. Video stabilisation crops
    further; measure that once with the phone, I found no reliable figure.
 3. Show the per-term breakdown with every shot, so a bad pick can be traced to a term.
-4. Look at contact sheets (`contact.py`). Both scoring mistakes I found (near-duplicates, a box in front of the chest counted as "nice
+4. Look at contact sheets (`python -m roomtwin.compose.sheet`). Both scoring mistakes I found (near-duplicates, a box in front of the chest counted as "nice
    foreground") were visible at a glance and invisible in the numbers.
 
 **Suggesting lights** fits the same scheme: run the shot search with the existing lights, then for each finalist try extra light positions
