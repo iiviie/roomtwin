@@ -7,7 +7,7 @@ import numba as nb
 from . import terms
 from ._jit import compiled
 from .person import CHEST, HEAD
-from .scene import DARK_FACE, NPART, expose, lit_side, person_light, to_lab
+from .scene import DARK_FACE, HIGHLIGHT, NPART, expose, lit_side, person_light, to_lab
 from .terms import (ARITH, BALANCE, BROLL, CLEAR, CLUTTER, CLUTTER_RING, FRAME_IN, GAP, LAYERS, LINES, MERGER, NT, RIVALS, SEPARATION, SETTING, WEIGHTS)
 from .view import (CHAIR, CX, CY, CZ, EDGE, HERO, HH, HX, HY, NV, NX, PITCH, POSE, PX, PYAW, PZ, TU, TV, VCHIN, VCROWN, VE, VNECK, YAW, ZE, arithmetic, picture_bits)
 
@@ -187,7 +187,7 @@ def shade(A, P, C, cnt, lab, lit, order, lum):
             N += cnt[i]; j = k
             while j > 0 and lum[order[j - 1]] < lum[i]: order[j] = order[j - 1]; j -= 1
             order[j] = i; k += 1
-    skip, high, med = int(.03 * N), 0., 0.; run = 0
+    skip, high, med = int(HIGHLIGHT * N), 0., 0.; run = 0
     for j in range(k):
         a = run; run += cnt[order[j]]
         if a <= skip < run: high = lum[order[j]]

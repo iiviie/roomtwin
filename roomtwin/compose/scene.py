@@ -38,6 +38,8 @@ DETAIL_KIND = {"shelf": 8., "clutter": 9., "note_grid": 9., "plant": 9., "string
 NICE_TAG = {"books": 1., "plant": 1., "frame": .5}
 NICE_KIND = {"plant": 1., "shelf": .8, "frame": .5, "lamp": .6, "string_lights": .8, "fairy": .8, "note_grid": .4, "sofa": .3, "desk": .3, "window": .3}
 
+CALLED = {"frame": "picture", "rounded_box": "box", "office_chair": "chair", "note_grid": "notes", "wall_plate": "switch", "mesh": "thing", "blob": "heap", "tube": "tube light", "ring": "ring light"}
+
 Arr = namedtuple("Arr", """poly height quads qnorm boxes chair0 chair_local chair_home box_light lum ca cb group rival rival_ms frame detail notice nice
     lamps lamp_id bounce member hero_box solid_c solid_w solid_col solid_cls marks clothes pose_h""")
 
@@ -130,13 +132,14 @@ def lit_side(A, lit, vx, vy, vz):
 
 
 FACE_TARGET = (1.2, .18, .42)                      # expose skin a little brighter than it is, inside these limits
+HIGHLIGHT = .08                                    # phones meter for the face; only a highlight over this share of the frame (a window, not a screen) pulls against it
 WINDOW_PULL = 2.83                                 # a phone on auto darkens the picture at most 1.5 stops to save the highlights
 DARK_FACE = .22                                    # what each of those stops adds to "rivals": the window wins against the face
 
 
 @jit
 def expose(face, albedo, high):
-    """Exposure factor from the face's luminance, its reflectance, and the luminance that 3 % of the frame reaches."""
+    """Exposure factor from the face's luminance, its reflectance, and the luminance that HIGHLIGHT of the frame reaches."""
     k = min(max(FACE_TARGET[0] * albedo, FACE_TARGET[1]), FACE_TARGET[2]) / max(face, 1e-6)
     return min(k, max(1.6 / max(high, 1e-6), k / WINDOW_PULL))
 
@@ -305,14 +308,12 @@ class Scene:
         return self.poses.index(key)
 
     def hero_name(self, h):
-        return "the things on the " + self.hero_name(h[3:])[4:] if h.startswith("on:") else "the " + self.by_id[h].get("name", self.by_id[h]["kind"].replace("_", " ")).lower()
+        return "the things on the " + self.hero_name(h[3:])[4:] if h.startswith("on:") else "the " + self.name([g[1] for g in self.groups].index(h))
 
     def name(self, g):
         """What to call group g in a sentence."""
         kind, k = self.groups[g]
-        if isinstance(k, str):
-            return self.by_id[k].get("name", kind.replace("_", " ")).lower()
-        return kind
+        return self.by_id[k].get("name", CALLED.get(kind, kind.replace("_", " "))).lower() if isinstance(k, str) else kind
 
 
 def irradiance(P, N, lamps, lamp_id, B, box_light):

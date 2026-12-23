@@ -9,7 +9,7 @@ import numpy as np
 from .. import spec
 from . import framing, person, terms
 from ._jit import jit
-from .scene import DARK_FACE, NPART, Scene, expose, lit_side, person_light, to_lab, hit, blocked
+from .scene import DARK_FACE, HIGHLIGHT, NPART, Scene, expose, lit_side, person_light, to_lab, hit, blocked
 from .terms import (ARITH, BALANCE, BROLL, CLEAR, CLUTTER, CLUTTER_RING, CROP, DISTANCE, ELEVATION, EYELINE, FRAME_IN, GAP, LAYERS, LINES, LOOKROOM, MERGER, NT, PLACE_X,
                     RIVALS, SEPARATION, SETTING, SIZE, STRETCH, VERTICALS)
 
@@ -121,8 +121,8 @@ def render(A, V, W, H):
             for at, w3, col, kind in zip(A.solid_c[k], A.solid_w[k], A.solid_col, A.solid_cls):
                 M = w3 @ Rt; o = M @ (C - person.place(at, V[PX], V[PZ], V[PYAW])); d = D @ M.T; a = (d * d).sum(-1); b = d @ o; e = o @ o - 1; q = b * b - a * e
                 w = np.where((q > 0) & (b < 0), (-b + np.sqrt(np.maximum(q, 0))) / e, 0.); ok = w > near; near[ok] = w[ok]; own[ok] = nq + 6 * len(A.boxes) + col; cls[ok] = kind
-    front = near > iz; share = lambda k: 1 - (front & (cls == k)).sum() / max((cls == k).sum(), 1)
-    hidden = share(person.HEAD), share(person.CHEST), 1 - (front & (own >= 0) & (cls == person.OTHER)).sum() / max(((own >= 0) & (cls == person.OTHER)).sum(), 1)
+    front = near > iz; share = lambda k: (~front & (own >= 0) & (cls == k)).sum() / max(((own >= 0) & (cls == k)).sum(), 1)
+    hidden = share(person.HEAD), share(person.CHEST), share(person.OTHER)
     ids[front], iz[front] = own[front], near[front]
     return ids, iz, hidden
 
@@ -145,7 +145,7 @@ def shade(A, V, ids, notes=None):
     if V[POSE] >= 0:
         h = person.place(A.marks[int(V[POSE]), 4], V[PX], V[PZ], V[PYAW]); lit = np.empty((len(A.lamps), 4)); person_light(A, A.chair0 if V[CHAIR] > 0 else len(A.boxes), *h, lit)
         v = V[[CX, CY, CZ]] - h; E = lit_side(A, lit, *(v / np.linalg.norm(v))); lum[room:] = E * A.clothes / math.pi; face, albedo = lum[room], A.clothes[0]
-    seen = lum[ids.ravel()]; n = len(seen); high = np.partition(seen, n - 1 - int(.03 * n))[n - 1 - int(.03 * n)]
+    seen = lum[ids.ravel()]; n = len(seen); high = np.partition(seen, n - 1 - int(HIGHLIGHT * n))[n - 1 - int(HIGHLIGHT * n)]
     if V[POSE] < 0: face = max(float(np.minimum(seen, 8 * np.partition(seen, n // 2)[n // 2]).mean()), 1e-6)
     k = expose(face, albedo, high)
     if notes is not None: notes.update(stops=max(0., math.log2(expose(face, albedo, 0.) / k)) if V[POSE] >= 0 else 0., exposure=k, face_lux=lum[room] * math.pi / A.clothes[0] if V[POSE] >= 0 else 0., pulled=k * face < .7 * expose(face, albedo, 0.) * face)

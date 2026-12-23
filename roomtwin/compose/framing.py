@@ -86,7 +86,7 @@ def distance_two_heights(y_top, y_bot, cam_y, v_top, v_bot, tu, tv, u=.5):
         if abs(e1 - e0) < 1e-13:
             break
         D0, D1, e0 = D1, max(.05, D1 - e1 * (D1 - D0) / (e1 - e0)), e1
-    return D1
+    return D1 if abs(err(D1)) < 1e-6 else None                               # closer than about 30 cm with a very wide lens it does not settle
 
 
 def two_anchors(S, O, D, u_s, u_o, tu):
