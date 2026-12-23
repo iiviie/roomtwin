@@ -39,7 +39,8 @@ class GAIC(nn.Module):
         """im 1x3xHxW normalised; box Nx4 (x0, y0, x1, y1) in input pixels -> N scores (z-scored mean opinion)."""
         f3 = s.Feat_ext.feature3(im); f4 = s.Feat_ext.feature4(f3); f5 = s.Feat_ext.feature5(f4); up = lambda t, sz: F.interpolate(t, size=sz, mode="bilinear", align_corners=True)
         z = f4.shape[-2:]; f = s.DimRed(torch.cat([up(f3, z), f4, .5 * up(f5, z)], 1))[0]; H, W = f.shape[-2:]; n = s.A + 1; b = box / 16.; t = torch.linspace(0, 1, n, device=im.device)
-        x, y = b[:, :1] + (b[:, 2:3] - b[:, :1]) * t, b[:, 1:2] + (b[:, 3:4] - b[:, 1:2]) * t; roi = s.sample(f, x.clamp(0, W - 1.001), y.clamp(0, H - 1.001))
+        x, y = b[:, :1] + (b[:, 2:3] - b[:, :1] + 1) * t, b[:, 1:2] + (b[:, 3:4] - b[:, 1:2] + 1) * t  # the +1 and the zero padding copy the original C code
+        roi = s.sample(f, x, y) * ((x < W)[:, None, None] & (y < H)[:, None, :, None])
         gx, gy = (t * (W - 1.001)).expand(len(b), -1), (t * (H - 1.001)).expand(len(b), -1); rod = s.sample(f, gx, gy)
         ins = ((gx >= b[:, :1]) & (gx <= b[:, 2:3]))[:, None, None] & ((gy >= b[:, 1:2]) & (gy <= b[:, 3:4]))[:, None, :, None]; rod = rod.masked_fill(ins, 0.)
         return s.FC_layers(torch.cat([F.avg_pool2d(roi, 2, 1), F.avg_pool2d(rod, 2, 1)], 1)).flatten()

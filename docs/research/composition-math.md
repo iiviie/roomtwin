@@ -271,7 +271,9 @@ people's top 10 of about 86 in 61-67% of photos (chance 12%). It holds for crops
 like 16:9 (0.70 [.67, .73], 269 photos) and for tall ones (0.63 [.56, .70], 60 photos). We set the limits by eye from curves that included the test photos, so we also
 let a program fit them on a random 70% and score the other 30%, eight times: **0.70 +- 0.01**. For scale: crop size alone gets 0.38.
 
-@@GAIC@@
+**Against a trained network.** The GAIC evaluator (section 8), trained on 2,636 other photos of this data set, reaches 0.81 [.74, .87] on the same 41 one-face photos
+(0.80 on all 500 test photos) and puts its first choice in the human top 10 in 73%. Our few placement rules get 0.64-0.68 and 61%. The rules
+recover most of what a network can learn about framing a person, and they can explain themselves.
 
 **Between photos the same rules nearly vanish.** On 262 CADB portraits, eye height, headroom, head size and distance to (centre, 1/3) all correlate
 with the trained raters' composition score at |rho| < 0.06. Weak but real: near a vertical third line (0.18), detail mass centred (0.17), head cut (-0.12),
