@@ -167,7 +167,7 @@ def measure(buf, ext, col, raw):
     raw[CLEAR] = max(buf["hidden"][0], ext[VNECK]) if hero else buf["hidden"][1]
     # a ring just outside head and shoulders against the body just inside, in 24 directions
     up = S if hero else S & (Y < ext[VCHIN] + .9 * hh); r1, r2 = max(1, int(.02 * H + .5)), max(2, int(.05 * H + .5)); lim = 9. if hero else ext[VCHIN] + .7 * hh
-    ring = dilate(up, r2) & ~dilate(up, r1) & bg & (Y < lim); inner = up & dilate(bg, r2); sec = ((np.arctan2(Y - cy, X - cx) + math.pi) / (2 * math.pi) * 24).astype(int) % 24
+    ring = dilate(up, r2) & ~dilate(up, r1) & bg & (Y < lim); inner = up & dilate(bg, r1); sec = ((np.arctan2(Y - cy, X - cx) + math.pi) / (2 * math.pi) * 24).astype(int) % 24
     got = n = 0
     for i in range(24):
         a, b = ring & (sec == i), inner & (sec == i)
@@ -181,7 +181,7 @@ def measure(buf, ext, col, raw):
         side = bg & (np.abs(X - cx) < 1.3 * hw) & (Y > ext[VE] - .1 * hh) & (Y < ext[VNECK] + .1 * hh); share = (horz & side).sum(1) / np.maximum(side.sum(1), 1)
         m_h = max(np.convolve(share, np.ones(max(1, int(H / 60 + .5))), "valid").max(), 0.); raw[MERGER] = max(min(1, 1.2 * m_v), .8 * min(1, 1.3 * m_h))
         X_.update(merge_top=1.2 * m_v, merge_side=.8 * 1.3 * m_h); hit_ = (top & vert) if 1.2 * m_v >= 1.04 * m_h else (horz & side)
-        if hit_.any(): yy, xx = np.nonzero(hit_); X_["behind_groups"] = np.concatenate([group[yy, xx], group[np.minimum(yy + 1, H - 1), xx], group[yy, np.minimum(xx + 1, W - 1)]])
+        if hit_.any(): yy, xx = np.nonzero(hit_); X_["behind_groups"] = np.concatenate([group[r, c][bg[r, c]] for r, c in ((yy, xx), (np.minimum(yy + 1, H - 1), xx), (yy, np.minimum(xx + 1, W - 1)))])
         near_head = (q > 1.1) & (q < 2.6) & bg; raw[CLUTTER_RING] = dens[near_head].mean() if near_head.any() else 0.
     else:
         raw[MERGER] = raw[CLUTTER_RING] = 0.
@@ -211,6 +211,7 @@ def measure(buf, ext, col, raw):
     return X_
 
 
+@jit
 def picture_bits(hidden_head, foreground, col):
     return (terms.HIDDEN if hidden_head > (.03 if col < BROLL else .35) else 0) | (terms.FOREGROUND if foreground > .30 else 0)
 
