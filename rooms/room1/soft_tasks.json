@@ -56,8 +56,8 @@
    "mats": {
     "plastic": {
      "kind": "plastic",
-     "color": "#2b1f1a",
-     "rough": 0.38,
+     "color": "#281d18",
+     "rough": 0.5,
      "texture": false,
      "worn": 0.8
     },
@@ -153,8 +153,8 @@
    "mat": {
     "kind": "leatherette",
     "color": "#1a191a",
-    "rough": 0.3,
-    "crease_mm": 4
+    "rough": 0.34,
+    "crease_mm": 1.0
    },
    "faces": 28000,
    "clear": ["IMG_7282"],
@@ -594,7 +594,8 @@
      "mat": {
       "kind": "fabric",
       "color": "#b8aa8c",
-      "sheen": 0.15
+      "sheen": 0.05,
+      "wrinkle_mm": 3
      },
      "lay": {
       "at": [-1.6, 1.09],
@@ -612,10 +613,11 @@
      "hem": 0.02,
      "mat": {
       "kind": "fabric",
-      "color": "#6d8093",
+      "color": "#5a6875",
       "sheen": 0.05,
       "thread_mm": 2.2,
-      "mottling": 0.22
+      "mottling": 0.22,
+      "wrinkle_mm": 3.5
      },
      "lay": {
       "at": [-1.36, 0.8],
@@ -637,10 +639,11 @@
      "hem": 0.03,
      "mat": {
       "kind": "fabric",
-      "color": "#54697f",
+      "color": "#46566a",
       "sheen": 0.05,
       "thread_mm": 2.2,
-      "mottling": 0.25
+      "mottling": 0.25,
+      "wrinkle_mm": 3.5
      },
      "lay": {
       "at": [-1.69, 0.72],
@@ -658,10 +661,11 @@
      "mat": {
       "kind": "fabric",
       "color": "#a8685a",
-      "sheen": 0.1,
+      "sheen": 0.03,
       "print": ["#ecdcd0"],
       "print_m": 0.022,
-      "print_size": 0.26
+      "print_size": 0.26,
+      "wrinkle_mm": 3
      },
      "lay": {
       "at": [-1.44, 1.1],
@@ -678,7 +682,8 @@
      "mat": {
       "kind": "fabric",
       "color": "#1f8f9b",
-      "sheen": 0.1
+      "sheen": 0.03,
+      "wrinkle_mm": 3
      },
      "lay": {
       "at": [-1.24, 1.16],
@@ -695,10 +700,11 @@
      "hem": 0.03,
      "mat": {
       "kind": "fabric",
-      "color": "#54697f",
+      "color": "#46566a",
       "sheen": 0.05,
       "thread_mm": 2.2,
-      "mottling": 0.25
+      "mottling": 0.25,
+      "wrinkle_mm": 3.5
      },
      "lay": {
       "at": [-1.56, 0.62],
@@ -718,10 +724,11 @@
      "hem": 0.03,
      "mat": {
       "kind": "fabric",
-      "color": "#54697f",
+      "color": "#46566a",
       "sheen": 0.05,
       "thread_mm": 2.2,
-      "mottling": 0.25
+      "mottling": 0.25,
+      "wrinkle_mm": 3.5
      },
      "lay": {
       "at": [-1.46, 0.64],
@@ -745,8 +752,9 @@
      "hem": 0.03,
      "mat": {
       "kind": "fabric",
-      "color": "#1b3796",
-      "sheen": 0.06
+      "color": "#172f86",
+      "sheen": 0.03,
+      "wrinkle_mm": 3
      },
      "lay": {
       "at": [-1.6, 0.74],
@@ -759,20 +767,21 @@
     {
      "name": "yellow",
      "pattern": "rect",
-     "size": [0.32, 0.34],
+     "size": [0.34, 0.36],
      "fabric": "thin",
      "mat": {
       "kind": "fabric",
-      "color": "#dcc75e",
-      "sheen": 0.15
+      "color": "#c9b256",
+      "sheen": 0.05,
+      "wrinkle_mm": 3
      },
      "lay": {
-      "at": [-1.36, 0.55],
+      "at": [-1.37, 0.55],
       "toward": [-1.17, 0.75],
-      "squeeze": [0.42, 0.78]
+      "squeeze": [0.36, 0.7]
      },
      "frames": 108,
-     "waves": 0.11
+     "waves": 0.085
     },
     {
      "name": "charcoal",
@@ -787,10 +796,11 @@
      "hem": 0.03,
      "mat": {
       "kind": "fabric",
-      "color": "#3b3a3c",
-      "sheen": 0.05,
-      "thread_mm": 1.8,
-      "mottling": 0.2
+      "color": "#353436",
+      "sheen": 0.02,
+      "thread_mm": 1.2,
+      "mottling": 0.3,
+      "wrinkle_mm": 2.5
      },
      "thick": 0.003,
      "bend": 2.8,
@@ -814,8 +824,10 @@
      "hem": 0.025,
      "mat": {
       "kind": "fabric",
-      "color": "#101012",
-      "sheen": 0.12
+      "color": "#0b0b0c",
+      "sheen": 0.03,
+      "wrinkle_mm": 3.5,
+      "thread_mm": 0.8
      },
      "lay": {
       "at": [-1.08, 1.04],
@@ -824,13 +836,13 @@
      },
      "hold": 0.05,
      "frames": 84,
-     "waves": 0.13,
-     "smooth": 3
+     "smooth": 3,
+     "waves": 0.13
     },
     {
      "name": "teal",
      "pattern": "rect",
-     "size": [0.5, 0.46],
+     "size": [0.5, 0.48],
      "fabric": "cotton",
      "piping": {
       "r": 0.0018,
@@ -842,16 +854,18 @@
      },
      "mat": {
       "kind": "fabric",
-      "color": "#2b4b57",
-      "sheen": 0.1
+      "color": "#28454f",
+      "sheen": 0.04,
+      "wrinkle_mm": 2.5,
+      "thread_mm": 0.8
      },
      "lay": {
-      "at": [-1.13, 0.95],
-      "toward": [-0.84, 0.91],
-      "squeeze": [0.86, 0.86]
+      "at": [-1.24, 1.0],
+      "toward": [-0.88, 0.8],
+      "squeeze": [0.62, 0.74]
      },
      "frames": 84,
-     "waves": 0.2
+     "waves": 0.13
     },
     {
      "name": "orange",
@@ -860,11 +874,13 @@
      "fabric": "thin",
      "mat": {
       "kind": "fabric",
-      "color": "#d08e30",
-      "sheen": 0.1,
+      "color": "#c08229",
+      "sheen": 0.03,
       "print": ["#e8c070"],
       "print_m": 0.03,
-      "print_size": 0.2
+      "print_size": 0.2,
+      "wrinkle_mm": 3,
+      "thread_mm": 1.0
      },
      "lay": {
       "at": [-0.88, 0.73],
@@ -930,7 +946,7 @@
      "frames": 40,
      "mat": {
       "kind": "fabric_check",
-      "bands": [["#15181c", 1.3], ["#2c5296", 1.25], ["#e9e3d8", 1.25]],
+      "bands": [["#13161a", 1.35], ["#274a86", 1.25], ["#d8d3c9", 1.15]],
       "check_m": 0.0098,
       "wrinkle_mm": 2,
       "crease_mm": 0.6
@@ -1088,11 +1104,12 @@
      "frames": 30,
      "mat": {
       "kind": "fabric",
-      "color": "#dcaaa8",
+      "color": "#d9a3a3",
       "thread_mm": 1.2,
-      "print": ["#f0e4dc", "#7a94a8", "#b8545c"],
-      "print_m": 0.11,
-      "print_size": 0.24
+      "print": ["#f0e2dc", "#c2466e", "#5f86a8", "#6d8a58"],
+      "print_m": 0.15,
+      "print_size": 0.34,
+      "flowers": 1
      },
      "bend": 0.05,
      "gravity": 0.15

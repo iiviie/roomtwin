@@ -219,7 +219,7 @@ def wood_planks(g, color="#b58f63", dark=None, plank_w=0.19, plank_l=1.28, rough
     col = g.node("HueSaturation", {"Color": col, "Value": g.range(rnd, 0, 1, 1 - variation, 1 + variation),
                                    "Saturation": g.range(rnd, 0, 1, 1.03, .96)}).outputs[0]
     if swirl:      # short pale flecks where fibres catch the light, and short dark pores beside them, both in patches
-        some = g.range(g.noise(g.scale(v, (2.5, 11, 1)), 1.0, 2), .40, .60, .15, 1); fl = g.math("MULTIPLY", g.range(g.noise(g.scale(v, (15, 190, 1)), 1.0, 4, .68), .53, .64, 0, 1), some); col = g.mix(g.math("MULTIPLY", fl, .75 * swirl), col, tuple(min(1, a * b) for a, b in zip(li, (1.75, 1.85, 1.8))))
+        some = g.range(g.noise(g.scale(v, (2.5, 11, 1)), 1.0, 2), .40, .60, .15, 1); fl = g.math("MULTIPLY", g.range(g.noise(g.scale(v, (11, 135, 1)), 1.0, 4, .68), .50, .63, 0, 1), some); col = g.mix(g.math("MULTIPLY", fl, .85 * swirl), col, tuple(min(1, a * b) for a, b in zip(li, (1.9, 1.75, 1.45))))
         po = g.math("MULTIPLY", g.range(g.noise(g.shift(g.scale(v, (13, 260, 1)), (3.7, 9.1, 0)), 1.0, 4, .7), .54, .64, 0, 1), g.math("SUBTRACT", 1.1, some)); col = g.mix(g.math("MULTIPLY", po, .72 * swirl), col, tuple(x * k for x, k in zip(li, (.30, .25, .22))))
     end = g.math("PINGPONG", x, plank_l / 2) if joints else None; end = g.range(end, end_gap_mm / 2000, end_gap_mm / 2000 + .0008, 1, 0) if joints else gap      # board ends open up more than their sides
     col = g.mix(g.math("MAXIMUM", g.math("MULTIPLY", gap, .3 if joints else .75), g.math("MULTIPLY", end, .9)), g.dust(col, .05), tuple(x * .18 for x in da)); gap = g.math("MAXIMUM", gap, end)
@@ -477,14 +477,14 @@ def _piece_tile(tile, pieces, seed, lean, k=4):
     return A[::-1]
 
 
-def patchwork(g, color="#1d1819", rough=.36, tile_m=.38, contrast=.42, gloss=.22, bump_mm=.35, seed=4, lean=.014, pieces=None, spec=.5, **_):
+def patchwork(g, color="#1d1819", rough=.36, tile_m=.38, contrast=.42, gloss=.22, bump_mm=.35, seed=4, lean=.014, pieces=None, spec=.5, groove=1, **_):
     """Embossed wardrobe laminate: small rectangles that differ in shine and texture more than in colour. gloss = spread of the roughness,
-    lean = how much the pieces are tilted against each other (radians). pieces = "mosaic" (a measured pattern) or your own
+    groove = how pale the lines between them are, lean = how much the pieces are tilted against each other (radians). pieces = "mosaic" (a measured pattern) or your own
     {"tile": [w, h], "pieces": [[x, y, w, h, finish], ..]} in millimetres with the finishes pale, plain, deep, sand, sand-, hatch, bricks."""
     if pieces:
-        t, L = MOSAIC if pieces == "mosaic" else (pieces["tile"], pieces["pieces"]); r = g.image(f"mosaic {seed} {lean} {t} {len(L)}", _piece_tile(t, L, seed, lean), (t[0] / 1000, t[1] / 1000)); c = srgb(color); shine = g.range(r[0], 0, 1, 0, 1); groove = g.range(r[0], 1.2, 2, 0, 1)
-        col = g.node("HueSaturation", {"Color": c, "Value": g.range(shine, 0, 1, 1 - contrast, 1 + contrast)}).outputs[0]; col = g.mix(g.math("MULTIPLY", groove, .45), col, tuple(min(1, x * 1.9 + .008) for x in c))
-        return g.principled(color=col, rough=g.range(r[1], 0, 1, max(.08, rough - gloss), rough + gloss), normal=g.bump(r[2], bump_mm / 1000), spec=g.math("MULTIPLY", spec * 2, g.math("ADD", g.range(shine, 0, 1, .12, 1.0), g.math("MULTIPLY", groove, .3))))
+        t, L = MOSAIC if pieces == "mosaic" else (pieces["tile"], pieces["pieces"]); r = g.image(f"mosaic {seed} {lean} {t} {len(L)}", _piece_tile(t, L, seed, lean), (t[0] / 1000, t[1] / 1000)); c = srgb(color); shine = g.range(r[0], 0, 1, 0, 1); cut = g.range(r[0], 1.2, 2, 0, groove)
+        col = g.node("HueSaturation", {"Color": c, "Value": g.range(shine, 0, 1, 1 - contrast, 1 + contrast)}).outputs[0]; col = g.mix(g.math("MULTIPLY", cut, .45), col, tuple(min(1, x * 1.9 + .008) for x in c))
+        return g.principled(color=col, rough=g.range(r[1], 0, 1, max(.08, rough - gloss), rough + gloss), normal=g.bump(r[2], bump_mm / 1000), spec=g.math("MULTIPLY", spec * 2, g.math("ADD", g.range(shine, 0, 1, .12, 1.0), g.math("MULTIPLY", cut, .3))))
     r = g.image(f"patchwork {seed} {lean} {tile_m} {bump_mm}", _patch_tile(768, seed, lean * tile_m / 768 / (bump_mm / 1000)), tile_m); c = srgb(color)
     col = g.node("HueSaturation", {"Color": c, "Value": g.range(r[0], 0, 1, 1 - contrast, 1 + contrast)}).outputs[0]
     col = g.mix(g.range(r[0], 1.2, 2, 0, .5), col, tuple(min(1, x * 2.2 + .012) for x in c))          # the grooves are a touch paler

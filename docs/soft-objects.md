@@ -95,7 +95,7 @@ Blender's cloth simulation. The measured heap stays underneath as a guide: it ho
 
 It reads the list `cloth` of the task file and writes meshes in the same format plus a room.json fragment. The fragment's name sorts after `soft.json`, so its
 entries replace the measured ones of the same id; delete it and the measured shapes are back. Same task, same folds. Three threads, a few seconds per small
-piece, a minute or two for trousers of two layers.
+piece, about a minute for trousers of two layers; the heap of 13 pieces takes about four minutes. Pieces before the first changed one are taken over from the last run (`meshes/drape/`).
 
 One task: `id`, `file`, `name`, `on`, `tidy`, `tags`, `movable`, then what is already there: `colliders` (ids of meshes), `blocks` (`[{"size", "r", "at", "yaw_deg"}]`,
 a mattress), `walls` (`[[[x, z], [x, z]]]`), `core` (`{"id": measured heap, "shrink": m, "keep": true = also draw it, "drop": [parts not drawn], "free": [parts that do not
@@ -107,12 +107,14 @@ hold anything up either]}`), and `pieces`, dropped one after the other, each lyi
 | `lay` | `{"at": [x, z], "toward": [x, z], "squeeze": [across, along]}`: the middle of the pattern's top edge goes to `at`, its length runs `toward`, up and down over whatever is there. `squeeze` = how much of the width and length is left on the way; the rest starts as folds |
 | `at`, `yaw_deg`, `tilt_deg`, `pressure`, `gravity` | a pillow: middle, turn, 90 = stands on its long edge, how full it is (5 slack, 10 plump), `gravity` 0 = stays exactly there |
 | `over`, `loose` | a sheet pulled over a block and tucked in; `loose` `[[place 0..1 along it, share too long], ..]` = where it is rumpled |
-| `fabric`, `bend`, `layers`, `waves`, `frames` | `thin`, `cotton`, `knit`, `denim`, `velvet`; stiffer against folding; 2 = front and back sewn; distance of the starting folds in metres; how long it falls (24 = one second; long falls crumple) |
+| `fabric`, `bend`, `layers`, `waves` | `thin`, `cotton`, `knit`, `denim`, `velvet`; stiffer against folding; 2 = front and back sewn; distance of the starting folds in metres |
+| `frames`, `calm` | how long it falls (24 = one second; 50 for trousers, 80 to 110 for a crumpled thing); every `calm` (12) frames it is stopped and let go again, so that it settles instead of bouncing off |
+| in `lay`: `slope` (2.5), `smooth` (16), `lift` (.016) | how steeply it starts down over an edge (5 = straight down, for trouser legs), how much of the bumps below it ignores at first, how high above them it starts |
 | `hold` | share of the length that stays where it was laid, because something lies on it: trousers whose legs hang over an edge |
 | `hem`, `hem_mat`, `piping`, `thick` | width of the doubled edge, its colour, a cord along the edge, thickness |
 
 What went wrong on the way, so nobody has to find it again: a cloth that starts higher or shorter than it is long crumples into paper, so it is laid along the surface
-first (`lay`); a finished cloth must stop things from both sides, else the next one is sucked through it; the simulation is stable only with very small weights per point.
+first (`lay`); one that starts stretched over every small bump snaps and flies away, so it starts over a smoothed surface and is stopped twice a second; a finished cloth must stop things from both sides, else the next one is sucked through it; the simulation is stable only with very small weights per point.
 
 ## When something is not installed
 

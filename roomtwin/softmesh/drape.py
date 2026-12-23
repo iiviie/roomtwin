@@ -132,10 +132,11 @@ def make(t, base, fragments, tmp):
         A |= {f"p{k}": P, f"f{k}": F, f"l{k}": layer, f"r{k}": rest}; J["pieces"].append(q)
     job = str(tmp / t["id"]); J["done"] = 0
     if os.path.exists(job + "_out.npz"):      # pieces before the first change fall as they did last time: take those over
+        form = lambda q: {k: v for k, v in q.items() if k not in ("mat", "hem_mat", "piping", "thick", "hem", "smooth", "hidden")}      # looks do not change how it falls
         old, was, got = json.load(open(job + ".json")), np.load(job + ".npz"), np.load(job + "_out.npz"); same = lambda k: k in was and was[k].shape == np.shape(A[k]) and np.array_equal(was[k], A[k])
         if {k: v for k, v in old.items() if k not in ("pieces", "done")} == {k: v for k, v in J.items() if k not in ("pieces", "done")} and all(same(f"c{x}{i}") for i in range(len(C)) for x in "vf"):
             for k, q in enumerate(J["pieces"]):
-                if k >= len(old["pieces"]) or old["pieces"][k] != json.loads(json.dumps(q)) or f"v{k}" not in got or not same(f"p{k}"): break
+                if k >= len(old["pieces"]) or form(old["pieces"][k]) != form(json.loads(json.dumps(q))) or f"v{k}" not in got or not same(f"p{k}"): break
                 A[f"d{k}"] = got[f"v{k}"]; J["done"] = k + 1
         os.remove(job + "_out.npz")
     np.savez(job + ".npz", **A); json.dump(J, open(job + ".json", "w")); r = subprocess.Popen([BLENDER, "-b", "-t", "3", "--factory-startup", "--python-exit-code", "3", "--python", os.path.abspath(__file__), "--", job], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True); log = []
@@ -177,7 +178,7 @@ def wire(points, r=.0026, seg=8):
 def main():
     import argparse
     ap = argparse.ArgumentParser(prog="roomtwin.softmesh.drape"); ap.add_argument("tasks"); ap.add_argument("fragment"); ap.add_argument("--only"); ap.add_argument("--look"); ap.add_argument("--step", type=float, help="point distance for a quick try, e.g. .02"); a = ap.parse_args(); from . import kit, raster
-    T = json.load(open(a.tasks)); here = Path(a.tasks).resolve().parent; meshes = ROOT / T["meshes"]; tmp = meshes / "drape"; tmp.mkdir(parents=True, exist_ok=True); frags = {o["id"]: o for p in sorted((here / "parts").glob("*.json")) if p.resolve() != Path(a.fragment).resolve() for o in json.load(open(p)).get("objects", [])}; old = json.load(open(a.fragment))["objects"] if os.path.exists(a.fragment) else []; out = {o["id"]: o for o in old}; frags |= {i: o for i, o in out.items() if any(t["id"] == i for t in T["cloth"]) and i not in {t["core"]["id"] for t in T["cloth"] if "core" in t}}
+    T = json.load(open(a.tasks)); here = Path(a.tasks).resolve().parent; meshes = ROOT / T["meshes"]; tmp = meshes / "drape"; tmp.mkdir(parents=True, exist_ok=True); frags = {o["id"]: o for p in sorted((here / "parts").glob("*.json")) if p.resolve() != Path(a.fragment).resolve() for o in json.load(open(p)).get("objects", []) if o.get("source") != "generated"}; old = json.load(open(a.fragment))["objects"] if os.path.exists(a.fragment) else []; out = {o["id"]: o for o in old}; frags |= {i: o for i, o in out.items() if any(t["id"] == i for t in T["cloth"]) and i not in {t["core"]["id"] for t in T["cloth"] if "core" in t}}
     for t in T["cloth"]:
         if a.only and t["id"] not in a.only.split(","): continue
         V, F, g, uv, groups, pos, size = make({**t, "step": a.step} if a.step else t, here, frags, tmp); f = meshes / f"{t.get('file', t['id'] + '_cloth')}.npz"; kit.save(f, V, F, g, groups, uv)

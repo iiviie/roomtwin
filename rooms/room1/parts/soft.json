@@ -13,8 +13,8 @@
      "name": "plastic",
      "mat": {
       "kind": "plastic",
-      "color": "#2b1f1a",
-      "rough": 0.38,
+      "color": "#281d18",
+      "rough": 0.5,
       "texture": false,
       "worn": 0.8
      }
@@ -22,8 +22,8 @@
    ],
    "mat": {
     "kind": "plastic",
-    "color": "#2b1f1a",
-    "rough": 0.38,
+    "color": "#281d18",
+    "rough": 0.5,
     "texture": false,
     "worn": 0.8
    },
@@ -66,16 +66,16 @@
      "mat": {
       "kind": "leatherette",
       "color": "#1a191a",
-      "rough": 0.3,
-      "crease_mm": 4
+      "rough": 0.34,
+      "crease_mm": 1.0
      }
     }
    ],
    "mat": {
     "kind": "leatherette",
     "color": "#1a191a",
-    "rough": 0.3,
-    "crease_mm": 4
+    "rough": 0.34,
+    "crease_mm": 1.0
    },
    "boxes": [[0.004, 0.0, 0.001, 1.024, 0.163, 0.855], [-0.018, 0.163, -0.003, 0.971, 0.163, 0.821], [-0.079, 0.327, -0.049, 0.767, 0.163, 0.666]],
    "source": "fit",

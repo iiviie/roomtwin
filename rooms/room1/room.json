@@ -941,11 +941,11 @@
   "floor_mat": {
    "kind": "wood_planks",
    "grain": "wavy",
-   "color": "#80532e",
+   "color": "#80552f",
    "plank_w": 0.1827,
    "plank_l": 1.2035,
    "rough": 0.3,
-   "contrast": 1.0,
+   "contrast": 1.1,
    "variation": 0.07,
    "gap_mm": 1.2,
    "joints": {
@@ -1293,9 +1293,10 @@
      "contrast": 0.02,
      "gloss": 0.05,
      "rough": 0.36,
-     "bump_mm": 0.14,
+     "bump_mm": 0.08,
      "lean": 0.01,
-     "spec": 0.12
+     "spec": 0.12,
+     "groove": 0.35
     },
     "1": {
      "kind": "patchwork",
@@ -1363,7 +1364,9 @@
      "rough": 0.42,
      "spec": 0.35,
      "scale": 1.2
-    }
+    },
+    "locks": true,
+    "drawer_out": 0.014
    },
    "source": "fit",
    "sigma": {
@@ -2724,7 +2727,7 @@
    },
    "mat2": {
     "kind": "paint",
-    "color": "#a99aa6",
+    "color": "#3a378a",
     "rough": 0.35
    },
    "lean_deg": -24,
@@ -4622,7 +4625,7 @@
     "color": "#a89f8f",
     "rough": 0.5
    },
-   "movable": true,
+   "movable": false,
    "source": "fit",
    "sigma": {
     "pos": 0.03
@@ -4673,7 +4676,7 @@
     "color": "#a99d8a",
     "rough": 0.5
    },
-   "movable": true,
+   "movable": false,
    "source": "fit",
    "sigma": {
     "pos": 0.03
@@ -4737,7 +4740,7 @@
     "color": "#cdc2ae",
     "rough": 0.4
    },
-   "movable": true,
+   "movable": false,
    "source": "fit",
    "sigma": {
     "pos": 0.03
@@ -4801,7 +4804,7 @@
     "color": "#cdc2ae",
     "rough": 0.4
    },
-   "movable": true,
+   "movable": false,
    "source": "fit",
    "sigma": {
     "pos": 0.03
@@ -4865,7 +4868,7 @@
     "color": "#cdc2ae",
     "rough": 0.4
    },
-   "movable": true,
+   "movable": false,
    "source": "fit",
    "sigma": {
     "pos": 0.03
@@ -4924,7 +4927,7 @@
     "color": "#cdc2ae",
     "rough": 0.4
    },
-   "movable": true,
+   "movable": false,
    "source": "fit",
    "sigma": {
     "pos": 0.03
@@ -4983,7 +4986,7 @@
     "color": "#cdc2ae",
     "rough": 0.4
    },
-   "movable": true,
+   "movable": false,
    "source": "fit",
    "sigma": {
     "pos": 0.03
@@ -5037,7 +5040,7 @@
     "color": "#cdc2ae",
     "rough": 0.4
    },
-   "movable": true,
+   "movable": false,
    "source": "fit",
    "sigma": {
     "pos": 0.03
@@ -5101,7 +5104,7 @@
     "color": "#cdc2ae",
     "rough": 0.4
    },
-   "movable": true,
+   "movable": false,
    "source": "fit",
    "sigma": {
     "pos": 0.03
@@ -5160,7 +5163,7 @@
     "color": "#cdc2ae",
     "rough": 0.4
    },
-   "movable": true,
+   "movable": false,
    "source": "fit",
    "sigma": {
     "pos": 0.03
@@ -5214,7 +5217,7 @@
     "color": "#cdc2ae",
     "rough": 0.4
    },
-   "movable": true,
+   "movable": false,
    "source": "fit",
    "sigma": {
     "pos": 0.03
@@ -6729,15 +6732,15 @@
    "name": "Clothes hanging out of the suitcase",
    "kind": "mesh",
    "pos": [
-    0.3206,
+    0.3189,
     0.0065,
-    0.7879
+    0.7957
    ],
    "yaw_deg": 0.0,
    "size": [
-    0.5031,
-    0.187,
-    0.2868
+    0.4988,
+    0.2013,
+    0.2707
    ],
    "movable": true,
    "source": "generated",
@@ -6798,28 +6801,28 @@
    ],
    "boxes": [
     [
-     0.011,
+     -0.009,
      0.0,
-     -0.083,
-     0.194,
-     0.062,
-     0.12
+     -0.085,
+     0.181,
+     0.067,
+     0.101
     ],
     [
      0.014,
-     0.062,
-     0.002,
-     0.476,
-     0.062,
-     0.208
+     0.067,
+     -0.024,
+     0.463,
+     0.067,
+     0.107
     ],
     [
      0.0,
-     0.125,
-     0.049,
-     0.503,
-     0.062,
-     0.189
+     0.134,
+     0.057,
+     0.499,
+     0.067,
+     0.157
     ]
    ]
   },
@@ -6828,15 +6831,15 @@
    "name": "Floor mattress",
    "kind": "mesh",
    "pos": [
-    1.6947,
-    0.0038,
-    -0.695
+    1.6948,
+    0.0037,
+    -0.6949
    ],
    "yaw_deg": 0.0,
    "size": [
-    1.098,
-    0.0779,
-    1.9769
+    1.0994,
+    0.0769,
+    1.978
    ],
    "movable": true,
    "source": "generated",
@@ -6918,26 +6921,26 @@
     [
      0.0,
      0.0,
-     0.0,
-     1.098,
+     -0.0,
+     1.099,
      0.026,
-     1.977
+     1.978
     ],
     [
      0.0,
      0.026,
-     0.0,
-     1.098,
+     -0.0,
+     1.099,
      0.026,
-     1.977
+     1.978
     ],
     [
      -0.001,
-     0.052,
+     0.051,
      -0.001,
-     1.079,
+     1.08,
      0.026,
-     1.959
+     1.964
     ]
    ]
   },
@@ -6953,9 +6956,9 @@
    ],
    "yaw_deg": -2,
    "size": [
-    0.4677,
-    0.4251,
-    0.1815
+    0.4563,
+    0.4255,
+    0.2098
    ],
    "sessions": {
     "B": {
@@ -7022,28 +7025,28 @@
    ],
    "boxes": [
     [
+     0.002,
      0.0,
-     0.0,
-     0.005,
-     0.466,
+     -0.001,
+     0.453,
      0.142,
-     0.171
+     0.205
     ],
     [
-     -0.0,
+     0.001,
      0.142,
-     -0.0,
-     0.422,
+     0.0,
+     0.402,
      0.142,
-     0.181
+     0.21
     ],
     [
+     -0.001,
+     0.284,
      0.0,
-     0.283,
-     -0.006,
-     0.468,
+     0.454,
      0.142,
-     0.17
+     0.205
     ]
    ]
   },
@@ -7059,9 +7062,9 @@
    ],
    "yaw_deg": 1,
    "size": [
-    0.4437,
-    0.3924,
-    0.1939
+    0.4402,
+    0.384,
+    0.2122
    ],
    "sessions": {
     "B": {
@@ -7176,28 +7179,28 @@
    ],
    "boxes": [
     [
-     0.002,
+     0.001,
      0.0,
-     0.015,
-     0.44,
-     0.131,
-     0.164
+     0.011,
+     0.437,
+     0.128,
+     0.19
     ],
     [
+     -0.002,
+     0.128,
      -0.0,
-     0.131,
-     -0.0,
-     0.402,
-     0.131,
-     0.187
+     0.384,
+     0.128,
+     0.211
     ],
     [
-     -0.003,
-     0.262,
-     -0.015,
-     0.438,
-     0.131,
-     0.164
+     -0.004,
+     0.256,
+     -0.013,
+     0.433,
+     0.128,
+     0.186
     ]
    ]
   },
@@ -7213,9 +7216,9 @@
    ],
    "yaw_deg": -4,
    "size": [
-    0.5849,
-    0.1464,
-    0.4045
+    0.5733,
+    0.1859,
+    0.3995
    ],
    "sessions": {
     "B": {
@@ -7279,28 +7282,28 @@
    ],
    "boxes": [
     [
-     -0.003,
-     0.0,
      0.004,
-     0.555,
-     0.049,
-     0.371
+     0.0,
+     -0.004,
+     0.534,
+     0.062,
+     0.355
     ],
     [
      0.0,
-     0.049,
-     -0.0,
-     0.585,
-     0.049,
-     0.404
+     0.062,
+     0.0,
+     0.573,
+     0.062,
+     0.399
     ],
     [
-     0.0,
-     0.098,
-     -0.0,
-     0.549,
-     0.049,
-     0.368
+     -0.005,
+     0.124,
+     0.006,
+     0.532,
+     0.062,
+     0.357
     ]
    ]
   },
@@ -7316,9 +7319,9 @@
    ],
    "yaw_deg": -10,
    "size": [
-    0.4594,
-    0.1132,
-    0.3925
+    0.4487,
+    0.1506,
+    0.3825
    ],
    "movable": true,
    "source": "generated",
@@ -7368,28 +7371,28 @@
    ],
    "boxes": [
     [
-     0.003,
+     0.001,
      0.0,
-     -0.0,
-     0.441,
-     0.038,
-     0.378
-    ],
-    [
-     0.0,
-     0.038,
-     0.0,
-     0.459,
-     0.038,
-     0.392
-    ],
-    [
-     -0.003,
-     0.075,
      0.0,
      0.424,
-     0.038,
-     0.361
+     0.05,
+     0.353
+    ],
+    [
+     0.0,
+     0.05,
+     0.0,
+     0.449,
+     0.05,
+     0.382
+    ],
+    [
+     0.0,
+     0.1,
+     0.0,
+     0.41,
+     0.05,
+     0.349
     ]
    ]
   },
@@ -8718,7 +8721,7 @@
     0.8858,
     0.5865
    ],
-   "mesh": "../../work/room1/meshes/chair.npz",
+   "mesh": "../../work/room1/meshes/chair_tufted.npz",
    "parts": [
     {
      "group": 0,
@@ -8857,16 +8860,16 @@
      "mat": {
       "kind": "leatherette",
       "color": "#1a191a",
-      "rough": 0.3,
-      "crease_mm": 4
+      "rough": 0.34,
+      "crease_mm": 1.0
      }
     }
    ],
    "mat": {
     "kind": "leatherette",
     "color": "#1a191a",
-    "rough": 0.3,
-    "crease_mm": 4
+    "rough": 0.34,
+    "crease_mm": 1.0
    },
    "boxes": [
     [
@@ -8919,21 +8922,240 @@
    "id": "clothes",
    "kind": "mesh",
    "pos": [
-    -1.1695,
-    -0.0009,
-    0.8794
+    -0.9002,
+    -0.0004,
+    0.6779
    ],
    "yaw_deg": 0.0,
    "size": [
-    1.1887,
-    0.5884,
-    0.8635
+    1.742,
+    0.6538,
+    1.3118
    ],
-   "mesh": "../../work/room1/meshes/clothes.npz",
+   "mesh": "../../work/room1/meshes/clothes_cloth.npz",
    "parts": [
     {
      "group": 0,
      "name": "beige",
+     "mat": {
+      "kind": "fabric",
+      "color": "#b8aa8c",
+      "sheen": 0.15
+     }
+    },
+    {
+     "group": 1,
+     "name": "jeans",
+     "mat": {
+      "kind": "fabric",
+      "color": "#6d8093",
+      "sheen": 0.05,
+      "thread_mm": 2.2,
+      "mottling": 0.22
+     }
+    },
+    {
+     "group": 2,
+     "name": "jeans hem",
+     "mat": {
+      "kind": "fabric",
+      "color": "#6d8093",
+      "sheen": 0.05,
+      "thread_mm": 2.2,
+      "mottling": 0.22
+     }
+    },
+    {
+     "group": 3,
+     "name": "jacket",
+     "mat": {
+      "kind": "fabric",
+      "color": "#54697f",
+      "sheen": 0.05,
+      "thread_mm": 2.2,
+      "mottling": 0.25
+     }
+    },
+    {
+     "group": 4,
+     "name": "jacket hem",
+     "mat": {
+      "kind": "fabric",
+      "color": "#54697f",
+      "sheen": 0.05,
+      "thread_mm": 2.2,
+      "mottling": 0.25
+     }
+    },
+    {
+     "group": 5,
+     "name": "rose",
+     "mat": {
+      "kind": "fabric",
+      "color": "#a8685a",
+      "sheen": 0.1,
+      "print": [
+       "#ecdcd0"
+      ],
+      "print_m": 0.022,
+      "print_size": 0.26
+     }
+    },
+    {
+     "group": 6,
+     "name": "turquoise",
+     "mat": {
+      "kind": "fabric",
+      "color": "#1f8f9b",
+      "sheen": 0.1
+     }
+    },
+    {
+     "group": 7,
+     "name": "sleeve one",
+     "mat": {
+      "kind": "fabric",
+      "color": "#54697f",
+      "sheen": 0.05,
+      "thread_mm": 2.2,
+      "mottling": 0.25
+     }
+    },
+    {
+     "group": 8,
+     "name": "sleeve one hem",
+     "mat": {
+      "kind": "fabric",
+      "color": "#54697f",
+      "sheen": 0.05,
+      "thread_mm": 2.2,
+      "mottling": 0.25
+     }
+    },
+    {
+     "group": 9,
+     "name": "sleeve two",
+     "mat": {
+      "kind": "fabric",
+      "color": "#54697f",
+      "sheen": 0.05,
+      "thread_mm": 2.2,
+      "mottling": 0.25
+     }
+    },
+    {
+     "group": 10,
+     "name": "sleeve two hem",
+     "mat": {
+      "kind": "fabric",
+      "color": "#54697f",
+      "sheen": 0.05,
+      "thread_mm": 2.2,
+      "mottling": 0.25
+     }
+    },
+    {
+     "group": 11,
+     "name": "royal",
+     "mat": {
+      "kind": "fabric",
+      "color": "#1b3796",
+      "sheen": 0.06
+     }
+    },
+    {
+     "group": 12,
+     "name": "royal hem",
+     "mat": {
+      "kind": "fabric",
+      "color": "#1b3796",
+      "sheen": 0.06
+     }
+    },
+    {
+     "group": 13,
+     "name": "yellow",
+     "mat": {
+      "kind": "fabric",
+      "color": "#dcc75e",
+      "sheen": 0.15
+     }
+    },
+    {
+     "group": 14,
+     "name": "charcoal",
+     "mat": {
+      "kind": "fabric",
+      "color": "#3b3a3c",
+      "sheen": 0.05,
+      "thread_mm": 1.8,
+      "mottling": 0.2
+     }
+    },
+    {
+     "group": 15,
+     "name": "charcoal hem",
+     "mat": {
+      "kind": "fabric",
+      "color": "#3b3a3c",
+      "sheen": 0.05,
+      "thread_mm": 1.8,
+      "mottling": 0.2
+     }
+    },
+    {
+     "group": 16,
+     "name": "black",
+     "mat": {
+      "kind": "fabric",
+      "color": "#101012",
+      "sheen": 0.12
+     }
+    },
+    {
+     "group": 17,
+     "name": "black hem",
+     "mat": {
+      "kind": "fabric",
+      "color": "#101012",
+      "sheen": 0.12
+     }
+    },
+    {
+     "group": 18,
+     "name": "teal",
+     "mat": {
+      "kind": "fabric",
+      "color": "#2b4b57",
+      "sheen": 0.1
+     }
+    },
+    {
+     "group": 19,
+     "name": "teal edge",
+     "mat": {
+      "kind": "fabric",
+      "color": "#c9a040",
+      "sheen": 0.05
+     }
+    },
+    {
+     "group": 20,
+     "name": "orange",
+     "mat": {
+      "kind": "fabric",
+      "color": "#d08e30",
+      "sheen": 0.1,
+      "print": [
+       "#e8c070"
+      ],
+      "print_m": 0.03,
+      "print_size": 0.2
+     }
+    },
+    {
+     "group": 21,
+     "name": "core beige",
      "mat": {
       "kind": "fabric",
       "color": "#b8aa8c",
@@ -8942,8 +9164,8 @@
      }
     },
     {
-     "group": 1,
-     "name": "rose",
+     "group": 22,
+     "name": "core rose",
      "mat": {
       "kind": "fabric",
       "color": "#a8685a",
@@ -8957,40 +9179,8 @@
      }
     },
     {
-     "group": 2,
-     "name": "denim",
-     "mat": {
-      "kind": "fabric",
-      "color": "#54697f",
-      "sheen": 0.05,
-      "thread_mm": 2.2,
-      "mottling": 0.22,
-      "wrinkle_mm": 3
-     }
-    },
-    {
-     "group": 3,
-     "name": "royal",
-     "mat": {
-      "kind": "fabric",
-      "color": "#1b3796",
-      "sheen": 0.06,
-      "wrinkle_mm": 3
-     }
-    },
-    {
-     "group": 4,
-     "name": "yellow",
-     "mat": {
-      "kind": "fabric",
-      "color": "#dcc75e",
-      "sheen": 0.15,
-      "wrinkle_mm": 3
-     }
-    },
-    {
-     "group": 5,
-     "name": "turquoise",
+     "group": 23,
+     "name": "core turquoise",
      "mat": {
       "kind": "fabric",
       "color": "#1f8f9b",
@@ -9005,29 +9195,8 @@
      }
     },
     {
-     "group": 6,
-     "name": "teal",
-     "mat": {
-      "kind": "fabric",
-      "color": "#2a4c59",
-      "sheen": 0.05,
-      "mottling": 0.1,
-      "wrinkle_mm": 3
-     }
-    },
-    {
-     "group": 7,
-     "name": "orange",
-     "mat": {
-      "kind": "fabric",
-      "color": "#d08e30",
-      "sheen": 0.15,
-      "wrinkle_mm": 3
-     }
-    },
-    {
-     "group": 8,
-     "name": "pillow",
+     "group": 24,
+     "name": "core pillow",
      "mat": {
       "kind": "fabric",
       "color": "#85807a",
@@ -9035,24 +9204,22 @@
      }
     },
     {
-     "group": 9,
-     "name": "charcoal",
-     "mat": {
-      "kind": "fabric",
-      "color": "#39383a",
-      "sheen": 0.05,
-      "mottling": 0.2,
-      "wrinkle_mm": 3
-     }
-    },
-    {
-     "group": 10,
-     "name": "black",
+     "group": 25,
+     "name": "core black",
      "mat": {
       "kind": "fabric",
       "color": "#101012",
       "sheen": 0.06,
       "wrinkle_mm": 3
+     }
+    },
+    {
+     "group": 26,
+     "name": "hanger",
+     "mat": {
+      "kind": "plastic",
+      "color": "#d9d8d4",
+      "rough": 0.35
      }
     }
    ],
@@ -9064,31 +9231,31 @@
    },
    "boxes": [
     [
-     0.462,
+     0.2,
      0.0,
-     0.037,
-     0.241,
-     0.196,
-     0.745
+     0.247,
+     0.337,
+     0.218,
+     0.763
     ],
     [
-     0.001,
-     0.196,
-     -0.0,
-     1.034,
-     0.196,
-     0.833
+     -0.283,
+     0.218,
+     0.205,
+     1.076,
+     0.218,
+     0.903
     ],
     [
-     -0.096,
-     0.392,
-     -0.018,
-     0.907,
+     -0.353,
+     0.436,
      0.196,
-     0.798
+     1.035,
+     0.218,
+     0.797
     ]
    ],
-   "source": "fit",
+   "source": "generated",
    "name": "Clothes on the bean bag",
    "on": "bean_bag",
    "tidy": "remove",
@@ -9988,8 +10155,8 @@
    "style": "mushroom",
    "mat": {
     "kind": "metal",
-    "color": "#c49c45",
-    "rough": 0.3
+    "color": "#c9b487",
+    "rough": 0.38
    },
    "lumens": 200,
    "sigma_lumens": 80,
@@ -10295,6 +10462,7 @@
   "soft_cloth.json: pillow_floral keeps the place or size written there, not the fitted one",
   "soft_cloth.json: pillow_white keeps the place or size written there, not the fitted one",
   "soft_cloth.json: pillow_striped keeps the place or size written there, not the fitted one",
-  "soft_cloth.json: suitcase_clothes keeps the place or size written there, not the fitted one"
+  "soft_cloth.json: suitcase_clothes keeps the place or size written there, not the fitted one",
+  "soft_cloth.json: clothes keeps the place or size written there, not the fitted one"
  ]
 }
