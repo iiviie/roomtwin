@@ -24,6 +24,7 @@ from .models import LINES, MODELS, Circle, Rim, Side
 SIZE_GUESS = .35                         # one sigma of a size nobody could see, as a fraction of the kind's usual size
 LEVEL = {"bed": "mattress_h", "chair": "seat_h", "office_chair": "seat_h", "sofa": "seat_h"}     # height of the surface things lie on, where it is not the top
 SES = "ABCDEFGH"
+ROUND = {k for k, m in MODELS.items() if "left_most" in m.points({"w": 1., "h": 1., "d": 1., "side": 1, "blades": 3, **{n: q[0] for n, q in m.unknown.items()}})}
 
 
 def session_name(view):
@@ -65,7 +66,20 @@ class Problem:
         self.P = np.array([w.K @ np.c_[w.R, w.t] for w in v]).reshape(-1, 3, 4); self.C = np.array([w.C for w in v]).reshape(-1, 3)
         self.uv = np.array([[o.u, o.v] for _, o in self.obs]).reshape(-1, 2); self.sig = np.array([o.sigma for _, o in self.obs]); self.unit = np.array([T.unit(w) for w in v])
         self.f = np.array([w.K[0, 0] for w in v]); self.ray = np.einsum("nij,nj->ni", np.array([w.R.T @ np.linalg.inv(w.K) for w in v]).reshape(-1, 3, 3), np.c_[self.uv, np.ones(len(self.uv))])
-        self.targets = []                                      # soft extra knowledge from depth, see `use_depth`
+        self.targets = []                                      # faces measured in the depth maps, only with --depth (checks.depth_targets)
+        self.near = np.full(len(self.obs), np.nan)             # rough distance of every point, for things seen from one spot only
+        for g in range(len(self.groups)):
+            mine = [i for i, q in enumerate(self.group) if q == g]
+            if mine and np.ptp(self.C[mine], 0).max() < .3:    # one photo, or several from the same spot
+                for n in {self.obs[i][1].photo for i in mine}:
+                    self._rough_depth([i for i in mine if self.obs[i][1].photo == n])
+
+    def _rough_depth(self, mine):
+        """Distance in the depth map a little inside the object, next to each point (at the point itself is a jump to what is behind)."""
+        v = self.views[self.obs[mine[0]][1].photo]
+        if len(mine) > 1 and v.depth_path.exists():
+            d = v.depth(); w, h = d.size; q = self.uv[mine]; q = (q + .15 * (q.mean(0) - q)) * [w / v.width, h / v.height]; x, y = np.clip(q.astype(int), 0, [w - 1, h - 1]).T
+            z = d.depth_m[y, x].astype(float); z[(z <= 0) | (self.sig[mine] > 3 * self.unit[mine])] = np.nan; self.near[mine] = z      # not for hidden points
 
     # -- unknowns
 
@@ -204,6 +218,10 @@ class Problem:
         r, z = self.predict(x); s = np.hypot(self.sig, self.model.soft * self.f / z) * soft
         out = [(r / s[:, None]).ravel()]; p, poses = self.split(x)
         out.append([(p[k] - self.guess[k][0]) / self.guess[k][1] for k in self.free])
+        have = ~np.isnan(self.near)
+        if have.any():
+            wide = .3 * min(p["w"], p["d"]) if self.kind in ROUND else 0.
+            out.append((z - self.near)[have] / (.04 + .02 * z[have] + wide))
         m, k = len(self.free), len(self.pose_names)
         if self.round:
             out.append([(p["d"] - p["w"]) / (.05 * p["w"])] + [10 * math.sin(q[3] / 2) for q in poses])

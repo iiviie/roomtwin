@@ -104,15 +104,13 @@ def add_fitted(J, a, e):
         J[k].append(e)
 
 
-def fit(J, answers, views, use_depth=False, only=None, problems=None, log=lambda s: None):
+def fit(J, answers, views, use_depth=False, problems=None):
     """Fit every object of the answers into scene J (the interface roomtwin.capture.objects calls). -> J, changed in place."""
     J.setdefault("objects", []); J.setdefault("lights", []); J.setdefault("schema", spec.SCHEMA); problems = {} if problems is None else problems
     todo = [a for a in answers["objects"] if a.get("points")]
     done = {o["id"]: o for o in J["objects"] if o["id"] not in {a["id"] for a in todo}}
     for a in order(todo, done):
-        if only and a["id"] not in only:
-            continue
-        e, P = fit_object(a, J, views, done, use_depth); done[a["id"]] = e; problems[a["id"]] = P; add_fitted(J, a, e); log(a["id"])
+        e, P = fit_object(a, J, views, done, use_depth); done[a["id"]] = e; problems[a["id"]] = P; add_fitted(J, a, e)
     notes = layout.settle(J, sorted({session_name(v) for v in views.values()}) if len({v.session for v in views.values()}) > 1 else ())
     by = {o["id"]: o for o in J["objects"] + J["lights"]}
     for i, P in problems.items():
@@ -125,7 +123,7 @@ def fit(J, answers, views, use_depth=False, only=None, problems=None, log=lambda
     return J
 
 
-def assemble(root, only=None, use_depth=False, checks=True, log=print):
+def assemble(root, only=(), use_depth=False, log=print):
     """-> J, answers, problems. Writes rooms/<name>/room.json."""
     from ..capture.rooms import Room
     from .checks import face_distances, summary
@@ -134,17 +132,15 @@ def assemble(root, only=None, use_depth=False, checks=True, log=print):
     if not base.exists():
         raise SystemExit(f"{base} is missing: it holds the empty room (walls, openings, lights). See roomtwin/fit/README.md")
     J = json.loads(base.read_text()); answers, src = read_answers(root); problems, notes = {}, []
-    fit(J, answers, views, use_depth, only, problems)
+    fit(J, answers, views, use_depth, problems)
     for f in sorted((root / "parts").glob("*.json")):
         try:
             notes += merge(J, json.loads(f.read_text()), f.name)
         except json.JSONDecodeError as e:
             raise SystemExit(f"{f} is not valid JSON: {e}")
     by = {o["id"]: o for o in J["objects"] + J["lights"]}
-    if checks:
-        for i, P in problems.items():
-            if P is None or i not in by:
-                continue
+    for i, P in problems.items():
+        if P is not None and i in by:
             ev = by[i]["evidence"]; q = P.leave_one_out()
             if q is not None:
                 ev["px_without"] = round(q, 1)
@@ -156,7 +152,7 @@ def assemble(root, only=None, use_depth=False, checks=True, log=print):
     bad = spec.validate(J)
     if bad:
         raise SystemExit("room.json would not be valid:\n  " + "\n  ".join(bad))
-    spec.save(J, root / "room.json"); log(report(J)); log(f"\n{root / 'room.json'}: {len(J['objects'])} objects, {len(J['lights'])} lights, {len(J['room'].get('openings', []))} openings")
+    spec.save(J, root / "room.json"); log(report(J, only)); log(f"\n{root / 'room.json'}: {len(J['objects'])} objects, {len(J['lights'])} lights, {len(J['room'].get('openings', []))} openings")
     return J, answers, views
 
 
@@ -171,12 +167,12 @@ def verdict(e):
     return "; ".join(out)
 
 
-def report(J):
+def report(J, only=()):
     """Table for people: what was measured, how well it fits, what to look at."""
     L = [f"{'':18s}{'kind':12s}{'size w h d (m)':>20s}  {'x      y      z':>20s} {'yaw':>6s}  px  max without  depth cm (front top side ...)   look at"]
     for o in J["objects"] + J["lights"] + J["room"].get("openings", []):
         v = o.get("evidence")
-        if not v:
+        if not v or only and o.get("id") not in only:
             continue
         name = o.get("id", o["kind"]); size = o.get("size") or ([o["s1"] - o["s0"], o["y1"] - o["y0"]] if "s0" in o else [o["length"]] if "length" in o else [])
         pos = o.get("pos", [o.get("s0", math.nan), o.get("y0", math.nan), math.nan]) if "points" not in o else [math.nan] * 3

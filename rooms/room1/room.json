@@ -212,6 +212,8 @@
    "name": "Desk",
    "kind": "desk",
    "drawers": 1,
+   "back_panel": 0,
+   "top": 0.04,
    "desc": "walnut laminate with wavy grain, black edge band, drawer block on the right with silver handles, side panel on the left",
    "pos": [
     -0.3872,
@@ -226,7 +228,11 @@
    ],
    "pedestal": {
     "side": "right",
-    "w": 0.389
+    "w": 0.389,
+    "inset": [
+     0.039,
+     0.0428
+    ]
    },
    "source": "fit",
    "sigma": {
@@ -255,9 +261,9 @@
     "worst": "IMG_7289 top_front_right",
     "px_without": 3.3,
     "depth_cm": {
-     "front": -1.7,
-     "right": -2.0,
-     "top": 2.1
+     "front": 0.2,
+     "right": 0.0,
+     "top": 2.6
     }
    }
   },

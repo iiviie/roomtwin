@@ -1,5 +1,5 @@
 """python -m roomtwin.fit rooms/room1            fit everything, write room.json, print the table, draw the outlines on every photo
-python -m roomtwin.fit rooms/room1 --only desk    while working on one object: its table row and its close-up only, room.json untouched
+python -m roomtwin.fit rooms/room1 --only desk    the same, and close-ups of these objects (a second or two with --no-overlays)
 
     sheet rooms/room1 desk [IMG_7280 ...]           gridded close-up of an object in its photos, to read points from (needs its `boxes`)
     sheet rooms/room1 IMG_7280 x0 y0 x1 y1 [...]    the same for any part of a photo, in sheet units
@@ -13,27 +13,29 @@ import sys
 from pathlib import Path
 
 
-def out_dir(room):
+def out_dir(room, out=None):
+    """Pictures go to work/<room>/. In a git worktree `work` is shared with everybody, so there they go to work/<worktree>/<room>/."""
     from ..views import ROOT
-    return (ROOT / "work" / room.name if room.legacy else room.root / "work")
+    if out:
+        return Path(out)
+    if not room.legacy:
+        return room.root / "work"
+    return ROOT / "work" / (f"{ROOT.name}/{room.name}" if ROOT.parent.name == "worktrees" else room.name)
 
 
 def run(argv):
     ap = argparse.ArgumentParser(prog="python -m roomtwin.fit", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("room"); ap.add_argument("--only", help="ids, comma separated"); ap.add_argument("--depth", action="store_true", help="also use the depth maps in the fit")
-    ap.add_argument("--no-pictures", action="store_true"); a = ap.parse_args(argv)
+    ap.add_argument("room"); ap.add_argument("--only", help="ids, comma separated: draw close-ups of these, and check only these"); ap.add_argument("--depth", action="store_true", help="also use the depth maps in the fit")
+    ap.add_argument("--out", help="folder for the pictures"); ap.add_argument("--no-overlays", action="store_true"); a = ap.parse_args(argv)
     from . import draw
     from .assemble import assemble
     from ..capture.rooms import Room
-    only = a.only.split(",") if a.only else None; J, answers, views = assemble(a.room, only, a.depth); out = out_dir(Room(a.room))
-    if a.no_pictures:
-        return
+    only = a.only.split(",") if a.only else []; J, answers, views = assemble(a.room, only, a.depth); out = out_dir(Room(a.room), a.out)
     for o in answers["objects"]:
-        if o.get("points") and (not only or o["id"] in only):
-            draw.closeups(J, views, o, out / "closeups")
-    if not only:
-        draw.overlays(J, views, out / "overlays")
-    print(f"look at {out / 'closeups'}/<id>.jpg" + ("" if only else f" and {out / 'overlays'}/"))
+        if o.get("points") and o["id"] in only:
+            print("look at", *draw.closeups(J, views, o, out / "closeups"))
+    if not a.no_overlays:
+        draw.overlays(J, views, out / "overlays"); print(f"look at {out / 'overlays'}/<photo>.jpg and all.jpg")
 
 
 def sheet(argv):
