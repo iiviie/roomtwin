@@ -59,6 +59,9 @@ def _rows(V, n, tv, H):
     s = F(2) * tv / F(H); return max(0, int((tv - min(hi, tv)) / s - F(.5))), min(H, int((tv - max(lo, -tv)) / s + F(1.5)))
 
 
+FACE = np.array([(1, 3, 7, 5), (0, 2, 6, 4), (2, 3, 7, 6), (0, 1, 5, 4), (4, 5, 7, 6), (0, 1, 3, 2)])       # corners of the faces +x -x +y -y +z -z; bit 0, 1, 2 of a corner = its x, y, z side
+
+
 @inline
 def _box(b, k, C, W, H, ids, iz, V):
     """The at most three visible faces of a box; ids k .. k + 5 = +x -x +y -y +z -z. C: x y z cos sin(yaw) cos sin(pitch) tu tv."""
@@ -71,12 +74,9 @@ def _box(b, k, C, W, H, ids, iz, V):
     r0, r1 = _rows(V, 8, tv, H)
     if r1 <= r0: return
     lx, lz = c * ox - s * oz, s * ox + c * oz
-    if lx > hx: _quad(ids, iz, V, 1, 3, 7, 5, k, W, H, tu, tv, r0, r1)
-    elif lx < -hx: _quad(ids, iz, V, 0, 2, 6, 4, k + 1, W, H, tu, tv, r0, r1)
-    if oy > hy: _quad(ids, iz, V, 2, 3, 7, 6, k + 2, W, H, tu, tv, r0, r1)
-    elif oy < -hy: _quad(ids, iz, V, 0, 1, 5, 4, k + 3, W, H, tu, tv, r0, r1)
-    if lz > hz: _quad(ids, iz, V, 4, 5, 7, 6, k + 4, W, H, tu, tv, r0, r1)
-    elif lz < -hz: _quad(ids, iz, V, 0, 1, 3, 2, k + 5, W, H, tu, tv, r0, r1)
+    for a in range(3):                             # one call in a loop: six calls would be compiled six times, which once took half of the minute a first run needs
+        v, h = (lx, hx) if a == 0 else (oy, hy) if a == 1 else (lz, hz)
+        if abs(v) > h: q = FACE[2 * a + (v < 0)]; _quad(ids, iz, V, q[0], q[1], q[2], q[3], k + 2 * a + (v < 0), W, H, tu, tv, r0, r1)
 
 
 @fast
@@ -137,8 +137,7 @@ def draw(A, P, C, ids, iz, own, near, cls, V):
             b[3], b[4], b[5], b[6], b[7] = L[3], L[4], L[5], L[6] * c - L[7] * s, L[7] * c + L[6] * s
         else:
             for j in range(8): b[j] = A.boxes[i, j]
-        if hero >= 0 and A.hero_box[hero, i]: _box(b, nq + 6 * i, C, W, H, own, near, V)
-        else: _box(b, nq + 6 * i, C, W, H, ids, iz, V)
+        mine = hero >= 0 and A.hero_box[hero, i]; _box(b, nq + 6 * i, C, W, H, own if mine else ids, near if mine else iz, V)
     if hero < 0 and P[POSE] >= 0: _person(A, P, C, W, H, nq + 6 * nb_, own, near, cls)
     n0 = n1 = n2 = h0 = h1 = 0; h2 = 0.; own0, own1 = nq + 6 * A.chair0, nq + 6 * nb_ if chair == 1 else -1
     for r in range(H):
