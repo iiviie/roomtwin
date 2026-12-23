@@ -9,7 +9,7 @@ from ._jit import compiled
 from .person import CHEST, HEAD
 from .scene import DARK_FACE, HIGHLIGHT, NPART, expose, glare, lit_side, person_light, to_lab
 from .terms import (BALANCE, BROLL, CLEAR, CLUTTER, CLUTTER_RING, FRAME_IN, FRONT, GAP, IDEA, IDEA0, LAMPS, LAYERS, LIGHT, LINES, MERGER, NT, PLACE_X, RIVALS, SEPARATION, SETTING, THIRD, TIDY)
-from .view import (CHAIR, CX, CY, CZ, EDGE, HERO, HH, HX, HY, NV, NX, PITCH, POSE, PX, PYAW, PZ, TU, TV, MESSY, VCHIN, VCROWN, VE, VNECK, YAW, ZE, arithmetic, around, mirror_seen,
+from .view import (CHAIR, CX, CY, CZ, EDGE, HERO, HH, HX, HY, NV, NX, PITCH, POSE, PX, PYAW, PZ, TU, TV, MESSY, VCHIN, VCROWN, VE, VNECK, YAW, ZE, arithmetic, around, ends, mirror_seen,
                    picture_bits)
 
 F = np.float32
@@ -269,9 +269,9 @@ def measure(A, P, ids, iz, lab, cnt, order, k, stops, lux, hidden, ext, col, raw
     ring_d, ring_n = 0., 0; weight = np.empty(ns); lines_pm = np.empty(ns)
     for i in range(k): s = order[i]; weight[s] = abs(lab[s, 0] - Lm) + (25. if subj[s] else 0.); lines_pm[s] = A.detail[A.group[s]] * m_per_px
     behind, other = np.zeros(ng), np.zeros(ng); right = raw[PLACE_X] < .5; z_nice, front_, touch = F(1 / (ze + .1)), 0., np.zeros(24)
-    top_rows = vert_rows = 0; n_side = np.zeros(H); n_horz = np.zeros(H); r0f, r1f = 9999, -1
+    top_rows = 0; vert_rows = 0.; n_side = np.zeros(H); n_horz = np.zeros(H); r0f, r1f = 9999, -1
     for r in range(H):
-        Y = (r + .5) * px; in_top = in_vert = False; dy2 = ((Y - cy) / (hh / 2)) ** 2; near_head = not hero and abs(Y - cy) < 1.3 * hh; high = .35 + .65 * min(1., max(0., (.95 - Y) / .35))
+        Y = (r + .5) * px; in_top = False; in_vert = 0.; dy2 = ((Y - cy) / (hh / 2)) ** 2; near_head = not hero and abs(Y - cy) < 1.3 * hh; high = .35 + .65 * min(1., max(0., (.95 - Y) / .35))
         for c in range(W):
             s = ids[r, c]; own = subj[s]; S[r, c] = own; m = weight[s]; bal += m * (c + .5); tot += m
             if own: continue
@@ -296,9 +296,9 @@ def measure(A, P, ids, iz, lab, cnt, order, k, stops, lux, hidden, ext, col, raw
             if near_head and abs(X - cx) < 1.3 * hw:  # everything about the head's surroundings happens within q < 2.6
                 q = math.sqrt(((X - cx) / (hw / 2)) ** 2 + dy2)
                 if 1.1 < q < 2.6: ring_d += d; ring_n += 1
-                if 1.08 < q < 1.7 and Y < ext[VE] and abs(X - cx) < .62 * hw:
-                    in_top = True
-                    if edge and gx > 1.5 * gy: in_vert = True
+                if 1.08 < q < 1.7 and Y < ext[VE] and abs(X - cx) < .8 * hw:
+                    if abs(X - cx) < .62 * hw: in_top = True
+                    if edge and gx > 1.5 * gy: in_vert = max(in_vert, min(1., (.8 - abs(X - cx) / hw) / .35))
                 if edge and 1.04 < q < 1.6 and Y < ext[VCHIN]:
                     j = int((math.atan2((Y - cy) / hh, (X - cx) / hw) + math.pi) / (2 * math.pi) * 24) % 24; touch[j] = max(touch[j], min(1., (1.6 - q) / .4))
                 if ext[VE] - .1 * hh < Y < ext[VNECK] + .1 * hh:
@@ -311,7 +311,7 @@ def measure(A, P, ids, iz, lab, cnt, order, k, stops, lux, hidden, ext, col, raw
                     sy += lab[ids[r + 1, c + j], 0] + lab[ids[r + 2, c + j], 0] - lab[ids[r - 1, c + j], 0] - lab[ids[r - 2, c + j], 0]
                 m = math.sqrt(sx * sx + sy * sy); n_line += 1
                 if m > 1 and abs(sx * (X - cx) + sy * (Y - cy)) < .5 * hh * m: n_hit += 1
-        top_rows += in_top; vert_rows += in_vert
+        top_rows += in_top; vert_rows += in_vert * in_top
     raw[CLUTTER] = dens / n_bg; raw[CLUTTER_RING] = ring_d / ring_n if ring_n else 0.; raw[LINES] = n_hit / n_line if n_line > 20 else 0.; raw[BALANCE] = bal / max(tot, 1e-9) / W - .5
     raw[LAYERS] = (terms.trap(fg / n_bg, 0., .04, .22, .4) + terms.trap(mid / n_bg, .02, .10, 98., 99.) + terms.trap(far / n_bg, .05, .2, 98., 99.)) / 3
     raw[CLEAR] = max(hidden[0], ext[VNECK]) if hero else max(hidden[1], (.7 if col == 3 else .8) * hidden[2]); raw[FRONT] = front_ / N; raw[LIGHT] = lux; t = 0.
@@ -324,9 +324,9 @@ def measure(A, P, ids, iz, lab, cnt, order, k, stops, lux, hidden, ext, col, raw
         w3 = max(1, int(H / 60 + .5)); m_h = 0.
         for r in range(H - w3 + 1):
             t = 0.
-            for j in range(w3): t += n_horz[r + j] / max(n_side[r + j], 1.)
+            for j in range(w3): y = (r + j + .5) * px; t += n_horz[r + j] / max(n_side[r + j], 1.) * min(1., max(0., min(y - ext[VE] + .1 * hh, ext[VNECK] + .1 * hh - y) / (.1 * hh)))
             m_h = max(m_h, t)
-        raw[MERGER] = max(min(1., 1.2 * (vert_rows / top_rows if top_rows else 0.)), .8 * min(1., 1.3 * m_h), min(.8, touch.sum() / 5))
+        raw[MERGER] = max(min(1., 1.2 * (vert_rows / top_rows if top_rows else 0.)), .8 * min(1., 1.3 * m_h), min(.8, ends(touch) / 4))
     # ring around the outline
     r1, r2 = max(1, int(.02 * H + .5)), max(2, int(.05 * H + .5)); y_up = 9. if hero else ext[VCHIN] + .9 * hh; y_lim = 9. if hero else ext[VCHIN] + .7 * hh
     x0, x1, y0, y1 = W, 0, H, 0
@@ -372,10 +372,11 @@ def measure(A, P, ids, iz, lab, cnt, order, k, stops, lux, hidden, ext, col, raw
                 own = out = 0.; n = m = 0; d = max(2, int(.06 * H))
                 for i in range(k):
                     if A.group[order[i]] == g: own += cnt[order[i]] * lab[order[i], 0]; n += cnt[order[i]]
+                own /= max(n, 1)
                 for r in range(max(0, b0 - d), min(H, b1 + d)):
                     for c in range(max(0, a0 - d), min(W, a1 + d)):
-                        if not (b0 <= r < b1 and a0 <= c < a1) and not subj[ids[r, c]]: out += lab[ids[r, c], 0]; m += 1
-                raw[FRAME_IN] = max(raw[FRAME_IN], f * _tone(own, n, out, m))
+                        if not (b0 <= r < b1 and a0 <= c < a1) and not subj[ids[r, c]]: out += min(1., max(0., (abs(lab[ids[r, c], 0] - own) - 4) / 10)); m += 1
+                raw[FRAME_IN] = max(raw[FRAME_IN], f * terms.trap(out / max(m, 1), .2, .7, 998., 999.))
         a, b = _side(A, ids, iz, lab, subj, ze, 0, 1, all_L, all_n), _side(A, ids, iz, lab, subj, ze, W - 1, -1, all_L, all_n); raw[FRAME_IN] = max(raw[FRAME_IN], .45 * max(a, b) + .55 * min(a, b))
     # what the picture is made of: area per group, weighted by how much one notices it; all bare walls count as one thing
     for g in range(ng): sig[g] = 0.

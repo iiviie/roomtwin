@@ -8343,7 +8343,7 @@
    "by": "direct",
    "name": "Chest-up standing by the desk, sticky notes and fairy lights behind"
   },
-  "Waist-up standing by the desk, sticky notes and desk lamp behind": {
+  "Waist-up at the desk, sticky notes and desk lamp behind": {
    "lights": {
     "tube": {
      "on": false
@@ -8363,15 +8363,15 @@
      "lumens": 1000.0,
      "cct": 4800,
      "pos": [
-      0.96,
+      0.59,
       0.0,
-      0.0
+      0.41
      ],
-     "yaw_deg": -134,
-     "tilt_deg": -2,
+     "yaw_deg": -167,
+     "tilt_deg": 0,
      "size": [
       0.307,
-      1.6,
+      1.32,
       0.307
      ]
     },
@@ -8381,13 +8381,13 @@
      "cct": 3000
     }
    },
-   "wb": 4800,
-   "score": 93,
+   "wb": 4700,
+   "score": 92,
    "why": [
-    "The ring light lights your face from in front, a little to your left, about 250 lux, which gives it shape."
+    "The ring light lights your face from in front, a little to your left, about 230 lux, which gives it shape."
    ],
    "by": "direct",
-   "name": "Waist-up standing by the desk, sticky notes and desk lamp behind"
+   "name": "Waist-up at the desk, sticky notes and desk lamp behind"
   },
   "Detail: the things on the desk, sticky notes and desk lamp behind": {
    "lights": {
@@ -8437,7 +8437,7 @@
    "by": "direct",
    "name": "Detail: the things on the desk, sticky notes and desk lamp behind"
   },
-  "Waist-up at the desk, sticky notes and desk lamp behind": {
+  "Chest-up on the chair, plain wall behind": {
    "lights": {
     "tube": {
      "on": true,
@@ -8459,11 +8459,11 @@
      "lumens": 1000.0,
      "cct": 4800,
      "pos": [
-      0.5,
+      -0.04,
       0.0,
-      0.3
+      -0.93
      ],
-     "yaw_deg": -166,
+     "yaw_deg": -28,
      "tilt_deg": 0,
      "size": [
       0.307,
@@ -8472,20 +8472,24 @@
      ]
     },
     "lamp_brass": {
+     "on": false
+    },
+    "screen": {
      "on": true,
-     "lumens": 200.0,
-     "cct": 3000
+     "lumens": 230.0,
+     "cct": 6500,
+     "nits": 250
     }
    },
-   "wb": 4800,
-   "score": 83,
+   "wb": 5000,
+   "score": 84,
    "why": [
-    "The ring light lights your face from in front and to your left, about 370 lux, which gives it shape."
+    "1.3 m of air behind you, enough to stand free of the background."
    ],
    "by": "direct",
-   "name": "Waist-up at the desk, sticky notes and desk lamp behind"
+   "name": "Chest-up on the chair, plain wall behind"
   },
-  "Wide standing by the desk, glazed balcony door and desk lamp behind": {
+  "Wide standing by the air purifier, desk lamp behind": {
    "lights": {
     "tube": {
      "on": false
@@ -8505,57 +8509,11 @@
      "lumens": 1000.0,
      "cct": 4800,
      "pos": [
-      1.63,
+      -1.47,
       0.0,
-      0.51
+      0.18
      ],
-     "yaw_deg": -130,
-     "tilt_deg": -1,
-     "size": [
-      0.307,
-      1.6,
-      0.307
-     ]
-    },
-    "lamp_brass": {
-     "on": true,
-     "lumens": 200.0,
-     "cct": 3000
-    }
-   },
-   "wb": 4700,
-   "score": 72,
-   "why": [
-    "The ring light lights your face from in front, a little to your left, about 110 lux."
-   ],
-   "by": "direct",
-   "name": "Wide standing by the desk, glazed balcony door and desk lamp behind"
-  },
-  "Waist-up standing by the desk, sticky notes and desk lamp behind, upright": {
-   "lights": {
-    "tube": {
-     "on": false
-    },
-    "lamp": {
-     "on": true,
-     "lumens": 70.0,
-     "cct": 2000
-    },
-    "fairy": {
-     "on": true,
-     "lumens": 40.0,
-     "cct": 2700
-    },
-    "ring": {
-     "on": true,
-     "lumens": 1000.0,
-     "cct": 4800,
-     "pos": [
-      0.29,
-      0.0,
-      0.26
-     ],
-     "yaw_deg": -166,
+     "yaw_deg": 106,
      "tilt_deg": -2,
      "size": [
       0.307,
@@ -8569,13 +8527,13 @@
      "cct": 3000
     }
    },
-   "wb": 4800,
-   "score": 95,
+   "wb": 4700,
+   "score": 86,
    "why": [
-    "The ring light lights your face from in front, a little to your right, about 310 lux, which gives it shape."
+    "The ring light lights your face from in front and to your right, about 180 lux, which gives it shape."
    ],
    "by": "direct",
-   "name": "Waist-up standing by the desk, sticky notes and desk lamp behind, upright"
+   "name": "Wide standing by the air purifier, desk lamp behind"
   },
   "Waist-up standing by the bean bag, glazed balcony door behind, upright": {
    "lights": {
@@ -8720,6 +8678,50 @@
    ],
    "by": "direct",
    "name": "Wide standing by the desk, sticky notes and desk lamp behind, upright"
+  },
+  "Chest-up standing by the desk, sticky notes behind, upright": {
+   "lights": {
+    "tube": {
+     "on": false
+    },
+    "lamp": {
+     "on": true,
+     "lumens": 70.0,
+     "cct": 2000
+    },
+    "fairy": {
+     "on": true,
+     "lumens": 40.0,
+     "cct": 2700
+    },
+    "ring": {
+     "on": true,
+     "lumens": 1000.0,
+     "cct": 4800,
+     "pos": [
+      0.81,
+      0.0,
+      -0.1
+     ],
+     "yaw_deg": -130,
+     "tilt_deg": -2,
+     "size": [
+      0.307,
+      1.6,
+      0.307
+     ]
+    },
+    "lamp_brass": {
+     "on": false
+    }
+   },
+   "wb": 4800,
+   "score": 92,
+   "why": [
+    "The ring light lights your face from in front, a little to your left, about 240 lux, which gives it shape."
+   ],
+   "by": "direct",
+   "name": "Chest-up standing by the desk, sticky notes behind, upright"
   },
   "Waist-up at the desk, sticky notes and brass table lamp behind, upright": {
    "lights": {
@@ -9760,20 +9762,20 @@
       "kind": "rect",
       "xy": [
        [
-        0.006,
+        0.0,
         0.006
        ],
        [
-        0.138,
+        0.134,
         0.006
        ],
        [
-        0.138,
-        0.433
+        0.134,
+        0.456
        ],
        [
-        0.006,
-        0.433
+        0.0,
+        0.456
        ]
       ],
       "label": "sticky notes"
@@ -9948,19 +9950,19 @@
       "xy": [
        [
         0.178,
-        0.222
+        0.217
        ],
        [
-        0.334,
-        0.222
+        0.447,
+        0.217
        ],
        [
-        0.334,
-        0.767
+        0.447,
+        0.756
        ],
        [
         0.178,
-        0.767
+        0.756
        ]
       ],
       "label": "sticky notes"
@@ -10004,94 +10006,254 @@
    "by": "direct"
   },
   {
-   "name": "Waist-up standing by the desk, sticky notes and desk lamp behind",
+   "name": "Waist-up at the desk, sticky notes and desk lamp behind",
    "pos": [
-    0.533,
-    1.507,
-    0.174
+    -0.028,
+    1.203,
+    0.3
    ],
    "look_at": [
-    0.154,
-    1.45,
-    -0.758
+    -0.022,
+    1.208,
+    -0.731
    ],
    "lens": "0.5x",
    "aspect": "16:9",
    "subject": {
     "pos": [
-     0.083,
+     0.301,
      0.0,
-     -0.838
+     -0.701
     ],
-    "yaw_deg": 26.5,
-    "pose": "standing",
-    "height": 1.75
+    "yaw_deg": -17.1,
+    "pose": "talking",
+    "height": 1.75,
+    "seat_h": 0.511,
+    "seat": "chair"
    },
    "shot": "MS",
    "moves": {
     "chair": {
-     "absent": true
+     "pos": [
+      0.301,
+      0.0,
+      -0.701
+     ],
+     "yaw_deg": -17.1
     }
    },
    "phone": {
-    "height_cm": 151,
-    "distance_m": 1.01,
-    "tilt_deg": -3.3,
+    "height_cm": 120,
+    "distance_m": 1.03,
+    "tilt_deg": 0.3,
     "support": "tripod"
    },
-   "preset": "Waist-up standing by the desk, sticky notes and desk lamp behind",
-   "exposure": -1.64,
-   "score": 91,
+   "preset": "Waist-up at the desk, sticky notes and desk lamp behind",
+   "exposure": -1.5,
+   "score": 93,
    "scores": {
-    "frame": 90,
-    "light": 93
+    "frame": 94,
+    "light": 92
    },
-   "steady": 82.3,
-   "dress": [],
+   "steady": 84.8,
+   "dress": [
+    {
+     "id": "purifier",
+     "do": "move",
+     "pos": [
+      -0.28,
+      0.0,
+      -0.34
+     ],
+     "why": "Move the air purifier"
+    },
+    {
+     "id": "blanket",
+     "do": "take_away",
+     "why": "Fold the red blanket and put it out of sight."
+    },
+    {
+     "id": "box_buds",
+     "do": "take_away",
+     "why": "Clear the small things off the desk (a box is enough)."
+    },
+    {
+     "id": "notebooks",
+     "do": "take_away",
+     "why": "Clear the small things off the desk (a box is enough)."
+    },
+    {
+     "id": "notebook_grey",
+     "do": "take_away",
+     "why": "Clear the small things off the desk (a box is enough)."
+    },
+    {
+     "id": "carton_white",
+     "do": "take_away",
+     "why": "Clear the small things off the desk (a box is enough)."
+    },
+    {
+     "id": "jar_white",
+     "do": "take_away",
+     "why": "Clear the small things off the desk (a box is enough)."
+    },
+    {
+     "id": "jar_silver",
+     "do": "take_away",
+     "why": "Clear the small things off the desk (a box is enough)."
+    },
+    {
+     "id": "jar_blue",
+     "do": "take_away",
+     "why": "Clear the small things off the desk (a box is enough)."
+    },
+    {
+     "id": "tube_blue",
+     "do": "take_away",
+     "why": "Clear the small things off the desk (a box is enough)."
+    },
+    {
+     "id": "tube_yellow",
+     "do": "take_away",
+     "why": "Clear the small things off the desk (a box is enough)."
+    },
+    {
+     "id": "tape_roll",
+     "do": "take_away",
+     "why": "Clear the small things off the desk (a box is enough)."
+    },
+    {
+     "id": "papers",
+     "do": "take_away",
+     "why": "Clear the small things off the desk (a box is enough)."
+    },
+    {
+     "id": "cable_heap",
+     "do": "take_away",
+     "why": "Clear the small things off the desk (a box is enough)."
+    },
+    {
+     "id": "tulip_stems",
+     "do": "take_away",
+     "why": "Clear the small things off the desk (a box is enough)."
+    },
+    {
+     "id": "tulip_1",
+     "do": "take_away",
+     "why": "Clear the small things off the desk (a box is enough)."
+    },
+    {
+     "id": "tulip_2",
+     "do": "take_away",
+     "why": "Clear the small things off the desk (a box is enough)."
+    },
+    {
+     "id": "tulip_3",
+     "do": "take_away",
+     "why": "Clear the small things off the desk (a box is enough)."
+    },
+    {
+     "id": "tulip_leaves",
+     "do": "take_away",
+     "why": "Clear the small things off the desk (a box is enough)."
+    },
+    {
+     "id": "folder_blue",
+     "do": "take_away",
+     "why": "Clear the small things off the desk (a box is enough)."
+    },
+    {
+     "id": "cutter",
+     "do": "take_away",
+     "why": "Clear the small things off the desk (a box is enough)."
+    },
+    {
+     "id": "spray_bottle",
+     "do": "take_away",
+     "why": "Clear the small things off the desk (a box is enough)."
+    },
+    {
+     "id": "spring_cord",
+     "do": "take_away",
+     "why": "Clear the small things off the desk (a box is enough)."
+    },
+    {
+     "id": "lanyard",
+     "do": "take_away",
+     "why": "Clear the small things off the desk (a box is enough)."
+    },
+    {
+     "id": "clipper",
+     "do": "take_away",
+     "why": "Clear the small things off the desk (a box is enough)."
+    },
+    {
+     "id": "gel_bottle",
+     "do": "take_away",
+     "why": "Clear the small things off the desk (a box is enough)."
+    },
+    {
+     "id": "sheet_white",
+     "do": "take_away",
+     "why": "Clear the small things off the desk (a box is enough)."
+    },
+    {
+     "id": "eraser_blue",
+     "do": "take_away",
+     "why": "Clear the small things off the desk (a box is enough)."
+    },
+    {
+     "id": "cable_blue",
+     "do": "take_away",
+     "why": "Clear the small things off the desk (a box is enough)."
+    },
+    {
+     "id": "cable_white_desk",
+     "do": "take_away",
+     "why": "Clear the small things off the desk (a box is enough)."
+    },
+    {
+     "id": "cable_screen",
+     "do": "take_away",
+     "why": "Clear the small things off the desk (a box is enough)."
+    }
+   ],
    "idea": {
-    "name": "small lamps glow behind you",
-    "why": "The desk lamp, the fairy lights and the brass table lamp are on in the background: a warm bright spot in a darker room gives depth and a mood.",
+    "name": "a background that tells something",
+    "why": "The sticky notes behind you give the picture some character before you say a word.",
     "guides": [
      {
-      "kind": "point",
+      "kind": "rect",
       "xy": [
        [
-        0.375,
-        0.625
-       ]
-      ],
-      "label": "desk lamp"
-     },
-     {
-      "kind": "point",
-      "xy": [
+        0.072,
+        0.211
+       ],
        [
-        0.391,
-        0.394
-       ]
-      ],
-      "label": "fairy lights"
-     },
-     {
-      "kind": "point",
-      "xy": [
+        0.275,
+        0.211
+       ],
        [
-        0.326,
-        0.703
+        0.275,
+        0.622
+       ],
+       [
+        0.072,
+        0.622
        ]
       ],
-      "label": "brass table lamp"
+      "label": "sticky notes"
      },
      {
       "kind": "line",
       "xy": [
        [
         0.0,
-        0.349
+        0.408
        ],
        [
         1.0,
-        0.349
+        0.408
        ]
       ],
       "label": "your eyes"
@@ -10099,23 +10261,26 @@
     ]
    },
    "steps": [
-    "Put the plastic armchair out of the picture, behind the phone.",
-    "Put the tripod 45 cm from the air purifier, 50 cm right of the folding floor table: lens 151 cm above the floor, 1.0 m from your face.",
-    "Use the 0.5x lens, phone sideways, tilted 3 degrees down.",
+    "Move the air purifier to where the picture does not show it, for example 80 cm from the bean bag.",
+    "Fold the red blanket and put it out of sight.",
+    "Clear the small things off the desk (a box is enough).",
+    "Move the plastic armchair: 30 cm in front of the folding floor table, 45 cm in front of the desk, and turn it towards the phone.",
+    "Put the tripod 45 cm from the suitcase, 60 cm from the bean bag: lens 120 cm above the floor, 1.0 m from your face.",
+    "Use the 0.5x lens, phone sideways, level.",
     "Turn the tube light off.",
     "Turn the brass table lamp on.",
-    "Put the ring light 1.2 m from your face, 20 degrees to your left (between 11 and 12 o'clock if you face 12). Middle of the ring 1.60 m above the floor, pointing at your face. Full power.",
-    "Stand 35 cm in front of the desk, 50 cm in front of the folding floor table, facing the phone. Put a strip of tape on the floor where your feet are.",
-    "Film three seconds, look at them, and turn the phone until your eyes are a third from the top and in the middle.",
+    "Put the ring light 1.2 m from your face, 30 degrees to your left (11 o'clock if you face 12). Middle of the ring 1.32 m above the floor, pointing at your face. Full power. (I assume its stand goes from 0.8 to 1.6 m.)",
+    "Sit down on the plastic armchair, facing the phone.",
+    "Film three seconds, look at them, and turn the phone until your eyes are a third from the top and right of the middle, at 64 % of the width.",
     "Tap and hold on your face on the phone's screen until it says that focus and exposure are locked; else the brightness jumps while you film."
    ],
    "why": [
-    "The desk lamp, the fairy lights and the brass table lamp are on in the background: a warm bright spot in a darker room gives depth and a mood.",
     "The sticky notes behind you give the picture some character before you say a word.",
-    "The ring light lights your face from in front, a little to your left, about 250 lux, which gives it shape."
+    "The desk lamp, the fairy lights and the brass table lamp are on in the background: a warm bright spot in a darker room gives depth and a mood.",
+    "The ring light lights your face from in front, a little to your left, about 230 lux, which gives it shape."
    ],
-   "but": "One side of the picture is much heavier than the other.",
-   "group": "talk",
+   "but": "Set it up with care: a few centimetres off cost about 9 points.",
+   "group": "desk",
    "when": "night",
    "by": "direct"
   },
@@ -10454,289 +10619,85 @@
    "by": "direct"
   },
   {
-   "name": "Waist-up at the desk, sticky notes and desk lamp behind",
+   "name": "Chest-up on the chair, plain wall behind",
    "pos": [
-    -0.322,
-    1.298,
-    0.363
+    -0.79,
+    1.182,
+    -1.662
    ],
    "look_at": [
-    0.082,
-    1.109,
-    -0.565
+    -0.606,
+    1.233,
+    0.045
    ],
-   "lens": "0.5x",
+   "lens": "2x",
    "aspect": "16:9",
    "subject": {
     "pos": [
-     0.266,
+     -0.612,
      0.0,
-     -0.517
+     0.07
     ],
-    "yaw_deg": -26.4,
+    "yaw_deg": -167.9,
     "pose": "talking",
     "height": 1.75,
     "seat_h": 0.511,
     "seat": "chair"
    },
-   "shot": "MS",
+   "shot": "MCU",
    "moves": {
     "chair": {
      "pos": [
-      0.266,
+      -0.612,
       0.0,
-      -0.517
+      0.07
      ],
-     "yaw_deg": -26.4
+     "yaw_deg": -167.9
     }
    },
    "phone": {
-    "height_cm": 130,
-    "distance_m": 1.03,
-    "tilt_deg": -10.5,
-    "support": "tripod"
+    "height_cm": 118,
+    "distance_m": 1.72,
+    "tilt_deg": 1.7,
+    "support": "desk"
    },
-   "preset": "Waist-up at the desk, sticky notes and desk lamp behind",
-   "exposure": -2.23,
-   "score": 85,
+   "preset": "Chest-up on the chair, plain wall behind",
+   "exposure": -1.88,
+   "score": 86,
    "scores": {
     "frame": 88,
-    "light": 83
+    "light": 84
    },
-   "steady": 74.7,
-   "dress": [
-    {
-     "id": "blanket",
-     "do": "take_away",
-     "why": "Fold the red blanket and put it out of sight."
-    },
-    {
-     "id": "box_buds",
-     "do": "take_away",
-     "why": "Clear the small things off the desk (a box is enough)."
-    },
-    {
-     "id": "notebooks",
-     "do": "take_away",
-     "why": "Clear the small things off the desk (a box is enough)."
-    },
-    {
-     "id": "notebook_grey",
-     "do": "take_away",
-     "why": "Clear the small things off the desk (a box is enough)."
-    },
-    {
-     "id": "carton_white",
-     "do": "take_away",
-     "why": "Clear the small things off the desk (a box is enough)."
-    },
-    {
-     "id": "jar_white",
-     "do": "take_away",
-     "why": "Clear the small things off the desk (a box is enough)."
-    },
-    {
-     "id": "jar_silver",
-     "do": "take_away",
-     "why": "Clear the small things off the desk (a box is enough)."
-    },
-    {
-     "id": "jar_blue",
-     "do": "take_away",
-     "why": "Clear the small things off the desk (a box is enough)."
-    },
-    {
-     "id": "tube_blue",
-     "do": "take_away",
-     "why": "Clear the small things off the desk (a box is enough)."
-    },
-    {
-     "id": "tube_yellow",
-     "do": "take_away",
-     "why": "Clear the small things off the desk (a box is enough)."
-    },
-    {
-     "id": "tape_roll",
-     "do": "take_away",
-     "why": "Clear the small things off the desk (a box is enough)."
-    },
-    {
-     "id": "papers",
-     "do": "take_away",
-     "why": "Clear the small things off the desk (a box is enough)."
-    },
-    {
-     "id": "cable_heap",
-     "do": "take_away",
-     "why": "Clear the small things off the desk (a box is enough)."
-    },
-    {
-     "id": "tulip_stems",
-     "do": "take_away",
-     "why": "Clear the small things off the desk (a box is enough)."
-    },
-    {
-     "id": "tulip_1",
-     "do": "take_away",
-     "why": "Clear the small things off the desk (a box is enough)."
-    },
-    {
-     "id": "tulip_2",
-     "do": "take_away",
-     "why": "Clear the small things off the desk (a box is enough)."
-    },
-    {
-     "id": "tulip_3",
-     "do": "take_away",
-     "why": "Clear the small things off the desk (a box is enough)."
-    },
-    {
-     "id": "tulip_leaves",
-     "do": "take_away",
-     "why": "Clear the small things off the desk (a box is enough)."
-    },
-    {
-     "id": "folder_blue",
-     "do": "take_away",
-     "why": "Clear the small things off the desk (a box is enough)."
-    },
-    {
-     "id": "cutter",
-     "do": "take_away",
-     "why": "Clear the small things off the desk (a box is enough)."
-    },
-    {
-     "id": "spray_bottle",
-     "do": "take_away",
-     "why": "Clear the small things off the desk (a box is enough)."
-    },
-    {
-     "id": "spring_cord",
-     "do": "take_away",
-     "why": "Clear the small things off the desk (a box is enough)."
-    },
-    {
-     "id": "lanyard",
-     "do": "take_away",
-     "why": "Clear the small things off the desk (a box is enough)."
-    },
-    {
-     "id": "clipper",
-     "do": "take_away",
-     "why": "Clear the small things off the desk (a box is enough)."
-    },
-    {
-     "id": "gel_bottle",
-     "do": "take_away",
-     "why": "Clear the small things off the desk (a box is enough)."
-    },
-    {
-     "id": "sheet_white",
-     "do": "take_away",
-     "why": "Clear the small things off the desk (a box is enough)."
-    },
-    {
-     "id": "eraser_blue",
-     "do": "take_away",
-     "why": "Clear the small things off the desk (a box is enough)."
-    },
-    {
-     "id": "cable_blue",
-     "do": "take_away",
-     "why": "Clear the small things off the desk (a box is enough)."
-    },
-    {
-     "id": "cable_white_desk",
-     "do": "take_away",
-     "why": "Clear the small things off the desk (a box is enough)."
-    },
-    {
-     "id": "cable_screen",
-     "do": "take_away",
-     "why": "Clear the small things off the desk (a box is enough)."
-    },
-    {
-     "id": "can_2",
-     "do": "take_away",
-     "why": "Clear the small things off the side table (a box is enough)."
-    },
-    {
-     "id": "can_3",
-     "do": "take_away",
-     "why": "Clear the small things off the side table (a box is enough)."
-    },
-    {
-     "id": "can_4",
-     "do": "take_away",
-     "why": "Clear the small things off the side table (a box is enough)."
-    },
-    {
-     "id": "can_5",
-     "do": "take_away",
-     "why": "Clear the small things off the side table (a box is enough)."
-    },
-    {
-     "id": "soda_bottle",
-     "do": "take_away",
-     "why": "Clear the small things off the side table (a box is enough)."
-    },
-    {
-     "id": "bottle_redcap",
-     "do": "take_away",
-     "why": "Clear the small things off the side table (a box is enough)."
-    },
-    {
-     "id": "jar_black",
-     "do": "take_away",
-     "why": "Clear the small things off the side table (a box is enough)."
-    },
-    {
-     "id": "tube_spf",
-     "do": "take_away",
-     "why": "Clear the small things off the side table (a box is enough)."
-    },
-    {
-     "id": "tablet",
-     "do": "take_away",
-     "why": "Clear the small things off the side table (a box is enough)."
-    }
-   ],
+   "steady": 86.2,
+   "dress": [],
    "idea": {
-    "name": "a background that tells something",
-    "why": "The sticky notes behind you give the picture some character before you say a word.",
+    "name": "centred and calm",
+    "why": "You are in the middle of a quiet background: nothing pulls the eye away.",
     "guides": [
      {
-      "kind": "rect",
+      "kind": "line",
       "xy": [
        [
-        0.0,
-        0.022
+        0.5,
+        0.0
        ],
        [
-        0.087,
-        0.022
-       ],
-       [
-        0.087,
-        0.472
-       ],
-       [
-        0.0,
-        0.472
+        0.5,
+        1.0
        ]
       ],
-      "label": "sticky notes"
+      "label": "middle"
      },
      {
       "kind": "line",
       "xy": [
        [
         0.0,
-        0.334
+        0.349
        ],
        [
         1.0,
-        0.334
+        0.349
        ]
       ],
       "label": "your eyes"
@@ -10744,49 +10705,46 @@
     ]
    },
    "steps": [
-    "Fold the red blanket and put it out of sight.",
-    "Clear the small things off the desk (a box is enough).",
-    "Clear the small things off the side table (a box is enough).",
-    "Move the plastic armchair: 35 cm in front of the folding floor table, 40 cm from the air purifier, and turn it towards the phone.",
-    "Put the tripod 30 cm from the air purifier, 30 cm from the bean bag: lens 130 cm above the floor, 1.0 m from your face.",
-    "Use the 0.5x lens, phone sideways, tilted 11 degrees down.",
-    "Turn the brass table lamp on.",
-    "Put the ring light 0.9 m from your face, 40 degrees to your left (between 10 and 11 o'clock if you face 12). Middle of the ring 1.32 m above the floor, pointing at your face. Full power. (I assume its stand goes from 0.8 to 1.6 m.)",
+    "Move the plastic armchair: 30 cm from the bean bag, 50 cm from the air purifier, and turn it towards the phone.",
+    "Stand the phone on the desk, raised 35 cm with books or a table tripod: lens 118 cm above the floor, 1.7 m from your face.",
+    "Use the 2x lens, phone sideways, tilted 2 degrees up.",
+    "Show an empty white page on the screen, full screen, brightness all the way up.",
+    "Put the ring light 1.2 m from your face, 40 degrees to your right (between 1 and 2 o'clock if you face 12). Middle of the ring 1.32 m above the floor, pointing at your face. Full power. (I assume its stand goes from 0.8 to 1.6 m.)",
     "Sit down on the plastic armchair, facing the phone.",
-    "Film three seconds, look at them, and turn the phone until your eyes are a third from the top and right of the middle, at 58 % of the width.",
+    "Film three seconds, look at them, and turn the phone until your eyes are a third from the top and in the middle.",
     "Tap and hold on your face on the phone's screen until it says that focus and exposure are locked; else the brightness jumps while you film."
    ],
    "why": [
-    "The sticky notes behind you give the picture some character before you say a word.",
-    "The desk lamp, the fairy lights and the brass table lamp are on in the background: a warm bright spot in a darker room gives depth and a mood.",
-    "The ring light lights your face from in front and to your left, about 370 lux, which gives it shape."
+    "You are in the middle of a quiet background: nothing pulls the eye away.",
+    "The ring light lights your face from in front and to your right, about 300 lux, which gives it shape.",
+    "1.3 m of air behind you, enough to stand free of the background."
    ],
-   "but": "Walls lean by 12 degrees at the edges.",
-   "group": "desk",
+   "but": "What is behind you is 1.5 times brighter than your face, so eyes go there first.",
+   "group": "talk",
    "when": "night",
    "by": "direct"
   },
   {
-   "name": "Wide standing by the desk, glazed balcony door and desk lamp behind",
+   "name": "Wide standing by the air purifier, desk lamp behind",
    "pos": [
-    1.404,
-    1.214,
-    0.946
+    -1.134,
+    1.409,
+    0.917
    ],
    "look_at": [
-    -0.289,
-    1.165,
-    -0.246
+    -0.284,
+    1.363,
+    -0.041
    ],
    "lens": "0.5x",
    "aspect": "16:9",
    "subject": {
     "pos": [
-     0.122,
+     -0.303,
      0.0,
-     -0.76
+     -0.17
     ],
-    "yaw_deg": 30.2,
+    "yaw_deg": -33.9,
     "pose": "standing",
     "height": 1.75
    },
@@ -10797,361 +10755,99 @@
     }
    },
    "phone": {
-    "height_cm": 121,
-    "distance_m": 2.07,
-    "tilt_deg": -1.3,
+    "height_cm": 141,
+    "distance_m": 1.28,
+    "tilt_deg": -2.0,
     "support": "tripod"
    },
-   "preset": "Wide standing by the desk, glazed balcony door and desk lamp behind",
-   "exposure": -0.4,
-   "score": 82,
+   "preset": "Wide standing by the air purifier, desk lamp behind",
+   "exposure": -1.16,
+   "score": 85,
    "scores": {
-    "frame": 92,
-    "light": 72
+    "frame": 83,
+    "light": 86
    },
-   "steady": 80.2,
+   "steady": 70.7,
    "dress": [
     {
-     "id": "clothes",
-     "do": "take_away",
-     "why": "Put the clothes on the bean bag away."
+     "id": "purifier",
+     "do": "move",
+     "pos": [
+      0.02,
+      0.0,
+      0.41
+     ],
+     "why": "Move the air purifier"
     },
     {
-     "id": "flask",
+     "id": "bean_bag",
      "do": "take_away",
-     "why": "Pick up the small things from the floor."
+     "why": "Move the bean bag"
     },
     {
-     "id": "bottle",
+     "id": "blanket",
      "do": "take_away",
-     "why": "Pick up the small things from the floor."
-    },
-    {
-     "id": "bowl_1",
-     "do": "take_away",
-     "why": "Pick up the small things from the floor."
-    },
-    {
-     "id": "bowl_2",
-     "do": "take_away",
-     "why": "Pick up the small things from the floor."
-    },
-    {
-     "id": "plastic_bag",
-     "do": "take_away",
-     "why": "Pick up the small things from the floor."
-    },
-    {
-     "id": "wipes",
-     "do": "take_away",
-     "why": "Pick up the small things from the floor."
-    },
-    {
-     "id": "cable_white",
-     "do": "take_away",
-     "why": "Pick up the small things from the floor."
-    },
-    {
-     "id": "cable_black",
-     "do": "take_away",
-     "why": "Pick up the small things from the floor."
+     "why": "Fold the red blanket and put it out of sight."
     }
    ],
    "idea": {
-    "name": "small lamps glow behind you",
-    "why": "The desk lamp, the fairy lights and the brass table lamp are on in the background: a warm bright spot in a darker room gives depth and a mood.",
-    "guides": [
-     {
-      "kind": "point",
-      "xy": [
-       [
-        0.606,
-        0.525
-       ]
-      ],
-      "label": "desk lamp"
-     },
-     {
-      "kind": "point",
-      "xy": [
-       [
-        0.566,
-        0.521
-       ]
-      ],
-      "label": "fairy lights"
-     },
-     {
-      "kind": "point",
-      "xy": [
-       [
-        0.573,
-        0.559
-       ]
-      ],
-      "label": "brass table lamp"
-     },
-     {
-      "kind": "line",
-      "xy": [
-       [
-        0.0,
-        0.306
-       ],
-       [
-        1.0,
-        0.306
-       ]
-      ],
-      "label": "your eyes"
-     }
-    ]
-   },
-   "steps": [
-    "Put the clothes on the bean bag away.",
-    "Pick up the small things from the floor.",
-    "Put the plastic armchair out of the picture, behind the phone.",
-    "Put the tripod 45 cm from the open door, 70 cm from the foot of the floor mattress: lens 121 cm above the floor, 2.1 m from your face.",
-    "Use the 0.5x lens, phone sideways, level.",
-    "Turn the tube light off.",
-    "Turn the brass table lamp on.",
-    "Put the ring light 2.0 m from your face, 20 degrees to your left (between 11 and 12 o'clock if you face 12). Middle of the ring 1.60 m above the floor, pointing at your face. Full power.",
-    "Stand 40 cm in front of the desk, 50 cm in front of the folding floor table, facing the phone. Put a strip of tape on the floor where your feet are.",
-    "Film three seconds, look at them, and turn the phone until your eyes are a third from the top and right of the middle, at 64 % of the width.",
-    "Tap and hold on your face on the phone's screen until it says that focus and exposure are locked; else the brightness jumps while you film."
-   ],
-   "why": [
-    "The desk lamp, the fairy lights and the brass table lamp are on in the background: a warm bright spot in a darker room gives depth and a mood.",
-    "The glazed balcony door behind you gives the picture some character before you say a word.",
-    "The ring light lights your face from in front, a little to your left, about 110 lux."
-   ],
-   "but": "Set it up with care: a few centimetres off cost about 12 points.",
-   "group": "wide",
-   "when": "night",
-   "by": "direct"
-  },
-  {
-   "name": "Waist-up standing by the desk, sticky notes and desk lamp behind, upright",
-   "pos": [
-    1.181,
-    1.462,
-    0.802
-   ],
-   "look_at": [
-    0.096,
-    1.431,
-    -0.738
-   ],
-   "lens": "2x",
-   "aspect": "9:16",
-   "subject": {
-    "pos": [
-     0.02,
-     0.0,
-     -0.806
-    ],
-    "yaw_deg": 34.0,
-    "pose": "standing",
-    "height": 1.75
-   },
-   "shot": "MS",
-   "moves": {
-    "chair": {
-     "absent": true
-    }
-   },
-   "phone": {
-    "height_cm": 146,
-    "distance_m": 1.88,
-    "tilt_deg": -0.9,
-    "support": "tripod"
-   },
-   "preset": "Waist-up standing by the desk, sticky notes and desk lamp behind, upright",
-   "exposure": -1.94,
-   "score": 94,
-   "scores": {
-    "frame": 94,
-    "light": 95
-   },
-   "steady": 87.0,
-   "dress": [
-    {
-     "id": "box_buds",
-     "do": "take_away",
-     "why": "Clear the small things off the desk (a box is enough)."
-    },
-    {
-     "id": "notebooks",
-     "do": "take_away",
-     "why": "Clear the small things off the desk (a box is enough)."
-    },
-    {
-     "id": "notebook_grey",
-     "do": "take_away",
-     "why": "Clear the small things off the desk (a box is enough)."
-    },
-    {
-     "id": "carton_white",
-     "do": "take_away",
-     "why": "Clear the small things off the desk (a box is enough)."
-    },
-    {
-     "id": "jar_white",
-     "do": "take_away",
-     "why": "Clear the small things off the desk (a box is enough)."
-    },
-    {
-     "id": "jar_silver",
-     "do": "take_away",
-     "why": "Clear the small things off the desk (a box is enough)."
-    },
-    {
-     "id": "tube_blue",
-     "do": "take_away",
-     "why": "Clear the small things off the desk (a box is enough)."
-    },
-    {
-     "id": "tube_yellow",
-     "do": "take_away",
-     "why": "Clear the small things off the desk (a box is enough)."
-    },
-    {
-     "id": "tape_roll",
-     "do": "take_away",
-     "why": "Clear the small things off the desk (a box is enough)."
-    },
-    {
-     "id": "papers",
-     "do": "take_away",
-     "why": "Clear the small things off the desk (a box is enough)."
-    },
-    {
-     "id": "cable_heap",
-     "do": "take_away",
-     "why": "Clear the small things off the desk (a box is enough)."
-    },
-    {
-     "id": "tulip_stems",
-     "do": "take_away",
-     "why": "Clear the small things off the desk (a box is enough)."
-    },
-    {
-     "id": "tulip_1",
-     "do": "take_away",
-     "why": "Clear the small things off the desk (a box is enough)."
-    },
-    {
-     "id": "tulip_2",
-     "do": "take_away",
-     "why": "Clear the small things off the desk (a box is enough)."
-    },
-    {
-     "id": "tulip_3",
-     "do": "take_away",
-     "why": "Clear the small things off the desk (a box is enough)."
-    },
-    {
-     "id": "tulip_leaves",
-     "do": "take_away",
-     "why": "Clear the small things off the desk (a box is enough)."
-    },
-    {
-     "id": "folder_blue",
-     "do": "take_away",
-     "why": "Clear the small things off the desk (a box is enough)."
-    },
-    {
-     "id": "cutter",
-     "do": "take_away",
-     "why": "Clear the small things off the desk (a box is enough)."
-    },
-    {
-     "id": "spray_bottle",
-     "do": "take_away",
-     "why": "Clear the small things off the desk (a box is enough)."
-    },
-    {
-     "id": "spring_cord",
-     "do": "take_away",
-     "why": "Clear the small things off the desk (a box is enough)."
-    },
-    {
-     "id": "lanyard",
-     "do": "take_away",
-     "why": "Clear the small things off the desk (a box is enough)."
-    },
-    {
-     "id": "clipper",
-     "do": "take_away",
-     "why": "Clear the small things off the desk (a box is enough)."
-    },
-    {
-     "id": "gel_bottle",
-     "do": "take_away",
-     "why": "Clear the small things off the desk (a box is enough)."
-    },
-    {
-     "id": "sheet_white",
-     "do": "take_away",
-     "why": "Clear the small things off the desk (a box is enough)."
-    },
-    {
-     "id": "eraser_blue",
-     "do": "take_away",
-     "why": "Clear the small things off the desk (a box is enough)."
-    },
-    {
-     "id": "cable_blue",
-     "do": "take_away",
-     "why": "Clear the small things off the desk (a box is enough)."
-    },
-    {
-     "id": "cable_white_desk",
-     "do": "take_away",
-     "why": "Clear the small things off the desk (a box is enough)."
-    },
-    {
-     "id": "cable_screen",
-     "do": "take_away",
-     "why": "Clear the small things off the desk (a box is enough)."
-    }
-   ],
-   "idea": {
-    "name": "a background that tells something",
-    "why": "The sticky notes behind you give the picture some character before you say a word.",
+    "name": "depth in three layers",
+    "why": "Something is near the lens, you in the middle and the room behind: three distances make a flat picture look deep.",
     "guides": [
      {
       "kind": "rect",
       "xy": [
        [
         0.0,
-        0.253
+        0.017
        ],
        [
-        0.217,
-        0.253
+        0.069,
+        0.017
        ],
        [
-        0.217,
-        0.647
+        0.069,
+        0.983
        ],
        [
         0.0,
-        0.647
+        0.983
        ]
       ],
-      "label": "sticky notes"
+      "label": "near: wardrobe"
+     },
+     {
+      "kind": "rect",
+      "xy": [
+       [
+        0.569,
+        0.767
+       ],
+       [
+        0.822,
+        0.767
+       ],
+       [
+        0.822,
+        0.939
+       ],
+       [
+        0.569,
+        0.939
+       ]
+      ],
+      "label": "far: floor mattress"
      },
      {
       "kind": "line",
       "xy": [
        [
         0.0,
-        0.316
+        0.325
        ],
        [
         1.0,
-        0.316
+        0.325
        ]
       ],
       "label": "your eyes"
@@ -11159,24 +10855,26 @@
     ]
    },
    "steps": [
-    "Clear the small things off the desk (a box is enough).",
+    "Move the air purifier to where the picture does not show it, for example 35 cm from the suitcase.",
+    "Move the bean bag out of the room, or behind the phone.",
+    "Fold the red blanket and put it out of sight.",
     "Put the plastic armchair out of the picture, behind the phone.",
-    "Put the tripod 50 cm from the suitcase, 60 cm from the foot of the floor mattress: lens 146 cm above the floor, 1.9 m from your face.",
-    "Use the 2x lens, phone upright, level.",
+    "Put the tripod 90 cm left of the wardrobe, 1.1 m from the suitcase: lens 141 cm above the floor, 1.3 m from your face.",
+    "Use the 0.5x lens, phone sideways, tilted 2 degrees down.",
     "Turn the tube light off.",
     "Turn the brass table lamp on.",
-    "Put the ring light 1.1 m from your face, 20 degrees to your right (between 12 and 1 o'clock if you face 12). Middle of the ring 1.60 m above the floor, pointing at your face. Full power.",
-    "Stand 35 cm in front of the desk, 60 cm in front of the folding floor table, facing the phone. Put a strip of tape on the floor where your feet are.",
-    "Film three seconds, look at them, and turn the phone until your eyes are a third from the top and left of the middle, at 46 % of the width.",
+    "Put the ring light 1.2 m from your face, 40 degrees to your right (between 1 and 2 o'clock if you face 12). Middle of the ring 1.60 m above the floor, pointing at your face. Full power.",
+    "Stand 90 cm in front of the wardrobe, 1.0 m from the suitcase, facing the phone. Put a strip of tape on the floor where your feet are.",
+    "Film three seconds, look at them, and turn the phone until your eyes are a third from the top and in the middle.",
     "Tap and hold on your face on the phone's screen until it says that focus and exposure are locked; else the brightness jumps while you film."
    ],
    "why": [
-    "The sticky notes behind you give the picture some character before you say a word.",
-    "The desk lamp and the brass table lamp are on in the background: a warm bright spot in a darker room gives depth and a mood.",
-    "The ring light lights your face from in front, a little to your right, about 310 lux, which gives it shape."
+    "Something is near the lens, you in the middle and the room behind: three distances make a flat picture look deep.",
+    "The desk lamp, the fairy lights and the brass table lamp are on in the background: a warm bright spot in a darker room gives depth and a mood.",
+    "The ring light lights your face from in front and to your right, about 180 lux, which gives it shape."
    ],
-   "but": "If you wear glasses, the ring light will show in them. Raise the lamp or move it further to the side until it is gone.",
-   "group": "talk",
+   "but": "The tube light touches the outline of your head.",
+   "group": "wide",
    "when": "night",
    "by": "direct"
   },
@@ -11475,20 +11173,20 @@
       "kind": "rect",
       "xy": [
        [
-        0.094,
+        0.1,
         0.284
        ],
        [
-        0.289,
+        0.428,
         0.284
        ],
        [
-        0.289,
-        0.506
+        0.428,
+        0.503
        ],
        [
-        0.094,
-        0.506
+        0.1,
+        0.503
        ]
       ],
       "label": "sticky notes"
@@ -11528,6 +11226,113 @@
    ],
    "but": "If you wear glasses, the ring light will show in them. Raise the lamp or move it further to the side until it is gone.",
    "group": "wide",
+   "when": "night",
+   "by": "direct"
+  },
+  {
+   "name": "Chest-up standing by the desk, sticky notes behind, upright",
+   "pos": [
+    0.577,
+    1.521,
+    0.313
+   ],
+   "look_at": [
+    -0.068,
+    1.545,
+    -0.773
+   ],
+   "lens": "2x",
+   "aspect": "9:16",
+   "subject": {
+    "pos": [
+     -0.101,
+     0.0,
+     -0.87
+    ],
+    "yaw_deg": 20.4,
+    "pose": "standing",
+    "height": 1.75
+   },
+   "shot": "MCU",
+   "moves": {
+    "chair": {
+     "absent": true
+    }
+   },
+   "phone": {
+    "height_cm": 152,
+    "distance_m": 1.26,
+    "tilt_deg": 1.1,
+    "support": "tripod"
+   },
+   "preset": "Chest-up standing by the desk, sticky notes behind, upright",
+   "exposure": -1.59,
+   "score": 93,
+   "scores": {
+    "frame": 93,
+    "light": 92
+   },
+   "steady": 85.9,
+   "dress": [],
+   "idea": {
+    "name": "a background that tells something",
+    "why": "The sticky notes behind you give the picture some character before you say a word.",
+    "guides": [
+     {
+      "kind": "rect",
+      "xy": [
+       [
+        0.0,
+        0.284
+       ],
+       [
+        0.15,
+        0.284
+       ],
+       [
+        0.15,
+        0.787
+       ],
+       [
+        0.0,
+        0.787
+       ]
+      ],
+      "label": "sticky notes"
+     },
+     {
+      "kind": "line",
+      "xy": [
+       [
+        0.0,
+        0.375
+       ],
+       [
+        1.0,
+        0.375
+       ]
+      ],
+      "label": "your eyes"
+     }
+    ]
+   },
+   "steps": [
+    "Put the plastic armchair out of the picture, behind the phone.",
+    "Put the tripod 45 cm from the suitcase, 55 cm from the air purifier: lens 152 cm above the floor, 1.3 m from your face.",
+    "Use the 2x lens, phone upright, level.",
+    "Turn the tube light off.",
+    "Put the ring light 1.2 m from your face, 30 degrees to your left (11 o'clock if you face 12). Middle of the ring 1.60 m above the floor, pointing at your face. Full power.",
+    "Stand 30 cm in front of the desk, 70 cm in front of the folding floor table, body turned about 10 degrees to your right, eyes to the phone. Put a strip of tape on the floor where your feet are.",
+    "Film three seconds, look at them, and turn the phone until your eyes are a third from the top and in the middle.",
+    "Tap and hold on your face on the phone's screen until it says that focus and exposure are locked; else the brightness jumps while you film."
+   ],
+   "why": [
+    "The sticky notes behind you give the picture some character before you say a word.",
+    "You are in the middle of a quiet background: nothing pulls the eye away.",
+    "The ring light lights your face from in front, a little to your left, about 240 lux, which gives it shape."
+   ],
+   "but": "Set it up with care: a few centimetres off cost about 7 points.",
+   "group": "talk",
    "when": "night",
    "by": "direct"
   },
@@ -12319,20 +12124,20 @@
       "kind": "rect",
       "xy": [
        [
-        0.022,
-        0.083
+        0.0,
+        0.089
        ],
        [
         0.144,
-        0.083
+        0.089
        ],
        [
         0.144,
-        0.528
+        0.556
        ],
        [
-        0.022,
-        0.528
+        0.0,
+        0.556
        ]
       ],
       "label": "sticky notes"
@@ -12429,19 +12234,19 @@
       "kind": "rect",
       "xy": [
        [
-        0.003,
-        0.311
+        0.006,
+        0.306
        ],
        [
-        0.212,
-        0.311
+        0.375,
+        0.306
        ],
        [
-        0.212,
+        0.375,
         0.989
        ],
        [
-        0.003,
+        0.006,
         0.989
        ]
       ],
@@ -12648,20 +12453,20 @@
       "kind": "rect",
       "xy": [
        [
-        0.428,
-        0.094
+        0.434,
+        0.083
        ],
        [
-        0.669,
-        0.094
+        0.844,
+        0.083
        ],
        [
-        0.669,
-        0.578
+        0.844,
+        0.806
        ],
        [
-        0.428,
-        0.578
+        0.434,
+        0.806
        ]
       ],
       "label": "sticky notes"
@@ -12844,20 +12649,20 @@
       "kind": "rect",
       "xy": [
        [
-        0.072,
-        0.189
+        0.003,
+        0.178
        ],
        [
         0.209,
-        0.189
+        0.178
        ],
        [
         0.209,
-        0.562
+        0.622
        ],
        [
-        0.072,
-        0.562
+        0.003,
+        0.622
        ]
       ],
       "label": "sticky notes"
@@ -13323,20 +13128,20 @@
       "kind": "rect",
       "xy": [
        [
-        0.0,
-        0.269
+        0.006,
+        0.263
        ],
        [
-        0.217,
-        0.269
+        0.406,
+        0.263
        ],
        [
-        0.217,
-        0.562
+        0.406,
+        0.556
        ],
        [
-        0.0,
-        0.562
+        0.006,
+        0.556
        ]
       ],
       "label": "sticky notes"
@@ -13443,19 +13248,19 @@
       "xy": [
        [
         0.172,
-        0.309
+        0.306
        ],
        [
-        0.356,
-        0.309
+        0.489,
+        0.306
        ],
        [
-        0.356,
-        0.522
+        0.489,
+        0.519
        ],
        [
         0.172,
-        0.522
+        0.519
        ]
       ],
       "label": "sticky notes"

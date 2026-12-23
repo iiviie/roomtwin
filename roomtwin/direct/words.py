@@ -47,7 +47,7 @@ def box_of(m, H, W):
 def guides(f, k):
     B = f["R"]["buffers"]; S, V, X, raw = B["scene"], B["V"], B["words"], B["raw"]; ids = B["ids"]; H, W = ids.shape; g = S.A.group[ids]; hero = f["b"].col[0] == BROLL; out = []; line = lambda *p, label=None: out.append({"kind": "line", "xy": [[round(float(x), 3), round(float(y), 3)] for x, y in p], **({"label": label} if label else {})})
     rect = lambda m, label: out.append({"kind": "rect", "xy": box_of(m, H, W), "label": label}) if m.sum() > 30 else None; u = float(raw[terms.PLACE_X]); nm = lambda i: S.name(int(i))
-    if k in ("setting", "third") and "nice_group" in X: rect(g == X["nice_group"], nm(X["nice_group"]))
+    if k in ("setting", "third") and "nice_group" in X: rect(np.isin(g, [i for i in range(len(S.groups)) if nm(i) == nm(X["nice_group"])]), nm(X["nice_group"]))
     if k == "third": x = 1 / 3 if u < .5 else 2 / 3; line((x, 0), (x, 1), label="one third")
     if k == "calm": line((.5, 0), (.5, 1), label="middle")
     if k == "lamps":
@@ -62,7 +62,7 @@ def guides(f, k):
         if near.any(): i = int(np.bincount(g[near]).argmax()); rect(near & (g == i), "near: " + nm(i))
         far = (z > ze + 1) & (ids < len(S.A.lum) - 7)
         if far.any():
-            w = np.bincount(g[far], minlength=len(S.notice)).astype(float) * (.05 + S.notice[:len(np.bincount(g[far], minlength=len(S.notice)))]); i = int(w.argmax()); rect(far & (g == i), "far: " + nm(i))
+            w = np.bincount(g[far], minlength=len(S.notice)).astype(float) * (.05 + S.notice[:len(np.bincount(g[far], minlength=len(S.notice)))]); w[:2 + S.n_walls] = 0; i = int(w.argmax()); rect(far & (g == i), "far: " + nm(i)) if w[i] > 0 else None
     if k == "lines": out.extend(leading(S, V, g, B["iz"], f))
     if not hero:
         v = float(raw[terms.EYELINE]) if 0 < raw[terms.EYELINE] < 1 else .35; line((0, v), (1, v), label="your eyes")

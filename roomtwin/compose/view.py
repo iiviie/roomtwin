@@ -215,13 +215,13 @@ def measure(buf, ext, col, raw):
     raw[SEPARATION] = got / n if n else .5
     raw[GAP] = 1 / max((1 / np.maximum(Z[ring], 1e-3)).mean(), 1e-3) - ze if ring.any() else 0.
     if not hero:
-        # lines that grow out of the head, run through the neck, or end at the outline of the head from any direction (24 of them; 5 at once = as bad as it gets)
-        top = (q > 1.08) & (q < 1.7) & bg & (Y < ext[VE]) & (np.abs(X - cx) < .62 * hw); vert, horz = E & (gx > 1.5 * gy), E & (gy > 1.5 * gx); rows = top.any(1).sum()
-        m_v = (top & vert).any(1).sum() / rows if rows else 0.
-        side = bg & (np.abs(X - cx) < 1.3 * hw) & (Y > ext[VE] - .1 * hh) & (Y < ext[VNECK] + .1 * hh); share = (horz & side).sum(1) / np.maximum(side.sum(1), 1)
+        # lines that grow out of the head, run through the neck, or end at the outline of the head from any direction (24 of them; 4 lines at once = nearly as bad as it gets)
+        top = (q > 1.08) & (q < 1.7) & bg & (Y < ext[VE]) & (np.abs(X - cx) < .8 * hw); vert, horz = E & (gx > 1.5 * gy), E & (gy > 1.5 * gx); rows = (top & (np.abs(X - cx) < .62 * hw)).any(1)
+        m_v = (np.clip((.8 - np.abs(X - cx) / hw) / .35, 0, 1) * (top & vert)).max(1)[rows].sum() / rows.sum() if rows.any() else 0.             # fades out to the side: an edge must not count in full on one side of a line and not at all a centimetre further
+        side = bg & (np.abs(X - cx) < 1.3 * hw) & (Y > ext[VE] - .1 * hh) & (Y < ext[VNECK] + .1 * hh); share = (horz & side).sum(1) / np.maximum(side.sum(1), 1) * np.clip(np.minimum(Y[:, 0] - ext[VE] + .1 * hh, ext[VNECK] + .1 * hh - Y[:, 0]) / (.1 * hh), 0, 1)
         m_h = max(np.convolve(share, np.ones(max(1, int(H / 60 + .5))), "valid").max(), 0.)
         touch = np.clip((1.6 - q) / .4, 0, 1) * (E & (q > 1.04) & (Y < ext[VCHIN]) & (np.abs(X - cx) < 1.3 * hw)); from_ = np.zeros(24); np.maximum.at(from_, sector(X - cx, Y - cy, hw, hh), touch)
-        m = {"top": min(1, 1.2 * m_v), "side": .8 * min(1, 1.3 * m_h), "touch": min(.8, from_.sum() / 5)}; raw[MERGER] = max(m.values()); how = next(k for k in m if m[k] >= .6 * raw[MERGER]); X_["merge"] = how        # say the more telling one
+        m = {"top": min(1, 1.2 * m_v), "side": .8 * min(1, 1.3 * m_h), "touch": min(.8, ends(from_) / 4)}; raw[MERGER] = max(m.values()); how = next(k for k in m if m[k] >= .6 * raw[MERGER]); X_["merge"] = how        # say the more telling one
         hit_ = {"top": top & vert, "side": horz & side, "touch": touch > .3}[how]
         if hit_.any():                                                       # an edge belongs to the nearer of its two sides
             yy, xx = np.nonzero(hit_); right = (gx >= gy)[yy, xx]; y2, x2 = np.where(right, yy, np.minimum(yy + 1, H - 1)), np.where(right, np.minimum(xx + 1, W - 1), xx); near = Z[yy, xx] <= Z[y2, x2]; X_["behind_groups"] = np.where(near, group[yy, xx], group[y2, x2])
@@ -265,7 +265,7 @@ def measure(buf, ext, col, raw):
         m = (group == g) & bg
         if m.sum() < .015 * S.size: continue
         r, c = np.flatnonzero(m.any(1)), np.flatnonzero(m.any(0)); x0, x1, y0, y1 = c[0] / H, (c[-1] + 1) / H, r[0] / H, (r[-1] + 1) / H
-        f = around(x0, x1, y0, y1, cx, hw, ext[VCROWN], hh, W / H); d = max(2, int(.06 * H)); near = np.zeros_like(bg); near[max(0, r[0] - d):r[-1] + 1 + d, max(0, c[0] - d):c[-1] + 1 + d] = True; near[r[0]:r[-1] + 1, c[0]:c[-1] + 1] = False; f *= tone(L[m], L[near & bg])
+        f = around(x0, x1, y0, y1, cx, hw, ext[VCROWN], hh, W / H); d = max(2, int(.06 * H)); near = np.zeros_like(bg); near[max(0, r[0] - d):r[-1] + 1 + d, max(0, c[0] - d):c[-1] + 1 + d] = True; near[r[0]:r[-1] + 1, c[0]:c[-1] + 1] = False; o = L[near & bg]; f *= terms.trap(np.clip((np.abs(o - L[m].mean()) - 4) / 10, 0, 1).mean() if o.size else 0., .2, .7, 998., 999.)      # a white door in a white wall is no frame: most of what is round it has to look different
         if f > raw[FRAME_IN]: raw[FRAME_IN] = f; X_["frame_group"] = int(g)
     if not hero and "tall" in buf:                                           # or upright masses at the sides of the picture, near or beside you: the edge of a wardrobe, a door, a curtain
         t = buf["tall"][group].astype(bool) & bg; sides = [side_mass(t[:, ::s], Z[:, ::s], ze, L[:, ::s], bg[:, ::s]) for s in (1, -1)]
@@ -276,13 +276,21 @@ def measure(buf, ext, col, raw):
 
 
 @jit
+def ends(t):
+    """How many separate lines end at the head? t: per direction how close the nearest one comes, 0 to 1. A line that falls between two of the directions is still one line; a run of three or more counts by its length."""
+    n = 0.
+    for j in range(len(t)): n += max(0., t[j] - t[j - 1]) + min(t[j], t[j - 1], t[j - 2])
+    return n
+
+
+@jit
 def around(x0, x1, y0, y1, cx, hw, crown, hh, asp):
     """How well a door, window or picture with this outline stands round the head: air on both sides and above, all of it in the picture, neither tiny nor everything."""
     t = terms.trap; return t((cx - x0) / hw, .55, .95, 98., 99.) * t((x1 - cx) / hw, .55, .95, 98., 99.) * t((crown - y0) / hh, .0, .25, 98., 99.) * t(x0, .0, .04, 98., 99.) * t(asp - x1, .0, .04, 98., 99.) * t((x1 - x0) * (y1 - y0) / asp, .05, .14, .6, .85)
 
 
 def tone(a, b):
-    """Does something stand out from the rest by its brightness (L*)? A white door in a white wall is no frame."""
+    """Does something stand out from the rest by its brightness (L*)?"""
     return terms.trap(abs(a.mean() - b.mean()), 4., 15., 998., 999.) if a.size and b.size else 0.
 
 
