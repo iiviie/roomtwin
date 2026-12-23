@@ -201,7 +201,7 @@ class Search:
             elif e["kind"] == "window" or i in freeze or e["id"] in freeze or not strong[i] or e.get("owned") is False or e.get("hidden"):
                 L.append((w,))                                                      # the sun has no switch
             else:
-                L.append(sorted({0., w, 1.} | ({w * DIM} if e["kind"] == "screen" and w > 0 else set())))        # a screen in the picture need not go black, only darker
+                L.append(sorted({0., w, 1.} | ({self.now.w[i] * DIM} if e["kind"] == "screen" and w > 0 else set())))        # a screen in the picture need not go black, only darker
         while np.prod([len(v) for v in L]) > (1500 if self.face else 400):                                  # too many: the weakest lamp stays as it is
             k = min((i for i in range(len(L)) if len(L[i]) > 1), key=lambda i: big[i]); L[k] = (at.w[k],)
         W = np.array(list(itertools.product(*L)), float); return W[(W > 0).any(1)] if (W > 0).any() else W
@@ -301,12 +301,12 @@ class Search:
         dark = -float(at.m["bright_side"][0]) or 1.; c, L = [], self.lab.lamps(at.entries); on = [(l, w) for l, w in zip(L, at.w) if w > 0]; mir = np.array([1e6 / l.cct for l, _ in on])
         for az, d in itertools.product((40, 60, 80, 100), (.6, .8, 1., 1.3, 1.6)):
             a = math.radians(dark * az); p = at.head.pos + d * (np.array([math.sin(a), -.1, math.cos(a)]) @ at.head.M); n = at.head.pos - p; n[1] = 0; n /= np.linalg.norm(n); P = rect(p, n, 1.2, 1.2, 4)
-            if shown(self.room, at.cam, P) or not self.free(P, .02).all():
+            if shown(self.room, at.cam, rect(p, n, 1.5, 1.5, 5)) or not self.free(P, .02).all():
                 continue
             E = np.array([w * lux_on(l, P, n, self.room, True).mean() for l, w in on])
             if E.sum() > 5:
                 c.append({"id": "white_sheet", "name": "White sheet", "kind": "panel", "pos": r2(p), "yaw_deg": round(math.degrees(math.atan2(n[0], n[2]))), "tilt_deg": 0, "size": [1.2, 1.2], "lumens": round(.7 * E.sum() * 1.44, 1),
-                          "cct": round(1e6 / (E @ mir / E.sum())), "movable": True, "placed": "sheet", "fed_by": on[int(np.argmax(E))][0].id})
+                          "cct": round(1e6 / (E @ mir / E.sum())), "movable": True, "stand": False, "placed": "sheet", "fed_by": on[int(np.argmax(E))][0].id})
         return self.add(at, c, (1.,), lambda e: .5, fixed=True)
 
     def diffuser(self, at):
@@ -315,9 +315,9 @@ class Search:
         if not k:
             return None
         k = k[0]; e = at.entries[k]; ax = direction(e.get("yaw_deg", 0), tilt_of(e)); p = centre(e) + .4 * ax; P = rect(p, ax, .9, .9, 4)
-        if shown(self.room, at.cam, P) or not self.free(P, .02).all() or np.linalg.norm(p - at.head.pos) < .4:
+        if shown(self.room, at.cam, rect(p, ax, 1.125, 1.125, 5)) or not self.free(P, .02).all() or np.linalg.norm(p - at.head.pos) < .4:
             return None
-        c = {"id": "white_sheet", "name": "White sheet", "kind": "panel", "pos": r2(p), "yaw_deg": e.get("yaw_deg", 0), "tilt_deg": tilt_of(e), "size": [.9, .9], "lumens": round(.3 * e["lumens"], 1), "cct": e.get("cct", 5000), "movable": True, "placed": "diffuser", "fed_by": e["id"], "lamp": e}
+        c = {"id": "white_sheet", "name": "White sheet", "kind": "panel", "pos": r2(p), "yaw_deg": e.get("yaw_deg", 0), "tilt_deg": tilt_of(e), "size": [.9, .9], "lumens": round(.3 * e["lumens"], 1), "cct": e.get("cct", 5000), "movable": True, "stand": False, "placed": "diffuser", "fed_by": e["id"], "lamp": e}
         w = at.w.copy(); w[k] = 0; b = Setup(self.lab, at.view, at.entries, w, at.effort, at.seat, at.notes, self.style); s = self.add(b, [c], (1.,), lambda e: .6, fixed=True); return s
 
     def curtain(self, at, keep_one=False):
@@ -349,8 +349,12 @@ class Search:
         n0 = len(self.now.entries); moved = {e["id"] for e in b.entries[n0:]} | set(b.aside)
         if any(e["placed"] in ("sheet", "diffuser") for e in b.entries[n0:]):
             return b                                                                 # what the sheet sends back depends on the other lamps
-        W = self.levels(b, freeze={i for i, e in enumerate(b.entries) if i >= n0 or e["id"] in moved}); W = W[score(W, b.S, self.style)[0] >= b.total - GAIN]; F = draws([b], n)
-        if len(W) < 2 or not F:
+        F = draws([b], n); t = b.under(F) if F else None
+        if t is None or (t >= GOOD).mean() >= .9:
+            return b
+        seen = {i for i, e in enumerate(b.entries) if b.w[i] == 0 and e["kind"] in ("ring", "panel") and shown(self.room, b.cam, body(e))}                      # not a lamp that stands in the picture
+        W = self.levels(b, freeze={i for i, e in enumerate(b.entries) if i >= n0 or e["id"] in moved} | seen); W = W[score(W, b.S, self.style)[0] >= b.total - GAIN]
+        if len(W) < 2:
             return b
         eff = self.flips(W[:, :n0], self.now.w); k = np.argsort(eff)[:24]; W, eff = np.vstack([b.w, W[k]]), np.r_[self.flips(b.w[None, :n0], self.now.w), eff[k]]
         q = np.quantile(b.under(F, W), .1, axis=1); k = int(np.argmax(q - 25 * eff)); return Setup(self.lab, b.view, b.entries, W[k], b.effort, b.seat, b.notes, self.style) if q[k] > q[0] + 5 else b
@@ -554,7 +558,7 @@ def advise(lab, view, when=None, style="natural", buy=True):
 
     def offer(step, title, cands, side_road=False):
         """Keep a step if it gains enough. side_road: it changes the picture itself, so it has to gain a lot, and the later steps are not measured against it."""
-        nonlocal best
+        nonlocal best, settled
         cands = [c for c in cands if c]
         if not cands:
             return None
@@ -564,17 +568,17 @@ def advise(lab, view, when=None, style="natural", buy=True):
         sure = certainty(now, best, b) if gain >= (3 * GAIN if side_road else GAIN) else None
         if not sure or sure["better_than_previous"] < .6:         # a gain that hangs on a lamp nobody measured is no advice
             skipped.append({"step": step, "title": title, "score": round(b.total), "gain": round(gain, 1), "because": "too little gain" if not sure else "too uncertain. " + sure["note"]}); return None
-        found.append([step, title, b, best, side_road, sure]); best = best if side_road else b; return b
+        found.append([step, title, b, best, side_road, sure]); best = best if side_road else b; settled = settled or not side_road and b.total >= 90 and sure["good"] >= .9; return b
 
-    offer(1, "Switches only", [q.switches()]); one = offer(1, "Close one curtain", [q.curtain(now, keep_one=True)]); stay, along = q.seats() if best.total < 97 else (None, None); turned = offer(1, "Turn the chair a little", [stay]); views = [now] + [turned] * bool(turned) + [one] * bool(one)
-    around = offer(1, "Turn the whole set-up", [along], side_road=True) if best.total < 97 else None
-    if best.total < 97:
+    settled = now.total >= 90; offer(1, "Switches only", [q.switches()]); one = offer(1, "Close one curtain", [q.curtain(now, keep_one=True)]); stay, along = q.seats() if not settled else (None, None); turned = offer(1, "Turn the chair a little", [stay]); views = [now] + [turned] * bool(turned) + [one] * bool(one)
+    around = offer(1, "Turn the whole set-up", [along], side_road=True) if not settled else None
+    if not settled:
         offer(2, "Move a lamp you own", [s for v in views for s in q.move(v)])
-    if best.total < 97:
+    if not settled:
         dim = q.curtain(turned or now); offer(3, "Free trick", [*q.bounce(now), q.sheet(best), q.diffuser(best), dim, *(q.move(dim) if dim else [])]); views += [dim] * bool(dim and dim is best)
     if along and best.total < GOOD and (not around or around.total < GOOD):                    # one of the two alone does not do it
         around = offer(2, "Turn the whole set-up and move a lamp", q.move(along), side_road=True) or around
-    bought = offer(4, "One purchase", [q.buy(v) for v in views]) if buy and best.total < 97 else None
+    bought = offer(4, "One purchase", [q.buy(v) for v in views]) if buy and not settled else None
 
     # a step that leaves the picture poor is no advice when another one makes it good
     top = max([f[2].total for f in found], default=0); ladder, prev, last = [], now, "now"
@@ -588,7 +592,7 @@ def advise(lab, view, when=None, style="natural", buy=True):
 
 
 def verdict(q, ladder, sets, buy):
-    """The answer in a few sentences."""
+    """The answer in a few sentences: what it is now, the best thing to do, the other road, whether to buy."""
     now, main = q.now, [r for r in ladder if not r.get("changes_shot")]; sides = [r for r in ladder if r.get("changes_shot")]; score0 = round(now.total); out = [x for x in watch_out(now) if "would be inside" in x] + [about(q)] * (not q.face); what = "The light" if q.face else "It"
     if not ladder:
         return " ".join(out + [f"The light is good as it is ({score0} of 100). Change nothing." if now.total >= 80 else f"{what} scores {score0} of 100 and nothing tried here gains {round(GAIN)} points."])
@@ -596,7 +600,7 @@ def verdict(q, ladder, sets, buy):
     good = next((r for r in free if r["score"] >= GOOD and r["sure"]["good"] >= .8), None) or max(free, key=lambda r: (r["score"] >= GOOD) * r["sure"]["good"] + r["score"] / 1000, default=None); side_ = max(sides, key=lambda r: r["score"], default=None)
     if side_ and (side_["score"] < POOR or good and side_["score"] < min(good["score"] - 3 * GAIN, GOOD)):
         side_ = None
-    first = side_ and (not good or side_["score"] >= good["score"] - GAIN and "no lamp needed" in turn_text(side_, sets[side_["title"]]))                       # as good and needs nothing: that comes first
+    first = side_ and (not good or side_["score"] >= GOOD > good["score"] or side_["score"] >= good["score"] - GAIN and "no lamp needed" in turn_text(side_, sets[side_["title"]]))                       # the only good one, or as good and needs nothing: that comes first
     if first:
         out.append(words.cap(turn_text(side_, sets[side_["title"]])) + ".")
     if good:
@@ -607,7 +611,7 @@ def verdict(q, ladder, sets, buy):
         out.append("Or " + turn_text(side_, sets[side_["title"]]) + ".")
     known = max([r["sure"]["good"] for r in free + ([side_] if side_ else [])], default=0)
     if buy:
-        out.append("You do not need to buy a light." if known >= .9 or score0 >= GOOD else f"A soft light would bring {bought['score']}." if bought else "Measure that lamp before you think about buying one." if good and good["score"] >= GOOD and good["sure"]["measure"] else "Buying a soft light would not do more in this picture." if not good or good["score"] < GOOD else "")
+        out.append(f"To keep this background and get good light you need a soft light: {bought['score']}." if first and bought and (not good or good["score"] < GOOD) else "You do not need to buy a light." if known >= .9 or score0 >= GOOD else f"A soft light would bring {bought['score']}." if bought else "Measure that lamp before you think about buying one." if good and good["score"] >= GOOD and good["sure"]["measure"] else "Buying a soft light would not do more in this picture." if not good or good["score"] < GOOD else "")
     return " ".join(" ".join(out).split())
 
 

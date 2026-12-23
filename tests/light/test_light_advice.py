@@ -56,11 +56,12 @@ def test_more_or_closer_soft_light_never_lowers_the_level(change):
 
 @pytest.mark.parametrize("shot,when", [(s, w) for s in (0, 1, 2) for w in ("day", "night")])
 def test_each_step_is_a_preset_that_keeps_its_promise(shot, when):
-    v = DEMO["shots"][shot]; A = advice(shot, when); J = light.apply(DEMO, A); names = [n for n in J["light_presets"] if n not in DEMO["light_presets"]]
+    v = DEMO["shots"][shot]; A = advice(shot, when); J = light.apply(DEMO, A); names = [n for n in J["light_presets"] if n not in DEMO["light_presets"]]; own = {s["name"]: s for s in J["shots"] if s.get("by") == "light"}
     assert spec.validate(J) == [] and len(names) == len(A["ladder"]) > 0 and A["when"] == when
     best = A["now"]["score"]
     for n, r in zip(names, A["ladder"]):
         assert abs(light.score_light(J, r.get("view", v), n)["total"] - r["score"]) <= 1.5, n                      # what Blender shows is what was scored
+        assert n.startswith(f"{v['name']}, {when}: ") and (n in own) == ("view" in r) and (n not in own or abs(light.score_light(J, own[n])["total"] - r["score"]) <= 1.5)      # a turned set-up is a shot of its own
         assert r["score"] - best >= 2 and r["what_to_do"] and r["why"]; best = best if r.get("changes_shot") else r["score"]
         assert r["preset"]["lights"].get("window", {"on": False})["on"] == (when == "day") and 2000 < r["preset"]["wb"] < 10000
 
@@ -75,7 +76,7 @@ def test_stands_are_not_in_furniture_nor_in_the_picture():
 
 
 def test_unknown_lamps_are_named_and_measured_ones_are_not():
-    step = advice(1, "day")["ladder"][0]; assert "ring" in step["sure"]["depends_on"] and "nobody measured" in step["sure"]["note"] and step["sure"]["better_than_now"] < 1
+    step = advice(0, "night")["ladder"][2]; assert step["step"] == 2 and "ring" in step["sure"]["depends_on"] and "nobody measured" in step["sure"]["note"] and step["sure"]["good"] < .9
     J = copy.deepcopy(DEMO)
     for l in J["lights"]: l["sigma_lumens"] = .05 * l["lumens"]
     step = light.advise(J, REEL, "day")["ladder"][0]; assert step["sure"]["depends_on"] == [] and step["sure"]["better_than_previous"] > .95
@@ -92,13 +93,13 @@ def test_words_are_plain_and_complete():
 
 
 def test_a_dark_room_and_a_room_with_one_lamp_still_get_an_answer():
-    J = room(); A = light.advise(J, FRONT); r = A["ladder"][-1]; assert A["now"]["score"] < 10 and r["step"] == 4 and r["score"] > 85 and r["new_lights"][0]["id"] == "soft_light" and "buy" in A["verdict"].lower() + " ".join(r["what_to_do"]).lower()
+    J = room(); A = light.advise(J, FRONT); r = A["ladder"][-1]; assert A["now"]["score"] < 10 and r["step"] == 4 and r["score"] > 85 and r["preset"]["add"][0]["id"] == "soft_light" and "buy" in A["verdict"].lower() + " ".join(r["what_to_do"]).lower()
     assert light.luminance(J, [FRONT])[0]["face_nits"] < .01 and light.score_light(J, FRONT)["total"] < 10
     B = light.advise(room({"id": "lamp", "kind": "lamp", "pos": [.4, .74, -1.4], "lumens": 400, "cct": 2700}), FRONT, buy=False); assert all(r["step"] < 4 for r in B["ladder"])
 
 
 def test_no_window_no_day():
-    J = room({**SOFT, "on": True}); assert light.advise(J, FRONT)["when"] == "night"
+    J = room({**SOFT, "on": True}); J["room"]["openings"] = [o for o in J["room"]["openings"] if o["kind"] != "window"]; assert light.advise(J, FRONT)["when"] == "night"
     with pytest.raises(ValueError): light.advise(J, FRONT, "day")
 
 
