@@ -176,7 +176,7 @@
    ],
    "boxes": [[-0.009, 0.0, -0.085, 0.181, 0.067, 0.101], [0.014, 0.067, -0.024, 0.463, 0.067, 0.107], [0.0, 0.134, 0.057, 0.499, 0.067, 0.157]],
    "source": "generated",
-   "name": "Clothes hanging out of the suitcase",
+   "name": "Clothes hanging out",
    "tidy": "remove",
    "tags": ["laundry"],
    "movable": true

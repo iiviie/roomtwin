@@ -1116,7 +1116,7 @@
   {
    "id": "suitcase_clothes",
    "file": "suitcase_cloth",
-   "name": "Clothes hanging out of the suitcase",
+   "name": "Clothes hanging out",
    "tags": ["laundry"],
    "tidy": "remove",
    "movable": true,

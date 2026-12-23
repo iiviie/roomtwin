@@ -51,7 +51,8 @@ def local_points(spec):
 
 
 def build_object(spec, C, by_id, root=".", wall_mat=None):
-    kind = spec["kind"]; fn = BUILDERS[kind]; known = inspect.signature(fn).parameters; kw = {k: v for k, v in spec.items() if k not in COMMON or k in known and k != "name"}
+    kind = spec["kind"]; fn = BUILDERS["mesh" if spec.get("mesh") else kind];      # "kind" says what it is; a measured "mesh" replaces the shape we would model for it
+    known = inspect.signature(fn).parameters; kw = {k: v for k, v in spec.items() if k not in COMMON or k in known and k != "name"}
     for k in kw:
         if k not in known and k not in ("doors", "drawers"): print(f"BLEND {spec['id']}: {kind} has no option {k!r}; it knows {', '.join(q for q in known if q not in ('name', '_'))}")
     if "points" in spec or "heaps" in spec:
@@ -115,7 +116,7 @@ def mirror_probe(o):
 
 def twins(specs):
     """Pairs that are the same thing described twice: same place, same size. Their faces would flicker into each other."""
-    L = [(o["id"], o["pos"], spec_.size_of(o)) for o in specs if o["kind"] not in ("cable", "string_lights", "note_grid", "mesh")]
+    L = [(o["id"], o["pos"], spec_.size_of(o)) for o in specs if o["kind"] not in ("cable", "string_lights", "note_grid") and not o.get("mesh")]
     return [(a, b) for i, (a, p, s) in enumerate(L) for b, q, t in L[i + 1:] if math.dist(p, q) < .03 and all(abs(x - y) < .15 * max(x, y) + .003 for x, y in zip(s, t))]
 
 

@@ -69,7 +69,7 @@ def merge(J, part, name=""):
                     old = by[o["id"]]
                     if "source" in old and {"pos", "size", "points"} & set(o):
                         notes.append(f"{name}: {o['id']} keeps the place or size written there, not the fitted one"); old["source"] = o.get("source", "user")
-                    old.update(copy.deepcopy(o))
+                    old.update({**copy.deepcopy(o), **({"kind": old["kind"]} if o.get("kind") == "mesh" else {})})      # a measured shape changes how a mattress looks, not what it is
                 else:
                     J[k].append(copy.deepcopy(o)); by[o["id"]] = J[k][-1]
         elif k == "room":

@@ -22,8 +22,8 @@ crosses between parts. Add a kind or a field there first, with a test.
 | field | content |
 |---|---|
 | `room` | `polygon_xz`, `height`, `openings[] {wall, kind, s0, s1, y0, y1, ...}`, `wall_mat`, `wall_mats{"i"}`, `floor_mat`, `ceiling_mat`, `floor_dir_deg`, `skirting` |
-| `objects[]` | `id, kind, pos, yaw_deg, size [w,h,d], mat, on` + options of the kind. Optional: `sessions {"A": {pos, yaw_deg}}`, `movable`, `tidy: "remove"` (clothes, clutter), `tags`, `boxes`, `mesh` (path relative to room.json, kind `mesh`), `source`, `sigma`, `evidence` |
-| `tags` | what the frame score must know: `text`, `screen_on`, `face`, `laundry`, `unmade_bed`, `open_wardrobe`, `plant`, `books`, `mirror`, `frame` (door, window, alcove, picture), `seat` (a chair whose shape is a mesh: somebody can sit there, `seat_h` high) |
+| `objects[]` | `id, kind, pos, yaw_deg, size [w,h,d], mat, on` + options of the kind. Optional: `sessions {"A": {pos, yaw_deg}}`, `movable`, `tidy: "remove"` (clothes, clutter), `tags`, `boxes`, `mesh` (path relative to room.json: a measured shape; `kind` still says what the thing is, or `mesh` when it is nothing we have a word for), `source`, `sigma`, `evidence` |
+| `tags` | what the frame score must know: `text` (large enough to read in a picture: a poster, a label; not handwriting on small notes), `screen_on`, `face`, `laundry`, `unmade_bed`, `open_wardrobe`, `plant`, `books`, `mirror`, `frame` (door, window, alcove, picture), `seat` (a chair whose shape is a mesh: somebody can sit there, `seat_h` high) |
 | `lights[]` | `id, kind, pos, yaw_deg, lumens, cct, on, movable, owned` + options: `size`, `tilt_deg`, `height_range` (stand), `sigma_lumens` when known |
 | `light_presets{}` | `name: {lights: {id: {on, lumens, cct, pos?, yaw_deg?, tilt_deg?, size?, hide?, covered?} or {nits} for a screen}, add?: [lamps that exist only in this preset], wb, exposure?, score, why[]}`. `spec.with_preset(J, name)` gives the room as the preset leaves it: show and score presets through it |
 | `subject` | `pos, yaw_deg, pose (standing, seated, talking), height, seat_h, hidden`; from `find_shots` also `seat` (id of what the person sits on) |
