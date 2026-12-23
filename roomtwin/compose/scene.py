@@ -38,10 +38,17 @@ DETAIL_KIND = {"shelf": 8., "clutter": 9., "note_grid": 9., "plant": 9., "string
 NICE_TAG = {"books": 1., "plant": 1., "frame": .5}
 NICE_KIND = {"plant": 1., "shelf": .8, "frame": .5, "lamp": .6, "string_lights": .8, "fairy": .8, "note_grid": .4, "sofa": .3, "desk": .3, "window": .3}
 
+# Things have an outline that a viewer sees whatever its colour: a cream door on a cream wall has a casing and a shadow line, a mirror has a frame.
+# The preview paints both in one flat colour, so the line where one thing meets another counts as at least this Delta-E. Not for parts of the building.
+OUTLINE = 12.
+NO_OUTLINE = ("floor", "ceiling", "wall", "beam", "column", "cable", "wall_plate", "rug")
+# what hides your lower body or stands near the lens counts this much: a desk in front of you is normal, a lamp is not
+COVER = {"desk": .5, "table": .5, "bed": .7, "mattress": .7, "sofa": .7, "rug": 0., "floor": 0.}
+
 CALLED = {"frame": "picture", "rounded_box": "box", "office_chair": "chair", "note_grid": "notes", "wall_plate": "switch", "mesh": "thing", "blob": "heap", "tube": "tube light", "ring": "ring light"}
 
 Arr = namedtuple("Arr", """poly height quads qnorm boxes chair0 chair_local chair_home box_light lum ca cb group rival rival_ms frame detail notice nice
-    lamps lamp_id bounce member hero_box solid_c solid_w solid_col solid_cls marks clothes pose_h""")
+    lamps lamp_id bounce member hero_box solid_c solid_w solid_col solid_cls marks clothes pose_h outline cover mirrors tripod""")
 
 
 def srgb(hexa):
@@ -135,6 +142,7 @@ FACE_TARGET = (1.2, .18, .42)                      # expose skin a little bright
 HIGHLIGHT = .08                                    # phones meter for the face; only a highlight over this share of the frame (a window, not a screen) pulls against it
 WINDOW_PULL = 2.83                                 # a phone on auto darkens the picture at most 1.5 stops to save the highlights
 GLARE = 93.                                        # L* above which something counts as brighter than a face can stand: a cream wall in good light (89) does not, a lamp, screen or window does
+TRIPOD = .35                                       # radius of the legs of a phone tripod with the phone at head height; J["phone"]["tripod_m"] overrides it
 DARK_FACE = .22                                    # what each of those stops adds to "rivals": the window wins against the face
 
 
@@ -147,9 +155,9 @@ def expose(face, albedo, high):
 
 # ------------------------------------------------------------------------------------------------ the adapter
 
-def lamp_samples(o, state):
+def lamp_samples(o):
     """[(x, y, z, nx, ny, nz, candela, mode)] and the glowing area in m2 of one light. Patterns: docs/research/lighting-math.md section 2."""
-    lm = float(state.get("lumens", o["lumens"])); k = o["kind"]; x, y, z = state.get("pos", o["pos"]); a = math.radians(state.get("yaw_deg", o.get("yaw_deg", 0.)))
+    lm = float(o["lumens"]); k = o["kind"]; x, y, z = o["pos"]; a = math.radians(o.get("yaw_deg", 0.))
     f, r = np.array([math.sin(a), 0, math.cos(a)]), np.array([math.cos(a), 0, -math.sin(a)]); p = np.array([x, y, z], float); up = np.array([0, 1., 0])
     size = spec.LIGHT_SIZE.get(k, (.6, .6, .02)) if "size" not in o else spec.size_of(o)
     if k == "tube":
@@ -168,15 +176,12 @@ def lamp_samples(o, state):
     return [(*v, 0, -1, 0, lm / 4 / math.pi / 4, 0) for v in q], .02
 
 
-def preset_lights(J, preset):
-    """{light id: its state} of everything that is on."""
+def which_preset(J, preset=None):
+    """The light preset to use: the one asked for, else the room's own first choice, None when the file has none (then every lamp is as its "on" says)."""
     P = J.get("light_presets") or {}
-    if preset is None:
-        preset = J.get("start_preset") or next(iter(P), None)
-    if preset in P:
-        S = {k: v for k, v in P[preset].get("lights", {}).items() if v.get("on", True)}
-        return preset, S
-    return preset, {o["id"]: {} for o in J.get("lights", []) if o.get("on", True)}
+    if isinstance(preset, str) and preset not in P:
+        raise ValueError(f"no light preset {preset!r} in this room; it has: {', '.join(P) or 'none'}")
+    return preset if preset is not None else J["start_preset"] if J.get("start_preset") in P else next(iter(P), None)
 
 
 def wall_quads(J):
@@ -193,18 +198,29 @@ def wall_quads(J):
     return np.array(Q, float), np.array(N, float), what
 
 
+def open_doors(J):
+    """The leaves of open doors as objects: they stand in the room, and a phone or a person cannot be there. Hinge side and angle as roomtwin/blend/shell.py reads them."""
+    out = []; W = spec.walls(J)
+    for i, op in enumerate(J["room"].get("openings", [])):
+        a = math.radians(op.get("open_deg", 75 if op.get("open") else 0)); w = W[op["wall"]]
+        if op.get("kind") != "door" or a < .1: continue
+        q = op.get("hinge", "left"); at_s0 = q == ("left" if w["u"] @ [w["n"][1], -w["n"][0]] > 0 else "right") if q in ("left", "right") else q == "s0"; L = op["s1"] - op["s0"]
+        d = (w["u"] if at_s0 else -w["u"]) * math.cos(a) + w["n"] * math.sin(a); p = w["A"] + w["u"] * op["s0" if at_s0 else "s1"] + d * L / 2 + .02 * w["n"]
+        out.append({"id": f"{op.get('id', f'door{i}')}_leaf", "kind": "box", "name": "open door", "pos": [float(p[0]), op["y0"], float(p[1])], "yaw_deg": math.degrees(math.atan2(-d[1], d[0])), "size": [L, op["y1"] - op["y0"], .04], "mat": op.get("mat") or {"color": "#e9e5dc"}})
+    return out
+
+
 class Scene:
     """Everything about one room under one light preset. `A` holds the arrays, the rest is names."""
 
     def __init__(self, J, preset=None, session=None, tidy=True, seat=None, height=None, colors=None):
         """seat: id of the chair the person may use and carry around (default: the best one); it leaves its place when they do."""
-        J = self.J = spec.for_session(J, session, tidy)
+        self.preset = which_preset(J, preset); J = self.J = spec.for_session(spec.with_preset(J, self.preset), session, tidy)
+        J["objects"] += open_doors(J)
         for o in J["objects"]:                     # spec draws a laptop as one block, which looks like a crate on the desk
-            if o["kind"] == "laptop" and "boxes" not in o:
+            if o["kind"] == "laptop" and "boxes" not in o and (h := spec.size_of(o)[1]) > .03:
                 w, h, d = spec.size_of(o); o["boxes"] = [(0, 0, 0, w, .018, d), (0, .018, -d / 2, w, h - .018, .012)]
-        self.preset, on = preset_lights(J, preset)
-        for o in J["lights"]:
-            o.update({k: v for k, v in on.get(o["id"], {}).items() if k in ("pos", "yaw_deg")})
+        on = [o["id"] for o in J["lights"] if o["on"]]
         # a light on a stand that this preset does not use would be put away for the shot
         self.stowed = [o for o in J["lights"] if o["kind"] in ("ring", "panel") and o["id"] not in on and o.get("movable", True)]; J["lights"] = [o for o in J["lights"] if o not in self.stowed]
         self.by_id = {o["id"]: o for o in J["objects"] + J["lights"]}
@@ -216,8 +232,9 @@ class Scene:
         part = [owner[:i].count(o) for i, o in enumerate(owner)]; self.chair0 = chair0 = owner.index(self.seat) if self.seat in owner else len(owner)
         # groups = the things a viewer sees: floor, ceiling, walls, openings, objects, lights
         self.groups = [("floor", None), ("ceiling", None)] + what + [(o["kind"], o["id"]) for o in J["objects"] + J["lights"]]
-        gid = {g[1]: i for i, g in enumerate(self.groups) if isinstance(g[1], str)}
-        n = len(self.groups); rival, notice, detail = np.zeros(n), np.zeros(n), np.zeros(n); frame = np.zeros(n, np.int64); rival_ms, nice = np.zeros(n), np.zeros(n)
+        gid = {g[1]: i for i, g in enumerate(self.groups) if isinstance(g[1], str)}; self.first_object = 2 + len(what)
+        n = len(self.groups); outline = np.array([0. if g[0] in NO_OUTLINE else OUTLINE for g in self.groups]); cover = np.array([COVER.get(g[0], 1.) for g in self.groups])
+        rival, notice, detail = np.zeros(n), np.zeros(n), np.zeros(n); frame = np.zeros(n, np.int64); rival_ms, nice = np.zeros(n), np.zeros(n)
         for i in range(2 + self.n_walls, 2 + len(what)):
             frame[i], notice[i], nice[i] = 1, .5 if self.groups[i][0] != "door" else .25, NICE_KIND.get(self.groups[i][0], 0)
         for k, i in gid.items():
@@ -232,12 +249,13 @@ class Scene:
         col = lambda m, d: srgb((m or {}).get("color") or MAT_COLOR.get((m or {}).get("kind"), d))
         rgb = [col(R.get("floor_mat"), "#b48c60"), col(R.get("ceiling_mat"), "#efede7")]
         for (kind, w), op in zip(what, [None] * self.n_walls + list(R.get("openings", []))):
-            rgb.append(col(R.get("wall_mats", {}).get(str(w), R.get("wall_mat")), "#e4dfd3") if kind == "wall" else col(op.get("mat"), "#e9e5dc") if kind == "door" else srgb("#20242c"))
+            out = op.get("outside") if op else None; hall = kind == "door" and (op.get("open") or op.get("open_deg", 0) > 5)
+            rgb.append(col(R.get("wall_mats", {}).get(str(w), R.get("wall_mat")), "#e4dfd3") if kind == "wall" else col(out.get("mat") if isinstance(out, dict) else None, "#4a4238") if hall else col(op.get("mat"), "#e9e5dc") if kind == "door" else srgb("#20242c"))
         nq = len(quads); self.box0 = 2 + nq; group = [FLOOR, CEILING] + list(range(2, 2 + nq)); centre, normal = [None, None] + [q.mean(0) for q in quads], [(0, 1, 0), (0, -1, 0)] + list(qn)
-        emit = [0.] * (2 + nq); lamps, lamp_id, glow = [], [], {}; ids = [o["id"] for o in J["lights"]]
+        emit = [0.] * (2 + self.n_walls) + [float((op.get("outside") or {}).get("nits", 0.)) if isinstance(op.get("outside"), dict) and op.get("kind") != "door" else 0. for op in R.get("openings", [])]; lamps, lamp_id, glow = [], [], {}; ids = [o["id"] for o in J["lights"]]
         for o in J["lights"]:
             if o["id"] in on:
-                s, area = lamp_samples(o, on[o["id"]]); lamps += s; lamp_id += [ids.index(o["id"])] * len(s); lm = on[o["id"]].get("lumens", o["lumens"]); glow[o["id"]] = lm / math.pi / area
+                s, area = lamp_samples(o); lamps += s; lamp_id += [ids.index(o["id"])] * len(s); glow[o["id"]] = o["lumens"] / math.pi / area
                 if o["kind"] == "window":          # the glass of the nearest opening glows
                     q = [i for i in range(self.n_walls, nq) if what[i][0] != "door"]
                     if q:
@@ -261,7 +279,7 @@ class Scene:
         # light: direct at the centre of each surface (several points on walls, floor and ceiling), plus one even bounce
         area = lambda i: np.linalg.norm(quads[i][1] - quads[i][0]) * np.linalg.norm(quads[i][2] - quads[i][1])
         self.area_xz = abs(np.sum(self.poly[:, 0] * np.roll(self.poly[:, 1], -1) - np.roll(self.poly[:, 0], -1) * self.poly[:, 1])) / 2
-        flux = sum(on[k].get("lumens", self.by_id[k]["lumens"]) for k in on); S = 2 * self.area_xz + sum(area(i) for i in range(self.n_walls))
+        flux = sum(self.by_id[k]["lumens"] for k in on); S = 2 * self.area_xz + sum(area(i) for i in range(self.n_walls))
         rho = (self.area_xz * (Y[0] + Y[1]) + sum(area(i) * Y[2 + i] for i in range(self.n_walls))) / S * .85                                       # furniture eats some of it
         self.bounce = flux * rho / (S * (1 - rho)) + .5
         lo, hi = self.poly.min(0), self.poly.max(0); g = np.stack(np.meshgrid(np.linspace(lo[0], hi[0], 7)[1:-1], np.linspace(lo[1], hi[1], 7)[1:-1]), -1).reshape(-1, 2)
@@ -283,12 +301,22 @@ class Scene:
         self.height = float(height or (J.get("subject") or {}).get("height") or 1.75); self.poses = []
         self._poses = ([], [], [], [], [], [])
         self.A = Arr(self.poly, H, quads, qn, np.ascontiguousarray(B), chair0, np.ascontiguousarray(loc), home, box_light, lum, ca, cb, np.array(group, np.int64), np.append(rival, 0.),
-                     np.append(rival_ms, 0.), np.append(frame, 0), np.append(detail, 0.), np.append(notice, 0.), np.append(nice, 0.), lamps, lamp_id, float(self.bounce), *self._heroes(gid, owner), *[np.zeros(0)] * 5, Y[self.room_surfaces:].copy(), np.zeros(0))
+                     np.append(rival_ms, 0.), np.append(frame, 0), np.append(detail, 0.), np.append(notice, 0.), np.append(nice, 0.), lamps, lamp_id, float(self.bounce), *self._heroes(gid, owner), *[np.zeros(0)] * 5, Y[self.room_surfaces:].copy(), np.zeros(0),
+                     np.append(outline, 0.), np.append(cover, 0.), self._mirrors(gid), float((J.get("phone") or {}).get("tripod_m", TRIPOD)))
         self.pose("standing"); self.pose("talking", .47)
+
+    def _mirrors(self, gid):
+        """Front faces of the mirrors: (centre xyz, normal x z, half width, half height, group)."""
+        out = []
+        for k, g in gid.items():
+            o = self.by_id[k]
+            if not (o.get("mirror") or "mirror" in o.get("tags", [])): continue
+            w, h, d = spec.size_of(o); a = math.radians(o.get("yaw_deg", 0.)); n = math.sin(a), math.cos(a); x, y, z = o["pos"]; out.append((x + n[0] * d / 2, y + h / 2, z + n[1] * d / 2, *n, w / 2, h / 2, g))
+        return np.array(out, float).reshape(-1, 8)
 
     def _heroes(self, gid, owner):
         """Things worth a shot of their own, each with what stands on it: member[hero, group], hero_box[hero, box]. Clutter and mirrors are not."""
-        root = lambda k: root(self.by_id[k]["on"]) if self.by_id[k].get("on") in self.by_id else k
+        root = lambda k: root(q) if (q := spec.support(self.by_id[k])) in self.by_id else k
         self.heroes = []; M = []                   # "desk" = the desk with everything on it, "on:desk" = only the things on it
         for k, g in gid.items():
             o = self.by_id[k]; load = [q for q in gid if q != k and root(q) == k]
@@ -314,6 +342,7 @@ class Scene:
     def name(self, g):
         """What to call group g in a sentence."""
         kind, k = self.groups[g]
+        if 2 + self.n_walls <= g < self.first_object: return self.J["room"]["openings"][g - 2 - self.n_walls].get("name", kind).lower()
         return self.by_id[k].get("name", CALLED.get(kind, kind.replace("_", " "))).split(",")[0].lower() if isinstance(k, str) else kind      # "Sticky notes, desk wall" -> "sticky notes"
 
 

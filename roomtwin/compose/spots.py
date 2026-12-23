@@ -13,14 +13,15 @@ from .. import spec
 from . import framing
 from ._jit import compiled, jit
 from .scene import hit
-from .view import CHAIR, CX, CY, CZ, HERO, NV, PITCH, POSE, PX, PYAW, PZ, TU, TV, YAW
+from .view import CHAIR, CX, CY, CZ, HERO, LOOK, NV, PITCH, POSE, PX, PYAW, PZ, TU, TV, YAW
 
 QX, QZ, QT, QCX, QCY, QCZ, QU, QV, QTURN, QLENS = range(10)
 NQ = 10
 
 # one row per kind of place: body pose, what happens to the chair (0 stays, 1 carried along, 2 out of the way), where the body may face (centre, half width, radians), the edge it must sit on
-# (ax az bx bz, NaN = anywhere), rule: 0 standing, 1 chair, 2 edge of a bed or sofa, 3 fixed by the user; busy: 1 = working at the desk, need not face the phone
-Places = namedtuple("Places", "pose chair face turn edge rule busy")
+# (ax az bx bz, NaN = anywhere), rule: 0 standing, 1 chair, 2 edge of a bed or sofa, 3 fixed by the user; busy: 1 = working at the desk, need not face the phone;
+# away: 1 = the user wants to look away from the phone
+Places = namedtuple("Places", "pose chair face turn edge rule busy away")
 Limits = namedtuple("Limits", "u0 u1 window_x window_z window_lo window_hi turn busy")      # what the wish and the kind of shot allow
 STANDS = ("desk", "table", "cabinet", "shelf", "box", "rounded_box", "stool", "suitcase", "purifier", "wardrobe")      # a phone stands on these, not on a bed
 NEAR = .65                                         # hips this close to the front of a desk = sitting at it
@@ -60,10 +61,17 @@ def standing_on(A, stands, x, y, z):
 
 
 @jit
+def tripod_fits(A, n, x, y, z):
+    """Room for a tripod? The higher the phone, the wider its legs stand (A.tripod at head height), but only near the floor: they may reach under a desk."""
+    r = .2 + (A.tripod - .2) * min(1., max(0., (y - .9) / .6))
+    return inside(A.poly, x, z, r) and clear(A.boxes, n, x, z, r, .02, .35) and clear(A.boxes, n, x, z, .15, .35, y + .06)
+
+
+@jit
 def phone_fits(A, stands, n, x, y, z):
     """1 = tripod on free floor, 2 = on furniture, 0 = impossible. n: boxes in the way (without the chair when it is taken)."""
     if not inside(A.poly, x, z, .06) or not .3 < y < min(2.05, A.height - .1): return 0
-    if inside(A.poly, x, z, .20) and clear(A.boxes, n, x, z, .20, .02, y + .06): return 1
+    if tripod_fits(A, n, x, y, z): return 1
     return 2 if standing_on(A, stands, x, y, z) >= 0 else 0
 
 
@@ -117,6 +125,7 @@ def to_view(A, G, tans, q, V):
     else:
         V[PX], V[PZ], V[POSE], V[CHAIR] = q[QX], q[QZ], G.pose[t], G.chair[t]; V[PYAW] = math.atan2(q[QCX] - q[QX], q[QCZ] - q[QZ]) + q[QTURN]; e = A.marks[G.pose[t], 1]
         x, y, z = q[QX] + math.sin(V[PYAW]) * e[2], e[1], q[QZ] + math.cos(V[PYAW]) * e[2]
+    V[LOOK] = G.away[t] if t >= 0 else 0.
     V[YAW], V[PITCH], _, ok = framing.aim(q[QCX], q[QCY], q[QCZ], x, y, z, q[QU], q[QV], V[TU], V[TV])
     return ok and abs(V[PITCH]) < .75
 
@@ -172,6 +181,14 @@ def wall_behind(poly, x, z, dx, dz):
     return k
 
 
+@compiled(parallel=True)
+def walls_behind(poly, P, Q):
+    """The wall behind the head of every candidate: straight on from the phone through the place where the eyes are on screen."""
+    out = np.empty(len(P), np.int64)
+    for i in nb.prange(len(P)): a = P[i, YAW] + math.atan((1 - 2 * Q[i, QU]) * P[i, TU]); out[i] = wall_behind(poly, P[i, CX], P[i, CZ], math.sin(a), math.cos(a))
+    return out
+
+
 # ------------------------------------------------------------------------------------------------ the lists
 
 def at_front(o, x, z):
@@ -182,7 +199,7 @@ def at_front(o, x, z):
 class Spots:
     """Places for the person and the phone in one Scene. S = rows (x, z, t); labels[t] = dict(what, id, seat_h, pose)."""
 
-    def __init__(self, S, subject=None, seat_wish=None, step=.33):
+    def __init__(self, S, subject=None, seat_wish=None, step=.33, away=False):
         A, J = S.A, S.J; self.S = S; pose, chair, face, turn, edge, rule, busy, self.labels, spots = [], [], [], [], [], [], [], [], []; nan = (np.nan,) * 4
         lo, hi = S.poly.min(0), S.poly.max(0); axis = lambda a, b: a + (b - a - (n := max(1, round((b - a - .5) / step))) * step) / 2 + step * np.arange(n + 1)
         grid = [(x, z) for x in axis(lo[0], hi[0]) for z in axis(lo[1], hi[1])]
@@ -219,7 +236,7 @@ class Spots:
                     if not free: continue
                     a, b = at(min(free), r / 2 - .22), at(max(free) + 1e-3, r / 2 - .22); dx, dz = spec.yaw_xz(yaw, nx, nz)
                     t = kind(o["kind"], o["id"], "talking", top, 0, math.atan2(dx, dz), math.radians(40), (*a, *b), 2); spots += [(*at(s, r / 2 - .22), t) for s in free]
-        self.S_ = np.array(spots, float).reshape(-1, 3); self.G = Places(np.array(pose + [0], np.int64), np.array(chair + [0], np.int64), np.array(face + [0.]), np.array(turn + [0.]), np.array(edge + [nan], float), np.array(rule + [0], np.int64), np.array(busy + [0], np.int64)); self.near_desk = near_desk if not (subject and subject.get("pos")) else lambda x, z: True
+        self.S_ = np.array(spots, float).reshape(-1, 3); self.G = Places(np.array(pose + [0], np.int64), np.array(chair + [0], np.int64), np.array(face + [0.]), np.array(turn + [0.]), np.array(edge + [nan], float), np.array(rule + [0], np.int64), np.array(busy + [0], np.int64), np.full(len(pose) + 1, 1. * away)); self.near_desk = near_desk if not (subject and subject.get("pos")) else lambda x, z: True
         self.stands = np.array([by[o]["kind"] in STANDS for o in S.owner], bool).reshape(-1)
         # phone standing on furniture
         C = []

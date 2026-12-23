@@ -17,12 +17,13 @@ from .fast import OUT_EXT, evaluate
 from .scene import Scene
 from .spots import NQ, QCX, QCY, QCZ, QLENS, QT, QTURN, QU, QV, QX, QZ, Limits
 from .terms import ARITH, BROLL, NT, SHOTS
-from .view import CX, CZ, HERO, NV, NX, POSE, TU
+from .view import HERO, NV, NX, POSE
 
 SMALL = 54                                         # rows of the pictures the search looks at; view.HEIGHT decides
 AZ = 36                                            # directions round a person
 # how far the body may turn away from the phone: someone who talks to the camera faces it; at the desk, or in a wide shot, they may be busy
 TURNS = {"CU": (0.,), "MCU": (0.,), "MS": (-.7, -.35, 0., .35, .7), "WS": (-.6, -.3, 0., .3, .6)}
+FIXED_TURNS = tuple(np.linspace(-1.25, 1.25, 11))  # the user says where they look: then the phone may be anywhere from in front to beside them
 WISHED = .04                                       # share of the picture a wished background must fill (for a thing as noticeable as a shelf)
 MAX_TURN = {"CU": .2, "MCU": .2, "MS": .2, "WS": .8, "BROLL": 1.}
 ABOVE = {"wide": (-3., 2.), "normal": (2.,)}       # degrees the camera looks down on the eyes; a wide lens a little lower keeps walls upright
@@ -120,6 +121,7 @@ def distance(S, X, s, x):
 
 def pick(a, k, tau, top=None, per_wall=None, start=()):
     """Indices of the best shots that differ by at least tau from each other (and from `start`), at most per_wall with one wall behind them."""
+    if not len(a): return []
     order = np.argsort(-a.score, kind="stable")[:top]; b = a[order]; free = b.score > 0; out = []; n = {}
 
     def take(sig, x, w):
@@ -137,6 +139,27 @@ STEP = np.array([.12, .12, 0, .12, .10, .12, .025, .02, .12, 0])     # size of a
 SLOPPY = np.array([.06, .06, 0, .06, .04, .06, .02, .02, .12, 0])    # how loosely people follow directions: 6 cm, 4 cm in height, 2 % of the frame, 7 degrees
 
 
+WISHES = {"background": None, "side": ("left", "right", "middle", "centre"), "seat": None, "window": ("front", "beside", "behind"), "lens": None, "look": ("away",), "preset": None}
+SEATS = ("chair", "desk", "bed", "mattress", "sofa", "standing", "stand", "floor", "edge", "stool")
+
+
+def checked(J, shots, aspect, wish, subject):
+    """A misspelt request must not come back as an ordinary answer. -> shots as a tuple"""
+    def one_of(what, v, L):
+        if v not in L: raise ValueError(f"{what} {v!r} is not known; possible: {', '.join(map(str, L))}")
+    shots = (shots,) if isinstance(shots, str) else tuple(shots)
+    for s in shots or ("none",): one_of("shot", s, SHOTS)
+    if isinstance(aspect, str): one_of("aspect", aspect, framing.ASPECTS)
+    for k, v in (wish or {}).items():
+        one_of("wish", k, WISHES)
+        if WISHES[k] and v is not None: one_of(f"wish {k}", v, WISHES[k])
+    for v in np.atleast_1d((wish or {}).get("lens") or []): one_of("lens", str(v), framing.lenses(J)[0])
+    seat = str((wish or {}).get("seat") or "chair").lower()
+    if seat not in SEATS and not any(seat in str(o[k]).lower() for o in J["objects"] for k in ("id", "kind")): one_of("seat", seat, SEATS)
+    if (subject or {}).get("pose"): one_of("pose", subject["pose"], ("standing", "talking", "seated"))
+    return shots
+
+
 class Search:
     """One room, one format. Everything runs in the room frame turned so that walls follow the grid."""
 
@@ -148,8 +171,9 @@ class Search:
         self.S = S = Scene({**K, "subject": {k: v for k, v in own.items() if k in ("height", "colors")}}, preset or wish.get("preset"), height=own.get("height"))
         lens, self.crop = framing.lenses(J); want = wish.get("lens"); self.lens = [k for k in lens if want is None or k in np.atleast_1d(want)] or list(lens)
         self.tans = np.array([framing.half_tans(lens[k], aspect, self.crop) for k in self.lens]); self.mm = np.array([lens[k] for k in self.lens])
-        self.places = spots.Spots(S, fixed, wish.get("seat")); self.A, self.G, self.stands = S.A, self.places.G, self.places.stands; self.L = self._limits(wish)
-        self.must = self._groups(wish["background"]) if wish.get("background") is not None else None
+        self.places = spots.Spots(S, fixed, wish.get("seat"), away=wish.get("look") == "away"); self.looks_at = bool(fixed) and "yaw_deg" in fixed
+        self.A, self.G, self.stands = S.A, self.places.G, self.places.stands; self.L = self._limits(wish)
+        self.must, self.must_wall = self._background(wish.get("background"))
         W, H = view.frame_size(*self.tans[0], SMALL); self.small, self.big = (W, H), view.frame_size(*self.tans[0], view.HEIGHT)
 
     def warm(self):
@@ -163,16 +187,20 @@ class Search:
     def _limits(self, wish):
         u = {"left": (.24, .46), "right": (.54, .76), "middle": (.44, .56), "centre": (.44, .56)}.get(wish.get("side"), (.2, .8)); w = wish.get("window"); lo = hi = x = z = 0.
         if w:
-            ps = [q.mean(0) for q, g in zip(self.S.A.quads[self.S.n_walls:], self.S.groups[2 + self.S.n_walls:]) if g[0] != "door"]
-            if ps: x, z = ps[0][0], ps[0][2]; lo, hi = {"front": (0, .9), "beside": (.75, 2.0), "behind": (2.2, math.pi)}[w]
+            ps = [(np.linalg.norm(q[1] - q[0]) * (q[2, 1] - q[1, 1]), q[:, 0].mean(), q[:, 2].mean()) for q, g in zip(self.S.A.quads[self.S.n_walls:], self.S.groups[2 + self.S.n_walls:]) if g[0] != "door"]
+            ps += [(math.prod(spec.size_of(o)[:2]), o["pos"][0], o["pos"][2]) for o in self.S.J["lights"] if o["kind"] == "window"]       # a glazed door lets in light as well
+            if not ps: raise ValueError(f"wish window {w!r}: this room has no window")
+            _, x, z = max(ps); lo, hi = {"front": (0, .9), "beside": (.75, 2.0), "behind": (2.2, math.pi)}[w]
         return Limits(*u, x, z, lo, hi, 0., 0)
 
-    def _groups(self, name):
-        """Groups a wish such as "shelf", an object id or "wall 2" means."""
-        name = str(name).lower(); S = self.S
-        g = [i for i, (kind, k) in enumerate(S.groups) if (name == f"wall {k}" and kind == "wall") or (kind != "wall" and (name in kind or (isinstance(k, str) and (name == k.lower() or name in S.name(i)))))]
-        if not g: raise ValueError(f"no {name!r} in this room; it has: " + ", ".join(sorted({S.name(i) for i in range(2 + S.n_walls, len(S.groups))})))
-        return g
+    def _background(self, name):
+        """What a wish such as "shelf", an object id or "wall 2" means: (groups of which one must be seen, wall that must be behind the head)."""
+        if name is None: return None, None
+        name = str(name).lower().strip(); S = self.S; wall = name.removeprefix("wall ")
+        if name.startswith("wall ") and wall.isdigit() and int(wall) < S.n_walls: return None, int(wall)
+        g = [i for i, (kind, k) in enumerate(S.groups) if i >= 2 + S.n_walls and (name in kind or name == str(k).lower() or name in S.name(i))]
+        if not g: raise ValueError(f"no {name!r} in this room; it has: wall 0 to wall {S.n_walls - 1}, " + ", ".join(sorted({S.name(i) for i in range(2 + S.n_walls, len(S.groups))})))
+        return g, None
 
     def at_desk(self, Q):
         """Sitting at a desk?"""
@@ -186,20 +214,22 @@ class Search:
         out, sig = evaluate(self.A, P, self.allowed, W, H); out[~ok, 0] = 0; self.renders += len(Q)
         if wished and self.must is not None: out[(sig[:, self.must].sum(1) < .3 * WISHED) & (Q[:, QT] >= 0), 0] = 0        # the wished thing must be visible
         if wished and self.wish.get("seat") == "desk": out[~self.at_desk(Q), 0] = 0                                    # the polish may roll the chair away from it
-        wall = np.array([spots.wall_behind(self.A.poly, p[CX], p[CZ], math.sin(p[view.YAW] + a), math.cos(p[view.YAW] + a)) for p, a in zip(P, np.arctan((1 - 2 * Q[:, QU]) * P[:, TU]))]) if len(P) else np.zeros(0, int)
+        wall = spots.walls_behind(self.A.poly, P, Q)
+        if wished and self.must_wall is not None: out[wall != self.must_wall, 0] = 0
         return Pool(Q, P, out, sig, wall)
 
     def first_look(self, col, budget, rng, hero=0):
         """Best variant of every place and direction, drawn in order of the upper limit until the budget is spent or the rest cannot win."""
-        self.allowed = np.array([k == col for k in range(4)]); self.L = self.L._replace(turn=.8 if self.wish.get("look") == "away" else MAX_TURN[SHOTS[col]], busy=int(col in (2, 3))); s = terms.SHOT[col] if col < 5 else None
+        self.allowed = np.array([k == col for k in range(4)]); self.L = self.L._replace(turn=1.2 if self.wish.get("look") == "away" else MAX_TURN[SHOTS[col]], busy=int(col in (2, 3))); s = terms.SHOT[col] if col < 5 else None
         if col == BROLL:
             Q = solve_heroes(self.A, hero, self.tans, self.places.C); Q = Q[spots.feasible_many(self.A, self.G, self.L, self.stands, Q)]; bound = np.full(len(Q), 100.)
         else:
             sizes = (np.array([s[1], (s[1] * s[2]) ** .5, s[2]]) if col < 3 else np.array([s[1], .095, s[2], .15])) * (terms.TALL if self.tans[0, 0] < self.tans[0, 1] else 1); U = np.array([u for u in ((.42, .5, .58) if self.tans[0, 0] < self.tans[0, 1] else (.36, .43, .5, .57, .64)) if self.L.u0 <= u <= self.L.u1])
             above = np.array([ABOVE["wide"] if m < 20 else ABOVE["normal"] * 2 for m in self.mm]); v = float(terms.EYES[col, 1:3].mean())
             if not len(self.places.S_): return None
-            bound, Q = solve_all(self.A, self.G, self.L, self.stands, self.tans, self.places.S_, self.places.C, col, self.allowed, sizes, U, np.array(TURNS["WS" if self.L.turn > .7 else SHOTS[col]]), above, v + (.02 if self.tans[0, 0] < self.tans[0, 1] else 0))
-            ok = bound > 0; bound, Q = bound[ok], Q[ok]
+            bound, Q = solve_all(self.A, self.G, self.L, self.stands, self.tans, self.places.S_, self.places.C, col, self.allowed, sizes, U, np.array(FIXED_TURNS if self.looks_at or self.L.turn > 1 else TURNS[SHOTS[col]]), above, v + (.02 if self.tans[0, 0] < self.tans[0, 1] else 0))
+            ok = bound > 0; bound, Q = bound[ok], np.ascontiguousarray(Q[ok], np.float64)
+            if self.must_wall is not None and len(Q): ok = spots.walls_behind(self.A.poly, spots.to_views(self.A, self.G, self.tans, Q)[0], Q) == self.must_wall; bound, Q = bound[ok], Q[ok]
         if not len(Q): return None
         o = rng.permutation(len(Q)); o = o[np.argsort(-np.round(bound[o] / 2), kind="stable")][:budget]; bag = []; n = 0
         while n < len(o):
@@ -296,12 +326,13 @@ def find_shots(J, k=6, shots=("MCU", "MS", "WS"), aspect="16:9", subject=None, w
     wish: {"background": "shelf" | id | "wall 2", "side": "left" | "right" | "middle", "seat": "chair" | "bed" | "desk" | "standing", "window": "front" | "beside" | "behind",
            "lens": "1x", "look": "away", "preset": name of a light preset}.
     info: a dict that receives timings and counts."""
-    t0 = time.perf_counter(); shots = tuple(shots); plan = PLANS["quick" if budget_s < 3 else "normal" if budget_s < 15 else "slow"]
+    t0 = time.perf_counter(); shots = checked(J, shots, aspect, wish, subject); plan = PLANS["quick" if budget_s < 3 else "normal" if budget_s < 15 else "slow"]
     F = Search(J, aspect, subject, wish, preset, threads); F.warm(); t1 = time.perf_counter(); a = candidates(F, shots, plan, seed, budget_s); t2 = time.perf_counter()
-    if a is None or not len(a):
+    b, steady = choose(F, a, k, shots, plan) if a is not None and len(a) else ((), ())
+    if not len(b):
         if info is not None: info["note"] = "nothing works" + (f" with {wish}: ask for less" if wish else ": there is no free place for both you and the phone")
         return []
-    b, steady = choose(F, a, k, shots, plan); t3 = time.perf_counter(); out = [words.shot(F, b.Q[i], b.P[i], SHOTS[b.col[i]], float(steady[i])) for i in range(len(b))]
+    t3 = time.perf_counter(); out = [words.shot(F, b.Q[i], b.P[i], SHOTS[b.col[i]], float(steady[i])) for i in range(len(b))]
     names = {}; out.sort(key=lambda s: -s["score"])
     for s in out: n = names[s["name"]] = names.get(s["name"], 0) + 1; s["name"] += f" ({n})" if n > 1 else ""
     if info is not None: info.update(setup=t1 - t0, search=t2 - t1, choose=t3 - t2, explain=time.perf_counter() - t3, total=time.perf_counter() - t0, renders=F.renders, pool=len(a), F=F)

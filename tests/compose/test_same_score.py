@@ -37,7 +37,7 @@ def test_numpy_and_numba_agree(aspect, height):
             for V, o in zip(P, out):
                 raw, ext, T = np.zeros(terms.NT), np.zeros(view.NX), np.zeros(terms.NT); W1, H1 = view.frame_size(V[view.TU], V[view.TV], height); col, bits = view.arithmetic(A, V, allowed, raw, ext)
                 if col < 0 or bits: assert o[0] == 0; continue
-                ids, iz, hidden = view.render(A, V, W1, H1); notes = {}; lab = view.shade(A, V, ids, notes); words = view.measure(view.buffers(A, ids, iz, lab, hidden, col, V, notes["stops"]), ext, col, raw)
+                ids, iz, hidden, _ = view.render(A, V, W1, H1); notes = {}; lab = view.shade(A, V, ids, notes); words = view.measure(view.buffers(A, ids, iz, lab, hidden, col, V, notes), ext, col, raw)
                 bits |= view.picture_bits(hidden[0], words["foreground"], col); terms.grade(raw, col, W1 < H1, T, terms.NT); mine = 0. if bits else terms.total(T, raw, col, False); assert bits == o[2]; shown += 1
                 worst = max(worst, abs(mine - o[0])); assert abs(mine - o[0]) < .5, (J.get("note"), V, dict(zip(terms.NAMES, zip(T.round(3), o[fast.OUT_T:].round(3)))))
     print("largest difference", worst, "points over", shown, "views"); assert shown > 60

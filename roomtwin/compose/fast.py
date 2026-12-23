@@ -8,8 +8,9 @@ from . import terms
 from ._jit import compiled
 from .person import CHEST, HEAD
 from .scene import DARK_FACE, GLARE, HIGHLIGHT, NPART, expose, lit_side, person_light, to_lab
-from .terms import (BALANCE, BROLL, CLEAR, CLUTTER, CLUTTER_RING, FRAME_IN, GAP, LAYERS, LINES, MERGER, NT, RIVALS, SEPARATION, SETTING, WEIGHTS)
-from .view import (CHAIR, CX, CY, CZ, EDGE, HERO, HH, HX, HY, NV, NX, PITCH, POSE, PX, PYAW, PZ, TU, TV, VCHIN, VCROWN, VE, VNECK, YAW, ZE, arithmetic, picture_bits)
+from .terms import (BALANCE, BROLL, CLEAR, CLUTTER, CLUTTER_RING, FRAME_IN, FRONT, GAP, LAYERS, LIGHT, LINES, MERGER, NT, RIVALS, SEPARATION, SETTING, WEIGHTS)
+from .view import (CHAIR, CX, CY, CZ, EDGE, HERO, HH, HX, HY, NV, NX, PITCH, POSE, PX, PYAW, PZ, TU, TV, VCHIN, VCROWN, VE, VNECK, YAW, ZE, arithmetic, mirror_seen,
+                   picture_bits)
 
 F = np.float32
 FM = {"contract", "arcp", "nsz", "reassoc"}        # fast maths, but infinities and NaN keep their meaning
@@ -116,7 +117,7 @@ def _person(A, P, C, W, H, first, own, near, cls):
 
 @fast
 def draw(A, P, C, ids, iz, own, near, cls, V):
-    """Fill ids and iz with the room and the person (or hero). -> hidden share of (head or hero, chest)."""
+    """Fill ids and iz with the room and the person (or hero). -> hidden share of (head or hero, chest, rest of the body), as view.render."""
     H, W = ids.shape; tu, tv = C[7], C[8]; nq = 2 + len(A.quads); nb_ = len(A.boxes); hero = int(P[HERO])
     for r in range(H):
         dy = C[6] + C[5] * (tv - (F(r) + F(.5)) * F(2) * tv / F(H)); f = dy < 0; w = -dy / C[1] if f else dy / (F(A.height) - C[1]); ids[r] = 0 if f else 1; iz[r] = w
@@ -139,16 +140,18 @@ def draw(A, P, C, ids, iz, own, near, cls, V):
         if hero >= 0 and A.hero_box[hero, i]: _box(b, nq + 6 * i, C, W, H, own, near, V)
         else: _box(b, nq + 6 * i, C, W, H, ids, iz, V)
     if hero < 0 and P[POSE] >= 0: _person(A, P, C, W, H, nq + 6 * nb_, own, near, cls)
-    n0 = n1 = n2 = h0 = h1 = h2 = 0
+    n0 = n1 = n2 = h0 = h1 = 0; h2 = 0.; own0, own1 = nq + 6 * A.chair0, nq + 6 * nb_ if chair == 1 else -1
     for r in range(H):
         for c in range(W):
             if near[r, c] > 0:
-                k = HEAD if hero >= 0 else cls[r, c]; front = near[r, c] > iz[r, c]
+                k = HEAD if hero >= 0 else cls[r, c]; front = near[r, c] > iz[r, c]; s = ids[r, c]
                 if front: ids[r, c] = own[r, c]; iz[r, c] = near[r, c]
                 if k == HEAD: n0 += 1; h0 += not front
                 elif k == CHEST: n1 += 1; h1 += not front
-                else: n2 += 1; h2 += not front
-    return h0 / max(n0, 1), h1 / max(n1, 1), h2 / max(n2, 1)
+                else:
+                    n2 += 1
+                    if not front and not own0 <= s < own1: h2 += A.cover[A.group[s]]
+    return h0 / max(n0, 1), h1 / max(n1, 1), h2 / max(n2, n0, 1)
 
 
 @fast
@@ -173,7 +176,7 @@ def _dilate(m, out, tmp, r, y0, y1, x0, x1):
 
 @fast
 def shade(A, P, C, cnt, lab, lit, order, lum):
-    """Lab per visible surface, see view.shade."""
+    """Lab per visible surface, see view.shade. -> number of visible surfaces, stops, lux on the face"""
     ns = len(A.lum); room = ns - NPART; face, albedo, N = 0., .22, 0
     for i in range(room): lum[i] = A.lum[i]
     if P[POSE] >= 0:
@@ -198,11 +201,11 @@ def shade(A, P, C, cnt, lab, lit, order, lum):
         face = max(t / N, 1e-6)
     f = expose(face, albedo, high)
     for j in range(k): i = order[j]; lab[i, 0], lab[i, 1], lab[i, 2] = to_lab(f * lum[i], A.ca[i], A.cb[i])
-    return k, max(0., math.log2(expose(face, albedo, 0.) / f)) if P[POSE] >= 0 else 0.
+    return k, max(0., math.log2(expose(face, albedo, 0.) / f)) if P[POSE] >= 0 else 0., face * math.pi / (albedo if P[POSE] >= 0 else .3)
 
 
 @fast
-def measure(A, P, ids, iz, lab, cnt, order, k, stops, hidden, ext, col, raw, B, sig):
+def measure(A, P, ids, iz, lab, cnt, order, k, stops, lux, hidden, ext, col, raw, B, sig):
     """view.measure on surface numbers. B: scratch pictures (bool). sig: what the picture is made of, per group. -> foreground share"""
     H, W = ids.shape; ns = len(A.lum); room = ns - NPART; ng = len(A.notice); N = H * W; hero = col == BROLL; hi = int(P[HERO])
     hh, cx, cy, ze = ext[HH], ext[HX], ext[HY], ext[ZE]; hw = .72 * hh; px = 1. / H
@@ -224,17 +227,20 @@ def measure(A, P, ids, iz, lab, cnt, order, k, stops, hidden, ext, col, raw, B, 
         if subj[s]: nS += cnt[s]; continue
         if lab[s, 0] > top: bright += cnt[s]
         tagged += rival[A.group[s]] * cnt[s]
-    t = 0.
-    for g in range(ng): t += A.nice[g] * min(1., area[g] / N / .03) if not (hero and A.member[hi, g]) else 0.
-    raw[SETTING] = min(1., t); raw[RIVALS] = 3 * bright / N + 2 * tagged / N + DARK_FACE * stops; n_bg = max(N - nS, 1)
+    mirror = 0.
+    for j in range(len(A.mirrors)):
+        ms, mu, mv, _ = mirror_seen(A, P, j)
+        if ms > 0 and A.group[ids[int(mv * H), int(mu * W)]] == A.mirrors[j, 7]: mirror = max(mirror, ms)
+    raw[RIVALS] = 3 * bright / N + 2 * tagged / N + DARK_FACE * stops + .35 * mirror; n_bg = max(N - nS, 1)
     # one pass: edges between background pixels, depth layers, balance, small detail
     e_scale, m_per_px = H / 180., 2 * P[TV] / 180; dens = 0.; fg = mid = far = near = 0; bal = tot = 0.
     want_lines = WEIGHTS[col, LINES] >= .03; n_line = n_hit = 0; z75, z100, z80 = F(1 / (.75 * ze)), F(1 / (ze + 1)), F(1 / (.8 * ze))
     ring_d, ring_n = 0., 0; weight = np.empty(ns); lines_pm = np.empty(ns)
     for i in range(k): s = order[i]; weight[s] = abs(lab[s, 0] - Lm) + (25. if subj[s] else 0.); lines_pm[s] = A.detail[A.group[s]] * m_per_px
+    behind = np.zeros(ng); z_nice, front_, touch = F(1 / (ze + .1)), 0., np.zeros(24)
     top_rows = vert_rows = 0; n_side = np.zeros(H); n_horz = np.zeros(H); r0f, r1f = 9999, -1
     for r in range(H):
-        Y = (r + .5) * px; in_top = in_vert = False; dy2 = ((Y - cy) / (hh / 2)) ** 2; near_head = not hero and abs(Y - cy) < 1.3 * hh
+        Y = (r + .5) * px; in_top = in_vert = False; dy2 = ((Y - cy) / (hh / 2)) ** 2; near_head = not hero and abs(Y - cy) < 1.3 * hh; high = .35 + .65 * min(1., max(0., (.95 - Y) / .35))
         for c in range(W):
             s = ids[r, c]; own = subj[s]; S[r, c] = own; m = weight[s]; bal += m * (c + .5); tot += m
             if own: continue
@@ -243,14 +249,16 @@ def measure(A, P, ids, iz, lab, cnt, order, k, stops, hidden, ext, col, raw, B, 
             elif w > z100: mid += 1
             else: far += 1
             near += w > z80
+            if w < z_nice: behind[A.group[s]] += 1
+            elif w > z75: front_ += min(1., (.75 - 1 / (w * ze)) / .35) * high * A.cover[A.group[s]]
             if lines_pm[s] > 0: d = min(.10, lines_pm[s] / max(w, F(1e-6)))
-            gx = gy = 0.
+            gx = gy = 0.; colour = False
             if c + 1 < W:
                 t = ids[r, c + 1]
-                if t != s and not off[t] and not off[s]: gx = math.sqrt((lab[s, 0] - lab[t, 0]) ** 2 + (lab[s, 1] - lab[t, 1]) ** 2 + (lab[s, 2] - lab[t, 2]) ** 2)
+                if t != s and not off[t] and not off[s]: gx = math.sqrt((lab[s, 0] - lab[t, 0]) ** 2 + (lab[s, 1] - lab[t, 1]) ** 2 + (lab[s, 2] - lab[t, 2]) ** 2); colour = gx >= EDGE; gx = max(gx, _outline(A, s, t))
             if r + 1 < H:
                 t = ids[r + 1, c]
-                if t != s and not off[t] and not off[s]: gy = math.sqrt((lab[s, 0] - lab[t, 0]) ** 2 + (lab[s, 1] - lab[t, 1]) ** 2 + (lab[s, 2] - lab[t, 2]) ** 2)
+                if t != s and not off[t] and not off[s]: gy = math.sqrt((lab[s, 0] - lab[t, 0]) ** 2 + (lab[s, 1] - lab[t, 1]) ** 2 + (lab[s, 2] - lab[t, 2]) ** 2); colour = colour or gy >= EDGE; gy = max(gy, _outline(A, s, t))
             edge = gx >= EDGE or gy >= EDGE
             if edge: d += e_scale
             dens += d; X = (c + .5) * px
@@ -260,10 +268,12 @@ def measure(A, P, ids, iz, lab, cnt, order, k, stops, hidden, ext, col, raw, B, 
                 if 1.08 < q < 1.7 and Y < ext[VE] and abs(X - cx) < .62 * hw:
                     in_top = True
                     if edge and gx > 1.5 * gy: in_vert = True
+                if edge and 1.04 < q < 1.6 and Y < ext[VCHIN]:
+                    j = int((math.atan2((Y - cy) / hh, (X - cx) / hw) + math.pi) / (2 * math.pi) * 24) % 24; touch[j] = max(touch[j], min(1., (1.6 - q) / .4))
                 if ext[VE] - .1 * hh < Y < ext[VNECK] + .1 * hh:
                     n_side[r] += 1
                     if edge and gy > 1.5 * gx: n_horz[r] += 1
-            if want_lines and edge and 2 <= r < H - 2 and 2 <= c < W - 2 and (X - cx) ** 2 + (Y - cy) ** 2 > (1.2 * hh) ** 2:
+            if want_lines and colour and 2 <= r < H - 2 and 2 <= c < W - 2 and (X - cx) ** 2 + (Y - cy) ** 2 > (1.2 * hh) ** 2:
                 sx = sy = 0.
                 for j in range(-2, 3):
                     sx += lab[ids[r + j, c + 1], 0] + lab[ids[r + j, c + 2], 0] - lab[ids[r + j, c - 1], 0] - lab[ids[r + j, c - 2], 0]
@@ -273,7 +283,9 @@ def measure(A, P, ids, iz, lab, cnt, order, k, stops, hidden, ext, col, raw, B, 
         top_rows += in_top; vert_rows += in_vert
     raw[CLUTTER] = dens / n_bg; raw[CLUTTER_RING] = ring_d / ring_n if ring_n else 0.; raw[LINES] = n_hit / n_line if n_line > 20 else 0.; raw[BALANCE] = bal / max(tot, 1e-9) / W - .5
     raw[LAYERS] = (terms.trap(fg / n_bg, 0., .04, .22, .4) + terms.trap(mid / n_bg, .02, .10, 98., 99.) + terms.trap(far / n_bg, .05, .2, 98., 99.)) / 3
-    raw[CLEAR] = max(hidden[0], ext[VNECK]) if hero else max(hidden[1], .7 * hidden[2] if col == 3 else 0.)
+    raw[CLEAR] = max(hidden[0], ext[VNECK]) if hero else max(hidden[1], (.7 if col == 3 else .8) * hidden[2]); raw[FRONT] = front_ / N; raw[LIGHT] = lux; t = 0.
+    for g in range(ng): t += A.nice[g] * min(1., behind[g] / N / .03)
+    raw[SETTING] = min(1., t)
     raw[MERGER] = 0.
     if not hero:
         w3 = max(1, int(H / 60 + .5)); m_h = 0.
@@ -281,7 +293,7 @@ def measure(A, P, ids, iz, lab, cnt, order, k, stops, hidden, ext, col, raw, B, 
             t = 0.
             for j in range(w3): t += n_horz[r + j] / max(n_side[r + j], 1.)
             m_h = max(m_h, t)
-        raw[MERGER] = max(min(1., 1.2 * (vert_rows / top_rows if top_rows else 0.)), .8 * min(1., 1.3 * m_h))
+        raw[MERGER] = max(min(1., 1.2 * (vert_rows / top_rows if top_rows else 0.)), .8 * min(1., 1.3 * m_h), min(.8, touch.sum() / 5))
     # ring around the outline
     r1, r2 = max(1, int(.02 * H + .5)), max(2, int(.05 * H + .5)); y_up = 9. if hero else ext[VCHIN] + .9 * hh; y_lim = 9. if hero else ext[VCHIN] + .7 * hh
     x0, x1, y0, y1 = W, 0, H, 0
@@ -330,6 +342,11 @@ def measure(A, P, ids, iz, lab, cnt, order, k, stops, hidden, ext, col, raw, B, 
 
 
 @inline
+def _outline(A, s, t):
+    a, b = A.group[s], A.group[t]; return max(A.outline[a], A.outline[b]) if a != b else 0.
+
+
+@inline
 def _walls(A):
     return len(A.poly)
 
@@ -352,7 +369,7 @@ def score_one(A, P, allowed, H, ids, iz, own, near, cls, V, B, cnt, lab, order, 
     if P[POSE] >= 0 and not lit_ready:
         h = A.marks[int(P[POSE]), 4]; c, s = math.cos(P[PYAW]), math.sin(P[PYAW])
         person_light(A, A.chair0 if P[CHAIR] > 0 else len(A.boxes), P[PX] + c * h[0] + s * h[2], h[1], P[PZ] - s * h[0] + c * h[2], lit)
-    k, stops = shade(A, P, C, cnt, lab, lit, order, lum); fg = measure(A, P, ids, iz, lab, cnt, order, k, stops, hidden, ext, col, raw, B, sig); bits |= picture_bits(hidden[0], fg, col)
+    k, stops, lux = shade(A, P, C, cnt, lab, lit, order, lum); fg = measure(A, P, ids, iz, lab, cnt, order, k, stops, lux, hidden, ext, col, raw, B, sig); bits |= picture_bits(hidden[0], fg, col)
     terms.grade(raw, col, W < H, T, NT); out[BITS] = bits; out[SCORE] = 0. if bits else terms.total(T, raw, col, False)
     for i in range(NT): out[OUT_T + i] = T[i]
 

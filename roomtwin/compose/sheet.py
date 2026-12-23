@@ -41,7 +41,7 @@ def picture(J, shot, long_side=480, guides=True):
 def plan(J, shots, size=520):
     """Floor plan with every phone (number, view cone) and person."""
     P = np.array(J["room"]["polygon_xz"]); lo, hi = P.min(0), P.max(0); s = (size - 40) / max(hi - lo); X = lambda p: (20 + (p[0] - lo[0]) * s, 20 + (p[1] - lo[1]) * s)
-    im = Image.new("RGB", (size, int((hi - lo)[1] * s) + 40), "white"); d = ImageDraw.Draw(im, "RGBA"); d.polygon([X(p) for p in P], fill=(246, 241, 232), outline=(60, 60, 60)); B, owner = spec.boxes(J); done = set()
+    im = Image.new("RGB", (size, int((hi - lo)[1] * s) + 40), "white"); d = ImageDraw.Draw(im, "RGBA"); d.polygon([X(p) for p in P], fill=(246, 241, 232), outline=(60, 60, 60)); B, owner = spec.boxes(view.scene_for(J).J); done = set()
     for b, o in zip(B, owner):
         c = [(b[0] + b[6] * i * b[3] + b[7] * j * b[5], b[2] - b[7] * i * b[3] + b[6] * j * b[5]) for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; d.polygon([X(v) for v in c], fill=(200, 200, 200, 130), outline=(150, 150, 150))
         if o not in done and max(b[3], b[5]) > .2: d.text(X((b[0], b[2])), o[:9], fill=(110, 110, 110), font=font(11), anchor="mm")

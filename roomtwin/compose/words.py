@@ -37,7 +37,7 @@ def on_wall(S, i, reach=.45):
         if kind in ("wall", "floor", "ceiling") or kind in ("rug", "cable", "wall_plate", "curtain", "beam", "column", "ring", "string_lights"): continue
         if isinstance(k, str):
             o = S.by_id[k]
-            if o.get("on") or o["kind"] == "window": continue
+            if spec.support(o) or o["kind"] == "window": continue
             p = np.array([o["pos"][0], o["pos"][2]]) - w["A"]; along, off = p @ w["u"], p @ w["n"]; sx, _, sz = spec.size_of(o) if "size" in o or o["kind"] in spec.KINDS else (.2, .2, .2)
             half = max(sx, sz) / 2 if abs(np.dot(w["n"], [math.sin(math.radians(o.get("yaw_deg", 0))), math.cos(math.radians(o.get("yaw_deg", 0)))])) < .5 else sz / 2
             if -.05 < along < w["L"] + .05 and off - half < reach * .5: out.append((-S.notice[g] - .1 * max(sx, sz), S.name(g)))
@@ -74,6 +74,7 @@ def shot(F, q, V, kind, steady):
         elif lab["id"]: subj["seat"] = lab["id"]
     dist = math.dist(pos, mid); out = {"name": "", "pos": r3(turn(*pos)), "look_at": r3(turn(*framing.look_at(pos, V[YAW], V[PITCH], dist))), "lens": F.lens[int(q[9])], "aspect": F.aspect, "preset": S.preset, "subject": subj, "shot": kind}
     if hero: out["hero"] = hero
+    elif V[view.LOOK] > 0: out["look"] = "away"
     if V[CHAIR] == 2: out["moves"] = {S.seat: {"absent": True}}                 # rolled out of the picture
     R = view.score_view(J, out, parts=True); buf = R["buffers"]; behind = seen_behind(S, buf, V) if F.must is None or hero else F.must[0]; back = S.name(behind) if behind is not None else "plain wall"
     if hero:
@@ -88,9 +89,9 @@ def shot(F, q, V, kind, steady):
 
 
 def support_of(F, V):
-    from .spots import clear, standing_on
+    from .spots import standing_on, tripod_fits
     A = F.A; n = A.chair0 if V[CHAIR] > 0 else len(A.boxes)
-    return -1 if clear(A.boxes, n, V[CX], V[CZ], .20, .02, V[CY] + .06) else standing_on(A, F.stands, V[CX], V[CY], V[CZ])
+    return -1 if tripod_fits(A, n, V[CX], V[CY], V[CZ]) else standing_on(A, F.stands, V[CX], V[CY], V[CZ])
 
 
 def desk_near(S, x, z):
