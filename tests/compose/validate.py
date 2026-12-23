@@ -1,6 +1,6 @@
 """Measurements behind docs/compose.md, too slow or too statistical for pytest. Results go to work/compose/validate.json.
 
-    python tests/compose/validate.py faults | stability | brute 0 1 2 | speed       (brute: random room numbers, or "demo"; takes minutes, use gpulock)
+    python tests/compose/validate.py faults [room.json] | stability | brute 0 1 2 | speed       (brute: random room numbers, or "demo"; takes minutes, use gpulock)
     python tests/compose/validate.py photos TABLE.npy                               (the table gaicd_faces.py saves, see docs/research/composition_checks)
 """
 import copy, json, math, pathlib, subprocess, sys, time
@@ -25,9 +25,9 @@ def eyes_of(J, s):
     S = view.scene_for(J, s["preset"], view.chair_at(J, s["subject"])); V = view.to_numbers(S, s); e = S.A.marks[int(V[view.POSE]), 1]; return np.array([V[view.PX] + math.sin(V[view.PYAW]) * e[2], e[1], V[view.PZ] + math.cos(V[view.PYAW]) * e[2]]), V
 
 
-def faults():
-    """Plant a fault in good shots of the demo room: the score must fall by 10 or more and one of the first two fixes must name it."""
-    J = demo(); shots = find_shots(J, 6, ("MCU", "MS")) + find_shots(J, 4, ("MCU", "MS"), "9:16"); rows = []
+def faults(path=None):
+    """Plant a fault in good shots of the demo room, or of the room.json given: the score must fall clearly and one of the first two fixes must name it."""
+    J = spec.load(path) if path else demo(); shots = find_shots(J, 6, ("MCU", "MS")) + find_shots(J, 4, ("MCU", "MS"), "9:16"); rows = []
 
     def add(kind, size, at, yaw, color="#3a3a3a", **k):
         K = copy.deepcopy(J); K["objects"].append({"id": "fault", "name": k.pop("name", kind), "kind": kind, "pos": [float(v) for v in at], "yaw_deg": yaw, "size": size, "mat": {"kind": "paint", "color": color}, **k}); return K
