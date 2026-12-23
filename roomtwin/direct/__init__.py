@@ -9,6 +9,7 @@ import copy, json, pathlib
 from .. import spec
 from .search import GROUPS, Director
 from . import words
+from .better import improve
 
 BY = "direct"
 

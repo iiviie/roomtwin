@@ -102,13 +102,18 @@ class Director:
 
     # ---- 4
 
-    def finish(self, a, i, k, do, lit):
-        """One finalist, exactly: -> dict(shot, setup, R = score_view with parts, frame, light, total, ...)"""
-        F, S, L = self.F, self.S, self.lights; S.relight(L.preset(L.combos[k]), KEY); F.A = self.without(do); b, steady = cs.settle(F, a[np.array([i])], 24); shot, lab, dist = self.shot(b, 0); q = L.ask(shot); s, setup, work = L.best(q, True)
-        k = int(np.argmax(worth(self.table[0][:, i], s) - work + self.table[2][:, i])); b_ = setup(k); shot.update(preset="this", dress=self.dress(shot, b.P[0], do, b_)); J = {**self.J, "light_presets": {**self.J["light_presets"], "this": b_.preset()}}
-        R = view.score_view(J, shot, parts=True)
+    def finish(self, a, i, k, do):
+        """One finalist: moved to where it is best, the light searched again in full. -> as `exact`, or None when it does not hold"""
+        F, L = self.F, self.lights; self.S.relight(L.preset(L.combos[k]), KEY); F.A = self.without(do); b, steady = cs.settle(F, a[np.array([i])], 24); q = L.ask(self.shot(b, 0)[0]); s, setup, work = L.best(q, True)
+        k = int(np.argmax(worth(self.table[0][:, i], s) - work + self.table[2][:, i])); f = self.exact(b, float(steady[0]), do, q, setup(k))
+        if f: f.update(k=k, rank=f["total"] - .5 * max(0., f["frame"] - f["steady"] - 4) - clear.GAIN * sum(self.chores[j]["work"] for j in do) / 2 - float(work[k]) + IDEAS * f["interest"])
+        return f
+
+    def exact(self, b, steady, do, q, setup, preset=None):
+        """Both scores from the finished room.json. b: one candidate, q: the light search for it, setup: its light (preset: how it is called when room.json has it) -> dict(shot, setup, R = score_view with parts, frame, light, total, ...)"""
+        shot, lab, dist = self.shot(b, 0); shot.update(preset=preset or "this", dress=self.dress(shot, b.P[0], do, setup)); J = {**self.J, "light_presets": {**self.J["light_presets"], **({} if preset else {"this": setup.preset()})}}; R = view.score_view(J, shot, parts=True)
         if R["rejected"]: return None
-        t = float(worth(R["total"], b_.total)); T = np.array([R["terms"].get(n, 0.) for n in terms.NAMES]); return dict(shot=shot, setup=b_, q=q, R=R, J=J, frame=R["total"], light=b_.total, total=t, steady=float(steady[0]), b=b, lab=lab, dist=dist, do=do, k=k, A=F.A, rank=t - .5 * max(0., R["total"] - float(steady[0]) - 4) - clear.GAIN * sum(self.chores[j]["work"] for j in do) / 2 - float(work[k]) + IDEAS * terms.interest(T, int(b.col[0])))
+        T = np.array([R["terms"].get(n, 0.) for n in terms.NAMES]); return dict(shot=shot, setup=setup, q=q, R=R, J=J, frame=R["total"], light=setup.total, total=float(worth(R["total"], setup.total)), steady=steady, b=b, lab=lab, dist=dist, do=do, A=self.F.A, interest=terms.interest(T, int(b.col[0])))
 
     def dress(self, shot, V, do, setup):
         """The chores as entries of the shot: only what the picture shows or what is in the way."""
@@ -143,7 +148,7 @@ class Director:
             if not R: continue
             b = a[np.array([r[1] for r in R])]; b.score = np.array([r[0] for r in R]); order = cs.pick(b, LAST * share[g] + 1, .7, None, None if g == "detail" else 2 + share[g])
             for n in order:
-                _, j, do, _ = R[n]; f = self.finish(a, j, K[j], do, L_[j])
+                _, j, do, _ = R[n]; f = self.finish(a, j, K[j], do)
                 if f and f["total"] > POOR: f["group"] = g; done.append(f)
         tick("exact"); chosen = []; self.found = rows, done
         for g in share:                            # different pictures again, now with the exact numbers

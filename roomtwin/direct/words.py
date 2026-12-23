@@ -107,13 +107,18 @@ def steps(D, f):
         how = cw.directions(F, V, {**shot, "preset": None}, None if hero else (f["lab"], seat), f["dist"], hero); how = [t for t in how if not t.endswith("in the way.")]
         sit = how.pop(0) if hero is None else None; aim = how[2] if len(how) > 2 else None
         if m.get("pos"): out.append(f"Move {chair}: {cw.where(S, V[PX], V[PZ])}, and turn it {facing(S, V)}.")
-        out += [how[0], how[1]] + [t for _, t in sorted(recipe(f["q"].now, b), key=lambda t: order(t[0]))]
+        out += [how[0], how[1]] + lamp_steps(f["q"].now, b)
         of = "your face" if hero is None else S.hero_name(hero)
         if sit: t = sit.split(", ")[-1] if "body turned" in sit else "facing the phone."; up = f["lab"]["pose"] == "standing"; out.append((seat if up else ("Sit down on " + (chair if V[CHAIR] == 1 else the(S.name(S.gid[f["lab"]["id"]])) if f["lab"].get("id") in S.gid else "the seat"))) + (", " + sit.split(", ", sit.count(", ") - 1)[-1] if "body turned" in sit else ", facing the phone.") + (" Put a strip of tape on the floor where your feet are." if up else ""))
         if aim: out.append(aim.replace("Turn it", "Film three seconds, look at them, and turn the phone"))
         out.append(CONSTANT.format(of=of))
     finally: S.J, S.A, F.A = keep
     return out
+
+
+def lamp_steps(now, b):
+    """What to do with the lamps to get from one set-up to another, off first."""
+    return [t for _, t in sorted(recipe(now, b), key=lambda t: order(t[0]))]
 
 
 def title(D, f):
