@@ -51,6 +51,12 @@ def test_sessions_and_tidy():
     assert "screen" not in [o["id"] for o in spec.for_session(J, tidy=True)["objects"]]
 
 
+def test_a_light_can_be_switched_on_or_off_or_stand_on_something():
+    for v in (True, False, "desk"):
+        J = copy.deepcopy(J0); J["lights"][0]["on"] = v; assert spec.validate(J) == [] and [o["id"] for o in spec.for_session(J)["lights"]] == ["ring"]
+    J["lights"][0]["on"] = "nope"; assert any("does not exist" in b for b in spec.validate(J))
+
+
 @pytest.mark.parametrize("a", [0, 1.85, -20, 44])
 def test_aligned_makes_walls_straight_and_comes_back(a):
     J = turned(J0, a); K, back = spec.aligned(J); P = np.array(K["room"]["polygon_xz"]); E = np.roll(P, -1, 0) - P

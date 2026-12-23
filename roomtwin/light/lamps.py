@@ -129,7 +129,7 @@ class Lab:
             if p not in self.J.get("light_presets", {}):
                 raise KeyError(f"no light preset called {p!r}; there are: " + ", ".join(self.J.get("light_presets", {})))
             p = self.J["light_presets"][p]
-        return p if p is not None else {"lights": {o["id"]: {"on": o.get("on", o["kind"] not in ("ring", "panel"))} for o in self.J.get("lights", [])}}
+        return p if p is not None else {"lights": {o["id"]: {"on": o["on"] if isinstance(o.get("on"), bool) else o["kind"] not in ("ring", "panel")} for o in self.J.get("lights", [])}}
 
     def applied(self, preset, everything=False):
         """-> (entries, weights): the lamps as the preset places them and the share of `lumens` each gives.

@@ -15,9 +15,12 @@ def times(ev):
     return num(2 ** abs(ev))
 
 
+NAMES = {"tube": "tube light", "ring": "ring light", "lamp": "lamp", "pendant": "ceiling light", "panel": "light panel", "fairy": "fairy lights"}
+
+
 def the(o):
     """'the desk lamp', 'the window', for an entry of room.json"""
-    n = o.get("name", o["id"]).replace("_", " ").strip(); n = "window" if o["kind"] == "window" else n
+    n = "window" if o["kind"] == "window" else o.get("name") or NAMES.get(o["kind"], o["id"].replace("_", " "))
     return n if n.lower().startswith(("the ", "your ")) else "the " + n[0].lower() + n[1:]
 
 
@@ -54,11 +57,11 @@ def aside(az):
 
 
 def iso(x):
-    return "ISO " + (num(x) if x >= 50 else "50")
+    return "its limit" if x > 12000 else "ISO " + (num(x) if x >= 50 else "50")
 
 
 def grain(x):
-    return "grainy" if x > 640 else "a little grainy" if x > 320 else "slightly soft in the dark parts"
+    return "dark and very grainy" if x > 6000 else "grainy" if x > 640 else "a little grainy" if x > 320 else "slightly soft in the dark parts"
 
 
 # ------------------------------------------------------------------------------------------------ one set-up
@@ -79,7 +82,10 @@ def _lamps(S, W, j, entries):
 
 def faults(s, m, j=0, S=None, W=None, entries=None, below=.75):
     """One sentence for every term under `below`, worst first."""
-    g, q = _pick(m, s, j); lit, burnt = _lamps(S, W, j, entries); key = cap(the(lit[0][1])) if lit else "The main light"; a = abs(g["az"])
+    g, q = _pick(m, s, j)
+    if g["lux"] < 1:
+        return ["It is dark: no lamp lights your face."]
+    lit, burnt = _lamps(S, W, j, entries); key = cap(the(lit[0][1])) if lit else "The main light"; a = abs(g["az"])
     if a > 100:
         way = "Most of the light comes from behind you, so your face is in shadow."
     elif g["el"] > 45:
@@ -126,6 +132,8 @@ def gains(a, b, top=3):
     """Why set-up b beats set-up a. a, b = (terms, measures, _lamps) of one mix each. -> (reasons, price or None)"""
     (s0, m0), (s1, m1) = a, b; w = {k: WEIGHTS[k] * (math.log(max(s1[k], .02)) - math.log(max(s0[k], .02))) for k in WEIGHTS}; up = sum(v for v in w.values() if v > 0)
     L0, L1 = m0["lux"], m1["lux"]
+    if L0 < 1:
+        return [f"Before, your face was in the dark. Now it gets {num(L1)} lux and the phone can work at {iso(m1['iso'])}."], None
     level = f"Your face gets {num(L1 / L0)} times more light: {num(L0)} → {num(L1)} lux. The phone goes from {iso(m0['iso'])} to {iso(m1['iso'])}: less grain."
     b0, b1 = m0["bg_ev"], m1["bg_ev"]; rel = lambda e: "about as bright as" if abs(e) < .2 else f"{times(e)} times {'brighter' if e > 0 else 'darker'} than"
     say = {"level": level if L1 / L0 > 1.15 else None,
@@ -135,7 +143,7 @@ def gains(a, b, top=3):
                    f"Your eyes get {num(100 * m1['eye'])}% of the light on your forehead instead of {num(100 * m0['eye'])}%.",
            "ratio": f"The dark side of your face is now {times(m1['ratio_ev'])} times darker than the bright side, instead of {times(m0['ratio_ev'])}." if m0["ratio_ev"] > 1 else
                     f"One side of your face is now a little darker than the other ({2 ** m1['ratio_ev']:.1f} to 1), so it looks less flat.",
-           "background": f"What is behind you was {rel(b0)} your face. Now it is {rel(b1)} it{', so people look at you' if b1 < .2 else ''}." if abs(b1 - b0) > .15 else None,
+           "background": f"What is behind you was {rel(b0)} your face. Now it is {rel(b1)} it{', so people look at you' if b1 < -.2 else ''}." if abs(b1 - b0) > .15 else None,
            "clipping": "Nothing in the picture is burnt out any more." if m1["clip"] < .001 else f"The burnt-out part of the picture shrinks from {num(100 * m0['clip'])}% to {num(100 * m1['clip'])}%.",
            "softness": f"Shadows on your face get softer: seen from your face the light is {num(m1['delta'] / max(m0['delta'], .1))} times wider." if m1["delta"] > 1.15 * m0["delta"] else "Shadows on your face get softer: more of the light comes back from walls and big surfaces.",
            "separation": "Your hair stands out better from what is behind it.",

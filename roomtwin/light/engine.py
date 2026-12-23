@@ -172,7 +172,7 @@ class Room:
         if todo:
             for L, B in zip(todo, self.bounce(self.direct(todo, coarse))):
                 L.B, L.room = B, self
-        return np.array([L.B for L in lights])
+        return np.array([L.B for L in lights]).reshape(-1, len(self.C))
 
 
 def _grid(o, u, v, step):
@@ -311,6 +311,8 @@ class Head:
 
 def features(lights, head, room, coarse=1):
     """One row per lamp at full power (luminance only; colour = multiply by planck_rgb)."""
+    if not lights:
+        return dict(direct=np.zeros((0, len(REG))), face=np.zeros((0, len(REG))), vec=np.zeros((0, 3)), sca=np.zeros(0), patch=np.zeros((0, len(room.C))))
     keep = coarse == 1 and all(L.key for L in lights); new = [L for L in lights if not keep or L.key not in head.known]; rows = []        # tried positions (coarse) are not worth keeping
     if new:
         B = room.respond(new, coarse); reg, vec, sc = head.direct(new); rows = list(zip(reg, reg + B @ head.gather.T, vec + B @ head.gvec, sc + B @ head.gsc, B))

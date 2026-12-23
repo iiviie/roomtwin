@@ -73,10 +73,10 @@ def test_stands_are_not_in_furniture_nor_in_the_picture():
 
 
 def test_unknown_lamps_are_named_and_measured_ones_are_not():
-    A = advice(0, "night"); step = next(r for r in A["ladder"] if r["step"] == 2); assert "ring" in step["sure"]["depends_on"] and "nobody measured" in step["sure"]["note"]
+    step = advice(1, "day")["ladder"][0]; assert "ring" in step["sure"]["depends_on"] and "nobody measured" in step["sure"]["note"] and step["sure"]["better_than_now"] < 1
     J = copy.deepcopy(DEMO)
     for l in J["lights"]: l["sigma_lumens"] = .05 * l["lumens"]
-    B = light.advise(J, DESK, "night"); step = next(r for r in B["ladder"] if r["step"] == 2); assert step["sure"]["depends_on"] == [] and step["sure"]["better_than_previous"] == 1
+    step = light.advise(J, REEL, "day")["ladder"][0]; assert step["sure"]["depends_on"] == [] and step["sure"]["better_than_previous"] > .95
 
 
 def test_words_are_plain_and_complete():
@@ -87,6 +87,12 @@ def test_words_are_plain_and_complete():
             for t in [A["verdict"], *A["now"]["why"], *A["now"]["fix"], *A["now"]["watch_out"], *[t for r in A["ladder"] for t in [*r["what_to_do"], *r["why"], *r["watch_out"], r["sure"]["note"]]]]:
                 assert not bad.search(t) and t[0].isupper() and t.rstrip(")").endswith((".", "%", "→")), t
     assert words.num(1234) == "1200" and words.num(.347) == "0.35" and words.aside(60).endswith("(10 o'clock if you face 12)") and words.aside(-90).startswith("90 degrees to your right (3 o'clock")
+
+
+def test_a_dark_room_and_a_room_with_one_lamp_still_get_an_answer():
+    J = room(); A = light.advise(J, FRONT); r = A["ladder"][-1]; assert A["now"]["score"] < 10 and r["step"] == 4 and r["score"] > 85 and r["new_lights"][0]["id"] == "soft_light" and "buy" in A["verdict"].lower() + " ".join(r["what_to_do"]).lower()
+    assert light.luminance(J, [FRONT])[0]["face_nits"] < .01 and light.score_light(J, FRONT)["total"] < 10
+    B = light.advise(room({"id": "lamp", "kind": "lamp", "pos": [.4, .74, -1.4], "lumens": 400, "cct": 2700}), FRONT, buy=False); assert all(r["step"] < 4 for r in B["ladder"])
 
 
 def test_no_window_no_day():

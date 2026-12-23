@@ -109,7 +109,7 @@ def score(W, S, style="natural"):
     s["separation"] = ip(np.abs(m["hair_ev"]), [(0, .3), (.5, .7), (1.5, 1)])
     s["colour"] = ip(m["dmired"], [(0, 1), (20, 1), (60, .6), (120, .2)])
     w = np.array(list(WEIGHTS.values())); w = 2 * w / w.sum()              # sum 2 = square of the weighted geometric mean: spreads the scale
-    return 100 * np.exp(sum(wi * np.log(np.maximum(s[k], .02)) for wi, k in zip(w, WEIGHTS))), s, m
+    return 100 * np.exp(sum(wi * np.log(np.maximum(s[k], .02)) for wi, k in zip(w, WEIGHTS))) * np.minimum(1, m["lux"] / 3), s, m      # in the dark nothing else counts
 
 
 # ------------------------------------------------------------------------------------------------ mirror-like surfaces: geometry only
