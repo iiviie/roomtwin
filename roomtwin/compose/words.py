@@ -115,7 +115,7 @@ def shots(F, rows):
     for _, good, _ in L:
         for a, v, _ in good: seen[a, v] = seen.get((a, v), 0) + 1
     for s, good, bad in L:
-        if good is None: continue
+        if not good: continue
         order = sorted(good, key=lambda t: (t[0] != "behind", seen[t[0], t[1]])); s["why"] = [t[2] for t in order[:3]]; s["why"] += s.pop("_why")[:3 - len(s["why"])]
         if not s["fix"]: s["why"].append("but " + max(bad)[1])
     for s, *_ in L: s.pop("_why", None)
@@ -146,7 +146,7 @@ def shot(F, q, V, kind, steady):
     out["phone"] = {"height_cm": round(100 * float(pos[1])), "distance_m": round(dist, 2), "tilt_deg": round(math.degrees(V[PITCH]), 1), "support": support}
     if V[CHAIR] == 1 and math.hypot(V[PX] - S.A.chair_home[0], V[PZ] - S.A.chair_home[1]) + abs(math.remainder(V[PYAW] - S.A.chair_home[2], math.tau)) > .02:
         out["moves"] = {S.seat: {"pos": subj["pos"], "yaw_deg": subj["yaw_deg"]}}            # where the chair has to go for this shot
-    if hero: return out, None, None
+    if hero: return out, [], []                          # a thing: the sentences of terms.HERO_GOOD stay as they are
     out["_why"] = R["why"]; return out, *facts(F, S, V, R, out, seen_behind(S, buf, V), lab)
 
 
