@@ -1,0 +1,39 @@
+match Daylight {"mean_ratio": 1.24, "median_ratio": 1.3, "p10": 0.89, "p90": 2.76, "exposure_err_stops": 0.51}
+match Warm key + cool back {"mean_ratio": 1.08, "median_ratio": 1.1, "p10": 0.95, "p90": 1.89, "exposure_err_stops": 0.26}
+match Evening, existing lights {"mean_ratio": 1.08, "median_ratio": 1.15, "p10": 0.86, "p90": 2.4, "exposure_err_stops": 0.32}
+ray-cast id+depth+normal 64x36 {"ms": 24, "ids": 18}
+ray-cast id+depth+normal 96x54 {"ms": 49, "ids": 18}
+ray-cast id+depth+normal 160x90 {"ms": 159, "ids": 18}
+passes CYCLES 160 {"ms": 669, "got": {"id": [90, 160], "depth": [90, 160], "normal": [90, 160, 3], "rgb": [90, 160, 3]}, "ids": 18}
+  agreement of ray-cast grid with CYCLES 160 {"same_id": 0.998, "depth_err_mm": 0.2}
+passes CYCLES 320 {"ms": 691, "got": {"id": [180, 320], "depth": [180, 320], "normal": [180, 320, 3], "rgb": [180, 320, 3]}, "ids": 18}
+  agreement of ray-cast grid with CYCLES 320 {"same_id": 0.997, "depth_err_mm": 0.2}
+passes EEVEE 160 {"ms": 244, "got": {"depth": [90, 160], "normal": [90, 160, 3], "rgb": [90, 160, 3], "crypto": 12, "channels": 20}, "ids": null}
+passes WORKBENCH 160 {"ms": 67, "got": {"id": [90, 160]}, "ids": 18}
+cycles 512 spp ref | 1 Desk talk {"s": 161.7, "first": 11.3}
+cycles 8 spp, OIDN GPU | 1 Desk talk {"s": 5.3, "rmse_vs_ref": 3.89}
+cycles 16 spp, OIDN GPU | 1 Desk talk {"s": 8.3, "rmse_vs_ref": 3.16}
+cycles 32 spp, OIDN GPU | 1 Desk talk {"s": 14.7, "rmse_vs_ref": 2.62}
+cycles 64 spp, OIDN GPU | 1 Desk talk {"s": 27.7, "rmse_vs_ref": 2.17}
+cycles 128 spp, OIDN GPU | 1 Desk talk {"s": 52.1, "rmse_vs_ref": 1.82}
+cycles 64 spp, OIDN CPU | 1 Desk talk {"s": 20.0, "rmse_vs_ref": 2.17}
+cycles 512 spp ref | 3 Room wide {"s": 201.0, "first": 14.4}
+cycles 8 spp, OIDN GPU | 3 Room wide {"s": 6.6, "rmse_vs_ref": 4.32}
+cycles 16 spp, OIDN GPU | 3 Room wide {"s": 11.2, "rmse_vs_ref": 3.58}
+cycles 32 spp, OIDN GPU | 3 Room wide {"s": 20.8, "rmse_vs_ref": 2.94}
+cycles 64 spp, OIDN GPU | 3 Room wide {"s": 41.0, "rmse_vs_ref": 2.49}
+cycles 128 spp, OIDN GPU | 3 Room wide {"s": 79.6, "rmse_vs_ref": 2.16}
+cycles 64 spp, OIDN CPU | 3 Room wide {"s": 37.9, "rmse_vs_ref": 2.48}
+eevee full 32 | 1 Desk talk {"s": 1.5, "first": 2.1, "rmse_vs_cycles": 35.3}
+eevee full 16 | 1 Desk talk {"s": 0.9, "first": 0.9, "rmse_vs_cycles": 35.4}
+eevee full 64 | 1 Desk talk {"s": 2.7, "first": 2.7, "rmse_vs_cycles": 35.2}
+eevee no GI 32 | 1 Desk talk {"s": 1.5, "first": 1.5, "rmse_vs_cycles": 33.1}
+eevee no raytracing 32 | 1 Desk talk {"s": 1.2, "first": 1.2, "rmse_vs_cycles": 48.8}
+eevee full 32 | 3 Room wide {"s": 1.9, "first": 2.1, "rmse_vs_cycles": 30.3}
+eevee full 16 | 3 Room wide {"s": 1.1, "first": 1.1, "rmse_vs_cycles": 30.4}
+eevee full 64 | 3 Room wide {"s": 4.6, "first": 3.4, "rmse_vs_cycles": 30.3}
+eevee no GI 32 | 3 Room wide {"s": 1.8, "first": 2.4, "rmse_vs_cycles": 28.4}
+eevee no raytracing 32 | 3 Room wide {"s": 1.6, "first": 1.6, "rmse_vs_cycles": 42.4}
+match Daylight {"mean_ratio": 1.09, "median_ratio": 1.11, "p10": 0.76, "p90": 2.2, "exposure_err_stops": 0.27}
+match Warm key + cool back {"mean_ratio": 0.99, "median_ratio": 1.0, "p10": 0.87, "p90": 1.55, "exposure_err_stops": 0.11}
+match Evening, existing lights {"mean_ratio": 0.92, "median_ratio": 0.96, "p10": 0.73, "p90": 1.83, "exposure_err_stops": 0.04}

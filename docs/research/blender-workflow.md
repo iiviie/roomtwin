@@ -5,6 +5,7 @@ Everything marked **measured** was run headless on this Mac (M1 Pro, 14-core GPU
 invented test room (`demo_room.json`), never of a real one.
 
 ![three shots of the test room, Cycles](../../lab/blender/images/demo_shots.jpg)
+![doll's house view, wardrobe, daylight window](../../lab/blender/images/dollhouse_and_wardrobe.jpg)
 
 ## Decision
 
@@ -18,8 +19,8 @@ the camera, light set-ups, score, take the picture. They never touch nodes, rend
 | How the panel gets there | a Blender **extension**, installed once with one command (`build_extension.sh --install`) | script saved inside the .blend: blocked by default (measured, below); asks for trust on every new file |
 | Materials | 17 small procedural materials in metres (plaster, planks, laminate, check fabric ...) | downloaded texture sets: size, licences, and photos of the real room must stay out of the public repo |
 | Live view | **EEVEE** with ray tracing + an ambient term computed from the lamps' lumens | EEVEE as is: shadows go black, it has no off-screen bounces |
-| The honest picture | **Cycles** on Metal, 64 samples + denoiser | more samples: no visible gain (table below) |
-| Scoring while moving | **ray casting** a 64x36 grid in Python, no render | rendered id / depth passes: slower per view; Cryptomatte: anti-aliased mattes nobody needs at this size |
+| The honest picture | **Cycles** on Metal, 64 samples + denoiser (16 for contact sheets) | more samples: no visible gain (section 6) |
+| Scoring while moving | **ray casting** a 64x36 grid in Python, 24 ms, no render | rendered id / depth passes: 3-28x slower per view; Cryptomatte: anti-aliased mattes nobody needs at this size |
 | Colour | AgX, "Medium High Contrast", exposure from EV100, white balance like the phone's | Standard: closest in the mid-tones but clips lamps and windows hard; Neutral: mid-grey 0.3 stop too dark |
 
 ## 1. Install and open (developer view)
@@ -99,9 +100,20 @@ Check: 100 lx on an 80 % wall, exposed at its own EV100, comes out at 0.180. ✔
 - **Window panes need `visible_shadow = False`**: EEVEE treats the glass as a shutter (first try: a black room).
 
 **The bounce trick.** EEVEE only knows bounces it can see on screen. The missing part is what a photometer sphere measures:
-`E = lumens · ρ / (A · (1 - ρ))`, A = all room surfaces, ρ = average reflectance. Put into the world colour and shaded by EEVEE's fast GI, it follows
-every lamp switch instantly. Result vs Cycles: @@MATCH@@
-Sanity check on the real room: with its fitted 2 083 lm and 73 m² of surface the formula gives 35 lx; the two photo-based estimates in `lights.json` are 22 and 41 lx.
+`E = lumens · ρ / (A · (1 - ρ))`, A = all room surfaces, ρ = average reflectance (0.48, tuned on the three set-ups below). Put into the world colour and shaded by EEVEE's fast GI, it follows
+every lamp switch instantly. Result vs Cycles: (`bench.py match`, average scene-linear brightness of the frame):
+
+| light set-up | EEVEE / Cycles | exposure error |
+|---|---|---|
+| window, daylight | 1.09 | 0.27 stop |
+| ring light + lamp + dusk window | 0.99 | 0.11 stop |
+| tube + desk lamp, evening | 0.92 | 0.04 stop |
+
+Without it the same evening shot was close to black away from the tube. It is an average, not a simulation: the darkest tenth of the pixels is up to 2x too bright.
+
+![left EEVEE 1.7 s, right Cycles 20 s](../../lab/blender/images/eevee_vs_cycles.jpg)
+
+Sanity check on the real room: with its fitted 2 083 lm and 73 m² of surface the formula (ρ = 0.48) gives 26 lx; the two photo-based estimates in `lights.json` are 22 and 41 lx.
 Rejected: a baked Light Probe Volume, which must be re-baked after every light change.
 
 **View transforms, measured** (`test_view_transform.py`), 8-bit grey for scene-linear 0.18 · 2^stop:
@@ -165,11 +177,43 @@ Blender's Python is 3.13 with numpy 2.3.4 and OpenImageIO inside, so a numpy-onl
 
 1280x720, the test room (44 objects, 65 materials). "First" includes compiling shaders. The machine was shared with other jobs, so treat seconds as upper bounds.
 
-@@TIMES@@
+| | seconds | difference from a 512-sample reference (RMSE, 0-255) |
+|---|---|---|
+| **EEVEE, 16 samples** | **0.9 - 1.1** | – |
+| **EEVEE, 32 samples** (panel's "Fast still") | **1.4 - 1.9** | 12 - 27 vs Cycles, mostly in shadows |
+| EEVEE, 64 samples | 2.7 - 4.6 | no visible gain |
+| Cycles 8 samples + denoiser | 5 - 7 | 3.9 - 4.3 |
+| **Cycles 16** (contact sheets) | 6 - 11 | 3.2 - 3.6 |
+| Cycles 32 | 11 - 21 | 2.6 - 3.0 |
+| **Cycles 64** (panel's "Honest light") | 15 - 41 | 2.2 - 2.5 |
+| Cycles 128 | 52 - 80 | 1.8 - 2.2 |
+
+Ranges: two shots, repeated runs, other jobs competing for the GPU. The very first Cycles render on this Mac took 131 s extra (Metal kernels, cached afterwards).
+Cycles: 4 diffuse bounces, caustics off, clamp indirect 4, OpenImageDenoise on the GPU with fast prefilter (same quality as on the CPU, time within noise). 16 samples already looks finished; the denoiser does the work.
+
+**One setting made EEVEE usable.** `profile_eevee.py`, milliseconds per sample, 1280x720:
+
+| as Blender ships it | shadows off | **transparent shadows off** | + ray tracing and GI back on |
+|---|---|---|---|
+| 384 | 22 | **38** | about 40 (from the table above) |
+
+`material.use_transparent_shadow` is on by default for every material and makes EEVEE re-shade every surface into every shadow map. `materials.py` turns it off for all but sheer cloth: 23-88 s per frame became 1.5-1.9 s.
+40 ms per sample suggests roughly 20 frames per second while moving at that size; the real viewport was **not measured** (no window).
 
 **What can a score look at, and how fast?**
 
-@@PASSES@@
+| method | size | time | gives |
+|---|---|---|---|
+| **`buffers.grid()`: ray casts from Python, no render** | 64x36 | **24 ms** | object id, depth, normal |
+| same | 96x54 / 160x90 | 49 / 159 ms | same |
+| Workbench, flat colour per object | 160x90 | 67 ms | id only |
+| EEVEE, 1 sample, multi-layer EXR | 160x90 | 244 ms | depth, normal, light, Cryptomatte. **No object-index pass** |
+| Cycles, 1 sample, multi-layer EXR | 160x90 / 320x180 | 669 / 691 ms | id, depth, normal, light |
+
+The ray-cast grid and Cycles agree on 99.8 % of the pixels, depth within 0.2 mm. It also steps through the backs of walls, like the camera does.
+No compositor is needed: the view layer writes one multi-layer EXR (`image_settings.media_type = "MULTI_LAYER_IMAGE"`) and Blender's own OpenImageIO reads it into numpy (`passes.py`).
+
+So the search for angles should go in three steps: (1) thousands of views on geometry alone, outside Blender or with `buffers.grid` (~40 views/s at 64x36); (2) the best ~50 with a 160 px EEVEE render for light (~4 views/s); (3) the best 5-10 as Cycles stills at 16 samples.
 
 ## 7. The same room on the web (glTF)
 
@@ -181,24 +225,25 @@ Blender's Python is 3.13 with numpy 2.3.4 and OpenImageIO inside, so a numpy-onl
 | lights | only point / spot / sun exist in glTF (`KHR_lights_punctual`). Area lights are swapped for a 170° spot with the same on-axis candela (lm / π); 9000 lm → 2865 cd ✔. Shape, and so shadow softness, is lost |
 | kelvin | converted to RGB |
 | cameras | position yes; **frame shape no**: every camera gets the scene's aspect. The script stores `aspect`, `lens`, `vfov_deg` as extras; the viewer must use those |
-| procedural materials | no. Without baking: flat colour + roughness. With `--bake`: a repeating metric tile per material |
+| procedural materials | no. Without baking: flat colour + roughness (4.8 MB). With `--bake`: a repeating tile in metres per material, posters and screens as one image each (5.6 MB, 24 materials, 10 s) |
 | bevels, weighted normals | yes (modifiers are applied on export) |
 | mirror, glass, emission | as plain glTF values; three.js will not show room reflections without its own probe |
 
-@@GLB@@
+The baked file was re-imported and rendered: floor planks, check blanket, wood and posters are in the right place and at the right size. Not tried in the three.js viewer.
 
 Use the web copy to browse; judge light and take final stills in Blender.
 
 ## 8. How good does it look?
 
-Judged by eye, three rounds. Good from the first usable round: painted walls, laminate, check blanket, wardrobe doors, books, plant, metal. Fixed on the way: plank joints lined up across rows; a lamp that is off was black; curtain folds had creases (never split normals on cloth); the first mannequin looked like a villain (simple dark eyes work better than modelled ones). Still weak: hands are mittens, the shirt is smooth, there is no view behind the window but white.
+Judged by eye, five rounds. Good from the first usable round: painted walls, laminate, check blanket, wardrobe doors, books, plant, metal. Fixed on the way: plank joints lined up across rows; a lamp that is off was black; curtain folds had creases (never split normals on cloth); the first mannequin looked like a villain (simple dark eyes work better than modelled ones). Still weak: the shirt is too smooth, the figure is a cartoon, there is no view behind the window but white.
 
 ## Risks
 
 - The panel's look and the viewport frame rate were not seen: headless only.
 - Video crop (1.10), app-button zones and the selfie lens' focal length are assumptions.
 - The ambient trick assumes one average room: corners under a desk or inside a shelf are a bit too bright in EEVEE. Judge faces with "Honest light".
-- 65 materials cost start-up time. Books and small objects could share one material with a colour attribute if opening feels slow.
+- The 10 % / 0.3 stop match of EEVEE to Cycles was tuned on one test room with three set-ups; the real room may need its own ρ (`bounce_nits(albedo=)`).
+- A lamp whose centre sits right behind a bar or frame goes dark in EEVEE (its shadow map is drawn from the centre). `build_light` puts window lights on the room side of the frame for that reason.
 - Extension API and node names are 5.x; `Material.use_nodes` disappears in 6.0 (not used here).
 
 ## Sources
