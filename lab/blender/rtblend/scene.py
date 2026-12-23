@@ -190,7 +190,8 @@ def build_light(spec, C, by_id):
         g = 1.0 if k == "panel" else 3.0
         f = b.faces.new([b.verts.new((x * g, y + (.0 if k == "panel" else .9), z * g)) for x, y, z in q]); [setattr(l[lay], "uv", (l.vert.co.x, l.vert.co.z)) for l in f.loops]
         m._add(b, {"kind": "emitter", **uniq()}, None, uv="keep", smooth=False); o = m.finish(weighted=False); glow = w * h
-        _light(f"{n} light", o, (0, -.012 if k == "panel" else 0, 0), (D, 0, 0), C, 1.0, shape="RECTANGLE", size=w, size_y=h)
+        # window: on the ROOM side of the frame. EEVEE draws a lamp's shadow map from its centre, so a bar right in front blacks it out
+        _light(f"{n} light", o, (0, -.012 if k == "panel" else -.10, 0), (D, 0, 0), C, 1.0, shape="RECTANGLE", size=w, size_y=h)
     elif k == "fairy":
         pts = [p_z(p) for p in spec["points"]]; o = geometry.fairy_lights(n, pts, spec.get("spacing", .09), **uniq()); q = geometry.curve(pts, 16); N = 5
         glow = 4 * math.pi * .005 ** 2 * 40

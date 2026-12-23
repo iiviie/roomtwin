@@ -21,8 +21,8 @@ ref = {}
 if "cycles" in what:
     for s in shots[:1] + shots[2:3]:
         RR.goto(sc, s, 1280); RR.settings(sc, "CYCLES", 32); t0, _ = shoot("warm")
-        RR.settings(sc, "CYCLES", 768); sc.cycles.adaptive_threshold = .005; sc.cycles.denoising_quality = "HIGH"; t, ref[s.name] = shoot("ref_" + s.name[0]); say(f"cycles 768 spp ref | {s.name}", s=round(t, 1), first=round(t0, 1))
-        for n, gpu in ((16, True), (32, True), (64, True), (128, True), (64, False)):
+        RR.settings(sc, "CYCLES", 512); sc.cycles.adaptive_threshold = .005; sc.cycles.denoising_quality = "HIGH"; t, ref[s.name] = shoot("ref_" + s.name[0]); say(f"cycles 512 spp ref | {s.name}", s=round(t, 1), first=round(t0, 1))
+        for n, gpu in ((8, True), (16, True), (32, True), (64, True), (128, True), (64, False)):
             RR.settings(sc, "CYCLES", n); sc.cycles.denoising_use_gpu = gpu; t, a = shoot(f"cyc{n}_{'g' if gpu else 'c'}_{s.name[0]}"); say(f"cycles {n} spp, OIDN {'GPU' if gpu else 'CPU'} | {s.name}", s=round(t, 1), rmse_vs_ref=round(rmse(a, ref[s.name]), 2))
 if "eevee" in what:
     for s in shots[:1] + shots[2:3]:
@@ -37,10 +37,11 @@ if "match" in what:       # is the integrating-sphere ambient right? mean scene-
         c, e = Y["cycles"], Y["eevee"]; m = c < np.quantile(c, .97); say(f"match {s['rt_preset']}", mean_ratio=round(float(e[m].mean() / c[m].mean()), 2), median_ratio=round(float(np.median(e[m] / np.maximum(c[m], 1e-4))), 2), p10=round(float(np.quantile(e[m] / np.maximum(c[m], 1e-4), .1)), 2), p90=round(float(np.quantile(e[m] / np.maximum(c[m], 1e-4), .9)), 2), exposure_err_stops=round(float(np.log2(np.exp(np.log(np.maximum(e, 1e-4)).mean() - np.log(np.maximum(c, 1e-4)).mean()))), 2))
 if "passes" in what:
     RR.goto(sc, shots[0], 1280)
+    buffers.grid(sc, sc.camera, 32)       # builds the ray-casting tree once
     for w in (64, 96, 160):
         t = time.time(); g = buffers.grid(sc, sc.camera, w); say(f"ray-cast id+depth+normal {g['id'].shape[1]}x{g['id'].shape[0]}", ms=round(1000 * (time.time() - t)), ids=len(np.unique(g["id"])))
     for eng, w in (("CYCLES", 160), ("CYCLES", 320), ("EEVEE", 160), ("WORKBENCH", 160)):
-        passes.render(sc, w, eng); t = time.time(); p = passes.render(sc, w, eng); dt = time.time() - t; d = {k: (list(v.shape) if hasattr(v, "shape") else len(v)) for k, v in p.items()}
+        cr = eng == "EEVEE"; passes.render(sc, w, eng, cr); t = time.time(); p = passes.render(sc, w, eng, cr); dt = time.time() - t; d = {k: (list(v.shape) if hasattr(v, "shape") else len(v)) for k, v in p.items()}
         say(f"passes {eng} {w}", ms=round(1000 * dt), got=d, ids=len(np.unique(p["id"])) if "id" in p else None)
         if "id" in p and eng != "WORKBENCH":
             g = buffers.grid(sc, sc.camera, w, p["id"].shape[0]); same = (g["id"] == p["id"]).mean(); m = np.isfinite(g["depth"]) & (g["id"] == p["id"]) & (p["depth"] < 100); say(f"  agreement of ray-cast grid with {eng} {w}", same_id=round(float(same), 3), depth_err_mm=round(1000 * float(np.median(np.abs(g["depth"] - p["depth"])[m])), 1))

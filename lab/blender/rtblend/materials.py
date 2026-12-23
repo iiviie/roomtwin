@@ -280,6 +280,7 @@ def make(spec, name=None):
     KINDS[kind](g, **{k: v for k, v in spec.items() if k not in ("kind", "name")})
     m = g.mat
     m["rt_spec"] = key
+    m.use_transparent_shadow = kind == "sheer"      # on by default and 10x slower in EEVEE (352 -> 38 ms per sample, measured)
     m.diffuse_color = PREVIEW.get(kind) or (*srgb(spec.get("color", "#888888")), 1)   # solid-mode viewport colour
     m.roughness = float(spec.get("rough", .5)); m.metallic = 1.0 if kind in ("brushed_metal", "mirror") else 0.0
     _cache[key] = m
