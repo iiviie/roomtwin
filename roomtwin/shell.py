@@ -87,7 +87,7 @@ def detect_structure(scene, photo_refine=True, nonmanhattan_deg=3.0, assume_heig
     log("wall candidates (axis, coord, covered, ceiling-reach, side, structural):")
     for c in cands:
         log(f"   {'ab'[c['axis']]} {c['coord']:+.3f} cov {c['covered_m']:.1f} top {c['ceiling_reach_m']:.1f} "
-            f"side {c['side']:+d} n {c['n']} ext-empty {c['exterior_empty_m']:.1f} {'outer ' if c['outermost'] else ''}{'WALL' if c['structural'] else ''}"
+            f"side {c['side']:+d} n {c['n']} ext-empty {c['exterior_empty_m']:.1f} seen-over {c['seen_over_m']:.1f} {'outer ' if c['outermost'] else ''}{'WALL' if c['structural'] else ''}"
             + (f" dup of {c['duplicate_of']}" if 'duplicate_of' in c else ''))
 
     def merged(vals):

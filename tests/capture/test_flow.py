@@ -15,8 +15,8 @@ from tests.capture.test_measure import phone_photo
 W, D, H = 4.2, 3.4, 2.6                                               # an empty box room, centre at 0
 
 
-def looking(pos, yaw, pitch, f=300, w=384, h=512):
-    """A camera with the exact depth map of the box room."""
+def looking(pos, yaw, pitch, f=300, w=384, h=512, box=None):
+    """A camera with the exact depth map of the box room; box = (low corner, high corner) of a thing in it."""
     y, p = np.radians([yaw, pitch])
     fwd = np.array([np.sin(y) * np.cos(p), np.sin(p), np.cos(y) * np.cos(p)]); right = np.cross(fwd, [0, 1., 0]); right /= np.linalg.norm(right)
     R = np.array([right, -np.cross(right, fwd), fwd]); pos = np.array(pos, float); K = np.array([[f, 0, w / 2], [0, f, h / 2], [0, 0, 1.]])
@@ -24,6 +24,9 @@ def looking(pos, yaw, pitch, f=300, w=384, h=512):
     ray = np.c_[(xx.ravel() - w / 2) / f, (yy.ravel() - h / 2) / f, np.ones(w * h)] @ R
     with np.errstate(divide="ignore"):
         z = np.min([np.where(ray[:, a] * s > 1e-9, (lim - pos[a]) / ray[:, a], np.inf) for a, s, lim in ((0, 1, W / 2), (0, -1, -W / 2), (1, 1, H), (1, -1, 0), (2, 1, D / 2), (2, -1, -D / 2))], axis=0)
+        if box:
+            t = np.array([(np.array(c, float) - pos) / ray for c in box]); near, far = t.min(0).max(1), t.max(0).min(1)
+            z = np.where((near < far) & (near > 0), near, z)
     rng = np.random.default_rng(int(yaw) + 7)
     v = sp.View(f"v{yaw}", K, R, -R @ pos, w, h, (z + rng.normal(0, .004, z.shape)).reshape(h, w))
     v.image = lambda max_side=0: (np.full((h, w, 3), 200, np.uint8), K)
@@ -45,6 +48,17 @@ def test_walls_and_ceiling_of_a_box_room():
     g = shell.detect_structure(scene(ALL), photo_refine=False, assume_height=2.6)
     assert not g["assumed"] and len(g["walls"]) == 4 and g["H"] == pytest.approx(H, abs=.01)
     assert g["floor_area_m2"] == pytest.approx(W * D, rel=.01)
+
+
+def test_a_wardrobe_in_the_corner_is_no_alcove():
+    """In "flat" one photo showed the wardrobe and nothing of the walls beside it, so its front and side became walls. The room goes on over its top: that decides."""
+    cams = [looking(p, yaw, pitch, box=((-2.1, 0, .5), (-1.4, 2.0, 1.7))) for p, yaw, pitch in (((1.2, 1.5, 1), 215, -8), ((1.2, 1.5, -1), 325, -8), ((0, 1.5, 0), 90, 12), ((.2, 1.5, -.9), 180, 5), ((1, 1.5, .9), 275, -8))]
+    g = shell.detect_structure(scene(cams), photo_refine=False, assume_height=2.6); assert len(g["walls"]) == 4 and g["floor_area_m2"] == pytest.approx(W * D, rel=.02)
+    front = min(g["wall_candidates"], key=lambda c: abs(c["coord"] + 1.4) + c["axis"]); assert abs(front["coord"] + 1.4) < .02 and front["seen_over_m"] == pytest.approx(1.2, abs=.11)
+    assert all(c["seen_over_m"] < .2 for c in g["wall_candidates"] if c["structural"])
+    seen = lambda covered, reach, empty, over: sp.is_structural(dict(covered_m=covered, ceiling_reach_m=reach, exterior_empty_m=empty, seen_over_m=over, outermost=True), 2.9)
+    assert not seen(1.2, 0, 0, 1.2) and not seen(.9, 0, .6, .9)                    # front and side of that wardrobe
+    assert seen(2.5, 0, 2.0, 1.0) and seen(4.8, 4.0, 2.8, 1.1)                      # true walls of room1 and "studio": stray points behind them
 
 
 def test_a_room_with_no_photo_of_ceiling_and_one_wall_is_completed_and_says_so():
