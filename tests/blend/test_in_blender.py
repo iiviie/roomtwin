@@ -26,6 +26,10 @@ def test_panel(demo):
     blender("--factory-startup", demo, "--python-exit-code", 3, "--python", HERE / "check_panel.py", want="TEST ALL OK")
 
 
+def test_what_opens(demo):
+    blender("--factory-startup", "--python-exit-code", 3, "--python", HERE / "check_opens.py", "--", demo, want="OPENS ALL OK")
+
+
 def test_the_room_travels_to_gltf(demo):
     blender("--factory-startup", demo, "--python-exit-code", 3, "--python", HERE / "check_export.py", want="EXPORT ALL OK")
 
