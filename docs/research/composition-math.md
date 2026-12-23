@@ -290,8 +290,8 @@ to compare one room or one person with another, only to choose among framings of
 | Shuffled-face control | same | SRCC < 0.10 | passes [M] |
 | Honest hold-out | same, `gaicd_holdout.py` | test within 0.03 of train | passes [M] |
 | Professional framing against a nudged copy | 200 single-person photos rated >= 3.6 in CADB (range requests fetch only what is needed); shift by 10, 20, 30% and zoom +-25% | original wins >= 70% at 20% shift, rising with the shift | to do |
-| Fault injection in the *real* room model | the owner's scene: slide the seat to the wall, put a pole behind the head, open the curtains | score drops >= 10 points, reason names the fault | to do |
-| Stability | jitter pose by 1 cm / 0.5 deg | score moves < 3 points for 95% of frames | to do |
+| Fault injection in the *real* room model | the owner's scene: slide the seat to the wall, put a pole behind the head, open the curtains | score drops >= 10 points, reason names the fault | passes in the invented demo room, 38 of 40 named ([compose.md](../compose.md)); the real room is to do |
+| Stability | jitter pose by 1 cm / 0.5 deg | score moves < 3 points for 95% of frames | passes: 97.6% ([compose.md](../compose.md)) |
 | Second opinion | GAIC evaluator (below) | rule top 20 and evaluator agree on >= 60% of pairs; print disagreements for a human look | model runs and is verified; agreement on renders to do |
 | Owner's picks | 20 side-by-side pairs, 5 minutes | the score agrees on >= 65%; then nudge weights with a Bradley-Terry fit, prior = section 4.3, at most +-50% | to do |
 
