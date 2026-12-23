@@ -139,6 +139,12 @@ def test_unlikely_but_true_can_be_confirmed(demo, views):
     assert not err and any("look at a wall" in n["text"] for n in notes)
 
 
+def test_a_picture_does_not_stand_on_the_floor(demo, views):
+    A = perfect_answers(demo, views); assert not T.check(A, views)[0]
+    obj(A, "poster")["on"] = "floor"; err, _ = T.check(A, views)
+    assert [e["object"] for e in err] == ["poster"] and "1.45 m above the floor" in err[0]["text"]
+
+
 def test_a_size_no_such_thing_has_is_questioned(demo, views):
     A = perfect_answers(demo, views); obj(A, "wardrobe")["kind"] = "purifier"            # 1.5 x 2.1 m
     assert any("comes out 1.50 m wide" in e["text"] for e in T.check(A, views, scene=demo)[0])

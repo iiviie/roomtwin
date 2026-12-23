@@ -112,7 +112,7 @@ def perfect_answers(J, views, noise=0.0, seed=0, openings=False):
                 boxes[n] = [float(max(0, xy[:, 0].min() - 10)), float(max(0, xy[:, 1].min() - 10)), float(min(w, xy[:, 0].max() + 10)), float(min(h, xy[:, 1].max() + 10))]
                 points[n] = named
         if boxes:
-            out.append(dict(id=o["id"], kind=o["kind"], name=o.get("name", o["id"]), on=o.get("on") or "floor", movable=False, tags=[], attrs={}, boxes=boxes, points=points))
+            out.append(dict(id=o["id"], kind=o["kind"], name=o.get("name", o["id"]), on=o.get("on") or ("wall" if o["kind"] in ("frame", "curtain") else "floor"), movable=False, tags=[], attrs={}, boxes=boxes, points=points))
     for q in J["room"]["openings"] if openings else ():
         (a, face), (b, _) = (spec.on_wall(J, q["wall"], q[s]) for s in ("s0", "s1")); boxes, points = {}, {}
         if np.cross([np.sin(np.radians(face)), 0, np.cos(np.radians(face))], np.subtract(b, a))[1] < 0:      # who looks at the wall from inside has s0 on the right
@@ -127,9 +127,8 @@ def perfect_answers(J, views, noise=0.0, seed=0, openings=False):
             if len(named) >= 2:
                 xy = np.array(list(named.values())); boxes[n], points[n] = [float(c) for c in (*np.maximum(xy.min(0) - 10, 0), *(xy.max(0) + 10))], named
         out.append(dict(id=q["kind"], kind=q["kind"], name=q["kind"], on="wall", movable=False, tags=[], attrs={}, boxes=boxes, points=points))
-    ids = {o["id"] for o in out} | {"wall"}
-    for o in out:
-        o["on"] = o["on"] if o["on"] in ids | {"floor"} else "floor"
+    ids = {o["id"] for o in out} | {"wall", "floor"}
+    out = [o for o in out if o["on"] in ids]                # what stands on something without named corners (a mug) is left out
     return {"schema": T.SCHEMA, "read_by": "test", "objects": out}
 
 

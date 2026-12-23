@@ -420,6 +420,9 @@ def _gaps(scene, X, f):
 
 def _unlikely(o, tri, views, scene, T, answers):
     """What cannot, or can hardly, be: mirrored corners, a front that looks at a wall, sizes no such thing has. -> texts"""
+    low = [r["xyz"][1] for n, r in tri.items() if (KINDS[o["kind"]].points[n].at or (0, 9, 0))[1] == 0 and r["angle_deg"] > 3]
+    if o.get("on") == "floor" and low and np.median(low) > .25:
+        return [f"\"on\" is \"floor\", but its underside is {np.median(low):.2f} m above the floor. Does it hang on a wall (\"wall\") or stand on another object (its id)?"]
     kind, (x, z, up) = o["kind"], _axes(o, tri); side = None if x is None else np.cross(x, [0, 1., 0]); out = []
     again = "Stand in front of it in your mind, look at " + KINDS[kind].front.split(" (")[0].split(",")[0] + ": left is on your left"
     if side is not None and any(v is not None and side @ v < -.5 for v in (z, up)):
