@@ -129,15 +129,17 @@ def _grain(g, v, seed, light, dark, figure=1.0, punch=1.0):
 
 
 def _wavy(g, v, seed, light, contrast=1.0):
-    """Lively grain of acacia, walnut or mango boards, along v.x: long streaks that wander around each other, dark clusters, fine lines between them.
+    """Lively grain of acacia, walnut or mango boards, along v.x: growth rings that bend into arches, dark soft streaks, fibres and pores.
     Tuned on straight-down views of a real laminate floor. light = average colour -> colour, darkness 0..1."""
-    x, y, _z = g.xyz(v); at = lambda a, b, w=y: g.vec(g.math("MULTIPLY", x, a), g.math("MULTIPLY", w, b), seed); off = lambda n, k: g.math("MULTIPLY", g.math("SUBTRACT", n, .5), k)
-    w = g.math("ADD", y, g.math("ADD", off(g.noise(at(2.2, 7), 1.0, 2), .042), off(g.noise(at(7, 22), 1.0, 2), .011)))      # the streaks swing sideways by a few cm
-    broad, mid, fine = g.noise(at(1.1, 11, w), 1.0, 2), g.noise(at(3.2, 62, w), 1.0, 4, .66), g.noise(at(8, 260, w), 1.0, 2, .6)
-    line = g.math("MULTIPLY", g.range(g.math("ABSOLUTE", g.math("SUBTRACT", g.math("FRACT", g.math("MULTIPLY", mid, 4.2)), .5)), 0, .13, 1, 0), g.math("MULTIPLY", g.range(broad, .4, .62, 1, .15), g.range(g.noise(at(5, 30, w), 1.0, 1), .44, .58, 0, 1)))
-    t = g.math("SUBTRACT", g.math("ADD", .5, g.math("ADD", off(broad, .5 * contrast), g.math("ADD", off(mid, 1.1 * contrast), off(fine, .85 * contrast)))), g.math("MULTIPLY", line, .2 * contrast))
+    x, y, _z = g.xyz(v); add, mul = (lambda a, b: g.math("ADD", a, b)), (lambda a, b: g.math("MULTIPLY", a, b)); off = lambda n, k: mul(g.math("SUBTRACT", n, .5), k)
+    at = lambda a, b, dz=0, w=None: g.vec(mul(x, a), add(mul(y, b), w) if w is not None else mul(y, b), add(seed, dz) if dz else seed)
+    big, small = g.noise(at(1.8, 6.5), 1.0, 2), g.noise(at(6.5, 23, 3), 1.0, 2)            # shared swing of all lines
+    f = g.math("FRACT", add(mul(y, 70), add(off(big, 16), off(small, 2.2)))); ring = g.math("MINIMUM", g.math("DIVIDE", f, .72), g.math("DIVIDE", g.math("SUBTRACT", 1.0, f), .28))      # contour lines of a slowly changing height field: slow rise, quick fall
+    broad, some = g.noise(at(1.0, 12, 9), 1.0, 2), g.range(g.noise(at(1.6, 13, 7), 1.0, 2), .38, .62, .25, 1)      # rings are strong in some streaks only
+    mid = g.noise(at(3, 42, 4, add(off(big, 3.2), off(small, .8))), 1.0, 3, .6); fibre, pore = g.noise(at(9, 330), 1.0, 2, .6), g.noise(at(22, 600, 2), 1.0, 1)
+    t = add(.53, mul(contrast, add(add(off(broad, .95), off(mid, .95)), add(mul(g.math("SUBTRACT", .42, ring), mul(some, .2)), add(off(fibre, .85), off(pore, .6))))))
     r = g.node("ValToRGB", {0: t}); e = r.color_ramp
-    for i, (p, k) in enumerate(((.16, (.36, .27, .21)), (.38, (.72, .64, .59)), (.56, (1.02, 1.0, .96)), (.8, (1.3, 1.36, 1.38)))): q = e.elements[i] if i < 2 else e.elements.new(p); q.position = p; q.color = (*(min(1, a * b) for a, b in zip(light, k)), 1)
+    for i, (p, k) in enumerate(((.14, (.30, .23, .19)), (.36, (.68, .60, .55)), (.56, (1.02, 1.0, .96)), (.82, (1.34, 1.40, 1.42)))): q = e.elements[i] if i < 2 else e.elements.new(p); q.position = p; q.color = (*(min(1, a * b) for a, b in zip(light, k)), 1)
     return r.outputs[0], g.math("SUBTRACT", 1.0, t)
 
 
@@ -164,7 +166,7 @@ def wood_planks(g, color="#b58f63", dark=None, plank_w=0.19, plank_l=1.28, rough
     col = g.node("HueSaturation", {"Color": col, "Value": g.range(rnd, 0, 1, 1 - variation, 1 + variation),
                                    "Saturation": g.range(rnd, 0, 1, 1.03, .96)}).outputs[0]
     end = g.math("PINGPONG", x, plank_l / 2) if joints else None; end = g.range(end, end_gap_mm / 2000, end_gap_mm / 2000 + .0008, 1, 0) if joints else gap      # board ends open up more than their sides
-    col = g.mix(g.math("MAXIMUM", g.math("MULTIPLY", gap, .5 if joints else .75), g.math("MULTIPLY", end, .9)), g.dust(col, .05), tuple(x * .18 for x in da)); gap = g.math("MAXIMUM", gap, end)
+    col = g.mix(g.math("MAXIMUM", g.math("MULTIPLY", gap, .3 if joints else .75), g.math("MULTIPLY", end, .9)), g.dust(col, .05), tuple(x * .18 for x in da)); gap = g.math("MAXIMUM", gap, end)
     n = g.bump(g.math("SUBTRACT", 1.0, gap), 0.0008)
     n = g.bump(g.math("SUBTRACT", 1.0, f), 0.00004, normal=n)
     n = g.bump(g.noise(g.uv, 1.4, 2, .5), .0006, normal=n)       # boards are never one flat mirror

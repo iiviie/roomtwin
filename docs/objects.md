@@ -84,7 +84,7 @@ A wrong or misspelt option is not an error: the build prints `BLEND <id>: <kind>
 
 ## Person (`subject`)
 
-`pose` "standing", "seated", "talking"; `height`; `seat_h` = what they sit on: chair .45, bean bag .30, edge of a floor mattress .12. A chair comes along
+`hidden` (false) = starts invisible and moves nothing; the "Me" panel shows them. `pose` "standing", "seated", "talking"; `height`; `seat_h` = what they sit on: chair .45, bean bag .30, edge of a floor mattress .12. A chair comes along
 only above .36. Each shot may have its own `subject`.
 
 ## Materials (`{"kind": .., "color": "#hex", ..}`)

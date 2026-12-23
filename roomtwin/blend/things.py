@@ -271,7 +271,7 @@ def _coil(m, w, h, d, c, c2, R):
     """A cable dropped in loose loops."""
     P = []
     for k in range(34): a = k * .82; q = .42 + .55 * R.random(); P.append((math.cos(a) * w / 2 * q + R.uniform(-.01, .01), math.sin(a) * d / 2 * q, .003 + h * .8 * R.random() * (k / 34)))
-    m.tube(curve(P, 8), .0026, c, seg=7)
+    m.tube(curve(P, 8), .0018, c, seg=7)
 
 
 def _shoes(m, w, h, d, c, c2, R):

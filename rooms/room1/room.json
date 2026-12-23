@@ -58,7 +58,7 @@
    "plank_w": 0.1827,
    "plank_l": 1.2035,
    "rough": 0.3,
-   "contrast": 1.15,
+   "contrast": 1.0,
    "variation": 0.07,
    "gap_mm": 1.2,
    "joints": {
@@ -83,7 +83,8 @@
      0.5,
      0.1
     ]
-   }
+   },
+   "end_gap_mm": 2.2
   },
   "floor_dir_deg": -1.85,
   "skirting": 0.09,
@@ -504,7 +505,7 @@
    "mat": {
     "kind": "laminate",
     "style": "wavy",
-    "color": "#704d34",
+    "color": "#684730",
     "contrast": 1.0,
     "grain": "v",
     "rough": 0.42,
@@ -1042,7 +1043,7 @@
     "h": 0.25,
     "a": "#e0563a",
     "b": "#f0bd3a",
-    "c": "#3b46a8"
+    "c": "#2f66cf"
    },
    "tidy": "remove"
   },
@@ -1414,8 +1415,9 @@
     "rough": 0.3
    },
    "mat2": {
-    "kind": "brushed_metal",
-    "color": "#c2c3c4"
+    "kind": "metal",
+    "color": "#bdbdbf",
+    "rough": 0.35
    },
    "movable": true,
    "tidy": "remove",
@@ -2248,7 +2250,7 @@
    "proxy": "bottle",
    "mat": {
     "kind": "glass",
-    "tint": "#e6d8d0"
+    "tint": "#f6f3f0"
    },
    "mat2": {
     "kind": "plastic",
@@ -6870,36 +6872,6 @@
    }
   },
   {
-   "id": "suitcase_white",
-   "kind": "blob",
-   "name": "White cloth in the gap",
-   "pos": [
-    0.16,
-    0.128,
-    0.785
-   ],
-   "yaw_deg": 170,
-   "size": [
-    0.17,
-    0.035,
-    0.07
-   ],
-   "wrinkle": 0.03,
-   "flat": 0.6,
-   "seed": 3,
-   "mat": {
-    "kind": "fabric",
-    "color": "#d9d6cf",
-    "sheen": 0.1
-   },
-   "movable": true,
-   "tidy": "remove",
-   "source": "user",
-   "sigma": {
-    "pos": 0.03
-   }
-  },
-  {
    "id": "backpack",
    "name": "Backpack, lying",
    "pos": [
@@ -7184,7 +7156,7 @@
       "kind": "fabric",
       "color": "#b8aa8c",
       "sheen": 0.15,
-      "wrinkle_mm": 5
+      "wrinkle_mm": 3
      }
     },
     {
@@ -7199,7 +7171,7 @@
       ],
       "print_m": 0.022,
       "print_size": 0.26,
-      "wrinkle_mm": 5
+      "wrinkle_mm": 3
      }
     },
     {
@@ -7211,7 +7183,7 @@
       "sheen": 0.05,
       "thread_mm": 2.2,
       "mottling": 0.22,
-      "wrinkle_mm": 5
+      "wrinkle_mm": 3
      }
     },
     {
@@ -7221,7 +7193,7 @@
       "kind": "fabric",
       "color": "#1b3796",
       "sheen": 0.06,
-      "wrinkle_mm": 5
+      "wrinkle_mm": 3
      }
     },
     {
@@ -7231,7 +7203,7 @@
       "kind": "fabric",
       "color": "#dcc75e",
       "sheen": 0.15,
-      "wrinkle_mm": 5
+      "wrinkle_mm": 3
      }
     },
     {
@@ -7247,7 +7219,7 @@
       ],
       "print_m": 0.05,
       "print_size": 0.3,
-      "wrinkle_mm": 5
+      "wrinkle_mm": 3
      }
     },
     {
@@ -7258,7 +7230,7 @@
       "color": "#2a4c59",
       "sheen": 0.05,
       "mottling": 0.1,
-      "wrinkle_mm": 5
+      "wrinkle_mm": 3
      }
     },
     {
@@ -7268,7 +7240,7 @@
       "kind": "fabric",
       "color": "#d08e30",
       "sheen": 0.15,
-      "wrinkle_mm": 5
+      "wrinkle_mm": 3
      }
     },
     {
@@ -7288,7 +7260,7 @@
       "color": "#39383a",
       "sheen": 0.05,
       "mottling": 0.2,
-      "wrinkle_mm": 5
+      "wrinkle_mm": 3
      }
     },
     {
@@ -7298,7 +7270,7 @@
       "kind": "fabric",
       "color": "#101012",
       "sheen": 0.06,
-      "wrinkle_mm": 5
+      "wrinkle_mm": 3
      }
     }
    ],
@@ -7306,7 +7278,7 @@
     "kind": "fabric",
     "color": "#b8aa8c",
     "sheen": 0.15,
-    "wrinkle_mm": 5
+    "wrinkle_mm": 3
    },
    "boxes": [
     [
@@ -8227,9 +8199,9 @@
    ],
    "style": "mushroom",
    "mat": {
-    "kind": "brushed_metal",
-    "color": "#caa650",
-    "rough": 0.28
+    "kind": "metal",
+    "color": "#c49c45",
+    "rough": 0.3
    },
    "lumens": 200,
    "sigma_lumens": 80,
