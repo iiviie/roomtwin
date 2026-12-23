@@ -54,6 +54,16 @@ def size_of(o):
     return list(KINDS.get(o["kind"], KINDS["box"])[0])
 
 
+def support(o):
+    """Id of the thing this stands on, or None. In a lamp "on": true / false means switched on or off, so a lamp says "stands_on"."""
+    return o.get("stands_on") or (o["on"] if isinstance(o.get("on"), str) else None)
+
+
+def lit(lamp):
+    """Is the lamp switched on (when no light preset says otherwise)?"""
+    return lamp["on"] if isinstance(lamp.get("on"), bool) else True
+
+
 def validate(J):
     """List of problems in plain words; empty when the scene is usable."""
     bad = []
@@ -83,7 +93,7 @@ def validate(J):
         if o.get("source", "fit") not in SOURCES:
             bad.append(f"{n}: unknown source {o['source']!r}")
     for o in J.get("objects", []) + J.get("lights", []):
-        if o.get("on") and o["on"] not in ids:
+        if support(o) and support(o) not in ids:
             bad.append(f"{o['id']}: stands on {o['on']!r}, which does not exist")
     for name, p in J.get("light_presets", {}).items():
         for k in p.get("lights", {}):
@@ -103,7 +113,7 @@ def for_session(J, session=None, tidy=False):
         if not (tidy and o.get("tidy") == "remove") and not o.get("absent"):
             keep.append(o["id"])
     for k in ("objects", "lights"):
-        J[k] = [o for o in J.get(k, []) if o["id"] in keep and (o.get("on") is None or o["on"] in keep)]
+        J[k] = [o for o in J.get(k, []) if o["id"] in keep and (support(o) is None or support(o) in keep)]
     return J
 
 

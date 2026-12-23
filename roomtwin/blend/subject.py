@@ -5,7 +5,7 @@ so a composition score never has to detect a person. Front = -y, origin on the f
 import math
 import bpy, bmesh
 from mathutils import Matrix, Vector, noise
-from .geometry import Mesh, curve, rx
+from .mesh import Mesh, curve, rx
 
 SKIN = {"kind": "skin", "color": "#a87b60"}
 LIPS = {"kind": "skin", "color": "#8f5a4b"}
