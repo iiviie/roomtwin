@@ -1,5 +1,7 @@
 """The steps around the measuring: walls nobody photographed, sheets, the automatic reader, the command line's messages."""
 import json
+import sys
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -234,7 +236,6 @@ def test_an_interrupted_run_goes_on_and_an_interrupted_redo_too(quick, folder, t
 
 
 def test_a_step_that_queues_says_so_and_a_failing_step_shows_its_log(tmp_path, capsys):
-    import sys
     log = tmp_path / "log/x.txt"
     N.run([sys.executable, "-c", "import time; print('[gpulock] waiting for: pid 1', flush=True); time.sleep(3.6); print('[gpulock] acquired', flush=True)"], log)
     assert "waiting for it" in capsys.readouterr().out
@@ -250,3 +251,11 @@ def test_wall_pictures_follow_the_room_and_the_overview_holds_each_photo_once(ro
     (out / "walls_IMG_gone.jpg").write_bytes(b"x")
     cli.main(["wall", str(room.root), "1", "--move", "0.4"])
     assert cv2.imread(str(out / "walls_all.jpg")).shape == first and (out / "plan.png").read_bytes() != plan and not (out / "walls_IMG_gone.jpg").exists()
+
+
+def test_the_pictures_to_check_are_drawn_again_after_the_furniture_step(room, demo, monkeypatch):
+    drawn = []; monkeypatch.setitem(sys.modules, "roomtwin.fit", SimpleNamespace(fit=lambda J, A, V: {**J, "objects": [], "lights": []}))
+    monkeypatch.setattr(overlay, "object_overlays", lambda r, J: drawn.append("objects")); monkeypatch.setattr(overlay, "contact", lambda *a: None)
+    monkeypatch.setattr(overlay, "shell_overlays", lambda r: drawn.append("walls"))
+    spec.save({"schema": spec.SCHEMA, "room": demo["room"]}, room.room_json)
+    assert O.fit(room, {"objects": []}) == 0 and drawn == ["objects", "walls"]

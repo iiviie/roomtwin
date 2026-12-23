@@ -161,8 +161,8 @@ def fit(room, answers):
         J[k] = [o for o in J.get(k, []) if o["id"] not in gone]
     J = run(J, answers, room.views())
     spec.save(J, room.room_json); room.note(fitted=[o["id"] for o in answers["objects"]])
-    from .overlay import contact, object_overlays
-    object_overlays(room, J)
+    from .overlay import contact, object_overlays, shell_overlays
+    object_overlays(room, J); shell_overlays(room)          # the second: size, doors and windows may be new
     contact(sorted(room.overlays.glob("objects_*.jpg")), room.overlays / "all_objects.jpg")
     say(f"\n{len(J['objects'])} objects and {len(J['lights'])} lamps are in {room.room_json}.\nLook at {room.overlays / 'all_objects.jpg'}. Next:  roomtwin blend {room.root}")
     return 0

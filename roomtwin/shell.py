@@ -455,6 +455,7 @@ def plan_png(scene, geo, path, res=0.01):
     V = np.array(geo["polygon_xz"])
     lo = V.min(0) - 0.6
     hi = V.max(0) + 0.6
+    hi[0] = max(hi[0], lo[0] + 6.2)                          # room for the caption above a small room
     W, Hh = int((hi[0] - lo[0]) / res), int((hi[1] - lo[1]) / res)
     img = np.full((Hh, W, 3), 255, np.uint8)
     sel = (P[:, 1] > 0.05) & (P[:, 1] < geo["H"] - 0.1)
