@@ -2,205 +2,50 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>roomtwin viewer</title>
-<link rel="stylesheet" href="style.css?v=8">
-<script type="importmap">
-{
-  "imports": {
-    "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
-    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/",
-    "@sparkjsdev/spark": "https://cdn.jsdelivr.net/npm/@sparkjsdev/spark@2.4.0/dist/spark.module.js"
-  }
-}
-</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Roomtwin</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div id="app">
-  <aside id="panel">
-    <header class="brand">
-      <div class="logo">roomtwin</div>
-      <div class="sub" id="sceneName">loading…</div>
-    </header>
+<aside id="list" aria-label="Planned shots">
+  <header>
+    <h1 id="roomName">Room</h1>
+    <select id="rooms" aria-label="Choose a room" hidden></select>
+  </header>
+  <div id="shots"></div>
+</aside>
 
-    <section>
-      <h2>Scene</h2>
-      <div class="row" id="methodRow" hidden>
-        <label for="methodSel">Reconstruction</label>
-        <select id="methodSel"></select>
-      </div>
-      <div class="seg" id="repSeg" title="What to draw (P cycles through the available ones)">
-        <button data-rep="points" title="Fused metric point cloud (metric.ply)">Points</button>
-        <button data-rep="mesh" title="Fused furniture/room mesh (fused/mesh.glb or .ply)">Mesh</button>
-        <button data-rep="shell" title="Textured walls / floor / ceiling (shell/shell.glb)">Shell</button>
-        <button data-rep="scene" title="Clean room: walls + furniture, holes filled (cleanroom/scene.glb, else shell/scene.glb)">Scene</button>
-        <button data-rep="splat" title="3D Gaussian splat, most photo-like (splat_difix/, else splat/)">Splat</button>
-      </div>
-      <div class="stat" id="repStat">Looking for reconstructions…</div>
-      <div class="checks">
-        <label title="Hide the walls between the camera and the room (dollhouse view from outside)"><input type="checkbox" id="chkXray" checked> X-ray walls</label>
-        <label title="Shell / scene ceiling"><input type="checkbox" id="chkCeiling" checked> Ceiling</label>
-        <button id="btnRescan" class="mini" title="Look again for new mesh / splat / lighting files">Rescan</button>
-      </div>
-      <div class="stat" id="sceneStat">–</div>
-      <div class="row">
-        <label for="ptSize">Point size</label>
-        <input type="range" id="ptSize" min="2" max="40" step="1" value="10">
-        <span class="val" id="ptSizeVal">10 mm</span>
-      </div>
-      <div class="row">
-        <label for="clipY">Ceiling cut</label>
-        <input type="range" id="clipY" min="50" max="400" step="5" value="400">
-        <span class="val" id="clipYVal">off</span>
-      </div>
-      <div class="checks">
-        <label><input type="checkbox" id="chkGrid" checked> Floor grid</label>
-        <label><input type="checkbox" id="chkFrusta" checked> Photo cams</label>
-        <label><input type="checkbox" id="chkRound" checked> Round points</label>
-      </div>
-      <div class="btns">
-        <button id="btnOverview" title="Cut away the ceiling and look at the room from above">Overview</button>
-        <button id="btnInside" title="Stand in the middle of the room at the current height">Inside view</button>
-        <label class="filebtn" title="Open a local .ply point cloud or cameras .json">Open file…<input type="file" id="fileOpen" accept=".ply,.json" multiple hidden></label>
-      </div>
-    </section>
+<main id="stage">
+  <canvas id="view" tabindex="0" aria-label="The room. Drag to look, W A S D to walk."></canvas>
+  <div id="shade" aria-hidden="true"></div>
+  <div id="frame" aria-hidden="true"><svg id="marks" preserveAspectRatio="none"></svg><div id="labels"></div></div>
+  <div id="note" role="status"></div>
+  <div id="badge" aria-hidden="true"></div>
+  <div id="walk" hidden>
+    <div id="stick" aria-label="Walk"><i></i></div>
+    <div><button data-up="1" aria-label="Phone higher">▲</button><button data-up="-1" aria-label="Phone lower">▼</button></div>
+  </div>
+  <div id="loading"><p id="loadText">Opening the room</p><progress id="loadBar" max="1" value="0"></progress></div>
+</main>
 
-    <section id="lightSection" hidden>
-      <h2>Lights</h2>
-      <div class="seg" id="sessSeg" title="Photo session: which lights were on"></div>
-      <div class="checks">
-        <label><input type="checkbox" id="chkLights" checked> Show light sources</label>
-      </div>
-      <ul class="list" id="lightList"></ul>
-      <div class="checks">
-        <label title="Approximate three.js lights at the estimated positions (mesh / shell / scene only)"><input type="checkbox" id="chkPreview"> Preview lighting <span class="tag">approx.</span></label>
-        <label title="Grey material instead of the photo texture, to see where the light falls"><input type="checkbox" id="chkClay"> Neutral clay</label>
-      </div>
-      <div class="row">
-        <label for="lightEv">Exposure</label>
-        <input type="range" id="lightEv" min="-3" max="3" step="0.25" value="0">
-        <span class="val" id="lightEvVal">0 EV</span>
-      </div>
-      <p class="hint" id="lightNote"></p>
-    </section>
+<nav id="tools" aria-label="Camera and guides">
+  <div class="lens" role="group" aria-label="Lens"><button data-lens="0.5x">.5</button><button data-lens="1x">1×</button><button data-lens="2x">2</button></div>
+  <div class="seg" role="group" aria-label="Picture shape"><button data-aspect="16:9" title="Phone sideways"><i class="wide"></i>16:9</button><button data-aspect="9:16" title="Phone upright"><i class="tall"></i>9:16</button></div>
+  <div class="chips">
+    <button id="tThirds" aria-pressed="false">Thirds</button>
+    <button id="tIdea" aria-pressed="false">The idea</button>
+    <button id="tMe" aria-pressed="true">Person</button>
+    <button id="tBefore" aria-pressed="false">Before</button>
+    <button id="tOut" aria-pressed="false">From outside</button>
+  </div>
+</nav>
 
-    <section>
-      <h2>Navigate</h2>
-      <div class="seg" id="modeSeg">
-        <button data-mode="orbit" class="on">Orbit</button>
-        <button data-mode="walk">Walk</button>
-      </div>
-      <div class="row">
-        <label for="camH">Camera height</label>
-        <input type="range" id="camH" min="10" max="300" step="1" value="140">
-        <input type="number" class="num" id="camHNum" min="0" max="400" step="1" value="140"><span class="unit">cm</span>
-      </div>
-      <div class="btns">
-        <button id="btnLevel" title="Pitch to 0° (level tripod head)">Level</button>
-        <button id="btnLock" title="Walk mode: capture the mouse for FPS-style looking (Esc releases)">Mouse-look</button>
-      </div>
-      <p class="hint" id="navHint"></p>
-    </section>
+<section id="plan" aria-label="Floor plan. Drag the phone or the person."><svg id="map"></svg></section>
 
-    <section>
-      <h2>Recording camera</h2>
-      <div class="seg" id="lensSeg">
-        <button data-mm="13">0.5×</button>
-        <button data-mm="26" class="on">1×</button>
-        <button data-mm="52">2×</button>
-      </div>
-      <div class="row">
-        <label for="lensMm">Focal (35 mm eq)</label>
-        <input type="number" class="num wide" id="lensMm" min="8" max="300" step="1" value="26"><span class="unit">mm</span>
-      </div>
-      <div class="seg" id="aspectSeg">
-        <button data-aspect="16:9" class="on" title="Landscape video">16:9</button>
-        <button data-aspect="9:16" title="Portrait video (Reels/Shorts/TikTok)">9:16</button>
-        <button data-aspect="4:3" title="Photo">4:3</button>
-        <button data-aspect="1:1">1:1</button>
-      </div>
-      <div class="checks">
-        <label><input type="checkbox" id="chkThirds" checked> Thirds grid</label>
-      </div>
-      <div class="row">
-        <label for="letterbox">Letterbox</label>
-        <input type="range" id="letterbox" min="0" max="100" step="1" value="82">
-        <span class="val" id="letterboxVal">82%</span>
-      </div>
-      <div class="stat" id="fovStat">–</div>
-    </section>
+<section id="info" aria-live="polite"></section>
 
-    <section>
-      <h2>Shots</h2>
-      <div class="row tight">
-        <input type="text" id="bmName" placeholder="Shot name, e.g. desk wide" maxlength="60">
-        <button id="btnBmSave" class="primary">Save</button>
-      </div>
-      <ul class="list" id="bmList"></ul>
-      <div class="btns">
-        <button id="btnCopyShot" title="Copy a plain-English description of the current shot">Copy description</button>
-        <button id="btnBmExport">Export</button>
-        <label class="filebtn">Import<input type="file" id="bmImport" accept=".json" hidden></label>
-      </div>
-      <textarea id="shotDesc" readonly hidden></textarea>
-    </section>
-
-    <section>
-      <h2>Measure</h2>
-      <div class="btns">
-        <button id="btnMeasure" title="Click two points in the cloud (M)">Measure (M)</button>
-        <button id="btnRef" title="Click a landmark (e.g. the purifier); the camera position is then also shown relative to it (R)">Set landmark (R)</button>
-        <button id="btnClearMeas">Clear</button>
-      </div>
-      <ul class="list" id="measList"></ul>
-    </section>
-
-    <section id="photoSection">
-      <h2>Source photos</h2>
-      <ul class="list" id="camList"><li class="empty">No cameras loaded</li></ul>
-      <div class="row">
-        <label for="photoOpacity">Photo overlay</label>
-        <input type="range" id="photoOpacity" min="0" max="100" step="1" value="50">
-        <span class="val" id="photoOpacityVal">50%</span>
-      </div>
-      <div class="btns">
-        <button id="btnExitPhoto" disabled>Exit photo view</button>
-      </div>
-    </section>
-  </aside>
-
-  <main id="stage">
-    <canvas id="c"></canvas>
-    <img id="photoOverlay" alt="" hidden>
-    <div id="frame"><div id="thirds"><i></i><i></i><i></i><i></i></div><div id="frameTag"></div></div>
-    <div id="labels"></div>
-    <div id="hud"></div>
-    <div id="toolTip" hidden></div>
-    <div id="minimapWrap" title="Click to place the camera, drag to aim it">
-      <canvas id="minimap"></canvas>
-    </div>
-    <div id="pad" title="Hold to move (works in both modes)">
-      <div class="padgrid">
-        <button data-act="turnL" title="Turn left (←)">⟲</button>
-        <button data-act="fwd" title="Forward (W)">▲</button>
-        <button data-act="turnR" title="Turn right (→)">⟳</button>
-        <button data-act="left" title="Step left (A)">◀</button>
-        <button data-act="back" title="Back (S)">▼</button>
-        <button data-act="right" title="Step right (D)">▶</button>
-      </div>
-      <div class="padcol">
-        <button data-act="up" title="Raise camera (E)">H+</button>
-        <button data-act="down" title="Lower camera (Q)">H−</button>
-      </div>
-      <div class="padcol">
-        <button data-act="lookU" title="Tilt up (↑)">↑</button>
-        <button data-act="lookD" title="Tilt down (↓)">↓</button>
-      </div>
-    </div>
-    <div id="toast"></div>
-    <div id="loading"><div class="spinner"></div><div id="loadingText">Loading…</div></div>
-  </main>
-</div>
-<script type="module" src="main.js?v=10"></script>
+<script type="module" src="app.js"></script>
 </body>
 </html>
