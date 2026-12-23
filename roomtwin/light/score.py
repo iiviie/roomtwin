@@ -85,6 +85,8 @@ def measure(W, S):
     white = m["lux"] / np.pi * 1.6                                        # luminance that clips: ~0.7 stop above a white card lit like the face
     Lf = S["skin"] * f[:, FRONT].mean(1) / np.pi; own = W * S["Lsrc"]; bg = W @ S["bg"]; panes = S["inframe"] * S["surface"]
     back = bg @ S["bw"] * (1 - min(1, panes.sum())) + np.minimum(own, white[:, None]) @ panes       # a window or a screen is part of what is behind you
+    if not S["bw"].any():
+        back = Lf                                                         # nothing to be seen around the person: no verdict on it
     m["face_nits"], m["back_nits"] = Lf, back; m["bg_ev"] = np.log2(back / Lf + 1e-9)
     over = lambda L: np.clip(2 * np.log2(np.maximum(L, 1e-9) / white[:, None]), 0, 1)              # burnt out from half a stop above white; a ramp, so that nothing hangs on one lumen
     m["clip"] = over(bg) @ S["bw"] + over(own) @ S["inframe"]

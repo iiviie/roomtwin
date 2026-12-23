@@ -6,7 +6,7 @@ import room1
 from roomtwin import spec
 from roomtwin.light import head as headmodel
 from roomtwin.light.engine import REG, Head, Room, features, rect
-from roomtwin.light.lamps import SCREENS, direction, facing, head_of, lamp_head, make, screens, tilt_of
+from roomtwin.light.lamps import facing, head_of, lamp_head, make, screens, tilt_of
 from roomtwin.light.engine import Light
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, "..", ".."); arg = [a for a in sys.argv[1:] if a[0] != "-"]; what = arg[0] if arg else "demo"
@@ -20,7 +20,7 @@ if what == "room1":                                                    # the com
     ours = [Light(n, rect(p, ax, w, h, 6), lm, 5000, axis=ax) for n, _, p, ax, w, h, lm in defs]; wall = 2
 else:                                                                  # every lamp of a room.json, as roomtwin.light reads it, plus the soft light of the shopping advice
     J = spec.load(os.path.join(ROOT, "rooms", what, "room.json") if what == "demo" else what); rm = Room.from_spec(J); s = J["subject"]; p, yaw = head_of(s); cam = p + 1.6 * facing(yaw + 25)
-    seats = [(p, facing(yaw)), (p, facing(yaw + 180))]; wall = 2; E = [o for o in J["lights"] if o["kind"] in ("tube", "ring", "lamp", "window", "panel")] + screens(J)
+    seats = [(p, facing(yaw)), (p, facing(yaw + 180))]; wall = 2; E = [o for o in J["lights"] if o["kind"] in ("tube", "ring", "lamp", "window", "panel")] + [o for o in screens(J) if "laptop" not in o["id"]]        # the box of a laptop hides its own screen here
     E.append({"id": "soft", "kind": "panel", "round": True, "pos": list(p + .9 * facing(yaw - 40) + [0, .3, 0]), "yaw_deg": yaw + 140, "tilt_deg": 18, "size": [.6, .6], "lumens": 2800, "cct": 5600}); ours = [make(o, rm) for o in E]; defs = []
     for o, L in zip(E, ours):
         c = L.pos.mean(0); sz = o.get("size", spec.LIGHT_SIZE.get(o["kind"])); shape, w, h = {"tube": ("HALF", o.get("length", 1.2), .03), "ring": ("DISK", .3, .3), "lamp": ("DISK", .88 * sz[0], 0)}.get(o["kind"], ("DISK" if o.get("round") else "RECTANGLE", sz[0], sz[1]))
@@ -44,4 +44,5 @@ for i, h in enumerate(heads):
         c = Z["head%d_%s" % (i, nm)]; cy = np.array([(c[q] * area[q]).sum() / area[q].sum() for q in reg.values()]); mine = FT["patch"][j][k[k >= 0]] * np.pi / rm.rho[k[k >= 0]]; cw = Z["probe_" + nm][k >= 0]
         print("%-14s" % ("seat %d %s" % (i + 1, nm)), " ".join("%4.0f /%4.0f " % q for q in zip(FT["face"][j], cy)), "%4.0f /%4.0f" % (np.median(mine), np.median(cw))); al += [(x, y, nm, i) for x, y in zip(FT["face"][j], cy) if y > 3]
 d = np.log2([q[0] for q in al]) - np.log2([q[1] for q in al]); print("%d head regions above 3 lx: median |error| %.2f stop, 90%% %.2f, worst %.2f (%s), bias %+.2f" % (len(d), np.median(abs(d)), np.quantile(abs(d), .9), abs(d).max(), al[int(abs(d).argmax())][2:], d.mean()))
-for nm in n: q = d[[x[2] == nm for x in al]]; print("   %-8s median %.2f  90%% %.2f  bias %+.2f" % (nm, np.median(abs(q)), np.quantile(abs(q), .9), q.mean()))
+for nm in n:
+    q = d[[x[2] == nm for x in al]]; print("   %-8s median %.2f  90%% %.2f  bias %+.2f" % (nm, np.median(abs(q)), np.quantile(abs(q), .9), q.mean()))

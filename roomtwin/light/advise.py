@@ -9,13 +9,13 @@ import numpy as np
 from .. import spec
 from . import words
 from .engine import rect, lux_on, UP
-from .lamps import MOVABLE, direction, head_of, lamp_head, spread, tilt_of
+from .lamps import MOVABLE, direction, lamp_head, spread, tilt_of, turns
 from .score import Camera, catchlight, glasses_glare, join, mirrored, score, stack
 
 GAIN = 3.
 SHELVES = ("desk", "table", "cabinet", "shelf", "stool", "box", "rounded_box")          # a desk lamp can stand on these
 SOFT = {"id": "soft_light", "name": "Soft light", "kind": "panel", "round": True, "size": [.6, .6], "lumens": round(math.pi * 900), "cct": 5600, "cct_range": [2700, 6500],
-        "movable": True, "owned": False, "on": False, "unsure": 1.15}                     # 900 lux at 1 m with its cloth on
+        "movable": True, "owned": False, "on": False, "stand": True, "unsure": 1.15}                     # 900 lux at 1 m with its cloth on
 SOFT_SPEC = ("one soft light, round or square, about 60 cm wide, at least 900 lux at 1 m with its white cloth on, dimmable to 10%, colour adjustable from about 2700 to 6500 K, "
              "colour quality CRI 95 or more, sold as flicker-free, on a stand that reaches 2 m")
 wrap = lambda a: (a + 180) % 360 - 180
@@ -135,7 +135,9 @@ class Search:
                 dx, dz = b[6] * x + b[7] * z, -b[7] * x + b[6] * z; p = np.array([b[0] + dx, top, b[2] + dz]); g = h.pos - p
                 if not .45 < math.hypot(g[0], g[2]) < 1.6 or not self.free(p + [[0, .08, 0], [0, H * .6, 0], [0, H - .05, 0]], .04).all():
                     continue
-                e = {**o, "pos": r2(p), "yaw_deg": round(math.degrees(math.atan2(g[0], g[2]))), "placed": "perch"}; c = lamp_head(e); g = h.pos - c; e["tilt_deg"] = round(-math.degrees(math.asin(g[1] / np.linalg.norm(g))))
+                e = {**o, "pos": r2(p), "yaw_deg": round(math.degrees(math.atan2(g[0], g[2]))), "placed": "perch"}; c = lamp_head(e); g = h.pos - c
+                if turns(o):
+                    e["tilt_deg"] = round(-math.degrees(math.asin(g[1] / np.linalg.norm(g))))
                 if not self.shown(at.cam, np.array([c, p + [0, .05, 0], p + [0, H * .6, 0], p + [0, H - .03, 0]])) and not self.room.blocked(h.pos, c).any():
                     out.append(e)
         return out
@@ -229,7 +231,7 @@ class Search:
     def bounce(self, at):
         """Turn a lamp to a wall or the ceiling where it stands: the lit patch becomes a big soft lamp."""
         out = []
-        for o in self.movable():
+        for o in filter(turns, self.movable()):
             here = next((e for e, w in zip(at.entries[::-1], at.w[::-1]) if e["id"] == o["id"]), o); c = []
             for y, t in itertools.product(range(-180, 180, 30), (-60, -30, 0) if o["kind"] == "lamp" else (-30, 0)):
                 e = {**here, "yaw_deg": round(wrap(here.get("yaw_deg", 0) + y)), "tilt_deg": t, "placed": "bounce"}; p = lamp_head(e) if o["kind"] == "lamp" else np.array(e["pos"]) + [0, e["size"][1] if o["kind"] == "ring" else 0, 0]; g = at.head.pos - p
@@ -314,7 +316,7 @@ def recipe(now, b):
             T = _hit(now.lab, p, direction(lamp["yaw_deg"], tilt_of(lamp))); a2, d2, w2 = at(T[0]); out.append(f"Leave {name} where it is, but turn its light away from you to {T[1]} ({w2}). The lit patch becomes a big soft lamp.")
         elif how == "perch":
             top = next((o for o in J["objects"] if o["kind"] in SHELVES and abs(o["pos"][1] + spec.size_of(o)[1] - lamp["pos"][1]) < .03 and math.hypot(o["pos"][0] - p[0], o["pos"][2] - p[2]) < max(spec.size_of(o))), None)
-            out.append(f"Put {name} on {words.the(top) if top else 'the surface'} {d:.1f} m from your face, {w_}, and turn its head to your face.")
+            out.append(f"Put {name} on {words.the(top) if top else 'the surface'} {d:.1f} m from your face, {w_}" + (", and turn its head to your face." if turns(lamp) else "."))
         else:
             start = f"Buy or borrow {SOFT_SPEC}. Put it" if e["id"] == SOFT["id"] else f"Put {name}"; mid = "Middle of the ring" if lamp["kind"] == "ring" else "Middle of the light"
             out.append((f"{start} where the phone is, so that the phone looks through the middle of the ring: {d:.1f} m from your face." if lamp.get("in_ring") else f"{start} {d:.1f} m from your face, {w_}.") + f" {mid} {p[1]:.2f} m above the floor, {aim}.{power}")
@@ -357,6 +359,8 @@ def watch_out(b):
         lamps = [words.the(e) for l, e in on if mirrored(b.cam, p, l, b.lab.room)]
         out += [f"{words.cap(name)} shows {words.both(lamps)} in the picture. " + ("Close the curtain." if "window" in name else "Cover it, or turn it a little.")] if lamps else []
     glare = [words.the(e) for l, e in on if e.get("placed") in ("stand", "perch") and glasses_glare(l, b.head, b.cam)]
+    if b.lab.room.in_box(b.cam.pos[None], .02)[0] or not spec.inside(b.lab.J, b.cam.pos[0], b.cam.pos[2]):
+        out.append("The phone would be inside a piece of furniture or a wall in this view.")
     return out + ([f"If you wear glasses, {words.both(glare)} will show in them. Raise the lamp or move it further to the side until it is gone."] if glare else [])
 
 
@@ -417,7 +421,7 @@ def advise(lab, view, when=None, style="natural", buy=True):
     if best.total < 97:
         offer(2, "Move a lamp you own", [s for v in views for s in q.move(v)])
     if best.total < 97:
-        offer(3, "Free trick", [*q.bounce(now), q.sheet(best), q.diffuser(best), q.curtain(views[-1])])
+        dim = q.curtain(views[-1]); offer(3, "Free trick", [*q.bounce(now), q.sheet(best), q.diffuser(best), dim, *(q.move(dim) if dim else [])]); views += [dim] * bool(dim and dim is best)
     bought = offer(4, "One purchase", [q.buy(v) for v in views]) if buy and best.total < 97 else None
     main = [r for r in ladder if not r.get("changes_shot")]; score0 = round(now.total)
     if not ladder:

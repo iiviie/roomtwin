@@ -43,7 +43,7 @@ L_ROOM = {"schema": spec.SCHEMA, "room": {"polygon_xz": [[-2, -1], [-1, -1], [-1
                                           "openings": [{"wall": 4, "kind": "door", "s0": .3, "s1": 1.1, "y0": 0, "y1": 2.}]},
           "objects": [{"id": "desk", "kind": "desk", "pos": [.5, 0, -1.65], "size": [1.2, .75, .6]}, {"id": "screen", "kind": "monitor", "pos": [.5, .75, -1.75], "nits": 150, "tags": ["screen_on"]},
                       {"id": "bed", "kind": "bed", "pos": [1.4, 0, .9], "yaw_deg": 12}],
-          "lights": [{"id": "tube", "kind": "tube", "pos": [.5, 2.1, -1.97], "lumens": 1500, "cct": 5500, "on": True}, {"id": "ring", "kind": "ring", "pos": [-.6, 0, .6], "yaw_deg": 130, "size": [.32, 1.4, .32], "lumens": 900, "cct": 4800}],
+          "lights": [{"id": "tube", "kind": "tube", "pos": [.5, 2.1, -1.97], "lumens": 1500, "cct": 5500, "on": True}, {"id": "ring", "kind": "ring", "pos": [-.6, 0, .6], "yaw_deg": 130, "size": [.32, 1.4, .32], "lumens": 900, "cct": 4800, "on": False}],
           "subject": {"pos": [.4, 0, -.6], "yaw_deg": 200, "pose": "seated"}}
 
 
@@ -69,9 +69,11 @@ def test_inner_corner_hides_a_lamp():
 
 
 @pytest.mark.parametrize("o", DEMO["lights"] + [{"id": "p", "kind": "pendant", "pos": [0, 2.6, 0], "lumens": 800}, {"id": "q", "kind": "panel", "pos": [1, 1.5, 1], "yaw_deg": 200, "tilt_deg": 15, "size": [.6, .6], "round": True, "lumens": 2800},
-                                                {"id": "f", "kind": "fairy", "pos": [0, 0, 0], "points": [[-1, 2, -1.6], [0, 1.9, -1.6], [1, 2, -1.6]], "lumens": 40}] + screens(DEMO), ids=lambda o: o["kind"])
+                                                {"id": "f", "kind": "fairy", "pos": [0, 0, 0], "points": [[-1, 2, -1.6], [0, 1.9, -1.6], [1, 2, -1.6]], "lumens": 40}, {"id": "h", "kind": "fairy", "pos": [0, 0, 0], "lumens": 40, "heaps": [{"pos": [.5, .75, .3], "bulbs": 30}]},
+                                                {"id": "s", "kind": "lamp", "style": "shade", "pos": [0, .8, 0], "lumens": 400}, {"id": "m", "kind": "lamp", "style": "mushroom", "pos": [0, .8, 0], "lumens": 400},
+                                                {"id": "d", "kind": "pendant", "style": "shade", "pos": [0, 2.6, 0], "size": [.35, .7, .35], "lumens": 700}] + screens(DEMO), ids=lambda o: o["id"])
 def test_every_kind_of_lamp_puts_its_lumens_into_the_room(o):
-    R = _demo().room; L = make(o, R); R.respond([L]); assert .75 < L.landed < (1.8 if o["id"] == "laptop" else 1.3) and np.isfinite(L.B).all() and R.in_box(L.pos).sum() == 0 and spec.inside(DEMO, L.pos[:, 0], L.pos[:, 2]).all()
+    R = _demo().room; L = make(o, R); R.respond([L]); assert .75 < L.landed < (2.1 if o["id"] == "laptop" else 1.3) and np.isfinite(L.B).all() and R.in_box(L.pos).sum() == 0 and spec.inside(DEMO, L.pos[:, 0], L.pos[:, 2]).all()
 
 
 _lab = []

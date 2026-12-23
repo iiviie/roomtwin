@@ -2,7 +2,7 @@
 import json, math
 import numpy as np
 from .. import spec
-from .engine import Light, Head, Room, disk, line, rect, ring
+from .engine import UP, Head, Light, Room, disk, line, rect, ring
 
 # How wrong the lumens in room.json can be when nobody measured them: the true value lies between lumens / f and lumens * f
 # in 9 cases out of 10. My judgement: LED labels are fairly honest, ring lights are not, daylight changes with the weather.
@@ -28,8 +28,14 @@ def tilt_of(o):
 
 
 def lamp_head(o):
-    """Where the light of a desk lamp comes from: (0, h - 5.5 cm, d * .32) in its own frame, as in the Blender builder."""
-    w, h, d = _size(o); x, z = spec.yaw_xz(o.get("yaw_deg", 0.), 0, d * .32); return np.array([o["pos"][0] + x, o["pos"][1] + h - .055, o["pos"][2] + z])
+    """Where the light of a table lamp comes from, by style, as in roomtwin/blend/lamps.py: a head that reaches forward ("disc", "arm"), or the middle."""
+    w, h, d = _size(o); st = o.get("style", "disc"); up, fwd = {"mushroom": (.87 * h, 0), "shade": (.77 * h, 0)}.get(st, (h - .05, d * .32))
+    x, z = spec.yaw_xz(o.get("yaw_deg", 0.), 0, fwd); return np.array([o["pos"][0] + x, o["pos"][1] + up, o["pos"][2] + z])
+
+
+def turns(o):
+    """Can its light be aimed? A cloth shade or a mushroom lamp cannot."""
+    return o["kind"] in ("ring", "panel") or o["kind"] == "lamp" and o.get("style", "disc") in ("disc", "arm")
 
 
 def _size(o):
@@ -44,14 +50,19 @@ def make(o, room=None):
         return Light(pos=line(p - u, p + u) + .01 * ax, axis=ax, lobe=o.get("beam", "half"), size=(L * .03) ** .5, area=L * .03, **a)
     if k == "ring":                                                  # size[1] = height of the ring centre
         return Light(pos=ring(p + [0, s[1], 0] + .03 * ax, ax, .44 * s[0]), axis=ax, size=.94 * s[0], area=np.pi * .88 * s[0] * .034, **a)
+    if k == "lamp" and o.get("style") == "shade":                    # a cloth shade glows all around
+        return Light(pos=lamp_head(o), lobe="iso", size=.8 * s[0], **a)
     if k == "lamp":
         return Light(pos=ring(lamp_head(o), ax, .4 * s[0], 8), axis=ax, size=.88 * s[0], **a)
-    if k == "pendant":
-        return Light(pos=p - [0, s[1] - s[0] / 2, 0], lobe="iso", size=s[0], **a)
-    if k == "fairy":
-        q = np.array(o["points"], float); n = max(2, min(24, 2 * len(q))); t = np.linspace(0, len(q) - 1, n); i = np.minimum(t.astype(int), max(len(q) - 2, 0))
-        q = q[i] + (t - i)[:, None] * (q[np.minimum(i + 1, len(q) - 1)] - q[i]); bulbs = max(1, np.linalg.norm(np.diff(q, axis=0), axis=1).sum() / o.get("spacing", .09))
-        return Light(pos=q + [0, .03, 0], lobe="iso", size=float(np.linalg.norm(np.ptp(q, 0))) or .1, area=bulbs * np.pi * .005 ** 2, **a)
+    if k == "pendant":                                               # paper globe or bare bulb: all around; metal shade: down
+        st = o.get("style", "globe"); at = p - [0, s[1] - {"globe": s[0] / 2, "shade": 0}.get(st, .045), 0]
+        return Light(pos=ring(at, -UP, .3 * s[0], 8), axis=-UP, size=.8 * s[0], **a) if st == "shade" else Light(pos=at, lobe="iso", size=s[0] if st == "globe" else .07, **a)
+    if k == "fairy":                                                 # the wire, and "heaps" of it lying somewhere; every bulb gives the same
+        q = np.array(o.get("points") or np.zeros((0, 3)), float).reshape(-1, 3); step = np.linalg.norm(np.diff(q, axis=0), axis=1); wire = step.sum() / o.get("spacing", .09); heaps = o.get("heaps", []); n = wire + sum(h.get("bulbs", 45) for h in heaps)
+        run = np.r_[0, np.cumsum(step)]; m = int(np.ceil(24 * wire / n)) if wire else 0; at = (np.arange(m) + .5) / max(m, 1) * run[-1]; P = [np.stack([np.interp(at, run, q[:, i]) for i in range(3)], 1)] if m else []
+        for h in heaps:
+            w, _, d = h.get("size", (.5, .06, .4)); j = max(1, round(24 * h.get("bulbs", 45) / n)); t = np.arange(j) * 2.4; P.append(np.array(h["pos"]) + np.stack([w * .3 * np.cos(t), 0 * t, d * .3 * np.sin(t)], 1))
+        P = np.concatenate(P) if P else p[None]; return Light(pos=P + [0, .03, 0], lobe="iso", size=float(np.linalg.norm(np.ptp(P, 0))) or .1, area=max(n, 1) * np.pi * .005 ** 2, **a)
     if k == "screen":
         return Light(pos=rect(p, ax, s[0], s[1]), axis=ax, size=(s[0] * s[1]) ** .5, area=s[0] * s[1], body=o["body"], surface=True, **a)
     if k == "window" and room is not None:                          # room.json may put the pane inside the wall: light starts 2 cm inside the room
@@ -70,7 +81,7 @@ def screens(J):
             continue
         w, h, d = spec.size_of(o); on = "screen_on" in o.get("tags", ()); nits = float(o.get("nits", 120. if on else 0.)); white = float(o.get("white_nits", max(WHITE_NITS, nits)))
         if o["kind"] == "monitor":
-            ph = o.get("panel_h", w * 9 / 16); size, at, tilt = [w - .014, ph - .018], (0, h - ph / 2, .026), 0.
+            ph, lean = o.get("panel_h", w * 9 / 16), o.get("lean_deg", 0.); size, at, tilt = [w - .014, ph - .018], (0, h - ph / 2, .026 - ph / 2 * math.sin(math.radians(lean))), -lean
         else:
             lean = o.get("open_deg", 105) - 90; c, s = math.cos(math.radians(lean)), math.sin(math.radians(lean)); size, at, tilt = [w - .01, d - .015], (0, .01 + d / 2 * c, -d / 2 - d / 2 * s), -lean
         yaw = o.get("yaw_deg", 0.); x, z = spec.yaw_xz(yaw, at[0], at[2])
@@ -129,7 +140,7 @@ class Lab:
             if p not in self.J.get("light_presets", {}):
                 raise KeyError(f"no light preset called {p!r}; there are: " + ", ".join(self.J.get("light_presets", {})))
             p = self.J["light_presets"][p]
-        return p if p is not None else {"lights": {o["id"]: {"on": o["on"] if isinstance(o.get("on"), bool) else o["kind"] not in ("ring", "panel")} for o in self.J.get("lights", [])}}
+        return p if p is not None else {"lights": {o["id"]: {"on": spec.lit(o)} for o in self.J.get("lights", [])}}
 
     def applied(self, preset, everything=False):
         """-> (entries, weights): the lamps as the preset places them and the share of `lumens` each gives.

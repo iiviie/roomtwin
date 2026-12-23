@@ -74,7 +74,8 @@ class Room:
     def from_spec(cls, J, step=.25, skip=("chair", "office_chair", "stool")):
         """Furniture from spec.boxes. Left out: lamp bodies (their light is separate), seats (they move with the person and are
         dark) and things too small to matter for light, which would only cost time."""
-        kind = {o["id"]: o for o in J.get("objects", [])}; B, own, rho = [], [], []
+        J = {**J, "objects": [_open_laptop(o) for o in J.get("objects", [])]}
+        kind = {o["id"]: o for o in J["objects"]}; B, own, rho = [], [], []
         for b, o in zip(*spec.boxes(J)):
             d = np.sort(2 * b[3:6])
             if o not in kind or kind[o]["kind"] in skip or d[2] < .22 or d[1] < .08:
@@ -108,23 +109,21 @@ class Room:
 
     def crosses(self, p, q, skip=None, eps=1e-3):
         """bool per pair: does the straight line p[i] -> q[i] hit furniture, or a wall of a room with inner corners?"""
-        p = np.asarray(p, np.float32); d = np.asarray(q, np.float32) - p; hit = np.zeros(len(p), bool); live = np.arange(len(p))
-        for k, (b, o) in enumerate(zip(self.boxes.astype(np.float32), self.owner)):
-            if o == skip:
-                continue
-            x, y, z = (p - b[:3]).T; dx, dy, dz = d.T; t0, t1 = 0., 1.
-            for a, v, h in ((b[6] * x - b[7] * z, b[6] * dx - b[7] * dz, b[3]), (y, dy, b[4]), (b[7] * x + b[6] * z, b[7] * dx + b[6] * dz, b[5])):
-                v = 1 / np.where(np.abs(v) < 1e-9, np.float32(1e-9), v); m, r = -a * v, (h - eps) * np.abs(v)
-                t0, t1 = np.maximum(t0, m - r), np.minimum(t1, m + r)
-            hit[live[t0 < t1]] = True
-            if k % 6 == 5:                                                     # drop the lines that are settled
-                m = ~hit[live]; live, p, d = live[m], p[m], d[m]
+        p = np.asarray(p, np.float32); d = np.asarray(q, np.float32) - p; hit = np.zeros(len(p), bool); B = self.boxes.astype(np.float32)
+        if skip is not None:
+            B = B[[o != skip for o in self.owner]]
+        cx, cy, cz, hx, hy, hz, c, s = B.T; n = max(1, 60000 // max(len(B), 1))
+        for k in range(0, len(p) if len(B) else 0, n):                          # all boxes at once, in pieces that fit the processor's cache
+            x, y, z = p[k:k + n, 0, None] - cx, p[k:k + n, 1, None] - cy, p[k:k + n, 2, None] - cz; dx, dy, dz = d[k:k + n, 0, None], d[k:k + n, 1, None], d[k:k + n, 2, None]; t0, t1 = 0., 1.
+            for a, v, h in ((c * x - s * z, c * dx - s * dz, hx), (y, dy, hy), (s * x + c * z, s * dx + c * dz, hz)):
+                v = 1 / np.where(np.abs(v) < 1e-9, np.float32(1e-9), v); m = -a * v; r = (h - eps) * np.abs(v); t0, t1 = np.maximum(t0, m - r), np.minimum(t1, m + r)
+            hit[k:k + n] = (t0 < t1).any(1)
         if not self.convex:
             p, d = p.astype(float), d.astype(float)                            # inner corner: 2D crossing with every wall
             for w in self.walls:
                 n, u = w["n"], w["u"]; a = (p[:, 0] - w["A"][0]) * n[0] + (p[:, 2] - w["A"][1]) * n[1]; v = d[:, 0] * n[0] + d[:, 2] * n[1]
                 t = -a / np.where(np.abs(v) < 1e-9, 1e-9, v); s = (p[:, 0] + t * d[:, 0] - w["A"][0]) * u[0] + (p[:, 2] + t * d[:, 2] - w["A"][1]) * u[1]
-                hit[live[(t > 1e-4) & (t < 1 - 1e-4) & (s > 0) & (s < w["L"])]] = True
+                hit |= (t > 1e-4) & (t < 1 - 1e-4) & (s > 0) & (s < w["L"])
         return hit
 
     def blocked(self, P, Q, skip=None):
@@ -173,6 +172,13 @@ class Room:
             for L, B in zip(todo, self.bounce(self.direct(todo, coarse))):
                 L.B, L.room = B, self
         return np.array([L.B for L in lights]).reshape(-1, len(self.C))
+
+
+def _open_laptop(o):
+    """spec draws a laptop as one block, which would shade the desk like a crate: keyboard and lid instead."""
+    if o["kind"] != "laptop" or "boxes" in o:
+        return o
+    w, h, d = spec.size_of(o); return {**o, "boxes": [(0, 0, 0, w, .018, d), (0, .018, -d / 2, w, h - .018, .012)]}
 
 
 def _grid(o, u, v, step):

@@ -51,12 +51,6 @@ def test_sessions_and_tidy():
     assert "screen" not in [o["id"] for o in spec.for_session(J, tidy=True)["objects"]]
 
 
-def test_a_light_can_be_switched_on_or_off_or_stand_on_something():
-    for v in (True, False, "desk"):
-        J = copy.deepcopy(J0); J["lights"][0]["on"] = v; assert spec.validate(J) == [] and [o["id"] for o in spec.for_session(J)["lights"]] == ["ring"]
-    J["lights"][0]["on"] = "nope"; assert any("does not exist" in b for b in spec.validate(J))
-
-
 @pytest.mark.parametrize("a", [0, 1.85, -20, 44])
 def test_aligned_makes_walls_straight_and_comes_back(a):
     J = turned(J0, a); K, back = spec.aligned(J); P = np.array(K["room"]["polygon_xz"]); E = np.roll(P, -1, 0) - P
@@ -64,3 +58,11 @@ def test_aligned_makes_walls_straight_and_comes_back(a):
     for o, q in zip(J["objects"], K["objects"]):
         assert np.allclose(back(q["pos"][0], q["pos"][2]), (o["pos"][0], o["pos"][2])) and np.isclose(back.yaw(q["yaw_deg"]), o.get("yaw_deg", 0))
     B0, _ = spec.boxes(J); B1, _ = spec.boxes(K); assert np.allclose(np.stack(back(B1[:, 0], B1[:, 2])), B0[:, [0, 2]].T)
+
+
+def test_a_lamp_can_be_off_and_can_stand_on_something():
+    J = copy.deepcopy(J0); J["lights"] += [{"id": "lamp", "kind": "lamp", "pos": [0, .75, -1.6], "lumens": 300, "on": False, "stands_on": "desk"}]
+    assert spec.validate(J) == [] and spec.support(J["lights"][1]) == "desk" and spec.support(J["objects"][1]) == "desk" and spec.support(J["lights"][0]) is None
+    assert not spec.lit(J["lights"][1]) and spec.lit(J["lights"][0])
+    assert [q["id"] for q in spec.for_session(J)["lights"]] == ["ring", "lamp"]
+    J["objects"][0]["tidy"] = "remove"; assert [q["id"] for q in spec.for_session(J, tidy=True)["lights"]] == ["ring"]      # it goes with the desk
