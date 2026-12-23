@@ -48,7 +48,8 @@ def inside():
         for c in real:
             if c.bl_idname[8:] in names:
                 q = type(f"{c.__name__}_{n[1]}", c.__bases__, {k: v for k, v in c.__dict__.items() if k not in ("bl_rna", "bl_options", "__dict__", "__weakref__")} | {"bl_idname": f"{c.bl_idname}_{n[1]}"}); bpy.utils.register_class(q); open_.append(q)
-        s = area().spaces[0]; s.show_region_ui = False; s.show_region_ui = True; area().tag_redraw()
+        region("UI").tag_refresh_ui(); area().tag_redraw()
+        with ctx(): bpy.ops.ed.undo_push(message="look")      # an operator makes Blender lay the sidebar out anew
 
     def everything():
         clean()
@@ -95,7 +96,9 @@ def inside():
     def place():
         yield 2.; only("me"); yield .5
         with ctx(): bpy.ops.room.here("INVOKE_DEFAULT")
-        yield .6; shot("where"); r = region(); click(r.x + r.width * .40, r.y + r.height * .12); yield 1.2; shot("placed"); s = bpy.context.scene; M("core").S.person().rt_pose_ui = "standing"; yield 1.2; op("aim", where="L"); yield 1.; shot("standing"); op("back"); yield 1.; shot("back")
+        yield .6; shot("where"); r = region(); w = win(); x, y = int(r.x + r.width * .40), int(r.y + r.height * .42)
+        for k, v in (("MOUSEMOVE", "NOTHING"), ("LEFTMOUSE", "PRESS"), ("LEFTMOUSE", "RELEASE")): w.event_simulate(type=k, value=v, x=x, y=y); yield .15
+        yield 1.; print("SEE person at", tuple(round(v, 2) for v in M("core").S.person().location), M("live").notes, flush=True); shot("placed"); s = bpy.context.scene; M("core").S.person().rt_pose_ui = "standing"; yield 1.2; op("aim", where="L"); yield 1.; shot("standing"); op("back"); yield 1.; shot("back")
 
     def photos():
         yield 2.; only("shots", "frame", "show"); op("photo"); yield 1.5; shot("photo"); cam().data.show_background_images = True; yield 1.; shot("photo_over"); op("step", d=1); yield 1.; shot("away")

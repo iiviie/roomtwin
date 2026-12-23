@@ -19,9 +19,9 @@ def every(): return [(p, s) for w, a in (("night", "16:9"), ("day", "9:16")) for
 
 
 def test_a_plan_has_different_good_shots_of_every_group():
-    """In the order of the plan: best first, where an idea may outweigh up to 10 points."""
+    """In the order of the plan: a picture of you, then best first, where an idea may outweigh up to 10 points."""
     for p in (planned(), planned("day", "9:16")):
-        S = p["shots"]; assert len(S) >= 4 and all(a["score"] >= b["score"] - 11 for i, a in enumerate(S) for b in S[i:]) and S[0]["score"] >= 85 and {"talk", "desk", "wide", "detail"} <= {s["group"] for s in S} and len({s["name"] for s in S}) == len(S)
+        S = p["shots"]; assert len(S) >= 4 and S[0]["group"] != "detail" and all(a["score"] >= b["score"] - 11 for i, a in enumerate(S) for b in S[i:]) and S[0]["score"] >= 85 and {"talk", "desk", "wide", "detail"} <= {s["group"] for s in S} and len({s["name"] for s in S}) == len(S)
         for i, a in enumerate(S):
             for b in S[:i]: assert np.linalg.norm(np.subtract(a["pos"], b["pos"])) > .15 or np.linalg.norm(np.subtract(a["look_at"], b["look_at"])) > .3
 

@@ -41,7 +41,7 @@ def draw_all():
     Fake.texts = []
     for c in ui.CLASSES[2:]:
         if c.poll(Ctx): c.draw(type("P", (), {"layout": Fake()})(), Ctx)
-    return " | ".join(Fake.texts)
+    return " ".join(Fake.texts)
 
 
 def clock(until, most=60):
@@ -64,7 +64,7 @@ sc.rt_kind = "all"; sc.rt_when, sc.rt_shape = "night", "16:9"; draw_all()
 for o in ops.listed(sc)[:3]:
     show(o); live.now["of"] = None; clock(lambda: live.now["score"] and live.now["exact"] and live.now["of"] == state.key(sc)); q, s = ops.full(o), live.now["score"]; assert abs(s["score"] - q["score"]) <= 1.6, (o.name, s, q["scores"])
 print("TEST the live number is the number of the plan"); t = time.perf_counter(); [state.key(sc) for _ in range(50)]; t = 20 * (time.perf_counter() - t); assert t < 3, t; print(f"TEST a look at the scene takes {t:.2f} ms")
-o = sc.camera; was = o.location.copy(); before = live.now["score"]["score"]; o.location.z += .5; clock(lambda: live.now["score"] and live.now["of"] == state.key(sc) and live.now["exact"]); assert live.changed() and live.now["score"]["score"] < before - 5 and "You changed this frame" in draw_all(); R.back(); assert (o.location - was).length < 1e-5; live._tick(); assert not live.changed(); print("TEST moving the camera changes the points, going back undoes it")
+show(ops.listed(sc)[0]); clock(lambda: live.now["score"] and live.now["exact"] and live.now["of"] == state.key(sc)); o = sc.camera; was = o.location.copy(); before = live.now["score"]["score"]; o.location.z += .5; clock(lambda: live.now["score"] and live.now["of"] == state.key(sc) and live.now["exact"]); after = live.now["score"]["score"]; assert live.changed() and after < before - 5 and "You changed this frame" in draw_all(), (o.name, before, after, live.changed()); R.back(); assert (o.location - was).length < 1e-5; live._tick(); assert not live.changed(); print("TEST moving the camera changes the points, going back undoes it")
 
 eyes = lambda: S.person().matrix_world @ Vector(S.person().data["kp_eyes"]); show(next(o for o in core.shots() if ops.full(o).get("group") == "talk" and ops.full(o)["aspect"] == "16:9"))
 for w, x in (("L", 1 / 3), ("C", .5), ("R", 2 / 3)): R.aim(where=w); v = wv(sc, sc.camera, eyes()); assert abs(v.x - x) < .003 and abs(v.y - .66) < .003

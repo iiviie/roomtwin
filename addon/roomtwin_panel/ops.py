@@ -238,28 +238,32 @@ class ROOM_OT_face(Room, Operator):
 def put_me(sc, x, y):
     p = S.person(); p.location = (x, y, 0)
     if p.hide_render: S.show_person(sc, True)
-    S.bring_chair(sc); stage.settle(sc)
+    S.bring_chair(sc); stage.settle(sc); bpy.context.view_layer.update()
+    from bpy_extras.object_utils import world_to_camera_view as wv
+    v = wv(sc, sc.camera, p.matrix_world @ Vector(p.data["kp_eyes"]))
+    if not (v.z > .2 and .05 < v.x < .95 and .05 < v.y < .97): bpy.ops.room.aim(where="C")      # the phone stays where it is, but looks at you
 
 
 class ROOM_OT_here(Room, Operator):
-    bl_idname = "room.here"; bl_label = "Put me where I click"; bl_description = "Press this, then click on the floor in the picture. If you sit, your chair comes along"
+    bl_idname = "room.here"; bl_label = "Put me where I click"; bl_description = "Shows the room from above. Click on the floor where you want to be. If you sit, your chair comes along; the phone turns to you if you would be out of the picture"
     x: FloatProperty(options={"HIDDEN"}); y: FloatProperty(options={"HIDDEN"})
     def execute(self, ctx): put_me(ctx.scene, self.x, self.y); return {"FINISHED"}
 
     def invoke(self, ctx, event):
-        ctx.window_manager.modal_handler_add(self); ctx.window.cursor_modal_set("CROSSHAIR"); ctx.workspace.status_text_set("Click on the floor where you want to be. Right-click or Esc: leave everything as it is"); live.note("here", "Now click on the floor in the picture. Esc stops."); return {"RUNNING_MODAL"}
+        r = json.loads(ctx.scene["rt_room"]); self.back = core.window.above(ctx.area, [(x, -z) for x, z in r["polygon_xz"]]); ctx.window_manager.modal_handler_add(self); ctx.window.cursor_modal_set("CROSSHAIR"); ctx.workspace.status_text_set("Click on the floor where you want to be. Right-click or Esc: leave everything as it is"); live.note("here", "This is your room from above. Click where you want to be. Esc stops."); return {"RUNNING_MODAL"}
 
-    def end(self, ctx, r): ctx.window.cursor_modal_restore(); ctx.workspace.status_text_set(None); live.note("here", ""); return r
+    def end(self, ctx, r): self.back(); ctx.window.cursor_modal_restore(); ctx.workspace.status_text_set(None); live.note("here", ""); return r
 
     def modal(self, ctx, event):
         from bpy_extras import view3d_utils as vu
         if event.type in ("RIGHTMOUSE", "ESC"): return self.end(ctx, {"CANCELLED"})
         if event.type != "LEFTMOUSE" or event.value != "PRESS": return {"PASS_THROUGH"} if event.type in ("MIDDLEMOUSE", "WHEELUPMOUSE", "WHEELDOWNMOUSE", "TRACKPADPAN", "TRACKPADZOOM") else {"RUNNING_MODAL"}
-        a = ctx.area; r = next(r for r in a.regions if r.type == "WINDOW"); at = event.mouse_x - r.x, event.mouse_y - r.y; o, d = vu.region_2d_to_origin_3d(r, a.spaces[0].region_3d, at), vu.region_2d_to_vector_3d(r, a.spaces[0].region_3d, at)
-        if d.z > -.01: live.note("here", "That is not the floor. Click lower, or press Esc."); return {"RUNNING_MODAL"}
+        a = ctx.area; r = next(r for r in a.regions if r.type == "WINDOW"); u = next((r for r in a.regions if r.type == "UI"), None); over = lambda q: q and q.width > 40 and q.x <= event.mouse_x < q.x + q.width and q.y <= event.mouse_y < q.y + q.height
+        if not over(r) or over(u): self.end(ctx, {"CANCELLED"}); return {"CANCELLED", "PASS_THROUGH"}      # another button was meant
+        at = event.mouse_x - r.x, event.mouse_y - r.y; o, d = vu.region_2d_to_origin_3d(r, a.spaces[0].region_3d, at), vu.region_2d_to_vector_3d(r, a.spaces[0].region_3d, at)
         q = o + d * (-o.z / d.z)
         if not spec.inside({"room": json.loads(ctx.scene["rt_room"])}, q.x, -q.y, .2): live.note("here", "That is too close to a wall, or outside. Click on free floor, or press Esc."); return {"RUNNING_MODAL"}
-        self.x, self.y = q.x, q.y; put_me(ctx.scene, q.x, q.y); return self.end(ctx, {"FINISHED"})
+        self.x, self.y = q.x, q.y; self.end(ctx, {"FINISHED"}); put_me(ctx.scene, q.x, q.y); return {"FINISHED"}
 
 
 # ------------------------------------------------------------------------------------------------ light
@@ -282,7 +286,8 @@ class ROOM_OT_setup(Room, Operator):
         sc = ctx.scene; o = sc.camera; P = json.loads(sc.get("rt_presets", "{}")); A = json.loads(o.get("rt_advice", "{}")); own = o.get("rt_preset")
         if self.i == -1: return bpy.ops.room.back()
         r = A["ladder"][self.i] if self.i >= 0 else {"title": "as it is today", "preset": today(sc)}; n = f"{o.name}: {r['title']}"; P[n] = {**r["preset"], "name": n, "by": "light"}; sc["rt_presets"] = json.dumps(P); S.apply_preset(sc, n)
-        if "view" in r: v = r["view"]; S.place_shot(o, {**full(o), "pos": v["pos"], "look_at": v["look_at"]}); stage.pose(sc, v.get("subject"), o)
+        was = sc.get("rt_setup", -1); moved = 0 <= was < len(A.get("ladder", [])) and "view" in A["ladder"][was]; v = r.get("view") or (A.get("from") if moved else None)      # advice may move the phone and you; the next one is meant for where it was asked
+        if v: S.place_shot(o, {**full(o), **{k: v[k] for k in ("pos", "look_at", "roll_deg", "lens", "aspect") if k in v}}); stage.pose(sc, v.get("subject"), o)
         expose(sc); sc["rt_setup"] = self.i; return {"FINISHED"}
 
 
@@ -297,7 +302,7 @@ class ROOM_OT_advise(Idle, Operator):
             o = bpy.data.objects.get(name)
             if "error" in r: live.note("light", f"That did not work: {r['error']}"); return
             a = r["answer"]
-            if o: o["rt_advice"] = json.dumps({k: a[k] for k in ("ladder", "now")}, default=str)
+            if o: o["rt_advice"] = json.dumps({**{k: a[k] for k in ("ladder", "now")}, "from": {k: v[k] for k in ("pos", "look_at", "roll_deg", "lens", "aspect", "subject") if k in v}}, default=str); sc["rt_setup"] = -1
         live.note("light", ""); live.start("advise", "Trying the lamps", then); h.ask(live.progress, sc, do="advise", view={**v, "name": name}, light=today(sc), when=moment(sc)); return {"FINISHED"}
 
 

@@ -30,6 +30,11 @@ def worth(frame, lit):
     return np.sqrt(np.maximum(frame, 0) * np.maximum(lit, 0))
 
 
+def lead(L, group):
+    """The list opens with a picture of you; one of things is an extra, however good it is."""
+    i = next((i for i, f in enumerate(L) if group(f) != "detail"), 0); return L[i:i + 1] + L[:i] + L[i + 1:]
+
+
 #            first look per kind, polish (seeds, difference, rounds, shakes), last two numbers unused: compose/search.py
 PLAN = 8000, ((140, .4, 4, 16), (60, .45, 6, 24)), 0, 0
 
@@ -157,7 +162,7 @@ class Director:
         left = sorted((f for f in done if not any(f is c for c in chosen)), key=lambda f: -f["rank"]); chosen += self.differ(left, k - len(chosen), chosen)
         for f in chosen:                           # the light was searched in the room as it is; its number is that of the room as it will be, with the chores done
             if f["shot"]["dress"]: was = f["total"]; f["light"] = light_of(f["J"], f["shot"])[0]; f["total"] = float(worth(f["frame"], f["light"])); f["rank"] += f["total"] - was
-        return sorted(chosen, key=lambda f: -f["rank"])      # as they were chosen: a picture with an idea before a correct but empty one with two points more
+        return lead(sorted(chosen, key=lambda f: -f["rank"]), lambda f: f["group"])      # as they were chosen: a picture with an idea before a correct but empty one with two points more
 
     def differ(self, D, n, have):
         """The n best of the finalists D that are different pictures from each other and from `have`. One more person standing before the same wall has to be better by a few points than somebody on a chair or before another wall."""

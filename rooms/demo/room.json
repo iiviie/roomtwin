@@ -1597,88 +1597,6 @@
    "note": "ultra wide from the door corner"
   },
   {
-   "name": "Detail: the things on the desk, bookshelf and desk lamp behind",
-   "pos": [
-    -0.675,
-    0.994,
-    -0.17
-   ],
-   "look_at": [
-    0.046,
-    0.979,
-    -1.154
-   ],
-   "lens": "0.5x",
-   "aspect": "16:9",
-   "subject": null,
-   "shot": "BROLL",
-   "hero": "on:desk",
-   "moves": {
-    "chair": {
-     "absent": true
-    }
-   },
-   "phone": {
-    "height_cm": 99,
-    "distance_m": 1.22,
-    "tilt_deg": -0.7,
-    "support": "tripod"
-   },
-   "preset": "Detail: the things on the desk, bookshelf and desk lamp behind",
-   "exposure": -1.85,
-   "score": 95,
-   "scores": {
-    "frame": 96,
-    "light": 93
-   },
-   "steady": 93.2,
-   "dress": [],
-   "idea": {
-    "name": "depth in three layers",
-    "why": "Something is near the lens, the thing in the middle and the room behind: three distances make a flat picture look deep.",
-    "guides": [
-     {
-      "kind": "rect",
-      "xy": [
-       [
-        0.006,
-        0.656
-       ],
-       [
-        0.547,
-        0.656
-       ],
-       [
-        0.547,
-        0.922
-       ],
-       [
-        0.006,
-        0.922
-       ]
-      ],
-      "label": "near: desk"
-     }
-    ]
-   },
-   "steps": [
-    "Put the chair out of the picture, behind the phone.",
-    "Put the tripod 80 cm beside the bed, 85 cm in front of the desk: lens 99 cm above the floor, 1.2 m from the things on the desk.",
-    "Use the 0.5x lens, phone sideways, level.",
-    "Put the ring light 1.2 m from the desk, to the left, 10 degrees round from the phone (left and right as you see them from behind the phone). Middle of the ring 1.22 m above the floor, tilted down so that it points at the desk. Full power. (I assume its stand goes from 0.8 to 1.6 m.)",
-    "Tap and hold on the things on the desk on the phone's screen until it says that focus and exposure are locked; else the brightness jumps while you film."
-   ],
-   "why": [
-    "Something is near the lens, the thing in the middle and the room behind: three distances make a flat picture look deep.",
-    "The bookshelf behind it gives the picture some character.",
-    "Enough light on the desk: 290 lux, ISO 210, so a clean picture."
-   ],
-   "but": "The mirror shows the tube light in the picture. Cover it, or turn it a little.",
-   "group": "detail",
-   "when": "night",
-   "by": "direct"
-  },
-  {
    "name": "Chest-up on the chair, bookshelf behind",
    "pos": [
     1.161,
@@ -1788,6 +1706,88 @@
    ],
    "but": "Your outline comes close to the colours behind you.",
    "group": "talk",
+   "when": "night",
+   "by": "direct"
+  },
+  {
+   "name": "Detail: the things on the desk, bookshelf and desk lamp behind",
+   "pos": [
+    -0.675,
+    0.994,
+    -0.17
+   ],
+   "look_at": [
+    0.046,
+    0.979,
+    -1.154
+   ],
+   "lens": "0.5x",
+   "aspect": "16:9",
+   "subject": null,
+   "shot": "BROLL",
+   "hero": "on:desk",
+   "moves": {
+    "chair": {
+     "absent": true
+    }
+   },
+   "phone": {
+    "height_cm": 99,
+    "distance_m": 1.22,
+    "tilt_deg": -0.7,
+    "support": "tripod"
+   },
+   "preset": "Detail: the things on the desk, bookshelf and desk lamp behind",
+   "exposure": -1.85,
+   "score": 95,
+   "scores": {
+    "frame": 96,
+    "light": 93
+   },
+   "steady": 93.2,
+   "dress": [],
+   "idea": {
+    "name": "depth in three layers",
+    "why": "Something is near the lens, the thing in the middle and the room behind: three distances make a flat picture look deep.",
+    "guides": [
+     {
+      "kind": "rect",
+      "xy": [
+       [
+        0.006,
+        0.656
+       ],
+       [
+        0.547,
+        0.656
+       ],
+       [
+        0.547,
+        0.922
+       ],
+       [
+        0.006,
+        0.922
+       ]
+      ],
+      "label": "near: desk"
+     }
+    ]
+   },
+   "steps": [
+    "Put the chair out of the picture, behind the phone.",
+    "Put the tripod 80 cm beside the bed, 85 cm in front of the desk: lens 99 cm above the floor, 1.2 m from the things on the desk.",
+    "Use the 0.5x lens, phone sideways, level.",
+    "Put the ring light 1.2 m from the desk, to the left, 10 degrees round from the phone (left and right as you see them from behind the phone). Middle of the ring 1.22 m above the floor, tilted down so that it points at the desk. Full power. (I assume its stand goes from 0.8 to 1.6 m.)",
+    "Tap and hold on the things on the desk on the phone's screen until it says that focus and exposure are locked; else the brightness jumps while you film."
+   ],
+   "why": [
+    "Something is near the lens, the thing in the middle and the room behind: three distances make a flat picture look deep.",
+    "The bookshelf behind it gives the picture some character.",
+    "Enough light on the desk: 290 lux, ISO 210, so a clean picture."
+   ],
+   "but": "The mirror shows the tube light in the picture. Cover it, or turn it a little.",
+   "group": "detail",
    "when": "night",
    "by": "direct"
   },
@@ -2256,88 +2256,6 @@
    "by": "direct"
   },
   {
-   "name": "Detail: the things on the desk, plant and desk lamp behind, upright",
-   "pos": [
-    0.935,
-    1.204,
-    -0.612
-   ],
-   "look_at": [
-    -0.184,
-    1.003,
-    -1.383
-   ],
-   "lens": "1x",
-   "aspect": "9:16",
-   "subject": null,
-   "shot": "BROLL",
-   "hero": "on:desk",
-   "moves": {
-    "chair": {
-     "absent": true
-    }
-   },
-   "phone": {
-    "height_cm": 120,
-    "distance_m": 1.37,
-    "tilt_deg": -8.4,
-    "support": "tripod"
-   },
-   "preset": "Detail: the things on the desk, plant and desk lamp behind, upright",
-   "exposure": -2.09,
-   "score": 99,
-   "scores": {
-    "frame": 100,
-    "light": 98
-   },
-   "steady": 98.2,
-   "dress": [],
-   "idea": {
-    "name": "depth in three layers",
-    "why": "Something is near the lens, the thing in the middle and the room behind: three distances make a flat picture look deep.",
-    "guides": [
-     {
-      "kind": "rect",
-      "xy": [
-       [
-        0.2,
-        0.716
-       ],
-       [
-        0.994,
-        0.716
-       ],
-       [
-        0.994,
-        0.994
-       ],
-       [
-        0.2,
-        0.994
-       ]
-      ],
-      "label": "near: desk"
-     }
-    ]
-   },
-   "steps": [
-    "Put the tripod 60 cm in front of the wardrobe, 65 cm right of the desk: lens 120 cm above the floor, 1.4 m from the things on the desk.",
-    "Use the 1x lens, phone upright, tilted 8 degrees down.",
-    "Turn the tube light off.",
-    "Put the ring light 0.9 m from the desk, to the left, 40 degrees round from the phone (left and right as you see them from behind the phone). Middle of the ring 1.18 m above the floor, tilted down so that it points at the desk. Full power. (I assume its stand goes from 0.8 to 1.6 m.)",
-    "Tap and hold on the things on the desk on the phone's screen until it says that focus and exposure are locked; else the brightness jumps while you film."
-   ],
-   "why": [
-    "Something is near the lens, the thing in the middle and the room behind: three distances make a flat picture look deep.",
-    "The edges of the furniture and the room run towards it, and the eye follows lines.",
-    "Enough light on the desk: 340 lux, ISO 94, so a clean picture."
-   ],
-   "but": "",
-   "group": "detail",
-   "when": "night",
-   "by": "direct"
-  },
-  {
    "name": "Wide standing by the desk, plant and desk lamp behind, upright",
    "pos": [
     1.447,
@@ -2463,6 +2381,88 @@
    ],
    "but": "If you wear glasses, the ring light will show in them. Raise the lamp or move it further to the side until it is gone.",
    "group": "wide",
+   "when": "night",
+   "by": "direct"
+  },
+  {
+   "name": "Detail: the things on the desk, plant and desk lamp behind, upright",
+   "pos": [
+    0.935,
+    1.204,
+    -0.612
+   ],
+   "look_at": [
+    -0.184,
+    1.003,
+    -1.383
+   ],
+   "lens": "1x",
+   "aspect": "9:16",
+   "subject": null,
+   "shot": "BROLL",
+   "hero": "on:desk",
+   "moves": {
+    "chair": {
+     "absent": true
+    }
+   },
+   "phone": {
+    "height_cm": 120,
+    "distance_m": 1.37,
+    "tilt_deg": -8.4,
+    "support": "tripod"
+   },
+   "preset": "Detail: the things on the desk, plant and desk lamp behind, upright",
+   "exposure": -2.09,
+   "score": 99,
+   "scores": {
+    "frame": 100,
+    "light": 98
+   },
+   "steady": 98.2,
+   "dress": [],
+   "idea": {
+    "name": "depth in three layers",
+    "why": "Something is near the lens, the thing in the middle and the room behind: three distances make a flat picture look deep.",
+    "guides": [
+     {
+      "kind": "rect",
+      "xy": [
+       [
+        0.2,
+        0.716
+       ],
+       [
+        0.994,
+        0.716
+       ],
+       [
+        0.994,
+        0.994
+       ],
+       [
+        0.2,
+        0.994
+       ]
+      ],
+      "label": "near: desk"
+     }
+    ]
+   },
+   "steps": [
+    "Put the tripod 60 cm in front of the wardrobe, 65 cm right of the desk: lens 120 cm above the floor, 1.4 m from the things on the desk.",
+    "Use the 1x lens, phone upright, tilted 8 degrees down.",
+    "Turn the tube light off.",
+    "Put the ring light 0.9 m from the desk, to the left, 40 degrees round from the phone (left and right as you see them from behind the phone). Middle of the ring 1.18 m above the floor, tilted down so that it points at the desk. Full power. (I assume its stand goes from 0.8 to 1.6 m.)",
+    "Tap and hold on the things on the desk on the phone's screen until it says that focus and exposure are locked; else the brightness jumps while you film."
+   ],
+   "why": [
+    "Something is near the lens, the thing in the middle and the room behind: three distances make a flat picture look deep.",
+    "The edges of the furniture and the room run towards it, and the eye follows lines.",
+    "Enough light on the desk: 340 lux, ISO 94, so a clean picture."
+   ],
+   "but": "",
+   "group": "detail",
    "when": "night",
    "by": "direct"
   },
@@ -2907,87 +2907,6 @@
    "by": "direct"
   },
   {
-   "name": "Detail: the things on the desk, bookshelf behind, by day",
-   "pos": [
-    -0.573,
-    0.967,
-    -0.504
-   ],
-   "look_at": [
-    -0.106,
-    0.949,
-    -1.24
-   ],
-   "lens": "0.5x",
-   "aspect": "16:9",
-   "subject": null,
-   "shot": "BROLL",
-   "hero": "on:desk",
-   "moves": {
-    "chair": {
-     "absent": true
-    }
-   },
-   "phone": {
-    "height_cm": 97,
-    "distance_m": 0.87,
-    "tilt_deg": -1.2,
-    "support": "tripod"
-   },
-   "preset": "Detail: the things on the desk, bookshelf behind, by day",
-   "exposure": -2.39,
-   "score": 99,
-   "scores": {
-    "frame": 98,
-    "light": 100
-   },
-   "steady": 96.1,
-   "dress": [],
-   "idea": {
-    "name": "depth in three layers",
-    "why": "Something is near the lens, the thing in the middle and the room behind: three distances make a flat picture look deep.",
-    "guides": [
-     {
-      "kind": "rect",
-      "xy": [
-       [
-        0.009,
-        0.689
-       ],
-       [
-        0.675,
-        0.689
-       ],
-       [
-        0.675,
-        0.983
-       ],
-       [
-        0.009,
-        0.983
-       ]
-      ],
-      "label": "near: desk"
-     }
-    ]
-   },
-   "steps": [
-    "Put the chair out of the picture, behind the phone.",
-    "Put the tripod 50 cm in front of the desk, 1.0 m from the plant: lens 97 cm above the floor, 0.9 m from the things on the desk.",
-    "Use the 0.5x lens, phone sideways, level.",
-    "Tap and hold on the things on the desk on the phone's screen until it says that focus and exposure are locked; else the brightness jumps while you film."
-   ],
-   "why": [
-    "Something is near the lens, the thing in the middle and the room behind: three distances make a flat picture look deep.",
-    "The bookshelf behind it gives the picture some character.",
-    "Enough light on the desk: 420 lux, ISO 140, so a clean picture."
-   ],
-   "but": "",
-   "group": "detail",
-   "when": "day",
-   "by": "direct"
-  },
-  {
    "name": "Chest-up on the chair, bookshelf behind, by day",
    "pos": [
     -0.688,
@@ -3097,6 +3016,87 @@
    ],
    "but": "One side of the picture is much heavier than the other.",
    "group": "talk",
+   "when": "day",
+   "by": "direct"
+  },
+  {
+   "name": "Detail: the things on the desk, bookshelf behind, by day",
+   "pos": [
+    -0.573,
+    0.967,
+    -0.504
+   ],
+   "look_at": [
+    -0.106,
+    0.949,
+    -1.24
+   ],
+   "lens": "0.5x",
+   "aspect": "16:9",
+   "subject": null,
+   "shot": "BROLL",
+   "hero": "on:desk",
+   "moves": {
+    "chair": {
+     "absent": true
+    }
+   },
+   "phone": {
+    "height_cm": 97,
+    "distance_m": 0.87,
+    "tilt_deg": -1.2,
+    "support": "tripod"
+   },
+   "preset": "Detail: the things on the desk, bookshelf behind, by day",
+   "exposure": -2.39,
+   "score": 99,
+   "scores": {
+    "frame": 98,
+    "light": 100
+   },
+   "steady": 96.1,
+   "dress": [],
+   "idea": {
+    "name": "depth in three layers",
+    "why": "Something is near the lens, the thing in the middle and the room behind: three distances make a flat picture look deep.",
+    "guides": [
+     {
+      "kind": "rect",
+      "xy": [
+       [
+        0.009,
+        0.689
+       ],
+       [
+        0.675,
+        0.689
+       ],
+       [
+        0.675,
+        0.983
+       ],
+       [
+        0.009,
+        0.983
+       ]
+      ],
+      "label": "near: desk"
+     }
+    ]
+   },
+   "steps": [
+    "Put the chair out of the picture, behind the phone.",
+    "Put the tripod 50 cm in front of the desk, 1.0 m from the plant: lens 97 cm above the floor, 0.9 m from the things on the desk.",
+    "Use the 0.5x lens, phone sideways, level.",
+    "Tap and hold on the things on the desk on the phone's screen until it says that focus and exposure are locked; else the brightness jumps while you film."
+   ],
+   "why": [
+    "Something is near the lens, the thing in the middle and the room behind: three distances make a flat picture look deep.",
+    "The bookshelf behind it gives the picture some character.",
+    "Enough light on the desk: 420 lux, ISO 140, so a clean picture."
+   ],
+   "but": "",
+   "group": "detail",
    "when": "day",
    "by": "direct"
   },
@@ -3576,109 +3576,6 @@
    "by": "direct"
   },
   {
-   "name": "Detail: the things on the desk, bookshelf behind, upright, by day",
-   "pos": [
-    -1.25,
-    0.953,
-    -0.551
-   ],
-   "look_at": [
-    -0.226,
-    1.066,
-    -1.293
-   ],
-   "lens": "0.5x",
-   "aspect": "9:16",
-   "subject": null,
-   "shot": "BROLL",
-   "hero": "on:desk",
-   "moves": {
-    "chair": {
-     "absent": true
-    }
-   },
-   "phone": {
-    "height_cm": 95,
-    "distance_m": 1.27,
-    "tilt_deg": 5.1,
-    "support": "tripod"
-   },
-   "preset": "Detail: the things on the desk, bookshelf behind, upright, by day",
-   "exposure": -2.9,
-   "score": 97,
-   "scores": {
-    "frame": 95,
-    "light": 99
-   },
-   "steady": 90.4,
-   "dress": [],
-   "idea": {
-    "name": "depth in three layers",
-    "why": "Something is near the lens, the thing in the middle and the room behind: three distances make a flat picture look deep.",
-    "guides": [
-     {
-      "kind": "rect",
-      "xy": [
-       [
-        0.006,
-        0.625
-       ],
-       [
-        0.628,
-        0.625
-       ],
-       [
-        0.628,
-        0.787
-       ],
-       [
-        0.006,
-        0.787
-       ]
-      ],
-      "label": "near: desk"
-     },
-     {
-      "kind": "rect",
-      "xy": [
-       [
-        0.839,
-        0.412
-       ],
-       [
-        0.989,
-        0.412
-       ],
-       [
-        0.989,
-        0.628
-       ],
-       [
-        0.839,
-        0.628
-       ]
-      ],
-      "label": "far: mirror"
-     }
-    ]
-   },
-   "steps": [
-    "Put the tripod 45 cm in front of the desk, 50 cm from the plant: lens 95 cm above the floor, 1.3 m from the things on the desk.",
-    "Use the 0.5x lens, phone upright, tilted 5 degrees up.",
-    "Put the ring light 1.2 m from the desk, to the right, 60 degrees round from the phone (left and right as you see them from behind the phone). Middle of the ring 1.60 m above the floor, tilted down so that it points at the desk. Full power. (I assume its stand goes from 0.8 to 1.6 m.)",
-    "Tap and hold on the things on the desk on the phone's screen until it says that focus and exposure are locked; else the brightness jumps while you film."
-   ],
-   "why": [
-    "Something is near the lens, the thing in the middle and the room behind: three distances make a flat picture look deep.",
-    "The bookshelf behind it gives the picture some character.",
-    "Enough light on the desk: 600 lux, ISO 100, so a clean picture."
-   ],
-   "but": "",
-   "group": "detail",
-   "when": "day",
-   "by": "direct"
-  },
-  {
    "name": "Wide standing by the desk, bookshelf behind, upright, by day",
    "pos": [
     -1.291,
@@ -3802,6 +3699,109 @@
    ],
    "but": "Set it up with care: a few centimetres off cost about 6 points.",
    "group": "wide",
+   "when": "day",
+   "by": "direct"
+  },
+  {
+   "name": "Detail: the things on the desk, bookshelf behind, upright, by day",
+   "pos": [
+    -1.25,
+    0.953,
+    -0.551
+   ],
+   "look_at": [
+    -0.226,
+    1.066,
+    -1.293
+   ],
+   "lens": "0.5x",
+   "aspect": "9:16",
+   "subject": null,
+   "shot": "BROLL",
+   "hero": "on:desk",
+   "moves": {
+    "chair": {
+     "absent": true
+    }
+   },
+   "phone": {
+    "height_cm": 95,
+    "distance_m": 1.27,
+    "tilt_deg": 5.1,
+    "support": "tripod"
+   },
+   "preset": "Detail: the things on the desk, bookshelf behind, upright, by day",
+   "exposure": -2.9,
+   "score": 97,
+   "scores": {
+    "frame": 95,
+    "light": 99
+   },
+   "steady": 90.4,
+   "dress": [],
+   "idea": {
+    "name": "depth in three layers",
+    "why": "Something is near the lens, the thing in the middle and the room behind: three distances make a flat picture look deep.",
+    "guides": [
+     {
+      "kind": "rect",
+      "xy": [
+       [
+        0.006,
+        0.625
+       ],
+       [
+        0.628,
+        0.625
+       ],
+       [
+        0.628,
+        0.787
+       ],
+       [
+        0.006,
+        0.787
+       ]
+      ],
+      "label": "near: desk"
+     },
+     {
+      "kind": "rect",
+      "xy": [
+       [
+        0.839,
+        0.412
+       ],
+       [
+        0.989,
+        0.412
+       ],
+       [
+        0.989,
+        0.628
+       ],
+       [
+        0.839,
+        0.628
+       ]
+      ],
+      "label": "far: mirror"
+     }
+    ]
+   },
+   "steps": [
+    "Put the tripod 45 cm in front of the desk, 50 cm from the plant: lens 95 cm above the floor, 1.3 m from the things on the desk.",
+    "Use the 0.5x lens, phone upright, tilted 5 degrees up.",
+    "Put the ring light 1.2 m from the desk, to the right, 60 degrees round from the phone (left and right as you see them from behind the phone). Middle of the ring 1.60 m above the floor, tilted down so that it points at the desk. Full power. (I assume its stand goes from 0.8 to 1.6 m.)",
+    "Tap and hold on the things on the desk on the phone's screen until it says that focus and exposure are locked; else the brightness jumps while you film."
+   ],
+   "why": [
+    "Something is near the lens, the thing in the middle and the room behind: three distances make a flat picture look deep.",
+    "The bookshelf behind it gives the picture some character.",
+    "Enough light on the desk: 600 lux, ISO 100, so a clean picture."
+   ],
+   "but": "",
+   "group": "detail",
    "when": "day",
    "by": "direct"
   },
