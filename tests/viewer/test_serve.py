@@ -1,5 +1,5 @@
 """The small server: hands out only the page and the prepared rooms, answers score questions, refuses other addresses."""
-import http.client, json, pathlib, sys, threading, http.server
+import http.client, json, pathlib, sys, threading, types, http.server
 import pytest
 REPO = pathlib.Path(__file__).resolve().parents[2]; sys.path[:0] = [str(REPO), str(REPO / "viewer")]
 import serve
@@ -23,6 +23,11 @@ def test_files(web):
 
 def test_other_names_for_this_computer_are_refused(web):
     ask, _ = web; assert ask("/", Host="evil.example")[0] == 403; assert ask("/api/score", {"room": "demo", "view": {}}, Origin="https://evil.example")[0] == 403
+
+
+def test_the_phone_gets_in_only_when_asked_for():
+    ok = lambda host, lan, origin=None: bool(serve.Handler.ours(types.SimpleNamespace(headers={"Host": host, **({"Origin": origin} if origin else {})}, server=types.SimpleNamespace(lan=lan))))
+    assert not ok("192.168.1.5:8770", None) and ok("192.168.1.5:8770", "192.168.1.5") and ok("my-mac.local:8770", "192.168.1.5"); assert not ok("evil.example:8770", "192.168.1.5") and not ok("192.168.1.5:8770", "192.168.1.5", "http://evil.example")
 
 
 def test_score(web):
