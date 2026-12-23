@@ -52,11 +52,11 @@
   },
   "floor_mat": {
    "kind": "wood_planks",
-   "color": "#926d49",
+   "color": "#8d6644",
    "plank_w": 0.185,
    "plank_l": 1.205,
    "rough": 0.3,
-   "contrast": 0.3
+   "contrast": 0.42
   },
   "floor_dir_deg": 1.85,
   "skirting": 0.09,
@@ -1644,7 +1644,7 @@
    },
    "mat": {
     "kind": "plastic",
-    "color": "#6b3a1c",
+    "color": "#532d17",
     "rough": 0.16
    },
    "mat2": {
