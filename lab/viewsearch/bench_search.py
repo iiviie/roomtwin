@@ -137,7 +137,7 @@ def summarise(room, a, ctx, refined=False):
 
 
 REF = ((1024, .3, 8, 48), (512, .4, 8, 48), (128, .5, 12, 48)), (15, 96)
-VARIANTS = (("ours_quick", 3000, QUICK), ("ours", 20000, PLAN), ("ours_slow", 50000, SLOW))     # name, renders on the grid, polishing plan
+VARIANTS = (("ours_quick", 3000, QUICK), ("ours", 100000, PLAN), ("ours_slow", None, SLOW))     # name, renders on the grid, polishing plan
 
 
 def main():
@@ -147,7 +147,7 @@ def main():
     a = ap.parse_args()
     nb.set_num_threads(a.threads)
     res = json.load(open(a.out)) if os.path.exists(a.out) else {}
-    search(make_room(99)); search(make_room(99), mode="exact")                       # compile
+    search(make_room(99)); search(make_room(99), robust=True)                       # compile
     f = lambda s: np.round(np.asarray(s, float), 4).tolist()
     for s in a.rooms:
         room, row = make_room(s), res.get(str(s), {})
@@ -157,15 +157,22 @@ def main():
             for _ in range(3):
                 r = search(room, budget=b, plan=k); ts.append(r["T"]["total"])
             row[name] = dict(info=r["info"], sec=float(np.median(ts)), T=r["T"], grid=f(r["grid_score"]), scores=f(r["shots"].score))
-        r = search(room, mode="exact")
+        r = search(room, budget=None)
         row["exact"] = dict(info=r["info"], sec=r["T"]["total"], grid=f(r["grid_score"]), scores=f(r["shots"].score))
-        n = 20000 + row["ours"]["info"]["refine_renders"]
+        ts = []
+        for _ in range(3):
+            r = search(room, robust=True); ts.append(r["T"]["total"])
+        ctx = Ctx(room); plain = search(room)["shots"]
+        row["forgiving"] = dict(info=r["info"], sec=float(np.median(ts)), grid=f(r["grid_score"]), scores=f(np.sort(ctx.score(r["shots"].P).score)[::-1]),
+                                mean=float(sloppy(ctx, r["shots"].P, 256, seed=7)[0].mean()), p10=float(sloppy(ctx, r["shots"].P, 256, seed=7)[1].mean()),
+                                plain_mean=float(sloppy(ctx, plain.P, 256, seed=7)[0].mean()), plain_p10=float(sloppy(ctx, plain.P, 256, seed=7)[1].mean()))
+        n = row["ours"]["info"]["rendered"] + row["ours"]["info"]["refine_renders"]
         reps = {k: [] for k in ("naive_random", "random", "random_refined", "cma", "mapelites")}
         for rep in range(3):
             rng = np.random.default_rng(100 + rep); ctx = Ctx(room)
             t = time.perf_counter(); x, hit = naive_random(room, n, rng, ctx); reps["naive_random"].append((summarise(room, x, ctx), time.perf_counter() - t)); row["naive_face_in_frame"] = hit
             t = time.perf_counter(); x = ctx.score(random_closed(room, n, rng)); reps["random"].append((summarise(room, x, ctx), time.perf_counter() - t))
-            t = time.perf_counter(); x = ctx.score(random_closed(room, 20000, rng)); x = x[x.score > 0]; reps["random_refined"].append((summarise(room, x, ctx, True), time.perf_counter() - t))
+            t = time.perf_counter(); x = ctx.score(random_closed(room, row["ours"]["info"]["rendered"], rng)); x = x[x.score > 0]; reps["random_refined"].append((summarise(room, x, ctx, True), time.perf_counter() - t))
             t = time.perf_counter(); x = run_cma(room, n, rng, ctx); reps["cma"].append((summarise(room, x, ctx), time.perf_counter() - t))
             t = time.perf_counter(); x = run_mapelites(room, n, rng, ctx); reps["mapelites"].append((summarise(room, x, ctx), time.perf_counter() - t))
         for k, v in reps.items():
@@ -179,7 +186,7 @@ def main():
         B = row.get("brute")
         print(f"\nroom {s}: {room.n} boxes, {row['area']:.1f} m2, load {row['load']:.0f}")
         if B: print(f"  brute    {B['feasible'] / 1e6:.1f} M renders {B['sec']:.0f} s ({B['us_per_view']:.1f} us each)  best {B['scores'][0]:.4f} mean6 {np.mean(B['scores']):.4f} | refined {B['refined'][0]:.4f} {np.mean(B['refined']):.4f}")
-        for k in ("ours_quick", "ours", "ours_slow", "exact", "random_refined", "random", "mapelites", "cma", "naive_random"):
+        for k in ("ours_quick", "ours", "ours_slow", "forgiving", "exact", "random_refined", "random", "mapelites", "cma", "naive_random"):
             q = row[k]
             print(f"  {k:14s} {q['sec']:6.2f} s  best {q['scores'][0]:.4f} mean6 {np.mean(q['scores']):.4f}" + (f"  grid-only {q['grid'][0]:.4f} {np.mean(q['grid']):.4f}  rendered {q['info']['rendered']}" if "grid" in q else ""), flush=True)
 

@@ -225,14 +225,33 @@ PLAN = ((512, .35, 5, 24), (256, .4, 5, 24), (64, .5, 8, 32)), (10, 48)
 SLOW = ((1024, .3, 5, 32), (512, .4, 5, 32), (128, .5, 10, 48)), (15, 64)
 
 
-def polish(room, ctx, a, npx=96, plan=PLAN, k=6, tau=1., seed=0):
+def polish(room, ctx, a, npx=96, plan=PLAN, k=6, tau=1., seed=0, robust=False):
     """funnel of independent polishes, everything scored on the way stays in the pool; then the k picks, kept apart while they settle"""
     n, bag = 0, [a]
     for i, (seeds, t, rounds, lam) in enumerate(plan[0]):
         n += refine(room, ctx, a[pick(a, seeds, t, top=30000)], npx, rounds, lam, 0., seed * 10 + i, bag)[1]
         a = Shots.cat(bag); bag = [a]
+    if robust:
+        return forgiving(ctx, a, k, tau, npx), n
     r, m = refine(room, ctx, a[pick(a, k, tau)], npx, *plan[1], tau, seed * 10 + 9)
     return r[np.argsort(-r.score)], n + m
+
+
+JIT = np.array([.06, .06, 0, .04, .03, .04, .05, .05, .12, 0, 0])      # how loosely a person follows the instructions (1 sigma, units of the candidate)
+
+
+def sloppy(ctx, P, m=48, npx=96, seed=0):
+    """score of each shot when person and phone end up slightly off: mean and 10th percentile (same errors for every shot)"""
+    d = JIT * np.random.default_rng(seed).standard_normal((1, m, NP))
+    s = np.maximum(ctx.score((P[:, None] + d).reshape(-1, NP), npx).score, 0).reshape(len(P), m)
+    return s.mean(1), np.percentile(s, 10, axis=1)
+
+
+def forgiving(ctx, a, k=6, tau=1., npx=96, n=400):
+    """re-rank the best n loosely different shots by their mean score under placement errors, then pick. a.score becomes that mean."""
+    c = a[pick(a, n, .3, top=30000)]
+    c.score = c.o[:, 0] = sloppy(ctx, c.P, npx=npx)[0].astype(np.float32)
+    return c[pick(c, k, tau)]
 
 
 class Ctx:
@@ -256,42 +275,38 @@ def candidates(room, g, lenses=(0, 1, 2, 3), aspects=(0, 1)):
     return S, C, np.array(g["U"], float), np.array(g["FA"], float), np.array(lenses, float), np.array(aspects, float)
 
 
-def search(room, k=6, mode="budget", budget=20000, npx=96, g=GRID, tau=1., aspects=(0, 1), do_refine=True, batch=4096, plan=PLAN):
-    """mode 'exact': render in order of the bound until the picks are proven to be the grid's picks; 'budget': stop after `budget` renders."""
+def search(room, k=6, budget=100000, npx=96, g=GRID, tau=1., aspects=(0, 1), do_refine=True, batch=4096, plan=PLAN, robust=False):
+    """Render grid candidates in order of their upper bound until the k picks are proven to be the grid's picks, or `budget` renders are spent
+    (budget=None: always until proven). Then polish."""
     t0 = time.perf_counter()
     ctx, T = Ctx(room), {}
     X = candidates(room, g, aspects=aspects)
-    T["spots"] = time.perf_counter() - t0
     A = enumerate_all(*X, room.boxes, room.lights, TANS, EYE, WA_T)
     flat = A.ravel()
     T["enumerate"] = time.perf_counter() - t0
-    info = dict(subjects=len(X[0]), cameras=len(X[1]), grid=int(flat.size), feasible=int((flat > 0).sum()))
-    m = min(info["feasible"], budget if mode == "budget" else info["feasible"])
+    nf = int((flat > 0).sum())
+    info = dict(subjects=len(X[0]), cameras=len(X[1]), grid=int(flat.size), feasible=nf)
+    m = nf if budget is None else min(nf, budget)
     if m == 0:
         return dict(shots=None, info=info, T=T)
-    if m < flat.size:
-        idx = np.argpartition(-flat, m - 1)[:m]
-        idx = idx[np.argsort(-flat[idx])]
-    else:
-        idx = np.argsort(-flat)
-    done, picks, cert = 0, [], False
-    b = batch if mode == "exact" else m
-    parts = []
+    n1 = min(m + 1, flat.size)                               # one more than we may render: it carries the bound of all the rest
+    idx = np.argpartition(-flat, n1 - 1)[:n1] if n1 < flat.size else np.arange(flat.size)
+    idx = idx[np.argsort(-flat[idx])]
+    done, cert, parts, b = 0, False, [], batch
     while done < m and not cert:
-        q = decode(idx[done:done + b], A.shape, *X)
-        parts.append(ctx.score(q, npx))
-        done += len(q)
-        b = max(b, done // 4)
+        parts.append(ctx.score(decode(idx[done:min(m, done + b)], A.shape, *X), npx))
+        done += len(parts[-1].P)
+        b = max(b, done // 3)
         a = Shots.cat(parts)
         picks = pick(a, k, tau)
-        nxt = flat[idx[done]] + WR if done < m else (flat[idx[-1]] + WR if m < info["feasible"] else 0.)   # best bound among the unrendered
-        cert = len(picks) == k and a.score[picks[-1]] >= nxt
+        rest = flat[idx[done]] + WR if done < nf else 0.
+        cert = len(picks) == k and a.score[picks[-1]] >= rest
     T["render"] = time.perf_counter() - t0
-    info.update(rendered=done, certified=bool(cert))
+    info.update(rendered=done, certified=bool(cert or done == nf))
     R = dict(shots=a[picks], grid_score=a.score[picks].copy(), info=info, T=T)
-    if do_refine:
+    if do_refine:                                             # robust: return the shots that forgive sloppy placement; .score is then the mean under it
         # the best grid point is often not in the best basin, hence many seeds
-        R["shots"], n = polish(room, ctx, a, npx, plan, k, tau)
+        R["shots"], n = polish(room, ctx, a, npx, plan, k, tau, robust=robust)
         info["refine_renders"] = n
     T["total"] = time.perf_counter() - t0
     info["renders"] = ctx.renders

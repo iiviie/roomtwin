@@ -45,7 +45,7 @@ def plan(room, P, s=90):
 
 
 if __name__ == "__main__":
-    room = make_room(int(sys.argv[1])); R = search(room)
+    room = make_room(int(sys.argv[1])); R = search(room, robust=True)
     ims = []
     for i, p in enumerate(R["shots"].P):
         im, o = shade(room, p)

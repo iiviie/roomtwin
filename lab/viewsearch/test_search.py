@@ -36,7 +36,7 @@ def test_exact_equals_full_grid():
         assert np.abs(o[:, 1] - A.ravel()[idx]).max() < 1e-5
         assert o[:, 2].max() <= WR + 1e-6 and (o[:, 0] <= o[:, 1] + WR + 1e-6).all()
         full = pick(a)
-        r = search(room, mode="exact", do_refine=False)
+        r = search(room, budget=None, do_refine=False)
         assert r["info"]["certified"]
         print(seed, "feasible", len(idx), "rendered", r["info"]["rendered"], "full", o[full, 0].round(4), "exact", r["shots"].score.round(4))
         assert np.allclose(r["shots"].score, o[full, 0], atol=1e-6)

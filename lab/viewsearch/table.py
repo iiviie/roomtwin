@@ -2,7 +2,7 @@
 import json, sys
 import numpy as np
 R = json.load(open(sys.argv[1]))
-ks = ("naive_random", "random", "mapelites", "cma", "random_refined", "ours_quick", "ours", "ours_slow", "exact")
+ks = ("naive_random", "random", "mapelites", "cma", "random_refined", "ours_quick", "ours", "ours_slow", "exact", "forgiving")
 ref = {s: max(np.mean(r["brute"]["refined"]), 0) for s, r in R.items()}
 refb = {s: r["brute"]["refined"][0] for s, r in R.items()}
 print("rooms", list(R), "| brute renders total %.0f M" % (sum(r["brute"]["feasible"] for r in R.values()) / 1e6), "| brute sec", [round(r["brute"]["sec"]) for r in R.values()], "| load", [round(r["load"]) for r in R.values()])
@@ -19,3 +19,4 @@ for s, r in R.items():
     h = np.array(r["brute"]["hist"]); c = h[::-1].cumsum()[::-1]
     print(s, "grid", i["grid"], "feasible", i["feasible"], "exact rendered", e["rendered"], f"{e['rendered'] / e['feasible']:.2f}", "cert(20k)", i["certified"], "renders", i["renders"], "| brute grid", r["brute"]["grid"], "feasible", r["brute"]["feasible"],
           "| brute cands >= our worst pick", int(c[int(min(r["ours"]["scores"]) * 1000)]), "naive face-in-frame", round(r["naive_face_in_frame"], 3), "stages", {k: round(v, 2) for k, v in r["ours"]["T"].items()})
+print("under placement errors (mean, 10th percentile): plain", [round(np.mean([r["forgiving"][k] for r in R.values()]), 4) for k in ("plain_mean", "plain_p10")], "forgiving", [round(np.mean([r["forgiving"][k] for r in R.values()]), 4) for k in ("mean", "p10")])

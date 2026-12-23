@@ -61,7 +61,7 @@ def weights():
             r = wr0 * rng.uniform(.3, 2., len(wr0)); r *= share / r.sum()
             se.WA_T, se.WR_T, se.WR = a, r, share
             room = make_room(rep)
-            ex = search(room, mode="exact", do_refine=False)
+            ex = search(room, budget=None, do_refine=False)
             row = dict(share=share, room=rep, feasible=ex["info"]["feasible"], exact_rendered=ex["info"]["rendered"], exact_sec=ex["T"]["render"], exact=ex["grid_score"].tolist())
             for b in (1000, 5000, 20000, 50000, 100000):
                 g = search(room, budget=b, do_refine=False)
@@ -199,17 +199,6 @@ def tau():
     return out
 
 
-JIT = np.array([.06, .06, 0, .04, .03, .04, .05, .05, .12, 0, 0])      # how badly a person follows the instructions (1 sigma)
-
-
-def jitter_score(ctx, P, m=48, seed=0):
-    """score of each shot when person and phone end up slightly off: mean and 10th percentile"""
-    rng = np.random.default_rng(seed)
-    X = (P[:, None] + JIT * rng.standard_normal((len(P), m, NP))).reshape(-1, NP)
-    s = np.maximum(ctx.score(X).score, 0).reshape(len(P), m)
-    return s.mean(1), np.percentile(s, 10, axis=1)
-
-
 def robust():
     """do the polished picks survive a sloppy tripod, and is it better to pick by the score under sloppiness?"""
     out = []
@@ -222,13 +211,9 @@ def robust():
             refine(room, ctx, a[pick(a, k, t, top=30000)], 96, r, l, 0., i, bag); a = Shots.cat(bag); bag = [a]
         plain = a[pick(a)]
         t0 = time.perf_counter()
-        # re-rank: the 400 best loosely different shots by their mean score under placement error
-        c = a[pick(a, 400, .3, top=30000)]
-        m, _ = jitter_score(ctx, c.P)
-        c.o[:, 0] = m; c.score = c.o[:, 0]
-        rob = c[pick(c)]
+        rob = forgiving(ctx, a)
         dt = time.perf_counter() - t0
-        pm, p10 = jitter_score(ctx, plain.P, 256, 7); rm, r10 = jitter_score(ctx, rob.P, 256, 7)
+        pm, p10 = sloppy(ctx, plain.P, 256, seed=7); rm, r10 = sloppy(ctx, rob.P, 256, seed=7)
         row = dict(room=s, plain_nominal=float(plain.score.mean()), plain_mean=float(pm.mean()), plain_p10=float(p10.mean()), robust_nominal=float(ctx.score(rob.P).score.mean()), robust_mean=float(rm.mean()), robust_p10=float(r10.mean()), extra_sec=dt)
         print({k: round(v, 4) for k, v in row.items()}); out.append(row)
     return out
