@@ -1,7 +1,7 @@
 """Task sheets: photos and zoomed crops with a numbered grid, plus task.json and a README saying exactly what to fill in.
 
     private/tasks/1_inventory/  README.md  task.json  IMG_1.jpg ...
-    private/tasks/2_points/     README.md  task.json  desk__IMG_1.jpg ...
+    private/tasks/2_points/     README.md  task.json  desk_1.jpg ...     one object, its best photos side by side
     private/tasks/3_recheck/    README.md  task.json  desk__top_front_left__IMG_1.jpg ...
 
 The numbers on every grid are sheet units (roomtwin.capture.tasks): the same corner has the same numbers on the whole photo and
@@ -20,8 +20,8 @@ EDGE = 34                # white margin for the numbers
 VIEW = 1480              # longest picture side; with the margins just under what assistants see without shrinking (~1568)
 
 
-def grid_sheet(view, box=None, step=None, marks=(), path=None, full=None):
-    """The part `box` (sheet units) of a photo with a numbered grid around it. marks: [(x, y, label, color)]."""
+def grid_sheet(view, box=None, step=None, marks=(), path=None, full=None, size=VIEW, title=None):
+    """The part `box` (sheet units) of a photo with a numbered grid around it, `size` px long. marks: [(x, y, label, color)]."""
     im = full if full is not None else view.rgb()
     k = T.unit(view)
     W, H = view.width / k, view.height / k
@@ -30,10 +30,10 @@ def grid_sheet(view, box=None, step=None, marks=(), path=None, full=None):
     a, b, c, d = (int(round(v * k)) for v in (x0, y0, x1, y1))
     crop = im[b:max(d, b + 2), a:max(c, a + 2)]
     x0, y0, x1, y1 = a / k, b / k, (a + crop.shape[1]) / k, (b + crop.shape[0]) / k        # what was really cut out
-    z = min(VIEW / (x1 - x0), VIEW / (y1 - y0))                                            # screen pixels per unit
+    z = min(size / (x1 - x0), size / (y1 - y0))                                            # screen pixels per unit
     w, h = round((x1 - x0) * z), round((y1 - y0) * z)
     pic = cv2.resize(crop, (w, h), interpolation=cv2.INTER_AREA if z < k else cv2.INTER_CUBIC)
-    step = step or next(s for s in (5, 10, 20, 25, 50, 100) if s * z >= 85 or s == 100)
+    step = step or next(s for s in (5, 10, 20, 25, 50, 100) if s * z >= 60 or s == 100)
     S = np.full((h + 2 * EDGE, w + 2 * EDGE, 3), 255, np.uint8)
     for horizontal in (False, True):
         lo, hi, n = (y0, y1, h) if horizontal else (x0, x1, w)
@@ -55,6 +55,9 @@ def grid_sheet(view, box=None, step=None, marks=(), path=None, full=None):
         q = (int(np.clip(p[0] + 9, 2, max(2, w - tw - 2))), int(np.clip(p[1] - 9, th + 2, h - 4)))
         cv2.putText(pic, label, q, cv2.FONT_HERSHEY_SIMPLEX, .5, (0, 0, 0), 3, cv2.LINE_AA); cv2.putText(pic, label, q, cv2.FONT_HERSHEY_SIMPLEX, .5, color, 1, cv2.LINE_AA)
     S[EDGE:EDGE + h, EDGE:EDGE + w] = pic
+    if title:
+        S = np.vstack([np.full((30, S.shape[1], 3), 255, np.uint8), S])
+        cv2.putText(S, title, (EDGE, 24), cv2.FONT_HERSHEY_SIMPLEX, .7, (200, 0, 90), 2, cv2.LINE_AA)
     if path:
         cv2.imwrite(str(path), S[..., ::-1], [cv2.IMWRITE_JPEG_QUALITY, 90])
     return S
@@ -99,34 +102,60 @@ Then run the same command again:  roomtwin objects {room.root}
     return d
 
 
+def best_photos(o, views, count=4):
+    """The photos to read an object from: large, not cut off by the picture's edge, taken from different directions. Movable
+    things: per session."""
+    out = []
+
+    def cut(n):
+        b, v = o["boxes"][n], views[n]; w, h = v.width / T.unit(v), v.height / T.unit(v)
+        return .6 ** ((b[0] < 4) + (b[1] < 4) + (b[2] > w - 4) + (b[3] > h - 4))
+    for ses in sorted({views[n].session for n in o["boxes"]}) if o.get("movable") else [None]:
+        have = [n for n in o["boxes"] if ses is None or views[n].session == ses]
+        area = {n: ((b := o["boxes"][n])[2] - b[0]) * (b[3] - b[1]) for n in have}
+
+        def ray(n):
+            b, v = o["boxes"][n], views[n]
+            X = v.backproject([[(b[0] + b[2]) / 2 * T.unit(v), (b[1] + b[3]) / 2 * T.unit(v)]], 2.0)[0] - v.C
+            return X / np.linalg.norm(X)
+        rays, big, pick = {n: ray(n) for n in have}, max(area.values()), []
+        while have and len(pick) < count:
+            gain = lambda n: min(1, area[n] / big) ** .5 * cut(n) * (1 if not pick else .25 + min(1, min(np.degrees(np.arccos(np.clip(rays[n] @ rays[m], -1, 1))) for m in pick) / 35))
+            n = max(have, key=gain); pick.append(n); have.remove(n)
+        out += pick
+    return [n for n in views if n in out]
+
+
 def points(room, views, answers, ids=None):
-    """Zoomed crops for the objects that have no points yet."""
+    """Zoomed crops for the objects that have no points yet: several photos of one object per sheet while they stay readable."""
     d = _fresh(room.tasks / "2_points")
-    todo, full = [], {}
-    for o in answers["objects"]:
-        if o.get("points") or (ids and o["id"] not in ids):
-            continue
-        K = T.KINDS[o["kind"]]
-        todo.append(dict(id=o["id"], kind=o["kind"], front=K.front, need=list(K.need), points={n: p.text for n, p in K.points.items()},
-                         sheets={n: f"{o['id']}__{n}.jpg" for n in o["boxes"]}))
+    todo, panels = [], {}
+    objs = [o for o in answers["objects"] if not o.get("points") and (not ids or o["id"] in ids)]
+    want = {o["id"]: best_photos(o, views) for o in objs}
     for n, v in views.items():                      # photo by photo, so that each is opened once
-        here = [o for o in answers["objects"] if n in o.get("boxes", {}) and any(t["id"] == o["id"] for t in todo)]
-        if not here:
-            continue
-        im = v.rgb()
+        here = [o for o in objs if n in want[o["id"]]]
+        im = v.rgb() if here else None
         for o in here:
-            x0, y0, x1, y1 = o["boxes"][n]; m = max(.15 * max(x1 - x0, y1 - y0), 18)
-            grid_sheet(v, (x0 - m, y0 - m, x1 + m, y1 + m), path=d / f"{o['id']}__{n}.jpg", full=im)
+            x0, y0, x1, y1 = o["boxes"][n]; m = max(.12 * max(x1 - x0, y1 - y0), 18)
+            small = max(x1 - x0, y1 - y0) + 2 * m < 560                    # half a sheet still shows 1.3 px per unit
+            panels.setdefault(o["id"], []).append((n, grid_sheet(v, (x0 - m, y0 - m, x1 + m, y1 + m), full=im, size=700 if small else VIEW, title=f"{o['id']} in {n}")))
+    for o in objs:
+        K, sheets = T.KINDS[o["kind"]], {}
+        for k, page in enumerate(_pages(panels[o["id"]]), 1):
+            f = f"{o['id']}_{k}.jpg"
+            cv2.imwrite(str(d / f), page["image"][..., ::-1], [cv2.IMWRITE_JPEG_QUALITY, 90])
+            sheets.update({n: f for n in page["names"]})
+        todo.append(dict(id=o["id"], kind=o["kind"], front=K.front, need=list(K.need), points={n: p.text for n, p in K.points.items()}, sheets=sheets))
     task = dict(schema="roomtwin.tasks/1", round="points", fill_in=str(room.answers_path), rules=T.RULES, objects=todo,
                 example={"id": "desk", "points": {list(views)[0]: {"top_front_left": [452, 803], "top_back_left": [470, 790, "hidden"]}}})
     (d / "task.json").write_text(json.dumps(task, indent=1))
     lines = []
     for t in todo:
-        lines.append(f"## {t['id']} ({t['kind']})\n\nFront: {t['front']}.\nSheets: {', '.join(t['sheets'].values())}\n")
+        lines.append(f"## {t['id']} ({t['kind']})\n\nFront: {t['front']}.\nSheets: {', '.join(dict.fromkeys(t['sheets'].values()))} (photos {', '.join(t['sheets'])})\n")
         lines += [f"- `{n}`{' **(important)**' if n in t['need'] else ''}: {s}" for n, s in t["points"].items()] + [""]
     (d / "README.md").write_text(f"""# Round 2 of 2: name the corners
 
-For each object below, open its sheets one after the other and add `points` to its entry in `{room.answers_path}`:
+A sheet shows one object in up to four photos; the photo's name stands above each picture. For each object below, look at its sheets and add `points` to its entry in `{room.answers_path}`:
 
     "points": {{"IMG_1": {{"top_front_left": [452, 803], "top_back_left": [470, 790, "hidden"]}}, "IMG_2": {{...}}}}
 
@@ -136,6 +165,33 @@ It checks that each corner is one point in space and says which numbers do not f
 
 """ + "\n".join(lines))
     return d
+
+
+def _pages(panels, limit=1580):
+    """Put named pictures in rows on as few pages of limit x limit px as fit: [dict(names, image)]."""
+    rows = []                                                   # each: [names, pictures, width, height]
+    for n, im in sorted(panels, key=lambda p: -p[1].shape[0]):
+        h, w = im.shape[:2]
+        r = next((r for r in rows if r[2] + 12 + w <= limit and h <= r[3]), None)
+        if r is None:
+            r = [[], [], -12, h]; rows.append(r)
+        r[0].append(n); r[1].append(im); r[2] += w + 12
+    pages = []
+    for r in rows:
+        p = next((p for p in pages if sum(q[3] + 8 for q in p) + r[3] <= limit), None)
+        if p is None:
+            p = []; pages.append(p)
+        p.append(r)
+    out = []
+    for p in pages:
+        S = np.full((sum(r[3] + 8 for r in p), max(r[2] for r in p), 3), 255, np.uint8); y = 0
+        for names, ims, _, h in p:
+            x = 0
+            for im in ims:
+                S[y:y + im.shape[0], x:x + im.shape[1]] = im; x += im.shape[1] + 12
+            y += h + 8
+        out.append(dict(names=[n for r in p for n in r[0]], image=S))
+    return out
 
 
 def recheck(room, views, answers, problems):

@@ -81,13 +81,14 @@ BLOB = {"base_center": P((0, 0, 0), "middle of where it touches the floor (or wh
 BOXY = Kind("the most important face (doors, grille); if all sides are alike, any side, the same one in every photo", _corners(), TOP4 + FRONT4[2:])
 
 KINDS = {
-    "wardrobe": Kind("the doors", {**_corners(what="corner of the body, without cornice and handles"),
+    "wardrobe": Kind("the doors", {**_corners(("top",), "corner at the very top (with a top board or cornice: its outermost upper corner)"),
+                                   **{f"bottom_{f}_{s}": P((-.5 if s == "left" else .5, None, .5 if f == "front" else -.5), f"lowest {f} {s} corner of the body (above the plinth, if that is set back)") for f in ("front", "back") for s in ("left", "right")},
                                    **{f"mirror_{v}_{s}": P((None, None, .5), f"{v} {s} corner of the mirror glass, if a door has one") for v in ("top", "bottom") for s in ("left", "right")}},
                      TOP4[:2] + FRONT4[2:], {"doors": "number of doors", "drawers": "number of drawers under the doors", "sliding": "true for sliding doors"}, "tall cupboard for clothes"),
     "cabinet": Kind("the doors or drawers", _corners(), FRONT4, {"doors": "number", "drawers": "number"}, "low cupboard, chest of drawers, bedside table"),
     "shelf": Kind("the open side", _corners(), FRONT4, {"shelves": "number of openings above each other", "books": "true if it holds books"}, "bookshelf, open rack"),
     "desk": Kind("the side you sit at", {**_corners(("top",), "corner of the table top (upper surface)"),
-                                         **{f"foot_{f}_{s}": P((-.5 if s == "left" else .5, 0.0, .5 if f == "front" else -.5), f"{f} {s} leg where it meets the floor, outer edge") for f in ("front", "back") for s in ("left", "right")},
+                                         **{f"foot_{f}_{s}": P((None, 0.0, None), f"{f} {s} leg where it meets the floor, outer edge (legs often stand a little inside the top)") for f in ("front", "back") for s in ("left", "right")},
                                          **{f"pedestal_{s}": P((None, 0.0, .5), f"drawer block: its {s} front corner at the floor") for s in ("left", "right")}},
                  TOP4 + ("foot_front_left", "foot_front_right"), {"top": "thickness of the top in metres, if clearly unusual", "pedestal": "{\"side\": \"left\" or \"right\"} if a drawer block stands under one end", "drawers": "number"}),
     "table": Kind("a long side, the same one in every photo", {**_corners(("top",), "corner of the table top (upper surface)"), **{f"foot_{f}_{s}": P((None, 0.0, None), f"{f} {s} leg at the floor") for f in ("front", "back") for s in ("left", "right")}},
