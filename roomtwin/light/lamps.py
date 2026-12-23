@@ -3,6 +3,8 @@ import json, math
 import numpy as np
 from .. import spec
 from .engine import UP, Head, Light, Room, disk, line, rect, ring
+from .score import Camera, sees_face
+from .things import Thing
 
 # How wrong the lumens in room.json can be when nobody measured them: the true value lies between lumens / f and lumens * f
 # in 9 cases out of 10. My judgement: LED labels are fairly honest, ring lights are not, daylight changes with the weather.
@@ -10,6 +12,8 @@ UNSURE = {"tube": 1.6, "ring": 2., "lamp": 1.6, "pendant": 1.6, "panel": 1.6, "w
 WHITE_NITS = 250.                                                   # a monitor showing an empty white page, unless room.json says "white_nits"
 SCREENS = ("monitor", "laptop")
 MOVABLE = ("ring", "lamp", "panel")
+FOOT = .33                                                          # how far the feet of a floor stand reach
+DAYLIGHT = 4000.                                                     # lumens per m2 of glass when room.json has a window but nobody gave its light: a grey day
 GEO = ("pos", "yaw_deg", "tilt_deg", "size", "length", "points")    # what a preset may change about a lamp's place
 
 
@@ -33,12 +37,22 @@ def lamp_head(o):
     x, z = spec.yaw_xz(o.get("yaw_deg", 0.), 0, fwd); return np.array([o["pos"][0] + x, o["pos"][1] + up, o["pos"][2] + z])
 
 
+def centre(o):
+    """Where the light of a lamp comes from: the middle of the ring, the head of the desk lamp, else pos."""
+    return lamp_head(o) if o["kind"] == "lamp" else np.array(o["pos"], float) + [0, _size(o)[1] if o["kind"] == "ring" else 0, 0]
+
+
+def tabletop(o):
+    """Does this ring light or panel stand on furniture (so it cannot stand on the floor, and its height is what it is)?"""
+    return o["kind"] in ("ring", "panel") and bool(spec.support(o) or o["kind"] == "ring" and (_size(o)[1] < .8 or o["pos"][1] > .3))
+
+
 def body(o):
     """Points on a ring light or panel with its whole stand, lit or not: glowing face, pole, feet. To ask whether it is in the picture."""
-    p, L = np.array(o["pos"], float), _size(o)[0]; c = p + [0, _size(o)[1], 0] if o["kind"] == "ring" else p; foot = p[1] if o["kind"] == "ring" else 0.
+    p, L = np.array(o["pos"], float), _size(o)[0]; c = centre(o); foot = p[1] if o["kind"] == "ring" else o.get("base_y", 0.)
     pole = np.c_[np.full(25, p[0]), np.linspace(foot + .05, c[1] + .16, 25), np.full(25, p[2])]
     ax = direction(o.get("yaw_deg", 0.), tilt_of(o)); face = ring(c, ax, L / 2, 16) if o["kind"] == "ring" or o.get("round") else rect(c, ax, 1.25 * L, 1.25 * _size(o)[1], 5)      # 5 cell centres of 1.25 L reach the edge
-    return np.vstack([pole, face, ring(np.array([p[0], foot + .05, p[2]]), UP, .33, 8)])
+    return np.vstack([pole, face, ring(np.array([p[0], foot + .05, p[2]]), UP, min(FOOT, .4 * (c[1] - foot)), 8)])
 
 
 def turns(o):
@@ -87,7 +101,7 @@ def screens(J):
     for o in J.get("objects", []):
         if o["kind"] not in SCREENS or o.get("open_deg", 105) == 0:
             continue
-        w, h, d = spec.size_of(o); on = "screen_on" in o.get("tags", ()); nits = float(o.get("nits", 120. if on else 0.)); white = float(o.get("white_nits", max(WHITE_NITS, nits)))
+        w, h, d = spec.size_of(o); nits = spec.screen_in(o); white = float(o.get("white_nits", max(WHITE_NITS, nits)))
         if o["kind"] == "monitor":
             ph, lean = o.get("panel_h", w * 9 / 16), o.get("lean_deg", 0.); size, at, tilt = [w - .014, ph - .018], (0, h - ph / 2, .026 - ph / 2 * math.sin(math.radians(lean))), -lean
         else:
@@ -109,12 +123,24 @@ def facing(yaw_deg):
     return np.array([math.sin(math.radians(yaw_deg)), 0, math.cos(math.radians(yaw_deg))])
 
 
+def daylight(J):
+    """A lamp for every window in the walls that room.json has no light for. It is no entry of J["lights"], so presets carry it in "add"."""
+    out = []; have = [np.array(o["pos"]) for o in J.get("lights", []) if o["kind"] == "window"]; ids = {o["id"] for o in J.get("lights", []) + J.get("objects", [])}
+    for i, op in enumerate(J["room"].get("openings", [])):
+        w, h = op["s1"] - op["s0"], op["y1"] - op["y0"]
+        if op["kind"] == "window" and w * h > .1:
+            p, yaw = spec.on_wall(J, op["wall"], (op["s0"] + op["s1"]) / 2, (op["y0"] + op["y1"]) / 2, .02); n = "daylight" if "daylight" not in ids else f"daylight_{i}"
+            if all(np.linalg.norm(q - p) > .5 + w / 2 for q in have):
+                ids.add(n); out.append({"id": n, "name": op.get("name", "Window"), "kind": "window", "pos": [round(v, 3) for v in p], "yaw_deg": round(yaw, 2), "size": [round(w, 3), round(h, 3)], "lumens": round(DAYLIGHT * w * h), "cct": 6500, "owned": True})
+    return out
+
+
 class Lab:
     """One room, ready for questions. Building it takes about a second, every question after that milliseconds."""
 
     def __init__(self, J, room=None):
-        self.J, self.room = J, room or Room.from_spec(J); self.entries = [dict(o) for o in J.get("lights", [])] + screens(J)
-        self.by_id = {o["id"]: o for o in self.entries}; self._lamps, self._heads = {}, {}
+        self.J, self.room = J, room or Room.from_spec(J); self.entries = [{**o, "size": _size(o), "yaw_deg": o.get("yaw_deg", 0.), "cct": o.get("cct", 5000)} for o in J.get("lights", []) + daylight(J)] + screens(J)      # defaults go in here, once
+        self.by_id = {o["id"]: o for o in self.entries}; self.known = {o["id"] for o in J.get("lights", [])} | {o["id"] for o in J.get("objects", [])}; self._lamps, self._heads, self._things = {}, {}, {}
 
     def lamps(self, entries, coarse=1):
         """Lights for entries, each evaluated on the walls once and then kept."""
@@ -140,6 +166,27 @@ class Lab:
             self._heads.pop(next(iter(self._heads)))
         return h
 
+    def work(self, s):
+        """The desk or table the person sits at, if any: what a picture from the side or from behind is about."""
+        x, z = np.array(s["pos"])[[0, 2]] + .55 * facing(s.get("yaw_deg", 0.))[[0, 2]]; near = []
+        for o in self.J.get("objects", []):
+            if o["kind"] in ("desk", "table"):
+                lx, lz = spec.yaw_xz(-o.get("yaw_deg", 0.), x - o["pos"][0], z - o["pos"][2]); w, _, d = spec.size_of(o); near.append((math.hypot(max(abs(lx) - w / 2, 0), max(abs(lz) - d / 2, 0)), o["id"]))
+        return min(near)[1] if near and min(near)[0] < .5 else None
+
+    def target(self, view, cam=None):
+        """(what is judged, camera): the head when the picture shows a face, else the thing in the picture (things.Thing)."""
+        cam = cam or Camera.from_view(view, self.J.get("phone")); s, hero, who = view.get("subject"), view.get("hero"), "nobody"
+        if s and not hero:
+            h = self.head(s); ok, _, who = sees_face(h, cam)
+            if ok:
+                return h, cam
+            hero = self.work(s) if who in ("side", "away") else None
+        key = json.dumps([hero, who, *np.round(np.r_[cam.pos, cam.R.ravel(), cam.tx, cam.ty], 4).tolist()]); t = self._things.pop(key, None) or Thing(self.J, self.room, cam, hero, who, firmly=bool(view.get("hero"))); self._things[key] = t
+        if len(self._things) > 30:
+            self._things.pop(next(iter(self._things)))
+        return t, cam
+
     # ---- presets
 
     def preset(self, p):
@@ -154,13 +201,13 @@ class Lab:
         """-> (entries, weights): the lamps as the preset places them and the share of `lumens` each gives.
         A lamp the preset does not name is off (as in Blender); a screen it does not name stays as it is.
         everything: also return lamps that are off (weight 0)."""
-        q = self.preset(preset).get("lights", {}); E, w = [], []
-        for o in self.entries:
-            c = q.get(o["id"], {}); e = {**o, **{k: c[k] for k in GEO + ("cct",) if k in c and o["kind"] != "screen"}}
+        p = self.preset(preset); q, add = p.get("lights", {}), {o["id"]: o for o in p.get("add", [])}; E, w = [], []; obj = {o["id"]: o for o in self.J.get("objects", [])}
+        for o in [o for o in self.entries if o["id"] not in add] + [{**o, "size": _size(o)} for o in add.values()]:
             if o["kind"] == "screen":
-                v = o["now"] if not c else c.get("nits", c.get("lumens", o["lumens"]) / o["lumens"] * o["white_nits"]) / o["white_nits"] if c.get("on", True) else 0.
+                e, v = o, spec.screen_in(obj[o["id"]], q.get(o["id"])) / o["white_nits"]
             else:
-                v = c.get("lumens", o["lumens"]) / max(o["lumens"], 1.) if c.get("on", False) else 0.
+                e = spec.lamp_in(o, q.get(o["id"], {})); v = e["lumens"] / max(o["lumens"], 1.) * e["on"] if e else 0.
+                e = {**e, "lumens": o["lumens"], "on": o.get("on")} if e else {**o, "hidden": True}          # lumens = at full power, the weight says how far it is dimmed
             if v > 0 or everything:
                 E.append(e); w.append(v)
         return E, np.array(w, float)
@@ -168,7 +215,7 @@ class Lab:
     def current(self, view, when=None):
         """(preset in use now, "day" or "night"). The view's own preset counts, if it fits the time of day that is asked for;
         else the first set-up in the file that does; else the lamps' own "on"."""
-        win = [o["id"] for o in self.J.get("lights", []) if o["kind"] == "window"]; P = self.J.get("light_presets", {})
+        win = [o["id"] for o in self.entries if o["kind"] == "window"]; P = self.J.get("light_presets", {})
         lit = lambda p: any(self.preset(p).get("lights", {}).get(i, {}).get("on") for i in win)
         p = view.get("preset") if view.get("preset") is not None else self.J.get("start_preset")
         when = when or ("day" if win and lit(p) else "night")
@@ -176,6 +223,8 @@ class Lab:
             raise ValueError("this room has no window, so there is no 'day' set-up")
         if lit(p) != (when == "day") or (p is None and P):
             p = next((q for q in P.values() if q.get("by") != "light" and lit(q) == (when == "day")), None)
+        if isinstance(p, str) and p not in P:
+            self.preset(p)                                           # says which presets there are
         p = self.preset(p); L = {k: dict(v) for k, v in p.get("lights", {}).items()}
         for i in win:                                                # nothing in the file fits: lamps as they are, window by the clock
             L[i] = {**L.get(i, {}), "on": when == "day"}

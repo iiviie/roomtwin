@@ -127,6 +127,22 @@ PRESET_SETS = ("pos", "yaw_deg", "tilt_deg", "size", "lumens", "cct")           
 SCREEN_NITS = 120.                                                                # a screen that is on, when nobody gave its brightness
 
 
+def lamp_in(o, state):
+    """The lamp `o` in the state a preset gives it, or None when the preset carries it out of the room ("hide")."""
+    if state.get("hide"):
+        return None
+    out = {**o, **{k: state[k] for k in PRESET_SETS if k in state}, "on": bool(state.get("on", False))}; out.pop("stands_on", None)
+    if support(o) and "pos" not in state:                                         # a moved lamp no longer stands where it stood
+        out["stands_on"] = support(o)
+    return out
+
+
+def screen_in(o, state=None):
+    """Brightness (cd/m2) of a monitor or laptop in the state a preset gives it. No state: as it is today."""
+    today = float(o.get("nits", SCREEN_NITS if "screen_on" in o.get("tags", ()) else 0.))
+    return today if state is None else 0. if not state.get("on", True) else float(state.get("nits", today or SCREEN_NITS))
+
+
 def with_preset(J, preset=None):
     """Copy of J in the state a light preset describes: THE meaning of a preset, for Blender, the viewer, the shot search and the light score.
 
@@ -138,20 +154,10 @@ def with_preset(J, preset=None):
     p = J.get("light_presets", {})[preset] if isinstance(preset, str) else preset; K = copy.deepcopy(J)
     if p is None:
         p = {"lights": {o["id"]: {"on": lit(o)} for o in K.get("lights", [])}}
-    q = p.get("lights", {}); out = []
-    for o in K.get("lights", []) + copy.deepcopy(p.get("add", [])):
-        c = q.get(o["id"], {}); under = support(o)
-        if not c.get("hide"):
-            o.pop("stands_on", None); o.update({k: c[k] for k in PRESET_SETS if k in c}, on=bool(c.get("on", False)))
-            if under and "pos" not in c:                                          # a moved lamp no longer stands where it stood
-                o["stands_on"] = under
-            out.append(o)
-    K["lights"] = out
+    q = p.get("lights", {}); K["lights"] = [l for l in (lamp_in(o, q.get(o["id"], {})) for o in K.get("lights", []) + copy.deepcopy(p.get("add", []))) if l]
     for o in K.get("objects", []):
-        c = q.get(o["id"])
-        if c is not None:
-            o["nits"] = float(c.get("nits", o.get("nits") or SCREEN_NITS)) if c.get("on", True) else 0.
-            o["tags"] = [t for t in o.get("tags", []) if t != "screen_on"] + ["screen_on"] * (o["nits"] > 0)
+        if o["id"] in q:
+            o["nits"] = screen_in(o, q[o["id"]]); o["tags"] = [t for t in o.get("tags", []) if t != "screen_on"] + ["screen_on"] * (o["nits"] > 0)
     return K
 
 

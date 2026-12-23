@@ -1,5 +1,5 @@
 """Light score from the features of engine.py. score(W, S) judges N light mixes at once: W is (N, lamps) of dimmer values 0..1.
-Which quantity has which target, and why: docs/research/lighting-math.md, sections 3 and 4."""
+Which quantity has which target, and why: docs/research/lighting-math.md, sections 3 and 4. Pictures without a face: things.py, same functions."""
 import numpy as np
 from .engine import HEAD, REG, UP, features
 
@@ -17,22 +17,29 @@ ip = lambda x, pts: np.interp(x, *zip(*pts))
 LONG_43 = 43.267 * 4 / 5                                            # long side (mm) of the 4:3 frame that phone "35 mm equivalents" refer to
 
 
+def look_at(view):
+    """The point a view aims at. The direction may also come as yaw / pitch or yaw_deg / pitch_deg (degrees, pitch up)."""
+    if "look_at" in view:
+        return np.array(view["look_at"], float)
+    y, e = (next((view[k] for k in (n + "_deg", n) if k in view), None) for n in ("yaw", "pitch"))
+    if y is None:
+        raise ValueError("this view has no direction: give look_at, or yaw_deg and pitch_deg")
+    y, e = np.radians([y, e or 0.]); return np.array(view["pos"], float) + [np.sin(y) * np.cos(e), np.sin(e), np.cos(y) * np.cos(e)]
+
+
 class Camera:
     def __init__(self, pos, target, hfov=65., aspect=16 / 9, N=1.6, t=1 / 50):
         self.pos = np.array(pos, float); f = np.array(target, float) - self.pos; f /= np.linalg.norm(f)
-        r = np.cross(f, UP); r /= np.linalg.norm(r); self.R = np.stack([r, np.cross(r, f), f])
+        r = np.cross(f, UP); r = r if np.linalg.norm(r) > 1e-6 else np.array([1., 0, 0]); r /= np.linalg.norm(r); self.R = np.stack([r, np.cross(r, f), f])
         self.tx = np.tan(np.radians(hfov / 2)); self.ty = self.tx / aspect; self.N, self.t = N, t
 
     @classmethod
     def from_view(cls, view, phone=None):
-        """view as in docs/design.md: pos, look_at or yaw / pitch (deg), lens ("1x" or mm), aspect ("16:9" or a number)"""
+        """view as in docs/design.md: pos, look_at or yaw_deg / pitch_deg, lens ("1x" or mm), aspect ("16:9" or a number)"""
         phone = phone or {}; L = view.get("lens", "1x"); mm = phone.get("lenses", {}).get(L, {"0.5x": 14, "1x": 26, "2x": 52}.get(L, 26)) if isinstance(L, str) else float(L)
         a = view.get("aspect", "16:9"); a = float(a.split(":")[0]) / float(a.split(":")[1]) if isinstance(a, str) else float(a)
         long = LONG_43 / phone.get("video_crop", 1.1) / 2 / mm; p = np.array(view["pos"], float)
-        if "look_at" in view:
-            q = np.array(view["look_at"], float)
-        else:
-            y, e = np.radians([view.get("yaw", 0), view.get("pitch", 0)]); q = p + [np.sin(y) * np.cos(e), np.sin(e), np.cos(y) * np.cos(e)]
+        q = look_at(view)
         return cls(p, q, 2 * np.degrees(np.arctan(long * min(1, a))), a, 2.2 if mm < 18 else 1.6)
 
     def project(self, P):
@@ -53,8 +60,24 @@ class Camera:
         return i, w / max(w.sum(), 1e-12)
 
 
+FACES = 70.                                                         # degrees between nose and lens up to which the picture shows a face; beyond, an ear
+
+
+def sees_face(head, cam):
+    """-> (does the picture show the face?, degrees between where the person looks and the phone, what is wrong: "away", "side", "out" of the frame, "hidden")"""
+    v = cam.pos - head.pos; a = float(np.degrees(np.arccos(np.clip(head.f @ v / np.linalg.norm(v), -1, 1)))); inn = bool(cam.sees(head.pos)[0])
+    bad = "out" if not inn else "side" if FACES < a < 115 else "away" if a >= 115 else "hidden" if head.room.blocked(cam.pos, head.pos)[0, 0] else None; return bad is None, a, bad
+
+
+def seen_side(head, cam):
+    """Weight of each front region of the face in the picture: 1 for everything when the phone stands in front, less for the far cheek when it stands aside."""
+    v = (cam.pos - head.pos) @ head.M.T; n = HEAD["normal"][FRONT]; w = np.clip(n @ (v / np.linalg.norm(v)) / np.maximum(n[:, 2], .1), .02, 1); return w / w.sum()
+
+
 def stack(lights, head, cam, coarse=1, skin=RHO_SKIN):
     """Everything the score needs, one row per lamp."""
+    if hasattr(head, "stack"):                                            # no face in this picture: things.Thing draws and judges what is there
+        return head.stack(lights, coarse)
     room = head.room; bi, bw = cam.background(room, head); F = features(lights, head, room, coarse); shown = []
     for L in lights:                                                     # share of the picture covered by the glowing part of the lamp
         see = cam.sees(L.pos); see[see] = ~room.blocked(cam.pos, L.pos[see], L.body)[0]; inn = see.mean(); q = cam.pos - L.pos.mean(0)
@@ -62,28 +85,29 @@ def stack(lights, head, cam, coarse=1, skin=RHO_SKIN):
             inn *= max(0, float(q @ L.axis) / np.linalg.norm(q))
         shown.append(min(1, inn * L.area / (4 * cam.tx * cam.ty * (q @ q))))
     d = np.array([np.linalg.norm(L.pos.mean(0) - head.pos) for L in lights]); size = np.array([L.size for L in lights])
-    return dict(face=F["face"], vec=F["vec"] @ head.M.T, sca=F["sca"], bg=F["patch"][:, bi], direct=F["direct"][:, FRONT].mean(1), mired=np.array([1e6 / L.cct for L in lights]),
+    return dict(face=F["face"], vec=F["vec"] @ head.M.T, sca=F["sca"], bg=F["patch"][:, bi], direct=F["direct"][:, FRONT].mean(1), main=F["face"][:, FRONT].mean(1), vis=seen_side(head, cam), mired=np.array([1e6 / L.cct for L in lights]),
                 delta=np.degrees(2 * np.arctan(size / 2 / d)), Lsrc=np.array([L.lm / np.pi / L.area for L in lights]), inframe=np.array(shown),
                 surface=np.array([float(L.surface) for L in lights]), bw=bw, names=[L.id for L in lights], cam=cam, skin=skin)
 
 
-PER_LAMP = ("face", "vec", "sca", "bg", "direct", "mired", "delta", "Lsrc", "inframe", "surface")
+PER_LAMP = ("face", "vec", "sca", "bg", "direct", "main", "mired", "delta", "Lsrc", "inframe", "surface", "E", "shine", "glow")
 
 
 def join(S, X, i=slice(None)):
     """S with the lamps i of X added (same head and camera)."""
-    return {**S, **{q: np.concatenate([S[q], X[q][i]]) for q in PER_LAMP}, "names": S["names"] + X["names"][i]}
+    return {**S, **{q: np.concatenate([S[q], X[q][i]]) for q in PER_LAMP if q in S}, "names": S["names"] + X["names"][i]}
 
 
 def measure(W, S):
     W = np.atleast_2d(np.array(W, float)); f = W @ S["face"] + 1e-6; m = {}
-    m["lux"] = f[:, FRONT].mean(1) / K_FACE; m["iso"] = 250 * S["cam"].N ** 2 / S["cam"].t / m["lux"]
+    front = f[:, FRONT] @ S["vis"]                                        # what the phone sees of the face, not what a mirror would show
+    m["lux"] = front / K_FACE; m["iso"] = 250 * S["cam"].N ** 2 / S["cam"].t / m["lux"]
     v = W @ S["vec"]; nv = np.linalg.norm(v, axis=1) + 1e-9
     m["az"], m["el"] = np.degrees(np.arctan2(v[:, 0], v[:, 2])), np.degrees(np.arcsin(v[:, 1] / nv)); m["vs"] = nv / (W @ S["sca"] + 1e-9)
     cl, cr = f[:, i_["cheek_left"]], f[:, i_["cheek_right"]]; m["ratio_ev"] = np.log2(np.maximum(cl, cr) / np.minimum(cl, cr)); m["bright_side"] = np.sign(cl - cr)
     e = f[:, [i_["eye_left"], i_["eye_right"]]] / f[:, [i_["forehead"]]]; m["eye"], m["eye_dark"] = e.mean(1), e.min(1)
     white = m["lux"] / np.pi * 1.6                                        # luminance that clips: ~0.7 stop above a white card lit like the face
-    Lf = S["skin"] * f[:, FRONT].mean(1) / np.pi; own = W * S["Lsrc"]; bg = W @ S["bg"]; panes = S["inframe"] * S["surface"]
+    Lf = S["skin"] * front / np.pi; own = W * S["Lsrc"]; bg = W @ S["bg"]; panes = S["inframe"] * S["surface"]
     back = bg @ S["bw"] * (1 - min(1, panes.sum())) + np.minimum(own, white[:, None]) @ panes       # a window or a screen is part of what is behind you
     if not S["bw"].any():
         back = Lf                                                         # nothing to be seen around the person: no verdict on it
@@ -99,6 +123,8 @@ def measure(W, S):
 
 def score(W, S, style="natural"):
     """-> total 0..100 (N,), terms {name: 0..1 (N,)}, measures {name: (N,)}"""
+    if "thing" in S:
+        return S["thing"].score(W, S)
     m = measure(W, S); s = {}
     s["level"] = ip(np.log2(m["lux"]), [(np.log2(25), .05), (np.log2(75), .45), (np.log2(150), .75), (np.log2(300), 1)])
     s["direction"] = ip(np.abs(m["az"]), [(0, .85), (15, .95), (25, 1), (50, 1), (65, .7), (90, .35), (120, .05)]) * \

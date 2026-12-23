@@ -20,7 +20,7 @@ NAMES = {"tube": "tube light", "ring": "ring light", "lamp": "lamp", "pendant": 
 
 def the(o):
     """'the desk lamp', 'the window', for an entry of room.json"""
-    n = "window" if o["kind"] == "window" else o.get("name") or NAMES.get(o["kind"], o["id"].replace("_", " "))
+    n = o.get("label", "window") if o["kind"] == "window" else o.get("name") or NAMES.get(o["kind"], o["id"].replace("_", " "))
     return n if n.lower().startswith(("the ", "your ")) else "the " + n[0].lower() + n[1:]
 
 
@@ -143,7 +143,7 @@ def gains(a, b, top=3):
                    f"Your eyes get {num(100 * m1['eye'])}% of the light on your forehead instead of {num(100 * m0['eye'])}%.",
            "ratio": f"The dark side of your face is now {times(m1['ratio_ev'])} times darker than the bright side, instead of {times(m0['ratio_ev'])}." if m0["ratio_ev"] > 1 else
                     f"One side of your face is now a little darker than the other ({2 ** m1['ratio_ev']:.1f} to 1), so it looks less flat.",
-           "background": f"What is behind you was {rel(b0)} your face. Now it is {rel(b1)} it{', so people look at you' if b1 < -.2 else ''}." if abs(b1 - b0) > .15 else None,
+           "background": f"What is behind you was {rel(b0)} your face. Now it is {rel(b1)} it{', so people look at you' if b1 < -.2 else ''}." if rel(b0) != rel(b1) else None,
            "clipping": "Nothing in the picture is burnt out any more." if m1["clip"] < .001 else f"The burnt-out part of the picture shrinks from {num(100 * m0['clip'])}% to {num(100 * m1['clip'])}%.",
            "softness": f"Shadows on your face get softer: seen from your face the light is {num(m1['delta'] / max(m0['delta'], .1))} times wider." if m1["delta"] > 1.15 * m0["delta"] else "Shadows on your face get softer: more of the light comes back from walls and big surfaces.",
            "separation": "Your hair stands out better from what is behind it.",
