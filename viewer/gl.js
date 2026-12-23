@@ -133,7 +133,9 @@ export class Room {
   build(buf) {
     const D = this.D; this.things = new Map(); this.bodies = {}; this.people = {}; this.mirrors = []; this.glow = []; this.maps = []; this.U.uCornerW.value = D.corner_w;
     for (const t of D.things) {
-      if (t.role === 'person') { this.people[t.name] = this.buildPerson(t, buf); continue; }
+      if (t.role === 'person') {      // the head comes after its body and hangs on it
+        const g = this.buildPerson(t, buf), b = this.people[t.name]; if (t.part === 'head' && b) { g.position.set(...t.neck); g.rotation.order = 'YXZ'; g.visible = true; b.add(g); b.userData.top = g; } else { this.scene.add(g); this.people[t.name] = g; } continue;
+      }
       const g = new THREE.Group(); g.matrixAutoUpdate = false; g.userData = t; const at = V3(...t.at), ext = V3(...t.ext), pos = new THREE.BufferAttribute(new Uint16Array(buf, t.p, t.n * 4), 4, true), nor = new THREE.BufferAttribute(new Int8Array(buf, t.nor, t.n * 4), 4, true), tint = new THREE.BufferAttribute(new Uint8Array(buf, t.tint, t.n * 4), 4, true);
       t.turn = { value: 0 }; t.group = g;
       for (const d of t.draw) {
@@ -167,7 +169,7 @@ export class Room {
       const q = d.mat < 0 ? null : this.D.mats[d.mat], geo = new THREE.BufferGeometry(); geo.setAttribute('position', pa); geo.setAttribute('normal', na); geo.setAttribute('color', ca); geo.setIndex(new THREE.BufferAttribute(d.wide ? new Uint32Array(buf, d.i, d.count) : new Uint16Array(buf, d.i, d.count), 1));
       const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: q ? Math.max(.35, q.rough) : .7, metalness: 0, envMapIntensity: 1 })); m.castShadow = m.receiveShadow = true; g.add(m);
     }
-    g.visible = false; g.userData = t; this.scene.add(g); return g;
+    g.visible = false; g.userData = t; return g;
   }
 
   mirror(mesh, t, buf, d, u) {
@@ -217,9 +219,9 @@ export class Room {
   }
 
   /* Do something (draw a small picture) as if another state and person were set, then put everything back before the next frame is drawn. */
-  async elsewhere(state, person, fn) {
-    const L = await this.lightOf(state), keep = { state: this.state, person: this.person, moves: this.moved, on: this.personOn, open: this.open }; if (keep.state) await this.lightOf(keep.state); this.kept.has(state) || this.kept.set(state, L); const cur = this.B; this.finishFade();
-    this.lid(false); this.show(state, L, null); this.personOn = true; this.setPerson(person); const out = fn(); if (keep.state) { this.show(keep.state, cur, keep.moves); this.personOn = keep.on; this.setPerson(keep.person); this.lid(keep.open); } return out;
+  async elsewhere(state, person, eye, fn) {
+    const L = await this.lightOf(state), keep = { state: this.state, person: this.person, moves: this.moved, gazeAt: this.gazeAt, on: this.personOn, open: this.open }; if (keep.state) await this.lightOf(keep.state); this.kept.has(state) || this.kept.set(state, L); const cur = this.B; this.finishFade();
+    this.lid(false); this.show(state, L, null); this.personOn = true; this.setPerson(person, eye); const out = fn(); if (keep.state) { this.show(keep.state, cur, keep.moves); this.personOn = keep.on; this.setPerson(keep.person, keep.gazeAt); this.lid(keep.open); } return out;
   }
   moveThings(M) { this.moved = M; for (const t of this.things.values()) if (t.role === 'object') this.place(t, M[t.id]); this.envDirty = this.personDirty = this.dirty = true; }
 
@@ -257,9 +259,16 @@ export class Room {
 
   /* ---- the person */
   personKey(p) { const pose = p.pose || 'standing', want = (k) => { const [q, s, h] = k.split('_'); return (q === pose ? 0 : 10) + Math.abs(+s - (pose === 'standing' ? 0 : p.seat_h ?? .47)) * 5 + Math.abs(+h - (p.height ?? 1.75)); }; return Object.keys(this.people).sort((a, b) => want(a) - want(b))[0]; }
-  setPerson(p) {
+  /* eye: where the phone stands. The head turns there, as in Blender: most people cannot turn it further than about 70 degrees, and nobody looks behind themselves. */
+  gaze(eye) {
+    this.gazeAt = eye; const h = this.me && this.me.userData.top, t = this.me && this.me.userData; if (!h) return; let yaw = 0, up = 0;
+    if (eye && this.person.look !== 'away') { const d = this.me.worldToLocal(V3(...eye)).sub(V3(...t.eyes)); yaw = Math.atan2(d.x, d.z); up = Math.atan2(d.y, Math.hypot(d.x, d.z)); if (Math.abs(yaw) > 92 * RAD) yaw = up = 0; }
+    const y = Math.max(-70 * RAD, Math.min(70 * RAD, yaw)), x = -Math.max(-30 * RAD, Math.min(26 * RAD, up * .85)); if (Math.abs(h.rotation.y - y) + Math.abs(h.rotation.x - x) > .01) { h.rotation.set(x, y, 0); this.personDirty = this.dirty = true; }
+    h.updateMatrixWorld(true); const at = (q) => V3(...q).sub(V3(...t.neck)).applyMatrix4(h.matrixWorld); this.head = at(t.head); this.eyes = at(t.eyes);
+  }
+  setPerson(p, eye = this.gazeAt) {
     this.person = p; const k = p && this.personKey(p); for (const [n, g] of Object.entries(this.people)) g.visible = n === k && this.personOn; this.me = k ? this.people[k] : null; this.blob.visible = !!(this.me && this.personOn);
-    if (this.me) { const t = this.me.userData, s = p.pose && p.pose !== 'standing', a = (p.yaw_deg || 0) * RAD; this.me.position.set(p.pos[0], p.pos[1] || 0, p.pos[2]); this.me.rotation.y = a; this.me.updateMatrixWorld(true); const f = s ? .32 : 0; this.blob.position.set(p.pos[0] + Math.sin(a) * f, .006, p.pos[2] + Math.cos(a) * f); this.blob.rotation.y = a; this.blob.scale.set(s ? .62 : .72, 1, s ? .72 : .62); this.head = V3(...t.head).applyMatrix4(this.me.matrixWorld); this.eyes = V3(...t.eyes).applyMatrix4(this.me.matrixWorld); this.headR = Math.hypot(...t.head_top.map((v, i) => v - t.head[i])); }
+    if (this.me) { const t = this.me.userData, s = p.pose && p.pose !== 'standing', a = (p.yaw_deg || 0) * RAD; this.me.position.set(p.pos[0], p.pos[1] || 0, p.pos[2]); this.me.rotation.y = a; this.me.updateMatrixWorld(true); const f = s ? .32 : 0; this.blob.position.set(p.pos[0] + Math.sin(a) * f, .006, p.pos[2] + Math.cos(a) * f); this.blob.rotation.y = a; this.blob.scale.set(s ? .62 : .72, 1, s ? .72 : .62); this.head = V3(...t.head).applyMatrix4(this.me.matrixWorld); this.eyes = V3(...t.eyes).applyMatrix4(this.me.matrixWorld); this.headR = Math.hypot(...t.head_top.map((v, i) => v - t.head[i])); this.gaze(eye); }
     this.personDirty = this.dirty = true;
   }
 

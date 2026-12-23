@@ -30,6 +30,14 @@ def evaluated(o):
     return dict(tri=tri, mi=mi, v=lv, P=co @ M[:3, :3].T + M[:3, 3], N=N, uv=uv.get("UVMap"), uv2=uv.get("light"), n=n)
 
 
+def strands(o, r=.00035):
+    """Hairs (eyebrows, lashes) as thin three-sided rods, in the form of evaluated(). A little thicker than real ones: in the browser anything thinner than a pixel flickers."""
+    c = o.data; n = len(c.curves); X = np.empty(len(c.points) * 3, np.float32); c.attributes["position"].data.foreach_get("vector", X); M = np.array(o.matrix_world); X = (X.reshape(-1, 3) @ M[:3, :3].T + M[:3, 3]).reshape(n, -1, 3); m = X.shape[1]
+    d = X[:, -1:] - X[:, :1]; d /= np.maximum(np.linalg.norm(d, axis=-1, keepdims=True), 1e-9); a = np.cross(d, [0, 1, .3]); a /= np.maximum(np.linalg.norm(a, axis=-1, keepdims=True), 1e-9); b = np.cross(d, a); w = np.linspace(1, .4, m)[None, :, None, None] * r
+    N = np.stack([a * np.cos(t) + b * np.sin(t) for t in (0, 2.094, 4.189)], 2).repeat(m, 1); P = X[:, :, None] + N * w; i = (np.arange(n)[:, None, None] * m + np.arange(m - 1)[None, :, None]) * 3 + np.arange(3); j = i - np.arange(3) + (np.arange(3) + 1) % 3
+    T = np.concatenate([np.stack([i, j, j + 3], -1).reshape(-1, 3), np.stack([i, j + 3, i + 3], -1).reshape(-1, 3)]).astype(np.int32); return dict(tri=T, mi=np.zeros(len(T), np.int32), v=np.arange(n * m * 3, dtype=np.int32), P=P.reshape(-1, 3), N=N.reshape(-1, 3), uv=None, uv2=None, n=n * m * 3)
+
+
 def sides(g, room):
     """Makes sure that light is measured on the side people see. Closed parts must face outwards; open sheets (curtains, paper, a blanket) have two sides that are lit
     differently, so they get a second layer that faces the other way. Walls stay as they are: from behind one looks through them."""
@@ -98,6 +106,30 @@ def join_corners(g, use_uv, use_uv2):
     if use_uv2: K.append(np.round(g["uv2"] * 16000).astype(np.int32))
     K = np.ascontiguousarray(np.concatenate(K, 1).astype(np.int32)); used = np.unique(g["tri"]); _, first, inv = np.unique(K[used].view([("", np.int32)] * K.shape[1]).ravel(), return_index=True, return_inverse=True)
     m = np.zeros(len(K), np.int32); m[used] = inv.ravel(); return m[g["tri"]], used[first], mat
+
+
+def of_room(things, parts):
+    """The room and its furniture come first in every list, then lamps, then people. -> (corners, triangles, things, parts) that belong to the room"""
+    base = [t for t in things if t["role"] in ("room", "object")]; own = [p for p in parts if p["thing"] < len(base)]; return sum(base[-1]["v"]), max(sum(p["t"]) for p in own), base, own
+
+
+def same_room(d, things, parts, mats, Z, texel):
+    """Blender lays out the light picture and the bevels a little differently every time, and then all light would have to be baked again, an hour for a full room, only because a shot has a new
+    lamp place or somebody sits higher. So when the room of an earlier run (folder d) has the same things with the same materials, triangles, areas and middles, it is used again, with the lamps and people of now."""
+    try: D, Y = json.load(open(os.path.join(d, "geo.json"))), np.load(os.path.join(d, "geo.npz")); Y = {k: Y[k] for k in Z}
+    except (OSError, KeyError, ValueError): return None
+    (nv, nt, base, own), (mv, mt, old, their) = of_room(things, parts), of_room(D["things"], D["parts"]); light = lambda t: sum(q["v"][1] for q in t if not q["atlas"])
+
+    def middles(z, L, T):
+        i = np.concatenate([z["tri"][p["t"][0]:sum(p["t"])] + T[p["thing"]]["v"][0] for p in L]); a, b, c = (z["P"][i[:, j]].astype(float) for j in range(3)); w = np.linalg.norm(np.cross(b - a, c - a), axis=1) / 2; o = np.repeat([p["thing"] for p in L], [p["t"][1] for p in L]); q = (a + b + c) / 3
+        return np.stack([np.bincount(o, w * x) for x in (1, *q.T, *(q ** 2).T)], 1) / np.maximum(np.bincount(o, w), 1e-9)[:, None] ** np.array([0] + [1] * 6)
+    what = lambda L, T, M: [(T[p["thing"]]["name"], T[p["thing"]]["atlas"], p["t"][1], p["sheet"], json.dumps(M[p["mat"]], sort_keys=True)) for p in L]
+    if what(own, things, mats) != what(their, old, D["mats"]) or np.abs(middles(Z, own, things) - middles(Y, their, old)).max() > 2e-4: return None
+    M = D["mats"][:max(p["mat"] for p in their) + 1]; new = []
+    for p in parts[len(own):]:
+        q = mats[p["mat"]]; M += [q] if q not in M else []; new.append({**p, "thing": p["thing"] - len(base) + len(old), "mat": M.index(q), "t": [p["t"][0] - nt + mt, p["t"][1]]})
+    more = [{**t, "v": [t["v"][0] - nv + mv, t["v"][1]], "texel": t["texel"] - light(base) + light(old) if t["role"] == "lamp" else t["texel"]} for t in things[len(base):]]
+    return old + more, their + new, M, {k: np.concatenate([Y[k][:mt if k == "tri" else mv], Z[k][nt if k == "tri" else nv:]]) for k in Z}, texel - light(base) + light(old), D["base"]
 
 
 FLAT = {"mirror": .02, "glass": .02, "screen": .15}
@@ -180,21 +212,26 @@ def geometry(job):
             if q not in mats: mats.append(q)
             parts.append({"thing": len(things), "mat": mats.index(q), "t": [nt, len(t)], "sheet": bool(sheet)}); A["tri"].append(t); nt += len(t)
         A["P"].append(P); A["N"].append(N); A["uv"].append(g["uv"][frm] if g["uv"] is not None else np.zeros((n, 2))); A["uv2"].append(g["uv2"][frm] if g["atlas"] else np.zeros((n, 2))); things.append(thing); nv += n; texel += 0 if g["atlas"] else n
-    # the person, in every pose the shots need; lighter than in Blender: 25 000 triangles are plenty at picture size
-    people = {}
+    # the person, in every pose the shots need: the body, and the head on its neck, which the page turns to the phone. Lighter than in Blender: half the triangles, no single hairs on the skull. sides(): Blender does not mind which way a surface looks, a browser shows nothing of those that look inwards
     for k, q in job["persons"].items():
-        me = subject.build_mesh(q["pose"], q["height"], q["seat_h"]); o = bpy.data.objects.new("person", me); sc.collection.objects.link(o); d = o.modifiers.new("d", "DECIMATE"); d.ratio = .42; bpy.context.view_layer.update(); g = evaluated(o); slots = [material(m, cache, done) for m in me.materials]; tri, frm, mat = join_corners(g, False, False); n = len(frm)
-        thing = {"id": "person", "name": k, "role": "person", "atlas": False, "v": [nv, n], "texel": 0, "eyes": (Q @ np.array(me["kp_eyes"])).round(4).tolist(), "head": (Q @ np.array(me["kp_head"])).round(4).tolist(), "head_top": (Q @ np.array(me["kp_head_top"])).round(4).tolist(), "lo": [0, 0, 0], "hi": [0, 0, 0]}
-        for m in sorted(set(g["mi"].tolist())):
-            q = slots[m]
-            if q not in mats: mats.append(q)
-            t = tri[g["mi"] == m]; parts.append({"thing": len(things), "mat": mats.index(q), "t": [nt, len(t)]}); A["tri"].append(t); nt += len(t)
-        P = g["P"][g["v"][frm]] @ Q.T; thing["lo"], thing["hi"] = P.min(0).round(4).tolist(), P.max(0).round(4).tolist(); A["P"].append(P); A["N"].append(g["N"][frm] @ Q.T); A["uv"].append(np.zeros((n, 2))); A["uv2"].append(np.zeros((n, 2))); things.append(thing); nv += n; bpy.data.objects.remove(o)
+        o = subject.add_subject(q["height"], q["pose"], q["seat_h"], sc.collection); me = o.data; o.modifiers.new("d", "DECIMATE").ratio = .42; H = next(c for c in o.children if c.get("rt_part") == "head"); H.modifiers.new("d", "DECIMATE").ratio = .4; bpy.context.view_layer.update(); neck = np.array(H.matrix_world.translation)
+        for part, L in (("body", [(sides(evaluated(o), False), me.materials)]), ("head", [(sides(evaluated(c), False), c.data.materials) if c.type == "MESH" else (strands(c), c.data.materials) for c in [H, *H.children] if c.type == "MESH" or "brows" in c.name])):
+            at = neck if part == "head" else np.zeros(3); first = nv; lo, hi = [], []
+            for g, own in L:
+                slots = [material(m, cache, done) for m in own]; tri, frm, mat = join_corners(g, False, False); n = len(frm)
+                for m in sorted(set(g["mi"].tolist())):
+                    q_ = slots[min(m, len(slots) - 1)]
+                    if q_ not in mats: mats.append(q_)
+                    t = tri[g["mi"] == m] + nv - first; parts.append({"thing": len(things), "mat": mats.index(q_), "t": [nt, len(t)]}); A["tri"].append(t); nt += len(t)
+                P = (g["P"][g["v"][frm]] - at) @ Q.T; lo.append(P.min(0)); hi.append(P.max(0)); A["P"].append(P); A["N"].append(g["N"][frm] @ Q.T); A["uv"].append(np.zeros((n, 2))); A["uv2"].append(np.zeros((n, 2))); nv += n
+            things.append({"id": "person", "name": k, "role": "person", "part": part, "atlas": False, "v": [first, nv - first], "texel": 0, "lo": np.min(lo, 0).round(4).tolist(), "hi": np.max(hi, 0).round(4).tolist(), "neck": (Q @ neck).round(4).tolist(), **{n: (Q @ np.array(me["kp_" + n])).round(4).tolist() for n in ("eyes", "head", "head_top")}})
+        [bpy.data.objects.remove(c) for c in [*H.children, H, o]]
     views = views_outside(cache); look, wb = film(J, job["wb"], cache); lut = look.pop("lut")
-    np.savez(os.path.join(cache, "geo.npz"), lut=lut, tri=np.concatenate(A["tri"]).astype(np.int32), **{k: np.concatenate(A[k]).astype(np.float32) for k in ("P", "N", "uv", "uv2")})
-    base = [t for t in things if t["role"] in ("room", "object")]; nb, tb = sum(base[-1]["v"]), sum(max((p["t"] for p in parts if things[p["thing"]]["role"] in ("room", "object")))); h = hashlib.sha1(json.dumps([[t["v"], t["atlas"]] for t in base] + [q.get("spec_") for q in mats[:max(p["mat"] for p in parts if p["t"][0] < tb) + 1]]).encode())
-    for k, n in (("P", nb), ("uv2", nb), ("tri", tb)): h.update(np.round(np.concatenate(A[k])[:n] * (1 if k == "tri" else 4000)).astype(np.int32).tobytes())
-    json.dump({"base": h.hexdigest()[:10], "things": things, "parts": parts, "mats": mats, "views": views, "film": look, "wb": wb, "cct": {str(k): [round(c, 5) for c in materials.cct(k)] for k in range(1000, 12001, 250)}, "texels": texel, "atlas_used": round(float(sum(area2(np.concatenate(A["uv2"])[t.astype(int) + th["v"][0]]) for t, p in zip(A["tri"], parts) for th in [things[p["thing"]]] if th["atlas"])), 3)}, open(os.path.join(cache, "geo.json"), "w"))
+    Z = {"tri": np.concatenate(A["tri"]).astype(np.int32), **{k: np.concatenate(A[k]).astype(np.float32) for k in ("P", "N", "uv", "uv2")}}; again = next((r for d in job.get("earlier", []) if (r := same_room(d, things, parts, mats, Z, texel))), None)
+    if again: things, parts, mats, Z, texel, name = again; nv, nt = len(Z["P"]), len(Z["tri"]); print("GEOMETRY the room itself is taken from an earlier run, and with it all light that is there")
+    np.savez(os.path.join(cache, "geo.npz"), lut=lut, **Z); nb, tb, base, _ = of_room(things, parts); h = hashlib.sha1(json.dumps([[t["v"], t["atlas"]] for t in base] + [q.get("spec_") for q in mats[:max(p["mat"] for p in parts if p["t"][0] < tb) + 1]]).encode())
+    for k, n in (("P", nb), ("uv2", nb), ("tri", tb)): h.update(np.round(Z[k][:n] * (1 if k == "tri" else 4000)).astype(np.int32).tobytes())
+    json.dump({"base": name if again else h.hexdigest()[:10], "things": things, "parts": parts, "mats": mats, "views": views, "film": look, "wb": wb, "cct": {str(k): [round(c, 5) for c in materials.cct(k)] for k in range(1000, 12001, 250)}, "texels": texel, "atlas_used": round(float(sum(area2(Z["uv2"][Z["tri"][p["t"][0]:sum(p["t"])] + th["v"][0]]) for p in parts for th in [things[p["thing"]]] if th["atlas"])), 3)}, open(os.path.join(cache, "geo.json"), "w"))
     print(f"GEOMETRY {nv} vertices, {nt} triangles, {len(mats)} materials, {len(things)} things, {texel} lit by corner, {time.time() - t0:.0f} s")
 
 

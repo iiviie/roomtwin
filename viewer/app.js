@@ -18,7 +18,7 @@ function hush() { $('note').classList.remove('on'); }
 function project(p, c = S.cam) { const [tu, tv] = R.tans(S.lens, S.aspect), d = p.map((v, i) => v - c.pos[i]), cy = Math.cos(c.yaw), sy = Math.sin(c.yaw), cp = Math.cos(c.pitch), sp = Math.sin(c.pitch), z = d[0] * sy * cp + d[1] * sp + d[2] * cy * cp; return z < .05 ? null : [.5 + .5 * (-cy * d[0] + sy * d[2]) / z / tu, .5 - .5 * (-sy * sp * d[0] + cp * d[1] - cy * sp * d[2]) / z / tv]; }
 function room(x, z, m = .06) { let hit = false, near = 9; const W = D.room.walls; for (const { a, b } of W) { if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) hit = !hit; const L = Math.hypot(b[0] - a[0], b[1] - a[1]), t = clamp(((x - a[0]) * (b[0] - a[0]) + (z - a[1]) * (b[1] - a[1])) / L / L, 0, 1); near = Math.min(near, Math.hypot(x - a[0] - t * (b[0] - a[0]), z - a[1] - t * (b[1] - a[1]))); } return hit && near >= m; }
 const seated = (p) => p && p.pose && p.pose !== 'standing', chair = () => D.objects.find(o => o.seat);
-const eyes = () => R.eyes ? [R.eyes.x, R.eyes.y, R.eyes.z] : null, person = () => S.me ? S.person : null;
+const eyes = () => R.eyes ? [R.eyes.x, R.eyes.y, R.eyes.z] : null, person = () => S.me ? S.person : null, seat = () => R.setPerson(person(), [...S.cam.pos]);
 
 /* ---- layout: where the frame sits on the stage -------------------------------------------------------------------------------------- */
 function layout() {
@@ -47,9 +47,9 @@ function settle() { S.meter = true; marks(); }
 
 /* ---- shots -------------------------------------------------------------------------------------------------------------------------- */
 async function pick(i, ms) {
-  const s = shots[i]; if (!s) return; hush(); S.sel = i; S.free = false; S.out = false; S.before = false; score = null; S.lens = s.lens || '1x'; S.aspect = s.aspect === '9:16' ? '9:16' : '16:9'; S.cam = camOf(s); S.person = s.subject ? { ...s.subject } : null; S.state = s.state; S.moves = null; R.setPerson(person()); if (!narrow.matches || ms !== 0) history.replaceState(null, '', '#' + (i + 1)); buttons(); info(); plan(); marks();
+  const s = shots[i]; if (!s) return; hush(); S.sel = i; S.free = false; S.out = false; S.before = false; score = null; S.lens = s.lens || '1x'; S.aspect = s.aspect === '9:16' ? '9:16' : '16:9'; S.cam = camOf(s); S.person = s.subject ? { ...s.subject } : null; S.state = s.state; S.moves = null; seat(); if (!narrow.matches || ms !== 0) history.replaceState(null, '', '#' + (i + 1)); buttons(); info(); plan(); marks();
   document.querySelectorAll('.shot').forEach((b, k) => { const on = +b.dataset.i === i; b.setAttribute('aria-current', on); if (on && ms !== 0) b.scrollIntoView({ block: 'nearest', inline: 'center', behavior: calm ? 'auto' : 'smooth' }); });
-  layout(); if (await R.setState(s.state)) { R.setPerson(person()); setPhone(); go(ms); }
+  layout(); if (await R.setState(s.state)) { seat(); setPhone(); go(ms); }
 }
 /* the view is now the user's own: same place, but live */
 function own() { if (S.free) return; hush(); S.free = true; S.before = false; S.moves = { ...(D.states[S.state].moves || {}) }; document.querySelectorAll('.shot').forEach(b => b.setAttribute('aria-current', 'false')); buttons(); info(); marks(); }
@@ -65,7 +65,7 @@ function list() {
 async function pictures() {
   for (const [i, s] of shots.entries()) {
     const at = document.querySelector(`.shot[data-i="${i}"] .pic`); if (!at || at.firstChild) continue; await new Promise(r => (window.requestIdleCallback || setTimeout)(r, { timeout: 400 })); while (fly || drag.size) await new Promise(r => setTimeout(r, 80));
-    const [tu, tv] = R.tans(s.lens || '1x', s.aspect || '16:9'), tall = s.aspect === '9:16', c = await R.elsewhere(s.state, s.subject || null, () => R.picture({ ...camOf(s), tu, tv, near: .03 }, tall ? 135 : 320, tall ? 240 : 180, s.exposure)); if (c) at.append(c);
+    const [tu, tv] = R.tans(s.lens || '1x', s.aspect || '16:9'), tall = s.aspect === '9:16', c = await R.elsewhere(s.state, s.subject || null, s.pos, () => R.picture({ ...camOf(s), tu, tv, near: .03 }, tall ? 135 : 320, tall ? 240 : 180, s.exposure)); if (c) at.append(c);
   }
 }
 
@@ -107,10 +107,10 @@ function live() {
   if (!L) return; $('where').textContent = where(); if (score?.off) { L.innerHTML = '<p class="soft" style="margin-top:12px">Live scores need the small server: start the page with viewer/serve.py.</p>'; return; } if (!person()) { L.innerHTML = `${meters()}<p class="soft" style="margin-top:12px">The score is about a person in the picture. Turn the person on to get one.</p>`; return; } if (!score) { L.innerHTML = meters(null, null, 'one moment'); return; }
   const f = score.frame, l = score.light; L.innerHTML = meters(f.total, l?.total) + (f.rejected ? `<p class="but">${esc(f.rejected[0].toUpperCase() + f.rejected.slice(1))}.</p>` : '') + (f.fix.length > (f.rejected ? 1 : 0) || l?.fix.length ? `<h3>What would help</h3>${items([...f.fix.slice(f.rejected ? 1 : 0), ...(l?.fix || []).slice(0, 2)], 'fix')}` : '') + (f.why.length ? `<h3>What works</h3>${items(f.why.filter(t => !/^but /.test(t)))}` : '') + (l?.why.length ? `<h3>The light</h3>${items(l.why.slice(0, 3), 'plain')}` : '');
 }
-async function setLight(st) { S.state = st; const w = await R.setState(st, { moves: S.moves }); if (w) { R.setPerson(person()); S.meter = true; ask(); } }
+async function setLight(st) { S.state = st; const w = await R.setState(st, { moves: S.moves }); if (w) { seat(); S.meter = true; ask(); } }
 function setPose(v) {
   S.me = v !== 'none'; if (v !== 'none') { const c = chair(), base = S.person || D.subject || { pos: [...R.middle.slice(0, 1), 0, R.middle[2]], yaw_deg: 0 }; S.person = { ...base, pose: v === 'sit' ? 'talking' : 'standing', height: base.height ?? 1.75, seat_h: base.seat_h ?? D.subject?.seat_h ?? .47 }; const was = seated(S.person); if (was && c) bringChair(); }
-  R.personOn = S.me; R.setPerson(person()); buttons(); plan(); changed(); live();
+  R.personOn = S.me; seat(); buttons(); plan(); changed(); live();
 }
 function bringChair() { const c = chair(), p = S.person; if (!c || !seated(p) || (p.seat_h ?? .47) <= .36) return; S.moves = { ...S.moves, [c.id]: { pos: [p.pos[0], c.pos[1], p.pos[2]], yaw_deg: p.yaw_deg || 0 } }; for (const o of D.objects) if (o.on === c.id) S.moves[o.id] = { pos: [p.pos[0], o.pos[1], p.pos[2]], yaw_deg: (p.yaw_deg || 0) + (o.yaw_deg || 0) - (c.yaw_deg || 0) }; R.moveThings(S.moves); }
 function keep() { const n = prompt('Name of this view', 'My view'); if (!n) return; const v = viewJson(), s = { ...v, name: n, state: S.state, scores: score && !score.off ? { frame: score.frame.total, light: score.light?.total ?? null } : undefined, why: score?.frame?.why || [], fix: score?.frame?.fix || [], group: 'own' }; store.set(name + ':own', [...store.get(name + ':own', []), s]); const old = [...document.querySelectorAll('.shot .pic')].map(p => p.firstChild); list(); document.querySelectorAll('.shot .pic').forEach((p, i) => old[i] && p.append(old[i])); pictures(); say('Kept on this device, at the end of the list'); }
@@ -122,11 +122,11 @@ const api = async (what, view, fast) => { const r = await fetch('/api/' + what, 
 async function ask(exact) {
   clearTimeout(ask.t);   if (!S.free || !person()) { live(); return; } if (ask.busy) { ask.again = true; return; } ask.busy = true; const t = performance.now();
   try { const q = await api('score', viewJson(), !exact); if (q.later) q.light = score?.light || null; score = q; ask.ms = performance.now() - t; } catch (e) { score = e.status && e.status !== 404 && e.status !== 501 ? { frame: { total: 0, why: [], fix: [], rejected: e.message }, light: null } : { off: true }; }
-  ask.busy = false; if (S.free) live(); if (ask.again) { ask.again = false; ask(); } else if (!exact && S.free) ask.t = setTimeout(ask, 250, true);
+  ask.busy = false; if (exact && !fly) R.gaze([...S.cam.pos]); if (S.free) live(); if (ask.again) { ask.again = false; ask(); } else if (!exact && S.free) ask.t = setTimeout(ask, 250, true);
 }
 async function better(b) {
   b.disabled = true; b.textContent = 'Looking for a better one';
-  try { const q = await api('improve', viewJson()), v = q.view; if (!v) { say(q.note, 6000); throw null; } Object.assign(S.cam, camOf(v)); if (v.lens) S.lens = v.lens; if (v.subject) S.person = v.subject; score = null; buttons(); R.setPerson(person()); layout(); go(); plan(); await ask(); const two = p => `frame ${round(p.frame)}${p.light === null ? '' : `, light ${round(p.light)}`}`; say(`${q.what.join(' ')} Before: ${two(q.before)}. Now: ${two(q.after)}.`, 9000); } catch (e) { if (e) say('That did not work: ' + e.message); }
+  try { const q = await api('improve', viewJson()), v = q.view; if (!v) { say(q.note, 6000); throw null; } Object.assign(S.cam, camOf(v)); if (v.lens) S.lens = v.lens; if (v.subject) S.person = v.subject; score = null; buttons(); seat(); layout(); go(); plan(); await ask(); const two = p => `frame ${round(p.frame)}${p.light === null ? '' : `, light ${round(p.light)}`}`; say(`${q.what.join(' ')} Before: ${two(q.before)}. Now: ${two(q.after)}.`, 9000); } catch (e) { if (e) say('That did not work: ' + e.message); }
   b.disabled = false; b.textContent = 'Improve this frame';
 }
 
@@ -152,7 +152,7 @@ function planDrag() {
     if (what === 'phone' && room(x, z)) { c.pos[0] = x; c.pos[2] = z; if (rel) { const v = dirOf(c.pos, eyes()); c.yaw = v.yaw + rel.yaw; c.pitch = clamp(v.pitch + rel.pitch, -1.2, 1.2); } }      // the phone keeps you at the same spot of the picture while it is moved
     if (what === 'aim') c.yaw = Math.atan2(p[0] - c.pos[0], p[1] - c.pos[2]);
     if (what === 'me' && room(x, z, .16)) S.person = { ...S.person, pos: [x, S.person.pos[1] || 0, z] }; if (what === 'turn') S.person = { ...S.person, yaw_deg: Math.atan2(p[0] - S.person.pos[0], p[1] - S.person.pos[2]) / RAD };
-    if (what === 'me' || what === 'turn') { bringChair(); R.setPerson(person()); } changed();
+    if (what === 'me' || what === 'turn') { bringChair(); seat(); } changed();
   }; m.onpointerup = m.onpointercancel = () => { if (what) { const w = what; what = null; if (w !== 'aim' && w !== 'phone') plan(); } };
 }
 
@@ -182,8 +182,8 @@ function buttons() {
 function wire() {
   document.querySelectorAll('[data-lens]').forEach(b => b.onclick = () => { if (S.lens === b.dataset.lens) return; S.lens = b.dataset.lens; own(); buttons(); go(320); plan(); live(); ask(); }); document.querySelectorAll('[data-aspect]').forEach(b => b.onclick = () => { if (S.aspect === b.dataset.aspect) return; S.aspect = b.dataset.aspect; own(); buttons(); layout(); go(320); plan(); live(); ask(); });
   $('tThirds').onclick = () => { S.thirds = !S.thirds; store.set('thirds', S.thirds); buttons(); marks(); }; $('tIdea').onclick = () => { S.idea = !S.idea; hush(); buttons(); marks(); if (S.idea) { const q = ideaOf(S.free ? null : shots[S.sel]); if (q) say(`${q.name}: ${q.why}`, 5000); } };
-  $('tMe').onclick = () => { if (S.free) return setPose(S.me && S.person ? 'none' : 'stand'); S.me = !S.me; R.personOn = S.me; R.setPerson(person()); buttons(); planLive(); marks(); S.meter = true; };
-  $('tBefore').onclick = async () => { S.before = !S.before; buttons(); const s = shots[S.sel]; const M = S.before ? asItIs(s) : null; if (await R.setState(S.before ? 'preset:' + D.start : s.state, { moves: M })) { R.setPerson(person()); S.meter = true; say(S.before ? `Before: ${D.start}` : s.preset === s.name ? 'After: as planned' : `After: ${s.preset}`); } S.was = null; info(); if (S.before && s.subject) try { S.was = (await api('score', { ...s, yaw_deg: undefined, look_at: s.look_at, preset: D.start, moves: M })); if (S.before && shots[S.sel] === s) info(); } catch { } };
+  $('tMe').onclick = () => { if (S.free) return setPose(S.me && S.person ? 'none' : 'stand'); S.me = !S.me; R.personOn = S.me; seat(); buttons(); planLive(); marks(); S.meter = true; };
+  $('tBefore').onclick = async () => { S.before = !S.before; buttons(); const s = shots[S.sel]; const M = S.before ? asItIs(s) : null; if (await R.setState(S.before ? 'preset:' + D.start : s.state, { moves: M })) { seat(); S.meter = true; say(S.before ? `Before: ${D.start}` : s.preset === s.name ? 'After: as planned' : `After: ${s.preset}`); } S.was = null; info(); if (S.before && s.subject) try { S.was = (await api('score', { ...s, yaw_deg: undefined, look_at: s.look_at, preset: D.start, moves: M })); if (S.before && shots[S.sel] === s) info(); } catch { } };
   $('tOut').onclick = () => { S.out = !S.out; buttons(); setPhone(); go(700); }; addEventListener('resize', () => { layout(); plan(); go(0); }); narrow.addEventListener('change', () => { plan(); layout(); });
 }
 
@@ -200,7 +200,7 @@ async function main() {
   const q = new URLSearchParams(location.search); let L = []; try { L = (await (await fetch('/api/rooms')).json()).rooms; } catch { } name = q.get('room') || store.get('room', null); if (!name || L.length && !L.includes(name)) name = L[0] || name || 'demo'; if (L.length > 1) { const s = $('rooms'); s.hidden = false; s.innerHTML = L.map(r => `<option ${r === name ? 'selected' : ''}>${esc(r)}</option>`).join(''); s.onchange = () => { store.set('room', s.value); location.href = '?room=' + encodeURIComponent(s.value); }; }
   try { await R.load(`scenes/${encodeURIComponent(name)}/`, v => $('loadBar').value = v); } catch (e) { console.error(e); $('loadBar').hidden = true; $('loadText').textContent = L.length || q.get('room') ? `The room "${name}" could not be opened: ${e.message}` : 'No room is ready yet. Run viewer/prepare.py first.'; return; }
   D = R.D; S.thirds = store.get('thirds', false); $('roomName').textContent = { demo: 'Demo room' }[name] || (name[0].toUpperCase() + name.slice(1)).replace(/(\D)(\d)/, '$1 $2'); document.title = $('roomName').textContent + ' in Roomtwin'; list(); wire(); hands(); planDrag();
-  if (!shots.length) { const m = R.middle; S.cam = { pos: [m[0], 1.4, m[2]], yaw: 0, pitch: 0 }; S.state = Object.keys(D.states).find(k => k === 'preset:' + D.start) || Object.keys(D.states)[0]; S.person = D.subject && !D.subject.hidden ? D.subject : null; await R.setState(S.state, { fade: 0 }); R.setPerson(person()); plan(); layout(); S.first = S.meter = true; go(0); own(); } else { S.first = true; S.state = shots[0].state; plan(); layout(); await pick(clamp((+location.hash.slice(1) || 1) - 1, 0, shots.length - 1), 0); }
+  if (!shots.length) { const m = R.middle; S.cam = { pos: [m[0], 1.4, m[2]], yaw: 0, pitch: 0 }; S.state = Object.keys(D.states).find(k => k === 'preset:' + D.start) || Object.keys(D.states)[0]; S.person = D.subject && !D.subject.hidden ? D.subject : null; await R.setState(S.state, { fade: 0 }); seat(); plan(); layout(); S.first = S.meter = true; go(0); own(); } else { S.first = true; S.state = shots[0].state; plan(); layout(); await pick(clamp((+location.hash.slice(1) || 1) - 1, 0, shots.length - 1), 0); }
   requestAnimationFrame(frame); $('loadBar').value = 1; setTimeout(() => $('loading').classList.add('gone'), 60); window.roomtwin = { R, S, shots: () => shots, ask, ready: true }; setTimeout(pictures, 500);
 }
 main();

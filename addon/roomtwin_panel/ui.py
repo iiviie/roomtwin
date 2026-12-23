@@ -205,7 +205,7 @@ class ROOM_PT_steps(P_, Panel):
         l = self.layout; say(ctx, l, "What to do in the real room, in this order:")
         if live.changed(): say(ctx, l, "This list is for the shot as it was planned, not for what you changed.", "INFO")
         for i, t in enumerate(full(ctx.scene.camera)["steps"]):
-            r = l.row(align=True); n = r.column(); n.scale_x = .22; n.alignment = "RIGHT"; n.scale_y = .8; n.label(text=f"{i + 1}."); say(ctx, r, t, less=1.6)
+            say(ctx, l, f"{i + 1}.  {t}")
 
 
 class ROOM_PT_camera(P_, Panel):
