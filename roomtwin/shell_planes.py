@@ -300,7 +300,7 @@ def wall_candidates(Q, N, curv, theta, H, scene=None, min_count=150, bin_m=0.01)
     for ax, (e, eo) in enumerate([(ea, eb), (eb, ea)]):
         sel = (np.abs(N @ e) > 0.94) & (Q[:, 1] > 0.05) & (Q[:, 1] < H + 0.05) & (curv < 0.03)
         c = Q[sel] @ e
-        lo, hi = np.percentile(Q @ e, [0.1, 99.9])
+        lo, hi = np.percentile(Q @ e, [0.1, 99.9]) + [-0.1, 0.1]     # a wall with nothing behind it is a peak too, not the rim
         nb = int((hi - lo) / bin_m) + 1
         hist, edges = np.histogram(c, bins=nb, range=(lo, lo + nb * bin_m))
         hs = gaussian_filter1d(hist.astype(float), 1.5)
