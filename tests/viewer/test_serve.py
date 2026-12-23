@@ -33,7 +33,8 @@ def test_the_phone_gets_in_only_when_asked_for():
 def test_score(web):
     ask, J = web; s = J["shots"][0]; v = {**{k: s[k] for k in ("pos", "look_at", "lens", "aspect", "preset")}, "subject": J["subject"]}; code, body, _ = ask("/api/score", {"room": "demo", "view": v}); r = json.loads(body); assert code == 200 and 0 < r["frame"]["total"] <= 100 and 0 <= r["light"]["total"] <= 100
     from roomtwin.compose import score_view
-    assert abs(r["frame"]["total"] - score_view(J, v)["total"]) < 1.5; assert min(json.loads(ask("/api/score", {"room": "demo", "view": v})[1])["ms"] for _ in range(3)) < 150
+    assert abs(r["frame"]["total"] - score_view(J, v)["total"]) < .01      # at rest: exactly what the planner says
+    q = [json.loads(ask("/api/score", {"room": "demo", "view": v, "fast": True})[1]) for _ in range(3)]; assert min(x["ms"] for x in q) < 150 and abs(q[0]["frame"]["total"] - r["frame"]["total"]) < 3
     assert ask("/api/score", {"room": "nope", "view": v})[0] == 400; assert ask("/api/score", {"room": "demo", "view": {**v, "preset": "nope"}})[0] == 400
 
 

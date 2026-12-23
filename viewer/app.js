@@ -117,12 +117,12 @@ function keep() { const n = prompt('Name of this view', 'My view'); if (!n) retu
 
 /* ---- live score --------------------------------------------------------------------------------------------------------------------- */
 function viewJson() { const c = S.cam; return { pos: c.pos.map(v => +v.toFixed(3)), yaw_deg: +(c.yaw / RAD).toFixed(2), pitch_deg: +(c.pitch / RAD).toFixed(2), lens: S.lens, aspect: S.aspect, subject: person(), preset: D.states[S.state].preset, moves: S.moves || {} }; }
-const api = async (what, view) => { const r = await fetch('/api/' + what, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ room: name, view }) }); if (!r.ok) throw Object.assign(new Error((await r.json().catch(() => ({}))).error || r.status), { status: r.status }); return r.json(); };
-/* one question at a time; when the view moved on meanwhile, ask again with the newest */
-async function ask() {
-  if (!S.free || !person()) { live(); return; } if (ask.busy) { ask.again = true; return; } ask.busy = true; const t = performance.now();
-  try { score = await api('score', viewJson()); ask.ms = performance.now() - t; } catch (e) { score = e.status && e.status !== 404 && e.status !== 501 ? { frame: { total: 0, why: [], fix: [], rejected: e.message }, light: null } : { off: true }; }
-  ask.busy = false; if (S.free) live(); if (ask.again) { ask.again = false; ask(); }
+const api = async (what, view, fast) => { const r = await fetch('/api/' + what, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ room: name, view, fast }) }); if (!r.ok) throw Object.assign(new Error((await r.json().catch(() => ({}))).error || r.status), { status: r.status }); return r.json(); };
+/* One question at a time; when the view moved on meanwhile, ask again with the newest. Quick answers while things move, the exact one as soon as they rest. */
+async function ask(exact) {
+  clearTimeout(ask.t);   if (!S.free || !person()) { live(); return; } if (ask.busy) { ask.again = true; return; } ask.busy = true; const t = performance.now();
+  try { const q = await api('score', viewJson(), !exact); if (q.later) q.light = score?.light || null; score = q; ask.ms = performance.now() - t; } catch (e) { score = e.status && e.status !== 404 && e.status !== 501 ? { frame: { total: 0, why: [], fix: [], rejected: e.message }, light: null } : { off: true }; }
+  ask.busy = false; if (S.free) live(); if (ask.again) { ask.again = false; ask(); } else if (!exact && S.free) ask.t = setTimeout(ask, 250, true);
 }
 async function better(b) {
   b.disabled = true; b.textContent = 'Looking for a better one'; const before = score?.frame?.total;

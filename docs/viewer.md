@@ -51,8 +51,9 @@ the logarithm (13 stops, a stop is a doubling of the light) with a fine regular 
 **Computed live:** the person, lit by up to eight small lamps with shadows (five on a phone) plus the room around them; the mirror; the shine on floors and furniture.
 
 **The score** comes from the same Python functions that searched the shots (`compose.score_view`, `light.score_light`), so the page never praises what the search would reject. Writing them again in
-JavaScript would mean a second copy of about 3700 lines that must always agree. The frame is judged on a picture 120 rows high instead of 180, which changes the points by less than one. One question is
-open at a time; the newest view is asked next.
+JavaScript would mean a second copy of about 3700 lines that must always agree. While something moves, the frame is judged on a small picture (90 rows instead of 180):
+in 84 views usually within one point of the exact number, in the worst one 7 points off. A quarter of a second after everything rests, the page asks again at full size, so the number that stays is exactly the planner's.
+When your head is out of the frame, the light score also waits for that moment. One question is open at a time; the newest view is asked next.
 
 **Files.** `viewer/scenes/<room>/`: `scene.json` (what is where, light set-ups, shots), `room.bin.gz` (geometry), `light/`, `tex/`, `film.bin`, `room.json` (what the server scores with).
 `export_web.py` still makes a `room.glb` for other programs; the page does not use it, because the format has no place for light layers and exact lamps.
@@ -70,8 +71,8 @@ Apple M1 Pro, Chrome without a window, other jobs running beside it. A real phon
 | page ready, from the same computer | 0.4 s | 0.5 s |
 | one picture, 1440 x 900 at double resolution | 6 ms | 9 ms |
 | the same with the person lit anew | 9 ms | 13 ms |
-| live score, asked and shown (middle / worst of 12) | 43 / 104 ms | 56 / 120 ms |
-| the same while the seated person moves with the chair | 101 / 134 ms | 102 / 181 ms |
+| live score while the phone moves, asked and shown (middle / worst) | 33 to 40 / 63 ms | 27 to 58 / 122 ms |
+| the same while the seated person moves with the chair | 29 to 38 / 73 ms | 28 to 38 / 93 ms |
 | first score after the room is rearranged | 0.6 s | 2 s |
 | baking one lamp | 15 s | 35 s |
 | packing again without baking | 17 s | 22 s |

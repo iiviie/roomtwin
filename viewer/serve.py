@@ -49,12 +49,16 @@ def view_of(J, kept, v):
     return dressed(J, kept, m) if m else J, v
 
 
-def score(J, kept, v, height=120):
-    """Frame and light of one view. The frame is drawn 120 rows high instead of 180: same points within one, a third of the time."""
+FAST, FINE = 90, 180                             # rows of the little picture the frame is judged on; 180 is what the planner uses
+
+
+def score(J, kept, v, height=FINE):
+    """Frame and light of one view. FAST takes a third of the time and is mostly within one point, at worst seven: good while something moves, not as the last word."""
     from roomtwin import light
     from roomtwin.compose import score_view
     K, v = view_of(J, kept, v); t = time.perf_counter(); f = score_view(K, v, height=height); r = {"frame": {k: f[k] for k in ("total", "terms", "why", "fix", "rejected", "shot")}, "light": None}
-    if v.get("subject") or v.get("hero"): q = light.score_light(K, v); r["light"] = {"total": q["total"], "why": q["why"], "fix": q["fix"], "lux": q["lux"]}
+    if height == FAST and f["rejected"]: r["later"] = True      # the head is out of the frame: its light takes ten times as long to judge and can wait until things rest
+    elif v.get("subject") or v.get("hero"): q = light.score_light(K, v); r["light"] = {"total": q["total"], "why": q["why"], "fix": q["fix"], "lux": q["lux"]}
     return {**r, "ms": round((time.perf_counter() - t) * 1000)}
 
 
@@ -117,7 +121,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         n = int(self.headers.get("Content-Length") or 0); body = self.rfile.read(min(n, 200_000))
         try:
             q = json.loads(body); do = {"/api/score": score, "/api/improve": improve}[self.path]; J, kept = room(q["room"])
-            with LOCK: r = do(J, kept, q["view"])
+            with LOCK: r = do(J, kept, q["view"], **({"height": FAST} if q.get("fast") and do is score else {}))
             self.send(200, r)
         except (KeyError, ValueError, TypeError) as e: self.send(400, {"error": str(e)})
         except Exception as e: import traceback; traceback.print_exc(); self.send(500, {"error": f"{type(e).__name__}: {e}"})
