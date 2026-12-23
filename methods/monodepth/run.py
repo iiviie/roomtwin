@@ -1,10 +1,11 @@
-"""Per-image metric monocular depth: Apple Depth Pro and MoGe-2 (Ruicheng/moge-2-vitl-normal).
+"""Per-image metric monocular depth: Apple Depth Pro and MoGe-2 (microsoft/moge-2-vitl-normal; the authors moved it
+there from Ruicheng/ on 2026-12-11, same file by SHA-256, weights now CC BY-NC-SA 4.0 = non-commercial).
 
 Usage (wrap in the GPU lock):
   python3 roomtwin/gpulock.py -- envs/monodepth/bin/python methods/monodepth/run.py --model depthpro
   python3 roomtwin/gpulock.py -- envs/monodepth/bin/python methods/monodepth/run.py --model moge2
 
-Output: outputs/<scene>/monodepth_<model>/depths.npz + meta.json
+Output: <--out, default outputs/<scene>/monodepth_<model>>/depths.npz + meta.json
   depth_<name>       (h,w) float32  metric z-depth [m] using the model's OWN predicted focal (pure model claim)
   depth_exif_<name>  (h,w) float32  metric z-depth [m] when the EXIF focal is imposed (Depth Pro: exact rescale
                                     depth*f_exif/f_pred; MoGe-2: second pass with fov_x from EXIF)
@@ -12,6 +13,7 @@ Output: outputs/<scene>/monodepth_<model>/depths.npz + meta.json
   focal_exif_<name>  ()  EXIF prior fx at full res [px]
   mask_<name>        (h,w) bool (MoGe valid mask; Depth Pro: all True)
   K_<name>           (3,3) predicted K at the depth-map resolution (continuous convention, cx=w/2 style)
+  normal_<name>      (h,w,3) float16  MoGe-2 only: unit normal in the OpenCV camera frame, facing the camera
   scale_<name>       ()   full_res_px / depth_map_px  (depth map is a uniform resize of the full image, no crop)
 Depth maps are at the inference resolution (long side --max_side), a uniform resize of the full oriented image.
 """
@@ -26,6 +28,9 @@ import torch
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from roomtwin.images import load_photos  # noqa: E402
+
+
+MOGE2 = "microsoft/moge-2-vitl-normal"
 
 
 def run_depthpro(photos, device, max_side):
@@ -53,9 +58,9 @@ def run_depthpro(photos, device, max_side):
     return res
 
 
-def run_moge2(photos, device, max_side):
+def run_moge2(photos, device, max_side, num_tokens=None):
     from moge.model.v2 import MoGeModel
-    model = MoGeModel.from_pretrained("Ruicheng/moge-2-vitl-normal").to(device).eval()
+    model = MoGeModel.from_pretrained(MOGE2).to(device).eval()
     res = {}
     for p in photos:
         rgb = p.load_rgb(max_side=max_side)
@@ -64,8 +69,8 @@ def run_moge2(photos, device, max_side):
         s = p.width / w
         fov_exif = math.degrees(2 * math.atan((p.width / 2) / p.K[0, 0]))
         with torch.no_grad():
-            o = model.infer(x, use_fp16=False)
-            o2 = model.infer(x, fov_x=fov_exif, use_fp16=False)
+            o = model.infer(x, use_fp16=False, num_tokens=num_tokens)
+            o2 = model.infer(x, fov_x=fov_exif, use_fp16=False, num_tokens=num_tokens)
         Kn = o["intrinsics"].float().cpu().numpy()  # normalised (fx/w, fy/h, cx/w, cy/h)
         depth = o["depth"].float().cpu().numpy(); mask = o["mask"].cpu().numpy().astype(bool)
         d2 = o2["depth"].float().cpu().numpy(); m2 = o2["mask"].cpu().numpy().astype(bool)
@@ -73,7 +78,7 @@ def run_moge2(photos, device, max_side):
         d2 = np.where(m2 & np.isfinite(d2), d2, 0).astype(np.float32)
         fx, fy = Kn[0, 0] * w, Kn[1, 1] * h
         res[p.name] = dict(depth=depth, depth_exif=d2, f_pred_small=float(fx), fy_pred_small=float(fy), mask=mask,
-                           s=s, w=w, h=h)
+                           s=s, w=w, h=h, normal=o2["normal"].float().cpu().numpy().astype(np.float16))
         print(f"  {p.name}: fx_pred={fx * s:.0f}px full (exif {p.K[0, 0]:.0f}, fov_x exif {fov_exif:.1f} deg), "
               f"median depth {np.median(depth[mask]):.2f} m (exif-fov pass {np.median(d2[m2]):.2f} m)")
     return res
@@ -85,12 +90,16 @@ def main():
     ap.add_argument("--model", choices=["depthpro", "moge2"], required=True)
     ap.add_argument("--device", default="mps" if torch.backends.mps.is_available() else "cpu")
     ap.add_argument("--max_side", type=int, default=1536)
+    ap.add_argument("--num-tokens", type=int, default=None, help="MoGe-2 ViT tokens (default: the model's maximum, 3600)")
+    ap.add_argument("--names", nargs="*", default=None, help="subset of image stems")
+    ap.add_argument("--out", default=None)
     a = ap.parse_args()
-    photos = load_photos(ROOT / "data" / a.scene / "images")
-    out = ROOT / "outputs" / a.scene / f"monodepth_{a.model}"
+    photos = [p for p in load_photos(ROOT / "data" / a.scene / "images") if a.names is None or p.name in a.names]
+    out = Path(a.out) if a.out else ROOT / "outputs" / a.scene / f"monodepth_{a.model}"
     out.mkdir(parents=True, exist_ok=True)
     t0 = time.time()
-    res = (run_depthpro if a.model == "depthpro" else run_moge2)(photos, a.device, a.max_side)
+    res = (run_depthpro(photos, a.device, a.max_side) if a.model == "depthpro"
+           else run_moge2(photos, a.device, a.max_side, a.num_tokens))
     rt = time.time() - t0
     d, focal = {}, {}
     for p in photos:
@@ -99,6 +108,8 @@ def main():
         d[f"depth_{n}"] = r["depth"].astype(np.float32)
         d[f"depth_exif_{n}"] = r["depth_exif"].astype(np.float32)
         d[f"mask_{n}"] = r["mask"]
+        if "normal" in r:
+            d[f"normal_{n}"] = r["normal"]
         d[f"focal_{n}"] = np.float64(r["f_pred_small"] * r["s"])
         d[f"focal_exif_{n}"] = np.float64(p.K[0, 0])
         d[f"scale_{n}"] = np.float64(r["s"])
@@ -110,7 +121,7 @@ def main():
                         median_depth_exif_m=float(np.median(r["depth_exif"][r["depth_exif"] > 0])))
     np.savez_compressed(out / "depths.npz", names=np.array([p.name for p in photos]), **d)
     meta = dict(method=f"monodepth_{a.model}", device=a.device, runtime_s=round(rt, 1), max_side=a.max_side,
-                weights=("apple depth_pro.pt" if a.model == "depthpro" else "Ruicheng/moge-2-vitl-normal"),
+                weights="apple depth_pro.pt" if a.model == "depthpro" else MOGE2, num_tokens=a.num_tokens,
                 focal_vs_exif=focal, notes=__doc__)
     (out / "meta.json").write_text(json.dumps(meta, indent=2))
     print(json.dumps(focal, indent=1))

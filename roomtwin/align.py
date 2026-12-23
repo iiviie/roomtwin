@@ -35,8 +35,9 @@ def apply_sim3(s, R, t, X):
 
 
 def rot_angle_deg(Ra, Rb):
-    c = (np.trace(Ra @ Rb.T) - 1) / 2
-    return float(np.degrees(np.arccos(np.clip(c, -1, 1))))
+    """Angle between two rotations. From |Ra - Rb| = 2 sqrt(2) sin(angle / 2): the usual arccos of the trace turns the
+    1e-7 rounding of float32 matrices into a 0.03 deg floor."""
+    return float(np.degrees(2 * np.arcsin(min(1.0, np.linalg.norm(np.asarray(Ra) - np.asarray(Rb)) / 8 ** 0.5))))
 
 
 def transform_cameras(s, R, t, Rc, tc):

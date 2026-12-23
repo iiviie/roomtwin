@@ -32,7 +32,10 @@ from pathlib import Path
 
 import cv2
 import numpy as np
-import open3d as o3d
+try:
+    import open3d as o3d
+except ImportError:      # only fusion / meshing needs it; consistency_counts() works without
+    o3d = None
 
 from .fuse_common import (load_views, scene_of, unproject, project, depth_normals, depth_edges, rel_jump, bilinear,
                           write_ply_points)
