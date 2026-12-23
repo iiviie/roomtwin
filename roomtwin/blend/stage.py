@@ -5,12 +5,12 @@ inside a frame change (timeline.py), and everything it does can also be written 
 import json, math
 import bpy
 from mathutils import Vector
-from . import phone, scene as S, subject
+from . import phone, scene as S, subject, timeline
 
 
 def show(sc, cam, long_side=None):
     """Make `cam` (a shot, or any camera) what the scene shows. Whatever the shot before moved goes back first."""
-    sc.camera = cam; phone.apply_aspect(sc, cam.data.get("rt_aspect", "16:9"), long_side or max(sc.render.resolution_x, sc.render.resolution_y)); S.put_back(sc)
+    timeline.sleep(sc); sc.camera = cam; phone.apply_aspect(sc, cam.data.get("rt_aspect", "16:9"), long_side or max(sc.render.resolution_x, sc.render.resolution_y)); S.put_back(sc)
     name = cam.get("rt_preset") or sc.get("rt_preset")
     if name in json.loads(sc.get("rt_presets", "{}")): S.apply_preset(sc, name)
     if "rt_subject" in cam: pose(sc, json.loads(cam["rt_subject"]), cam)
@@ -20,7 +20,8 @@ def show(sc, cam, long_side=None):
         if not o: print(f"BLEND shot {cam.name}: {c['id']} is not in this file, so it cannot be moved"); continue
         S.take_away(o) if c["do"] == "take_away" else S.move(o, c.get("pos"), c.get("yaw_deg"))
     if "rt_exposure" in cam: sc.view_settings.exposure = cam["rt_exposure"]
-    sc["rt_shown"] = cam.name
+    sc["rt_shown"] = cam.name; L = bpy.data.collections.get("Shots"); i = list(L.objects).index(cam) if L and cam.name in L.objects else None
+    if i is not None: sc["rt_shot_index"] = i      # the line that is lit in the panel's list
 
 
 def pose(sc, q, cam=None):
