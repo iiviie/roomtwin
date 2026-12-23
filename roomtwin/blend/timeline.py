@@ -33,7 +33,7 @@ def on_frame(sc, _dg=None):
 @bpy.app.handlers.persistent
 def on_load(_=None):
     for sc in bpy.data.scenes: sleep(sc); _at[sc.name] = sc.frame_current
-    if any("rt_room" in sc for sc in bpy.data.scenes): window.room_tab()
+    if any("rt_room" in sc for sc in bpy.data.scenes): window.first_look()
 
 
 @bpy.app.handlers.persistent

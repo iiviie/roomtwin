@@ -81,9 +81,10 @@ Measured with `tests/blend/live_view.py` on an M1 Pro, live view against Cycles,
 
 ## What opens
 
-A double click shows shot 1 through the phone, with its light and exposure: one big picture, no guides or outlines, the sidebar at the right. "Back to Previous" at the top of the window brings Blender's usual panels back.
-Two things cannot be stored in a .blend. Blender opens every file in "Solid" if it was saved in "Rendered", so the file is saved in "Material Preview" with the lamps and world of the room, which draws the same picture.
-And it does not remember a sidebar tab that it has never drawn: the add-on opens "Room" itself. This last step runs only in a real window and has not been watched by a person yet.
+A double click shows the best planned shot through the phone, with its light and exposure: with the add-on as one big picture with the sidebar at the right ("Back to Previous" at the top of the window brings Blender's usual
+panels back), without it inside Blender's usual layout. Three things cannot be stored in a .blend that was made without a window (`window.py`). A maximised view: the window has no size there, and the view keeps that: an empty
+grey window. "Rendered": Blender opens such a file in "Solid", so it is saved in "Material Preview" with the lamps and world of the room, which draws the same picture. And a sidebar tab that was never drawn.
+The add-on does the first and the last when the file opens.
 
 ## The panel (`addon/roomtwin_panel/`)
 
