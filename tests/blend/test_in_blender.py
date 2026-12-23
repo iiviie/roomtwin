@@ -26,6 +26,10 @@ def test_panel(demo):
     blender("--factory-startup", demo, "--python-exit-code", 3, "--python", HERE / "check_panel.py", want="TEST ALL OK")
 
 
+def test_the_room_travels_to_gltf(demo):
+    blender("--factory-startup", demo, "--python-exit-code", 3, "--python", HERE / "check_export.py", want="EXPORT ALL OK")
+
+
 def test_ships_and_registers(demo):
     out = subprocess.run(["bash", str(HERE / "check_security.sh"), str(demo)], capture_output=True, text=True, timeout=300).stdout
     assert out.count("panel registered: True") == 3, out      # allowed script, --python, installed extension; the plain saved script is blocked

@@ -102,10 +102,10 @@ def meter_shots(sc, only=None):
         if n in P: P[n]["exposure"] = sorted(v)[len(v) // 2]
         if n not in V: continue
         dark, lit = [], []
-        for o, _ in true[n][:2]:
+        for o, _ in true[n][:1]:
             stage.show(sc, o); S.apply_preset(sc, n); bpy.context.view_layer.update()
             for k, L in ((0., dark), (1., lit)): V[n]["rt_strength"] = k; L.append(linear_pixels(sc, engine="EEVEE"))
-        V[n]["rt_strength"] = bounce.strength(dark, lit, [px for _, px in true[n][:2]])
+        V[n]["rt_strength"] = bounce.strength(dark, lit, [px for _, px in true[n][:1]])
     sc["rt_presets"] = json.dumps(P)
     if cam: goto(sc, cam)
     print(f"METER {len(out)} views and {len(P)} light set-ups in {time.time() - t:.1f} s: " + ", ".join(f"{k} {v:+.2f}" for k, v in out.items())); print("METER bounce strength " + ", ".join(f"{n}: {v['rt_strength']:.2f}" for n, v in V.items())); return out
