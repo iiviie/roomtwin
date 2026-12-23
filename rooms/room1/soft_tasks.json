@@ -31,7 +31,8 @@
     "rear_x": 0.2169,
     "rear_z": -0.1715,
     "top_z": -0.2729,
-    "hip_z": -0.1205
+    "hip_z": -0.1205,
+    "pad_front": 0.325
    },
    "poses": {
     "A": [-0.5136, -0.9792, 165.3],
@@ -41,7 +42,8 @@
     "IMG_7280": [[590, 765], [692, 765], [692, 840], [590, 840]],
     "IMG_7285": [[555, 822], [680, 822], [680, 895], [555, 895]]
    },
-   "movable": true
+   "movable": true,
+   "name": "Plastic armchair"
   },
   {
    "id": "bean_bag",
@@ -79,7 +81,9 @@
     "rough": 0.33
    },
    "faces": 28000,
-   "clear": ["IMG_7282"]
+   "clear": ["IMG_7282"],
+   "name": "Bean bag",
+   "movable": true
   },
   {
    "id": "clothes",
@@ -310,7 +314,9 @@
       }
      }
     }
-   }
+   },
+   "name": "Clothes on the bean bag",
+   "movable": true
   },
   {
    "id": "sack",
@@ -361,7 +367,9 @@
      }
     }
    },
-   "smooth": 25
+   "smooth": 25,
+   "name": "Grey sack",
+   "movable": true
   },
   {
    "id": "blanket",
@@ -449,7 +457,9 @@
      "every": 0.21,
      "r": 0.058
     }
-   ]
+   ],
+   "name": "Red blanket",
+   "movable": true
   }
  ]
 }

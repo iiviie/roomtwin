@@ -8,7 +8,7 @@ import numpy as np
 from .kit import Mesh, loft, outward, rounded, shell, spline
 
 P0 = dict(h=.873, seat_h=.405, arm_h=.637, back_w=.400, arm_w=.057, front_x=.249, front_z=.225, foot_x=.262, foot_z=.255, rear_x=.217, rear_z=-.188,
-          top_z=-.284, hip_z=-.130, bulge=.034, corner=.014, cols=8, rows=10, pads=2, pad_t=.056, pad_front=.292)
+          top_z=-.284, hip_z=-.130, bulge=.034, corner=.014, cols=8, rows=10, pads=2, pad_t=.060, pad_front=.292)
 PLASTIC = {"kind": "plastic", "color": "#33251f", "rough": .36, "texture": False}
 FABRIC = {"kind": "fabric", "color": "#46555c", "thread_mm": .7, "bump_mm": .12, "rough": .9}
 
@@ -24,7 +24,7 @@ def back_edge(p, y):
 
 def back_plate(p):
     """Front and back face of the back: rails, corner blocks and a recessed tufted panel, all as displacement of one grid."""
-    nc, nr = p["cols"], p["rows"]; cell = np.array([0, .07, .15, .32, .5, .68, .85, .93]); e = .02
+    nc, nr = p["cols"], p["rows"]; cell = np.array([0, .085, .27, .5, .73, .915]); e = .02
     s = np.r_[-1.5, -1.42, -1.25, -1.06, -1 - e, (np.add.outer(np.arange(nc), cell).ravel() / nc * 2 - 1), 1, 1 + e, 1.06, 1.25, 1.42, 1.5]
     y0, y1 = p["seat_h"] + .055, p["h"] - .083; t = np.r_[-.29, -.2, -.1, -.03, -.012, np.add.outer(np.arange(nr), cell).ravel() / nr, 1, 1.012, 1.03, 1.1, 1.17, 1.225, 1.244]
     S, T = np.meshgrid(s, t); arch = .012 * smooth(T, .5, 1.)
@@ -85,16 +85,16 @@ def seat(p):
     return loft(np.array(R))
 
 
-def pad(p, y, seed, front, tuft=True, n=60):
+def pad(p, y, seed, front, tuft=True, n=50):
     """Stitched seat pad: flat pillow with 3 x 3 tufts, pulled seams and small folds. Different seeds give different pads."""
     rng = np.random.default_rng(seed); hw, z0, z1 = .2, p["hip_z"] - .014, front; t = p["pad_t"]
     g = np.sin(np.linspace(-1, 1, n) * np.pi / 2) * .35 + np.linspace(-1, 1, n) * .65; U, V = np.meshgrid(g, g); k = np.maximum(np.abs(U), np.abs(V)); ph = np.arctan2(V, U)
     X = U * hw * (1 - .04 * smooth(-V, .2, 1) - .03 * V ** 2 * U ** 2) ; Z = (z0 + z1) / 2 + V * (z1 - z0) / 2 * (1 - .03 * U ** 2)
-    edge = (1 - np.abs(U) ** 7) * (1 - np.abs(V) ** 7); f = np.clip(edge, 0, 1) ** .3
-    w = sum(rng.uniform(.3, 1) * np.sin(q * ph + rng.uniform(0, 6.28)) for q in (9, 14, 21, 29, 38)) / 2.2; top = t * .56 * f * (1 + .10 * w * smooth(k, .55, .95))
+    edge = (1 - np.abs(U) ** 7) * (1 - np.abs(V) ** 7); f = np.clip(edge, 0, 1) ** .4
+    w = sum(rng.uniform(.3, 1) * np.sin(q * ph + rng.uniform(0, 6.28)) for q in (9, 14, 21, 29, 38)) / 2.2; top = t * .56 * f * (1 + .17 * w * smooth(k, .55, .95))
     for i in range(2):      # large soft unevenness
         a, b = rng.uniform(1.5, 3.2, 2); top *= 1 + .06 * np.sin(a * U * 2 + b * V * 2 + rng.uniform(0, 6))
-    bot = -t * .44 * f * (1 + .07 * w * smooth(k, .5, .95))
+    bot = -t * .44 * f * (1 + .13 * w * smooth(k, .5, .95))
     if tuft:
         for a in (-.5, 0, .5):
             for b in (-.5, 0, .5):
@@ -102,6 +102,7 @@ def pad(p, y, seed, front, tuft=True, n=60):
         for a in (-.5, 0, .5):      # folds that run from tuft to tuft
             d = np.abs(U - a - .02 * np.sin(5 * V + a * 9)) * hw; top -= .0048 * np.exp(-(d / .006) ** 1.2) * smooth(1 - np.abs(V), .06, .3)
             d = np.abs(V - a - .025 * np.sin(4 * U + a * 7)) * (z1 - z0) / 2; top -= .0036 * np.exp(-(d / .006) ** 1.2) * smooth(1 - np.abs(U), .06, .3)
+    pull = (1 + .013 * w * smooth(k, .6, 1)) * (1 - .055 * np.abs(U * V) ** 5); X, Z = X * pull, (z0 + z1) / 2 + (Z - (z0 + z1) / 2) * pull      # the seam gathers: the outline is not a ruler line
     N = n * n; i, j = np.meshgrid(np.arange(n - 1), np.arange(n - 1), indexing="ij"); a = (i * n + j).ravel(); q = np.c_[a, a + n, a + n + 1, a + 1]
     sag = lambda Z: -.012 * smooth(Z, p["front_z"] - .02, p["front_z"] + .09)      # the front hangs over the edge of the seat a little
     A, B = np.stack([X, y + t * .44 + top + sag(Z), Z], -1).reshape(-1, 3), np.stack([X, y + t * .44 + bot + sag(Z), Z], -1).reshape(-1, 3)

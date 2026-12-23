@@ -3,7 +3,7 @@ import os, sys, time, json, numpy as np, torch, cv2
 os.environ.setdefault("PYTORCH_ENABLE_MPS_FALLBACK", "1")
 from transformers import Sam2Model, Sam2Processor
 from PIL import Image
-sys.path.insert(0, "/Users/divyansh/cursor-projects/roomtwin/.claude/worktrees/research-objects/methods/objfit_probe"); sys.argv = ["x", "--pass2"]; import fit
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); sys.argv = ["x", "--pass2"]; import fit
 B = {"chair": [("7280", (508, 735, 778, 1075), [(560, 800), (610, 930), (640, 1040), (700, 835), (760, 980)], [(700, 760), (560, 980), (720, 960)]), ("7285", (470, 830, 850, 1180), [(560, 930), (700, 940), (710, 1130), (830, 1040)], [(560, 1080)])],
      "beanbag": [("7282", (45, 790, 535, 1205), [(480, 950), (150, 1010), (380, 830), (250, 1110)], [(60, 700)])],
      "wardrobe": [("7280", (58, 318, 482, 1078), [(100, 600), (400, 600), (230, 600), (300, 1000)], []), ("7281", (288, 552, 512, 948), [(310, 700), (460, 700), (380, 700)], [])],

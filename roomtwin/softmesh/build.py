@@ -64,7 +64,7 @@ class Room:
         c, s = np.cos(np.radians(yaw)), np.sin(np.radians(yaw)); L = np.c_[c * W[:, 0] - s * W[:, 2], W[:, 1], s * W[:, 0] + c * W[:, 2]]; lo, hi = L.min(0), L.max(0); m = (lo + hi) / 2; L = L - [m[0], lo[1], m[2]]; pos = [c * m[0] + s * m[2], lo[1], -s * m[0] + c * m[2]]
         kit.save(self.meshes / f"{name}.npz", L, F, g, groups, uv); o = {"id": name, "kind": "mesh", "pos": [round(float(v), 4) for v in pos], "yaw_deg": round(float(yaw), 2), "size": [round(float(v), 4) for v in hi - lo], "mesh": f"{name}.npz",
              "parts": [{"group": i, "name": q["name"], "mat": q["mat"]} for i, q in enumerate(groups)], "mat": groups[0]["mat"], "boxes": extra.pop("boxes", None) or boxes_of(L), "source": extra.pop("source", "fit")}
-        for k in ("on", "tidy", "tags", "movable"):
+        for k in ("name", "on", "tidy", "tags", "movable"):
             if t.get(k) not in (None, []): o[k] = t[k]
         o.update(extra)
         if target:
@@ -77,9 +77,9 @@ class Room:
     def do_chair(self, t):
         """Parametric armchair (chair.py) with fitted sizes; body and pads are two files so that the pads can be taken off."""
         body, pads = chair.build(**t["params"], **({"plastic": t["mats"]["plastic"], "fabric": t["mats"]["cushion"]} if "mats" in t else {})); a, b = body.arrays(), pads.arrays(); x, z, yaw = t["poses"][t["session"]]
-        T = place.Target(self.views, {v: self.mask("chair", "all", v) for v in t["views"]}, 512, {v: cv2.fillPoly(np.zeros((1536, 1152), np.uint8), [np.array(p, np.int32)], 1) > 0 for v, p in t.get("skip", {}).items()})
+        T = place.Target(self.views, {v: self.mask(t["id"], "all", v) for v in t["views"]}, 512, {v: cv2.fillPoly(np.zeros((1536, 1152), np.uint8), [np.array(p, np.int32)], 1) > 0 for v, p in t.get("skip", {}).items()})
         w = lambda V, p: place.move(V, [p[0], p[1], np.radians(p[2]), 1, 1, 1]); A, B = w(a[0], (x, z, yaw)), w(b[0], (x, z, yaw)); whole = (np.r_[A, B], np.r_[a[1], b[1] + len(A)]); s = t["params"].get("seat_h", chair.P0["seat_h"])
-        out = [self.write(t, "chair", A, a[1], a[2], a[4], yaw, a[3], T, whole, seat_h=round(float(b[0][:, 1].max()) - .03, 3), boxes=chair_boxes(a[0], b[0], s), source="fit"), self.write({**t, "on": "chair"}, "chair_cushions", B, b[1], b[2], b[4], yaw, b[3], boxes=[])]
+        out = [self.write(t, t["id"], A, a[1], a[2], a[4], yaw, a[3], T, whole, seat_h=round(float(b[0][:, 1].max()) - .03, 3), boxes=chair_boxes(a[0], b[0], s), source="fit"), self.write({**t, "on": t["id"], "name": "Seat pads"}, "seat_pads", B, b[1], b[2], b[4], yaw, b[3], boxes=[])]
         for name, P in t["poses"].items():      # the same shift for both parts, in every session
             if name == t["session"]: continue
             for o, V in zip(out, (a[0], b[0])):
