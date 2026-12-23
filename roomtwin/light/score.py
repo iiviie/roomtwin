@@ -130,7 +130,7 @@ def score(W, S, style="natural"):
     m = measure(W, S); s = {}
     s["level"] = ip(np.log2(m["lux"]), [(np.log2(25), .05), (np.log2(75), .45), (np.log2(150), .75), (np.log2(300), 1)])
     s["direction"] = ip(np.abs(m["az"]), [(0, .85), (15, .95), (25, 1), (50, 1), (65, .7), (90, .35), (120, .05)]) * \
-        ip(m["el"], [(-30, .1), (-5, .5), (12, 1), (45, 1), (60, .55), (75, .15)])
+        ip(m["el"], [(-30, .1), (-12, .5), (-2, .93), (8, 1), (45, 1), (60, .55), (75, .15)])                            # at eye height is as good as above: between 0 and 30 degrees people saw no difference (docs/research/lighting-math.md)
     s["eyes"] = ip(m["eye"], [(.15, .05), (.35, .5), (.6, 1)]) * ip(m["eye_dark"], [(.05, .4), (.3, 1)])
     s["ratio"] = ip(m["ratio_ev"], STYLE[style])
     s["background"] = ip(m["bg_ev"], [(-5, .3), (-3, .8), (-2, 1), (-1, 1), (-.4, .97), (0, .87), (1, .65), (2, .35), (3.5, .05)]) * ip(m["hot"], [(.01, 1), (.08, .7), (.3, .4)])       # one to two stops darker is what makes a face stand out; as bright as the face is flat

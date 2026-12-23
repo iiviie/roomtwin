@@ -126,7 +126,7 @@ product is used so one bad fault cannot be averaged away.
 | term | weight | curve (value → score) |
 |---|---|---|
 | level | .17 | 25 lx .05; 75 .45; 150 .75; 300 1 (on a log scale) |
-| direction | .17 | side 0° .85, 25–50° 1, 65° .7, 90° .35, 120° .05; times height −5° .5, 12–45° 1, 60° .55, 75° .15 |
+| direction | .17 | side 0° .85, 25–50° 1, 65° .7, 90° .35, 120° .05; times height −12° .5, −2° .93, 8–45° 1, 60° .55, 75° .15 |
 | eyes | .15 | mean eye/forehead .15→.05, .35→.5, .6→1; times darker eye .05→.4, .3→1 |
 | ratio | .13 | stops: −.2→.6, .7–2→1, 3→.5, 4.5→.1 ("dramatic" and "flat" styles shift the peak) |
 | background | .13 | stops vs face: −3→.8, −2..0→1, +1→.7, +2→.35, +3.5→.05 |

@@ -405,9 +405,8 @@ class Scene:
         """Front faces of the mirrors: (centre xyz, normal x z, half width, half height, group)."""
         out = []
         for k, g in gid.items():
-            o = self.by_id[k]; m = spec.glass(o)
-            if not m: continue
-            d = spec.size_of(o)[2]; a = math.radians(o.get("yaw_deg", 0.)); n = math.sin(a), math.cos(a); x, y, z = o["pos"]; mid = (m[0] + m[2]) / 2; out.append((x + n[0] * d / 2 + n[1] * mid, y + (m[1] + m[3]) / 2, z + n[1] * d / 2 - n[0] * mid, *n, (m[2] - m[0]) / 2, (m[3] - m[1]) / 2, g))
+            m = spec.glass_at(self.by_id[k])
+            if m: (x, y, z), yaw, hw, hh = m; a = math.radians(yaw); out.append((x, y, z, math.sin(a), math.cos(a), hw, hh, g))
         return np.array(out, float).reshape(-1, 8)
 
     def _heroes(self, gid, owner):

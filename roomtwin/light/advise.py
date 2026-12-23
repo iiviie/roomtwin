@@ -449,8 +449,8 @@ def panes(lab, lit):
     for o in lab.J.get("objects", []):
         g = spec.glass(o)
         if g:
-            n = direction(o.get("yaw_deg", 0.), 0); part = (g[2] - g[0]) * (g[3] - g[1]) < .8 * spec.size_of(o)[0] * spec.size_of(o)[1]; along = np.array([n[2], 0, -n[0]])
-            out.append(("the mirror on " + words.the(o) if part else words.the({"name": o.get("name", "mirror"), **o}), (np.array(o["pos"]) + [0, (g[1] + g[3]) / 2, 0] + n * spec.size_of(o)[2] / 2 + along * (g[0] + g[2]) / 2, n, (g[2] - g[0]) / 2, (g[3] - g[1]) / 2)))
+            c, yaw, hw, hh = spec.glass_at(o); part = (g[2] - g[0]) * (g[3] - g[1]) < .8 * spec.size_of(o)[0] * spec.size_of(o)[1]
+            out.append(("the mirror on " + words.the(o) if part else words.the({"name": o.get("name", "mirror"), **o}), (np.array(c), direction(yaw, 0), hw, hh)))
     out += [(words.the(e), (np.array(e["pos"]), direction(e["yaw_deg"], e["tilt_deg"]), e["size"][0] / 2, e["size"][1] / 2)) for e in lab.entries if e["kind"] == "screen" and e["id"] not in lit]
     if not any(lab.by_id[i]["kind"] == "window" for i in lit if i in lab.by_id):
         for op in lab.J["room"].get("openings", []):

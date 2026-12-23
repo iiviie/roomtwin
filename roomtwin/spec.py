@@ -139,6 +139,17 @@ def glass(o):
     w, h, _ = size_of(o); return -w / 2, 0., w / 2, h
 
 
+def glass_at(o):
+    """Where that mirror is in the room: (its middle [x, y, z], yaw_deg, half width, half height), None without one. A wardrobe door that stands open ("ajar": {door: degrees}) turns its mirror with it: five
+    degrees move what one sees in it by ten."""
+    g = glass(o)
+    if not g: return None
+    w, _, d = size_of(o); x, z, turn = (g[0] + g[2]) / 2, d / 2, 0.
+    if o.get("ajar") and o.get("doors"):
+        n = o["doors"]; k = max(0, min(n - 1, int((x + w / 2) / (w / n)))); right = k % 2 == 1 or (n % 2 == 1 and k == n - 1); turn = (1 if right else -1) * float(o["ajar"].get(str(k), 0)); hinge = -w / 2 + w / n * (k + right); dx, dz = yaw_xz(turn, x - hinge, 0.); x, z = hinge + dx, z + dz
+    dx, dz = yaw_xz(o.get("yaw_deg", 0.), x, z); return [o["pos"][0] + dx, o["pos"][1] + (g[1] + g[3]) / 2, o["pos"][2] + dz], o.get("yaw_deg", 0.) + turn, (g[2] - g[0]) / 2, (g[3] - g[1]) / 2
+
+
 def riders(J, i):
     """Ids of thing i and of everything that stands on it, directly or on something else."""
     out, more = [i], True

@@ -6,7 +6,7 @@ from . import framing, terms, view
 from .scene import person_light
 from .view import CHAIR, CX, CY, CZ, HERO, PITCH, POSE, PX, PYAW, PZ, TU, YAW
 
-SIZE_WORD = {"CU": "Close-up", "MCU": "Chest-up", "MS": "Waist-up", "WS": "Wide", "BROLL": "B-roll"}
+SIZE_WORD = {"CU": "Close-up", "MCU": "Chest-up", "MS": "Waist-up", "WS": "Wide", "BROLL": "Detail"}
 LANDMARKS = ("desk", "table", "bed", "mattress", "sofa", "wardrobe", "cabinet", "shelf", "plant", "suitcase", "box", "rounded_box", "purifier", "mesh")
 QUIET = ("wall", "floor", "ceiling", "rug", "cable", "wall_plate", "beam", "column", "curtain", "blob", "clutter", "chair", "office_chair", "stool", "pillow", "blanket", "string_lights")
 
@@ -147,7 +147,7 @@ def bare(F, q, V, kind):
 def title(F, V, kind, lab, hero, behind):
     """-> (name of the shot, how to take the place)"""
     S = F.S; back = S.name(behind) if behind is not None else "plain wall"
-    if hero: return f"{SIZE_WORD[kind]} of {S.hero_name(hero)}" + (f", {back} behind" if behind is not None else ""), None
+    if hero: return f"{SIZE_WORD[kind]}: {S.hero_name(hero)}" + (f", {back} behind" if behind is not None else ""), None
     place, seat = person_place(F, lab, V); return f"{SIZE_WORD[kind]} {place}, {back} behind", seat
 
 

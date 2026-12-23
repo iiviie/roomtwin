@@ -13,11 +13,11 @@ from roomtwin.direct.better import Better
 
 def obvious(J, preset):
     """A person sits down where the chair stands and puts the phone on the desk in front of them."""
-    seat = next(o for o in J["objects"] if spec.is_seat(o)); me = {**J["subject"], "pose": "talking"}; me.pop("hidden", None); x, z = me["pos"][0], me["pos"][2]; a = math.radians(me["yaw_deg"]); desk = min((o for o in J["objects"] if spots.worktop(o)), key=lambda o: math.dist((o["pos"][0], o["pos"][2]), (x, z)))
+    seat = next(o for o in J["objects"] if spec.is_seat(o)); me = {**J["subject"], "pose": "talking"}; me.pop("hidden", None); x, z = me["pos"][0], me["pos"][2]; a = math.radians(me["yaw_deg"]); desk = min((o for o in J["objects"] if spots.worktop(o)), key=lambda o: math.dist((o["pos"][0], o["pos"][2]), (x, z))); a = math.atan2(desk["pos"][0] - x, desk["pos"][2] - z) if math.cos(a - math.atan2(desk["pos"][0] - x, desk["pos"][2] - z)) < .5 else a
     top = desk["pos"][1] + spec.size_of(desk)[1]; S = view.Scene(J, preset, seat=seat["id"])
     for turn in sorted(range(-90, 91, 5), key=abs):                 # straight in front of them, or beside the screen when that is in the way; they turn to it
         for far in (.75, .9, 1.05, 1.2, 1.35, .65):
-            b = a + math.radians(turn); cam = [x + far * math.sin(b), top + .3, z + far * math.cos(b)]; v = {"name": "Phone on the desk, lamps as they are", "pos": [round(q, 3) for q in cam], "look_at": [x, 1.2, z], "lens": "1x", "aspect": "16:9", "preset": preset, "subject": {**me, "yaw_deg": round(me["yaw_deg"] + turn, 1), "seat": seat["id"]}}
+            b = a + math.radians(turn); cam = [x + far * math.sin(b), top + .3, z + far * math.cos(b)]; v = {"name": "Phone on the desk, lamps as they are", "pos": [round(q, 3) for q in cam], "look_at": [x, 1.2, z], "lens": "1x", "aspect": "16:9", "preset": preset, "subject": {**me, "yaw_deg": round(math.degrees(b), 1), "seat": seat["id"]}}
             lx, lz = spec.yaw_xz(-desk.get("yaw_deg", 0.), cam[0] - desk["pos"][0], cam[2] - desk["pos"][2]); w, _, d = spec.size_of(desk)
             if abs(lx) < w / 2 and abs(lz) < d / 2 and not view.physical(S, view.to_numbers(S, v)): return v
     raise SystemExit("no place for a phone on the desk")

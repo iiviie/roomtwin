@@ -160,6 +160,7 @@ class Director:
         for f in D:
             if len(out) >= n: break
             b = f["b"]; same = [h for h in have + out if cs.distance(b.sig, b.x, h["b"].sig[0], h["b"].x[0])[0] < 1.]; idea = [h for h in have + out if h["group"] == f["group"] and h["b"].wall[0] == b.wall[0] and words.idea(h)[0] == words.idea(f)[0]]
-            if same or len(idea) > 1 or any(h["shot"]["shot"] == f["shot"]["shot"] and h["lab"]["pose"] == f["lab"]["pose"] for h in idea if h["lab"] and f["lab"]): continue
+            f.setdefault("title", words.title(self, f))
+            if same or len(idea) > 1 or any(h["title"] == f["title"] for h in have + out) or any(h["shot"]["shot"] == f["shot"]["shot"] and h["lab"]["pose"] == f["lab"]["pose"] for h in idea if h["lab"] and f["lab"]): continue
             out.append(f)
         return out
