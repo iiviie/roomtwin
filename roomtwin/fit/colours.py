@@ -1,7 +1,7 @@
 """What colour are the walls, the floor and the things themselves, without the light that falls on them? Measured in the photos.
 
     measure(J, views)      -> {key: Colour}, key = "wall 2", "floor", "ceiling", "door 0" or (object id, field), field = where the colour goes: "mat", "wood", ...
-    paint(J, found)        writes them into room.json. What the reader is sure of stays; a poor measurement only corrects the brightness of a guess, or nothing
+    paint(J, found)        writes them into room.json. What the reader is sure of stays
     colour(J, views)       both
 
 1. look():   which pixels of a photo really show which part of which thing (boxes of room.json, checked against the depth map)
@@ -296,11 +296,28 @@ USUAL = {"ceiling": (.82, .10, .03, .01, -.03), "wall": (.72, .18, .06, .02, -.0
 # what a colour is before anybody looks: brightness 0..1, how unsure (log), tint unsure, tint (log r/g, b/g). Nothing in a photo tells a white room in dim light from a grey one in bright light;
 # this does. Paint is a little warm. A wall far from it is believed after all (cauchy): one blue wall does not make the light yellow.
 DYE = 1.                         # a coloured wall is darker than a white one: by this much (log) per unit of tint (log)
-DOUBT = (.25, .1, .1), (.9, .35, .35)      # how wrong a measured colour is (log of brightness, r/g, b/g): always, and more the more a thing mirrors. Fitted to the invented rooms
+PALER, DEEPER = .85, 1.1         # pictures exaggerate: phones add colour, and who reads a colour off a photo adds it too (tint in log times this); they also lift what is dark (distance from white, log, times
+# that; readers know this and allow for it). The same in the ten sets of photos, three of which no part of this was ever tuned on
+DULL = .9, .35, .35              # how much more wrong a measured colour is (log of brightness, r/g, b/g) the more a thing mirrors
 STRAY = .02                     # light that reaches the picture some other way, as reflectance: next to nothing on a white wall, as much as the thing itself on a black one
 SAME = (.06, .03)                # how much walls of one paint seem to differ (log): brightness, tint
 TRUST = (.30, .10)               # how far a measured colour is off when all goes well (log): brightness, tint. From the invented rooms
 T3 = np.array([LUMA, [1, -1, 0], [0, -1, 1]]); T3i = np.linalg.inv(T3)      # log rgb <-> brightness, r/g, b/g
+
+
+def calm(x, dark=1.):
+    """A colour as pictures show it (linear rgb) -> as it is: log (brightness, r/g, b/g)."""
+    b = T3 @ np.log(np.maximum(x, .003)); return np.r_[np.log(.8) + dark * (b[0] - np.log(.8)), PALER * b[1:]]
+
+
+def bounded(x):
+    """Nothing sends back more light than white paint: too bright a colour gets darker and keeps its tint."""
+    return np.maximum(x * min(1, .9 / max(float(np.max(x)), 1e-6)), .003)
+
+
+def spread(b, white, dark, plain, vivid):
+    """How far off a colour is (log): white things are hard to get wrong, black ones in brightness and colourful ones in tint are easy to. b = its log (brightness, r/g, b/g)."""
+    t = plain + vivid * min(np.hypot(b[1], b[2]), 1.1); return np.array([white + dark * np.clip(np.log(.8) - b[0], 0, 2.7), t, t])
 
 
 def expected(key, guess=None):
@@ -386,6 +403,9 @@ def words(desc, kind):
 STOCK = ("#e6e1d6", "#efede7", "#b08a62")                       # what `roomtwin new` paints an empty room with: nobody's opinion
 
 
+EYE, LENS, WORD = (.15, .17, .05, .28), (.2, .2, .06, .3), (.25, .2, .06, .7)          # spread() of a guess by eye, of a measurement, of a colour word. From the invented rooms, two readers
+
+
 def said(mat, stock=()):
     """What is known about a material before measuring: (linear rgb or None, may it be changed?)."""
     m = {"color": mat} if isinstance(mat, str) else mat or {}; c = m.get("reader") if m.get("source") == "photo" else m.get("color") if m.get("color") not in stock else None
@@ -416,9 +436,10 @@ def opinions(J, keys):
     out = {}
     for k in keys:
         d, f = slot(J, k); mat = d.get("wall_mats", {}).get(k.split()[1], d.get(f)) if str(k).startswith("wall") else d.get(f); c, free = said(mat, STOCK if isinstance(k, str) else ())
-        if c is not None: out[k] = (c, .25, .08) if free else (c, .03, .02)
-        elif not isinstance(k, str) and (w := words(d.get("desc"), d["kind"]).get(f)) is not None: out[k] = (w, .5, .2)
-        elif str(k).startswith("door") and (w := words(d.get("desc"), "door").get("mat")) is not None: out[k] = (w, .4, .12)
+        if c is not None and free: b = calm(c); s = spread(b, *EYE); out[k] = (np.exp(T3i @ b), min(s[0], USUAL["ceiling"][1]) if k == "ceiling" and b[0] > np.log(.6) else s[0], s[1])          # a ceiling that looks white is white
+        elif c is not None: out[k] = (c, .03, .02)
+        elif not isinstance(k, str) and (w := words(d.get("desc"), d["kind"]).get(f)) is not None: out[k] = (w, *spread(T3 @ np.log(w), *WORD)[:2])
+        elif str(k).startswith("door") and (w := words(d.get("desc"), "door").get("mat")) is not None: out[k] = (w, *spread(T3 @ np.log(w), *WORD)[:2])
     return out
 
 
@@ -463,7 +484,7 @@ def _doubt(key, o, kind, raw, dull, apart):
     """How wrong a measured colour may be: sigma of log brightness, r/g, b/g."""
     f = key[1] if isinstance(key, tuple) else ""; thin = .5 if f == "art" or f == "mat" and kind in ("frame", "plant") else 0.
     if o is not None: thin = np.hypot(thin, 3 * (.02 + min(_unsure(o), .1)) / max(sorted(spec.size_of(o))[1], .02))      # cameras and places are a few cm off: a can on the desk may be missed altogether
-    stray = STRAY / max(float(raw @ LUMA), .004); return np.sqrt(np.array(DOUBT[0]) ** 2 + (dull * np.array(DOUBT[1])) ** 2 + (.6 * apart) ** 2 + (thin * np.array([1., .4, .4])) ** 2 + (stray * np.array([1., .5, .5])) ** 2)
+    stray = STRAY / max(float(raw @ LUMA), .004); return np.sqrt(spread(calm(raw, DEEPER), *LENS) ** 2 + (dull * np.array(DULL)) ** 2 + (.6 * apart) ** 2 + (thin * np.array([1., .4, .4])) ** 2 + (stray * np.array([1., .5, .5])) ** 2)
 
 
 def measure(J, views, log=None, pixels=None, light=True, **kw):
@@ -477,14 +498,14 @@ def measure(J, views, log=None, pixels=None, light=True, **kw):
     see = (.04 / (.04 + (G / L).mean(1))) ** 2 * (bright > .12 * np.median(bright)) + 1e-6
     for k, key in enumerate(P.keys):
         m = P.k == k; x, w, i = r[m], see[m], P.i[m]; n = _patches(key, P.what[k], lab(x), w, i); first = np.ones(len(x), bool) if n is None else n == 0
-        check = n is not None and (key[1] == "blanket" or P.what[k] == "mattress"); main = np.ones(len(x), bool) if check else first; raw = _median(x[main], w[main])          # what a reader calls the colour of a checked blanket is all of it
+        check = n is not None and (key[1] == "blanket" or P.what[k] == "mattress"); main = np.ones(len(x), bool) if check else first; raw = _median(x[main], w[main])
         each = [_median(x[u], w[u]) for p in np.unique(i) if (u := main & (i == p)).sum() > 40]; apart = np.std(np.log(each) @ T3.T, 0) if len(each) > 1 else np.array([.3, .1, .1])
         s = _doubt(key, slot(J, key)[0] if isinstance(key, tuple) else None, P.what[k], raw, 1 - float(np.average(share[m])), apart)
-        # weighed mean of the photos and the reader. Without a reader the ceiling leans on "white", a wall on "bright, unless it is colourful" (the same for things made them worse)
-        a = T3 @ np.log(raw); mean, sig = expected(key, say.get(key)) if key in say or key == "ceiling" else (a, s * 9)
+        # weighed mean of the photos and the reader (not for a check: does he mean one of its colours or the mixture?). Without a reader the ceiling leans on "white", a wall on "bright, unless it is colourful" (the same for things made them worse)
+        a = calm(raw, DEEPER); mean, sig = expected(key, say.get(key)) if key in say and not check or key == "ceiling" else (a, s * 9)
         if P.what[k] == "wall" and key not in say: q = USUAL["wall"]; mean = np.r_[np.log(q[0]) - DYE * np.hypot(*a[1:]), a[1:]]; sig[0] = q[1] * np.hypot(1, (a[0] - mean[0]) / np.hypot(q[1], s[0]) / 1.5)
         g = sig ** 2 / (sig ** 2 + s ** 2); b = mean + g * (a - mean); s = np.sqrt(g) * s; rgb = np.exp(T3i @ b)
-        off = np.sqrt(sum(((lab(np.exp(T3i @ (b + s * e))) - lab(rgb)) ** 2).sum() for e in np.eye(3))); part = lambda u: np.clip(_median(x[u], w[u]) * rgb / raw, .003, .95)
+        off = np.sqrt(sum(((lab(np.exp(T3i @ (b + s * e))) - lab(rgb)) ** 2).sum() for e in np.eye(3))); part = lambda u: bounded(np.exp(T3i @ (calm(_median(x[u], w[u]), DEEPER) + b - a)))
         sure = float(1 - np.exp(-(10 / max(off, 1.)) ** 2)); sure = min(sure, .7) if key == "ceiling" and key not in say else sure          # that it is white was assumed, not seen
         out[key] = Colour(part(first), sure, len(np.unique(i)), int(m.sum()), [(part(n == j), float(w[n == j].sum() / w.sum())) for j in range(1, 3) if (n == j).any()] if n is not None else [], float(w[first].sum() / w.sum()), raw)
     return out
@@ -496,7 +517,7 @@ def measure(J, views, log=None, pixels=None, light=True, **kw):
 GRAIN = {"laminate": (.42, (.55, .55, .55)), "wood_planks": (.56, (.52, .60, .65))}
 BOARDS = ("wardrobe.mat", "cabinet.mat", "shelf.mat", "desk.mat", "table.mat", "stool.mat", "chair.mat", "frame.mat", "bed.wood")      # drawn as laminate when room.json names no material
 ONE_PAINT = 18.                  # walls closer than this in CIELAB (brightness counts .6) get one paint, unless the reader told them apart. Less keeps pale accent walls, but makes a patchwork of a real room lit by window and lamps
-GOOD, POOR, VOID = .45, .15, .03  # sure enough to replace what the reader guessed; not even good for its brightness; worse than the builder's usual colour (rooms painted by dice: from .05 on measuring beat it, 13 to 62)
+VOID = .03                       # less sure than this and nobody said anything: the builder's usual colour is better
 
 
 def _woody(rgb):
@@ -523,15 +544,14 @@ def _paints(found, walls, told={}, same=ONE_PAINT):
 
 
 def paint(J, found):
-    """Write measured colours into J (changed in place) -> {key: "measured" | "brightness" | "kept"}. What the reader is sure of stays; a poor measurement
-    only corrects the brightness of a guess, a very poor one nothing. The guess is kept as "reader": the next run starts from it again, not from its own answer."""
+    """Write measured colours into J (changed in place) -> {key: "measured" | "kept"}. What the reader is sure of stays; how much a guess counts against a poor or a good
+    measurement was weighed in measure(). The guess is kept as "reader": the next run starts from it again, not from its own answer."""
     R, done = J["room"], {}
 
     def put(d, f, c, usual, stock=()):
-        old = d.get(f); was, free = said(old, stock); x = c.rgb
-        if not free or c.sure < (VOID if was is None else POOR): return "kept"
-        if weak := c.sure < GOOD and was is not None: x = np.minimum(was * float(x @ LUMA) / max(float(was @ LUMA), .003), .95)
-        d[f] = {**material(x, old, usual), "source": "photo", "confidence": round(c.sure, 2), **({"reader": hexed(was)} if was is not None else {})}; return "brightness" if weak else "measured"
+        old = d.get(f); was, free = said(old, stock)
+        if not free or was is None and c.sure < VOID: return "kept"
+        d[f] = {**material(c.rgb, old, usual), "source": "photo", "confidence": round(c.sure, 2), **({"reader": hexed(was)} if was is not None else {})}; return "measured"
     for key, c in found.items():
         if str(key).startswith("wall "): continue
         d, f = slot(J, key)
