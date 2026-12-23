@@ -6,23 +6,22 @@ was run here on room1 with `methods/objfit_probe/`. Everything else is read from
 
 ## Decision
 
-Build every object from a **parametric builder** whose parameters are solved from **named keypoints** (written by a
-vision-language model, or clicked by the user) in **two passes, the second on zoomed crops**, using the metric cameras we
-already trust. Metric depth is an extra term when it exists.
+Split objects by how regular they are, and place everything with the metric cameras we already trust.
 
-1. **Hard furniture and fixtures: parametric builders in bpy.** Sizes come from the fit, never from a guess.
-2. **Shapes that are tedious to code but standard (monobloc chair, pillows): CC0 Poly Haven models** scaled to the fitted
-   points, with our own material on top.
-3. **Soft, messy things: a blob plus cloth sheets laid by a small numpy drape solver** (`drape.py`, 7 s). Never the
-   reconstructed mesh, and not Blender's cloth simulation.
-4. **Small clutter: counted, placed proxies** (cylinder, box, book, cable) from a short list. Anything under 4 cm is dropped.
-5. **Image-to-3D generation: optional plug-in, off by default.** See the test below.
-6. **Materials: procedural PBR.** Rectified photo crops are used only for flat printed things (sticky notes, posters, book
-   covers), and they stay local.
+1. **Regular things (walls, wardrobe, desk, tables, screen, suitcase, mattress, curtain, doors, lights): parametric builders
+   in bpy.** Their parameters are solved from **named keypoints**, written by a vision-language model (VLM) or clicked by the
+   user, in **two passes, the second on zoomed crops**.
+2. **Irregular or soft things (chair, bean bag under clothes, sack, blanket heap): one generated mesh each, with MIDI-3D**
+   (Apache-2.0, 5.1 GB, runs here on MPS). The mesh is cleaned, given our own materials, and placed by silhouette + depth.
+   It is an optional step, run once per object and cached.
+3. **Without the generator:** a CC0 Poly Haven model scaled to the keypoints, else a plain blob or rounded box of the right size.
+4. **Small clutter:** counted, placed proxies (cylinder, box, book, cable). Anything under 4 cm is dropped.
+5. **Materials:** procedural PBR with colours matched by render-and-compare. Rectified photo crops only for flat printed things.
 
-Why this wins: it is the only option that gives straight edges, true size, separate named objects, real materials and a
-small .blend, and it runs in seconds. The fitted faces agree with independent depth to about 1 cm (median), and the room
-rendered from the photo's own viewpoint is recognisable at a glance.
+Why: straight edges, true size, separate named objects, real materials and a small .blend. The parametric part takes
+seconds. Fitted faces agree with independent depth to about 1 cm (median), and the room rendered from the photo's own
+viewpoint is recognisable at a glance. Rejected as the main path: the fused mesh and splats (melted look), VLM-written
+geometry code (not metric), layout networks (CUDA, non-commercial), and big generators (do not fit in 16 GB).
 
 ## What the photos contain
 
@@ -34,13 +33,13 @@ Views are the IMG numbers. Session A is 7280-7285, session B is 7287-7293.
 | desk with drawer pedestal | 7280 7281 7285 7287 7288 7291 | builder `desk` |
 | folding side table left of the desk | 7280 7285 7289 7290 | builder `table` (X legs) |
 | screen (32" TV used as monitor) | 7280 7281 7285 7287-7291 | builder `screen` |
-| plastic armchair + 2 cushions | 7280 7281 7285 7289 7291 7293 | CC0 chair + `cushion` |
+| plastic armchair + 2 cushions | 7280 7281 7285 7289 7291 7293 | generated; else CC0 chair + `cushion` |
 | ring light on tripod | 7280 7281 7285; moved in 7293 | builder `ring_light` |
 | desk lamp, table lamp | 7287-7291 | builder `lamp` |
 | air purifier | A: 7280-7285; moved in 7293 | builder `rounded_box` |
 | suitcase, lying flat, slightly open | 7281 7282 7283 7293 | builder `suitcase` |
-| bean bag buried in clothes, second small bag | 7281 7282 7293 | `blob` + cloth simulation |
-| floor mattress, blanket, pillows | 7281 7283 7284 | `mattress`, `draped_sheet`, CC0 pillows |
+| bean bag buried in clothes, second small bag | 7281 7282 7293 | generated; else `blob` |
+| floor mattress, blanket, pillows | 7281 7283 7284 | `mattress`; blanket generated; CC0 pillows |
 | folding floor table | 7280 7281 7284 | builder `table` (U legs) |
 | ceiling fan | **7281 only** | builder `fan`; one view + ceiling plane |
 | tube light, switch plates, smoke detector | 7280 7281 7285 | wall fixtures |
@@ -54,8 +53,8 @@ Two facts that shape the design:
 - **Objects move between sessions.** The purifier, the MacBook and the tripod did. In 7293 the tripod stands near
   x = -0.27, z = 0.60, against x = 0.31, z = -1.55 in session A (measured). Every object therefore needs a pose per
   session, and the fit may only mix views of one session for movable things.
-- **Depth is not guaranteed to exist.** `recon.npz`, the depth maps and the meshes were missing from disk when this was
-  written, and only the JSON files survived. The fit must run from photos + `cams.json` + `shell.json`. Depth is a bonus.
+- **Depth is not guaranteed to exist.** `recon.npz` and the meshes were missing from disk when I started, and only the JSON
+  files survived. Another agent re-ran MASt3R later. Regular objects must fit from photos + `cams.json` + `shell.json` alone.
 
 ## Measured: keypoints, triangulation and fit
 
@@ -116,24 +115,44 @@ Naive colours do **not** work. Object patch divided by a nearby wall patch varie
 | SAM 3D Objects (Meta) | SAM License, manual approval on HF | 13.2 GB | community MLX port, 8-bit 4.6 GB; no memory or time published | best fit in principle, since it was built for occluded objects in real photos. Blocked until the owner requests access |
 | TRELLIS.2-4B | MIT; DINOv3 has its own licence | 16.2 GB | MPS port: 17.5-18.5 GB peak on an M1 Max 64 GB, 5 min without texture, texture bake 66-224 min and noisy | too big for 16 GB |
 | Hunyuan3D-2mini / 2.1 | Tencent community licence, not valid in EU, UK, South Korea | 3.8 GB / 14.9 GB | 2.1 port: 5.7 min shape on an M4 Pro 24 GB; textures swap about 8 GB | plausible for shape only; owner must accept the licence |
-| TripoSG 1.5B | MIT | 8.0 GB | pure PyTorch; no published Mac numbers found | plausible, but over my 6 GB test limit |
-| MIDI-3D | Apache-2.0 | 5.1 GB | pure PyTorch; see test | tested below |
+| TripoSG 1.5B | MIT | 8.0 GB | pure PyTorch; no published Mac numbers found | the natural upgrade to try next; over my 6 GB test limit |
+| **MIDI-3D** | Apache-2.0 | 5.1 GB | pure PyTorch, **tested here**: 6.5 GB Metal memory, 6-8 min per object on a busy machine | **use it** for irregular objects |
 | TripoSplat (June 2026) | MIT | 4.5 GB | community Core AI port, about 2 min | outputs splats, which is the look we are leaving |
 | Pixal3D (2026) | tagged MIT, reports conflict | 46 GB | MLX port in development | too big |
 | Hi3D v1.0 | own licence | 3.8 GB at 512 | MLX, 6.5 GB peak, about 2 min on an M5 | refines an existing mesh, does not create one |
 | SF3D / SPAR3D | Stability licence, gated | 4.0 / 7.3 GB | not checked | older, single clean object |
 
 All of these share one weakness here: the output has arbitrary scale and pose, invented backs, and baked or missing
-materials. You still need our keypoints to place it. They only help with organic shapes.
+materials. You still need our cameras to place it.
 
-GENERATOR_TEST_PLACEHOLDER
+**Test: MIDI-3D on two objects from the photos (measured).** Masks came from SAM 2.1 small with box and point prompts
+(0.4-0.7 s each after warm-up). MIDI ran at fp16 on MPS with 35 steps, one object at a time (`midi_mps.py`; only `torch_cluster` had to
+be stubbed). Denoising took 17-31 s and decoding 63-68 s. The rest of the 6.4 and 7.8 minutes was mostly moving weights in a machine deep
+in swap. I looked at both meshes in Blender from four sides:
+
+- **Chair (from 7280): good.** Right design, with the tall rectangular back, arms, tapered legs and cushion. The unseen front is
+  plausible. Flaws: slightly wavy surfaces, one lumpy leg, cushion ties turned into small spikes, a few floating bits.
+- **Bean bag under clothes (from 7282): surprisingly good.** Clean bag, believable cloth folds. Hidden sides are smooth inventions.
+- Neither looks melted. Both are one closed main surface that takes a plain material well.
+
+Placement (`fit_mesh.py`, CMA-ES over x, z, yaw and three scales, 50-90 s):
+
+| mesh | silhouette IoU | size found | check |
+|---|---|---|---|
+| generated chair | **0.92** (7280), **0.88** (7285) | 0.66 x 0.86 x 0.64 m | back top triangulated on its own: 0.87 m |
+| CC0 monobloc chair | 0.72, 0.74 | 0.56 x 0.86 x 0.56 m | slatted round back, visibly another chair |
+| generated bean bag, silhouettes only | 0.84, 0.85 | height 0.76 m | yaw ambiguous, height wrong |
+| generated bean bag, + depth + walls | 0.81, 0.90 | 0.93 x 0.59 x 1.14 m | height plausible; mean depth error 7 cm |
+
+So silhouettes are enough for a chair, but a blob needs depth. Without a wall penalty the bean bag also went 20 cm through the wall.
+The two bean bag masks were outlined by hand, because the SAM mask had holes where the clothes lie.
 
 ### (c) Retrieval
 
 - **Poly Haven: yes.** CC0, open API, 522 models, 877 textures (queried today). It lists real dimensions in mm. Matches
-  for this room: `plastic_monobloc_chair_01` (0.64 x 0.63 x 0.88 m, 3.4k polygons, 2 MB), `ceiling_fan`,
-  `throw_pillows_01`, `trashbag`, `desk_lamp_arm_01`. The real chair's back is 0.87 m high (measured), so that chair fits
-  with scale factors of 0.90-0.995. There is no matching wardrobe, walnut desk or flat TV, and builders do those better.
+  for this room: `plastic_monobloc_chair_01` (0.64 x 0.63 x 0.88 m, 3.4k polygons, 2 MB), `throw_pillows_01`, `trashbag`,
+  `desk_lamp_arm_01`. Right category and size, but the wrong design (see the IoU above), so this is the fallback. `ceiling_fan` is
+  a modern curved-blade model. There is no matching wardrobe, walnut desk or flat TV, and builders do those better.
 - **BlenderKit: not automatic.** Free assets are royalty-free or CC0, but I found no terms covering unattended download.
 - **Objaverse subsets: no.** Mixed licences and quality per object, and it needs a retrieval index.
 
@@ -165,7 +184,7 @@ photos + cams.json + shell.json (+ depth if present)
   2 keypoints   pass 1 whole photo, pass 2 zoomed crop                       -> keypoints.json
   3 fit         triangulate, initialise, LM on keypoints (+ depth, + mask)   -> objects.json (params, sigma)
   4 layout      snap to supports, remove overlaps, choose session
-  5 build       bpy builders + CC0 + draped sheets                           -> room.blend, one collection per object
+  5 build       bpy builders + placed generated or CC0 meshes                -> room.blend, one collection per object
   6 look        render at photo poses, correct colour, score                 -> report, gate per object
 ```
 
@@ -180,7 +199,7 @@ photos + cams.json + shell.json (+ depth if present)
    "evidence": {"views": ["7280", "7281", "7282", "7285"], "kp_px": 3.4}, "source": "fit", "status": "ok"}]}
 ```
 
-`source` is one of `fit`, `prior` (size guessed from the category) or `user`. The viewer must show `prior` objects as guesses.
+`source` is one of `fit`, `generated`, `library`, `prior` (size guessed from the category) or `user`. The viewer must show `prior` objects as guesses.
 
 ### Local frame of every builder
 
@@ -199,7 +218,7 @@ Sizes in metres. The range is the clamp, and the value in brackets is the prior 
 | `table` | 4 top corners, leg feet | x z yaw, w, d, h 0.2-0.8 | leg style: 4, X, U, pedestal; leg radius; edge radius |
 | `cabinet`, `shelf` | 8 corners | x z yaw w h d | open or closed, n_shelves, n_drawers |
 | `bed`, `mattress` | 4 top corners, 1 bottom corner | x z yaw, w 0.7-2.0, l 1.8-2.1 (1.95), h .06-.35 (.10) | frame or none, corner radius (.05), sheet pattern |
-| `armchair_plastic` (CC0) | 4 feet, back top L/R, arm front L/R | x z yaw, sx sy sz 0.8-1.25 | cushions n |
+| `mesh` (generated or CC0: chair, bean bag, sack, blanket, plant) | feet or floor contacts, top; mask per view | x z yaw, sx sy sz within 0.75-1.3 of each other | category, colours, n colour regions |
 | `office_chair`, `chair`, `stool` | feet or castor circle, seat front L/R, back top L/R | x z yaw, seat w d h (.45), back h (.9) | arms, base type |
 | `sofa` | 8 corners, seat front edge | x z yaw w d h, seat h (.43) | n_seats, arm w |
 | `screen` | 4 panel corners | x y z yaw tilt w h | bezel (.008), stand type, on/off |
@@ -215,8 +234,7 @@ Sizes in metres. The range is the clamp, and the value in brackets is the prior 
 | `beam`, `column`, `skirting` | lower edge ends | wall, bottom y (2.475 here), depth, thickness | |
 | `note_grid`, `poster` | 4 corners each, or grid + count | wall, s, y, w, h, roll | colours, use photo or flat |
 | `string_lights` | 5-15 points along the wire | polyline on plane, bulb spacing (.10) | warm or cool, on/off |
-| `blob` (bean bag, sack) | floor contact points, top, sides | x z yaw, rx rz h, flatten | wrinkle strength, material |
-| `draped_sheet`, `cloth_pile` | outline, top | support id, footprint polygon, height | list of (colour, size, pattern) |
+| `blob` (fallback for soft things) | floor contact points, top, sides | x z yaw, rx rz h, flatten | wrinkle strength, material |
 | `clutter` | centre of the base, height point | x z on support, w d h | proxy: cylinder, box, book, bottle, cable |
 
 An unknown category falls back to `rounded_box` with its fitted size and mean colour. A plain box of the right size beats a
@@ -252,8 +270,13 @@ sum_k  | proj_v(P_k(p)) - u_vk |^2 / s_k^2          keypoints, s = 4 px pass 1, 
   aligned gradient. If the edge step is ever switched on (`fit.py` has it), keep its result only when the median keypoint
   residual does not grow and no size moves more than 2 cm.
 - Rounded corners: ask for the point where the two straight edges would meet, not for the visible rounded corner.
-- Non-box shapes (chair, blob, fan): use CMA-ES (`cma`, 8-12 parameters, population 16, 60 iterations) on the mean of
-  1 - IoU over views, at 256 px, starting from the keypoint fit. Masks come from SAM 2.1 (Apache-2.0) with the box as prompt.
+- **Meshes** (`fit_mesh.py`): drop components under 2 % of the largest, normalise the footprint to 1, set the feet to y = 0,
+  cluster vertices to about 6k faces. Minimise with CMA-ES (population 12, 45 iterations, the best 4 of 16 yaw starts, 256 px):
+  `1 - mean IoU + 2.5 * mean min(|z_mesh - z_depth|, 0.15 m) + 1.5 * metres through any wall + 0.002 * |log scales / 0.1|^2`.
+  Start x, z and size from the keypoints. Accept when the mean IoU is at least 0.80. Below that, use the fallback.
+- **Masks:** SAM 2.1 (Apache-2.0) with the VLM's box plus 3-5 points inside. Soft piles need one point per garment, and the union
+  closed with a 60 px kernel. Mask IoU is also a good check for boxes: 0.98-0.99 for the wardrobe, 0.87-0.88 for the screen
+  (clutter in front), 0.75-0.89 for the suitcase (partly hidden, open gap).
 
 **5. Layout.** Snap `support: floor` to y = 0 when |y| is under 4 cm. Snap a back within 6 cm of a wall to 5 mm off it.
 Snap yaw to the wall when the difference is under 2 degrees. Resolve overlaps over 1 cm by moving the object with the larger
@@ -285,16 +308,16 @@ If there is no VLM, the same keypoints come from a click tool. This room needed 
 
 ## Soft and messy things
 
-- **Bean bag and sack:** squashed, flat-bottomed ellipsoid fitted to contact points and mask, leatherette, bump wrinkles.
-- **Clothes pile:** 6-10 rectangular sheets (0.3-0.65 m) in the colours the VLM lists, laid one after another on a
-  heightfield (1 cm cells) by `drape.py`. Position-based dynamics: spacing 15 mm, start gathered to 72 %, 260 steps of 12 ms,
-  10 constraint passes, contact friction 0.85. Each finished sheet is added to the heightfield, so the next one rests on it.
-  There is no cloth-cloth collision, nothing can fall through, the seed fixes the result, and it needs only numpy.
-  Measured: 8 sheets in **7.4 s**. Known flaw: the outer threads of large sheets stretch by up to 50 % on steep sides.
-- **Why not Blender's cloth simulation:** 8 joined sheets took **205 s** headless, and seven of them slid off the blob and
-  ended up behind the wall. Separate cloth objects that collide with each other also gave dependency-cycle warnings.
-- **Blanket:** the same solver, one 1.4 x 2.0 m sheet gathered to 60 %, on the mattress heightfield, 8 mm thick, quilt bump.
-- **Curtain:** sine folds, no simulation.
+- **Generate the pile as one object.** The bag with its clothes, the sack, and the blanket heap each get one mask and one mesh. Then clean:
+  drop small components, 12 Taubin smoothing steps, decimate to 20-30k faces, cut the bottom flat at the floor.
+- **Colour by regions:** project one photo onto the visible vertices, k-means in Lab to 5-8 colours, majority vote over neighbours,
+  nearest visible colour for hidden parts. Each region gets a plain fabric or leatherette material. It keeps "denim, blue, grey,
+  yellow" without baking shadows. On the bean bag it found those four plus black and dark grey.
+- **Two cheaper ideas failed, so do not repeat them.** Blender's cloth simulation: 8 sheets took 205 s, and seven slid off and ended up
+  behind the wall. A numpy drape solver on a heightfield (`drape.py`): 7 s, but in the render it looks like tarpaulin on a dome,
+  with jagged edges where the bag comes through.
+- **Fallback:** the blob with a wrinkle bump, in the pile's main colour. Honest and clean, if plain.
+- **Curtain:** sine folds, no simulation. **Mattress:** rounded box with a checked fabric.
 - **Desk clutter:** at most 12 proxies per surface, tallest first, plus one cable curve. Heights and colours from the VLM.
 - **A "tidy" switch:** put clothes, clutter and floor items in their own collection. The composition engine can then show the
   room as it is and after ten minutes of tidying. That is advice the owner can act on.
@@ -306,27 +329,27 @@ mattress, ring light, CC0 chair and CC0 fan from the numbers above, and renders 
 768 x 1024 at 48 samples took **9.5 s per view**. The build without cloth took under 1 s. My judgement from the renders next to the photos:
 
 - **Good:** instantly recognisable as this room, straight and clean, every object in the right place against the photo. This is
-  a different class from the melted mesh. The CC0 chair in a brown plastic material reads correctly.
+  a different class from the melted mesh.
 - **Wrong, with the fix:** walls come out grey instead of warm cream, and the photo is brighter (colour and exposure fit). The
   CC0 fan is a modern curved-blade model, and the real one has three straight blades (write the `fan` builder). The floor grain is too
   contrasty. The patterned wardrobe door, checked sheet, sticky notes, purifier, blanket and clutter were not built in the probe, and the room
   looks empty without them. The outer shell wall blocks part of the 7281 view, because that camera stands at the doorway.
-PILE_PLACEHOLDER
+HYBRID_PLACEHOLDER
 
 ## Will it work for any room?
 
 Boxes, tables, beds, screens, shelves, doors and curtains cover most of a bedroom or office. Weak points: sofas and unusual
-chairs (CC0 or generator), plants (CC0), and rooms where furniture is seen from one side only. Two views at least 15 degrees
+chairs (generator), plants (generator or CC0), and rooms where furniture is seen from one side only. Two views at least 15 degrees
 apart per object are enough; one view works only if the object touches a known plane. Capture advice to give the user:
 "for each piece of furniture, take two photos from clearly different spots, with its feet visible."
 
 ## Order of work
 
 1. `objects.json` schema, keypoint file, `fit.py` promoted to `roomtwin/objects_fit.py` with tests on synthetic boxes.
-2. Builders: wardrobe, desk, table, screen, rounded_box, suitcase, mattress, ring_light, curtain, doors, fixtures.
-3. Poly Haven fetcher with a pinned list, sha and licence note.
-4. Materials with render and compare. Wall colour and exposure first, because they set how everything else reads.
-5. Blob, `drape.py`, clutter, tidy switch.
+2. Builders: wardrobe, desk, table, screen, rounded_box, suitcase, mattress, ring_light, fan, curtain, doors, fixtures.
+3. Materials with render and compare. Wall colour and exposure first, because they set how everything else reads.
+4. Generated meshes: SAM masks, `midi_mps.py`, cleaning, `fit_mesh.py`, colour regions, cache by hash of crop + mask.
+5. Clutter proxies, notes, string lights, tidy switch. Poly Haven fallback with a pinned list.
 6. `claude -p` step and click tool, both writing the same keypoint file.
 
 ## Risks
@@ -337,6 +360,8 @@ apart per object are enough; one view works only if the object touches a known p
 - **Walls 3 and 4** are uncertain by up to 10 cm (`docs/shell.md`), which shifts anything snapped to them.
 - **The bed corner is seen by few views**, so mattress length is the weakest size.
 - **My keypoints are one reader on one room.** Expect worse from a smaller or unattended model.
+- **Only two objects were generated**, each from one photo and one seed. The blanket and the sack are untested.
+- **Generation needs quiet memory.** 6.5 GB on the GPU side in a 16 GB machine means one job at a time, behind the lock.
 
 ## Sources
 
