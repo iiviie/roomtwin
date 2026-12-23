@@ -26,7 +26,8 @@ TURNS = {"CU": (0.,), "MCU": (0.,), "MS": (-.7, -.35, 0., .35, .7), "WS": (-.6, 
 FIXED_TURNS = tuple(np.linspace(-1.25, 1.25, 11))  # the user says where they look: then the phone may be anywhere from in front to beside them
 WISHED = .04                                       # share of the picture a wished background must fill (for a thing as noticeable as a shelf)
 MAX_TURN = {"CU": .2, "MCU": .2, "MS": .2, "WS": .8, "BROLL": 1.}
-ABOVE = {"wide": (-3., 2.), "normal": (2.,)}       # degrees the camera looks down on the eyes; a wide lens a little lower keeps walls upright
+ABOVE = {"wide": (-3., 2.), "normal": (2., 2.)}    # degrees the camera looks down on the eyes; a wide lens a little lower keeps walls upright
+LOW = (-9., -3., 2.)                               # wide shots: feet in the picture and walls upright takes a phone at chest or belly height
 
 
 @compiled(parallel=True)
@@ -225,7 +226,7 @@ class Search:
             Q = solve_heroes(self.A, hero, self.tans, self.places.C); Q = Q[spots.feasible_many(self.A, self.G, self.L, self.stands, Q)]; bound = np.full(len(Q), 100.)
         else:
             sizes = (np.array([s[1], (s[1] * s[2]) ** .5, s[2]]) if col < 3 else np.array([s[1], .095, s[2], .15])) * (terms.TALL if self.tans[0, 0] < self.tans[0, 1] else 1); U = np.array([u for u in ((.42, .5, .58) if self.tans[0, 0] < self.tans[0, 1] else (.36, .43, .5, .57, .64)) if self.L.u0 <= u <= self.L.u1])
-            above = np.array([ABOVE["wide"] if m < 20 else ABOVE["normal"] * 2 for m in self.mm]); v = float(terms.EYES[col, 1:3].mean())
+            above = np.array([LOW if col == 3 else ABOVE["wide"] if m < 20 else ABOVE["normal"] for m in self.mm]); v = float(terms.EYES[col, 1:3].mean())
             if not len(self.places.S_): return None
             bound, Q = solve_all(self.A, self.G, self.L, self.stands, self.tans, self.places.S_, self.places.C, col, self.allowed, sizes, U, np.array(FIXED_TURNS if self.looks_at or self.L.turn > 1 else TURNS[SHOTS[col]]), above, v + (.02 if self.tans[0, 0] < self.tans[0, 1] else 0))
             ok = bound > 0; bound, Q = bound[ok], np.ascontiguousarray(Q[ok], np.float64)

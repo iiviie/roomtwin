@@ -324,7 +324,7 @@ class Scene:
             if len(load) >= 2: self.heroes.append("on:" + k); m = np.zeros(len(self.groups) + 1, bool); m[[gid[q] for q in load]] = True; M.append(m)
             if self.notice[g] >= .5 or len(load) >= 2:
                 self.heroes.append(k); m = np.zeros(len(self.groups) + 1, bool); m[[g] + [gid[q] for q in load]] = True; M.append(m)
-        M = np.array(M).reshape(-1, len(self.groups) + 1); return M, np.array([[m[gid[o]] for o in owner] for m in M], bool).reshape(len(M), len(owner))
+        M = np.array(M, bool).reshape(-1, len(self.groups) + 1); return M, np.array([[m[gid[o]] for o in owner] for m in M], bool).reshape(len(M), len(owner))
 
     def pose(self, name, seat_h=.47, height=None):
         """Number of a body pose in the arrays; added when new."""

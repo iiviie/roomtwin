@@ -26,7 +26,8 @@ WEIGHTS = np.array([     # size eye  plcx look dist elev strc vert crop face clr
     (.08, .10, .08, .04, .04, .05, .03, .07, .05, .07, .06, .05, .10, .07, .07, .05, .07, .06, .04, .03, .03, .03, .10, .03),
     (.08, .05, .06, .03, .04, .04, .02, .12, .07, .06, .05, .05, .10, .05, .05, .03, .09, .06, .10, .08, .06, .05, .10, .03),
     (.12, .08, .12, .00, .00, .08, .04, .10, .00, .00, .16, .05, .10, .00, .00, .00, .08, .10, .08, .04, .00, .04, .00, .03)])
-CRITICAL = np.array([1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 0, 0, 0, 0, 0, 1], bool)       # one of these being bad sinks the shot
+CRITICAL = np.array([1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 0, 0, 0, 0, 0, 1], bool) & (WEIGHTS >= .03)       # one of these being bad sinks the shot
+CRITICAL[3, VERTICALS] = True                      # a wide shot is about the room: walls that fall over ruin it
 # how good a term usually is in a decent shot: a reason that is true of every shot says nothing about this one
 USUAL = dict(size=.9, eyeline=.95, place_x=.95, lookroom=.8, distance=.93, elevation=.95, stretch=.95, verticals=.75, crop=.95, facing=.97, clear=.95, front=.95, separation=.93, gap=.75, merger=.75, clutter_ring=.9,
              clutter=.75, rivals=.85, layers=.6, lines=.55, frame_in=.45, balance=.75, setting=.45, light=.98)
@@ -81,9 +82,9 @@ def grade(raw, col, tall, T, n):
     else: T[PLACE_X] = trap(off, -2., -1., .10, .22)
     T[LOOKROOM] = trap(raw[LOOKROOM], .18, .52, .66, .84) if raw[LOOKROOM] >= 0 else 1.
     T[DISTANCE] = trap(raw[DISTANCE], .45, 1.15, 98., 99.)
-    T[ELEVATION] = bell(raw[ELEVATION], -4., 10., 9.) if col < BROLL else bell(raw[ELEVATION], -3., 28., 12.)
+    T[ELEVATION] = bell(raw[ELEVATION], -4., 10., 9.) if col < 3 else bell(raw[ELEVATION], -14., 8., 9.) if col == 3 else bell(raw[ELEVATION], -3., 28., 12.)
     T[STRETCH] = trap(raw[STRETCH], -2., -1., .05, .17)
-    T[VERTICALS] = trap(raw[VERTICALS], -2., -1., 2., 9.) if col < BROLL else trap(raw[VERTICALS], -2., -1., 4., 24.)
+    T[VERTICALS] = trap(raw[VERTICALS], -2., -1., 2., 9.) if col < 3 else .3 + .7 * trap(raw[VERTICALS], -2., -1., 2., 14.) if col == 3 else trap(raw[VERTICALS], -2., -1., 4., 24.)
     # where the lower edge cuts the legs, in metres above the floor of a 1.75 m person: feet or knees just cut off look like a mistake, the shin between them is
     # half a mistake. Below 0 the shoes are in, above .6 the cut is at the thigh or the lap
     c = raw[CROP]; T[CROP] = 1 - .75 * max(trap(c, -.06, .03, .26, .36), trap(c, .38, .44, .54, .62) if c < 9 else 0., .67 * trap(c, -.06, .03, .54, .62) if c < 9 else 0.)
@@ -118,7 +119,7 @@ def total(T, raw, col, bound):
             continue
         t = 1. if bound and i >= ARITH else T[i]
         s += wi * t; w += wi
-        if CRITICAL[i] and wi >= .03 and t < worst:
+        if CRITICAL[col, i] and t < worst:
             worst = t
     return 100 * (.7 * s / w + .3 * worst)
 

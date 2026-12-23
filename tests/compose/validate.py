@@ -36,9 +36,18 @@ def faults():
 
         def low():
             c = C.copy(); c[1] = max(.35, C[1] - .42 * math.dist(C, e)); a, b, _, _ = framing.aim(*c, *e, u, v, *tans); return dict(s, pos=[float(q) for q in c], look_at=framing.look_at(c, a, b, math.dist(c, e)))
-        wall = "#e3ddd0"; K = add("box", [3., 2.6, .1], head + .33 * d, yaw, wall, name="wall right behind"); yield_ = [("back against the wall", K, s, ("between you and what is behind",)),
+        right = np.array([-d[2], 0, d[0]]); wall = "#e3ddd0"; behind = head + .9 * d + (e - head) * [1, 0, 1]; near = C + .4 * (e - C) + (e[1] - C[1] - .3) * np.array([0, 1., 0]) * .4; K = add("box", [3., 2.6, .1], head + .33 * d, yaw, wall, name="wall right behind"); yield_ = [("back against the wall", K, s, ("between you and what is behind",)),
             ("pole behind the head", add("box", [.05, 2.3, .05], head + .9 * d + (e - head - (e - head) * [0, 1, 0]), yaw, "#111111", name="pole"), s, ("pole seems to grow",)),
-            ("screen in front of the face", add("monitor", [.6, .4, .2], C + .55 * (e - C) - [0, .22, 0], yaw, name="screen"), s, ("blocks your face", "near the phone covers")), ("camera too low", J, low(), ("looks up at you",))]
+            ("screen in front of the face", add("monitor", [.6, .4, .2], C + .55 * (e - C) - [0, .22, 0], yaw, name="screen"), s, ("blocks your face", "near the phone covers")), ("camera too low", J, low(), ("looks up at you",)),
+            # what an independent review found missing: outlines in the colour of the wall, the back of the head, things near the lens, the dark
+            ("pole in the colour of the wall", add("box", [.05, 2.3, .05], behind, yaw, J["room"]["wall_mat"].get("color", wall), name="pole"), s, ("pole seems to grow", "pole touches")),
+            ("door edge behind the head", add("box", [.8, 2.05, .04], behind + .4 * right, yaw, "#e9e5dc", name="door slab"), s, ("door slab seems to grow", "door slab touches")),
+            ("mirror right behind the head", add("frame", [.5, 1.2, .03], behind + [0, e[1] - 1.12, 0], yaw, "#8f9698", name="mirror", tags=["mirror"], mirror=True), s, ("mirror touches", "mirror draws", "mirror seems", "shows in the mirror")),
+            ("back to the phone", J, dict(s, subject=dict(s["subject"], yaw_deg=s["subject"]["yaw_deg"] + 180)), ("back of your head",)),
+            ("looking past the phone", J, dict(s, subject=dict(s["subject"], yaw_deg=s["subject"]["yaw_deg"] + 75)), ("look past the phone", "covers")),
+            ("lamp before the belly", add("box", [.16, .6, .16], C + .5 * (e - C) + [0, -.17 - .6 - .1 * (s["shot"] == "MS"), 0], yaw, "#caa650", name="lamp"), s, ("lamp covers", "lamp is large")),
+            ("plant close to the lens", add("plant", [.3, .5, .3], C + .4 * d + .16 * right - [0, .3, 0], yaw, name="plant", tags=["plant"]), s, ("plant is large", "plant covers", "near the phone covers", "plant blocks")),
+            ("all lights off", {**J, "light_presets": {**J["light_presets"], s["preset"]: {"lights": {}}}}, s, ("too dark",))]
         base = score_view(J, s)["total"]
         for name, K, q, words in yield_:
             r = score_view(K, q); ok = any(w in f for f in r["fix"][:2] for w in words); rows.append((name, s["name"], base, r["total"], ok)); print(f"{base:5.1f} -> {r['total']:5.1f}  {'named' if ok else 'NOT NAMED'}  {name:28s} {s['name'][:45]:45s} {r['fix'][:2] if not ok or base - r['total'] < 10 else ''}")
@@ -55,7 +64,7 @@ def stability(n=250, rooms=("demo", 0, 1, 2, 3)):
             F = search.Search(J, aspect); F.warm(); a = search.candidates(F, ("MCU", "MS", "WS"), search.PLANS["quick"]); a = a[search.pick(a, n, .25)]; F.allowed = np.ones(4, bool); b, _ = search.evaluate(F.A, a.P, F.allowed, *F.big); g = b[:, 0] > 75; P, base, T0 = a.P[g], b[g, 0], b[g, fast.OUT_T:]
             for _ in range(4):
                 Q = P.copy(); d = r.standard_normal((len(P), 3)); Q[:, [view.CX, view.CY, view.CZ]] += .01 * d / np.linalg.norm(d, axis=1, keepdims=True); Q[:, [view.YAW, view.PITCH]] += np.radians(.5) * r.choice([-1, 1], (len(P), 2)) / 2 ** .5
-                o, _ = search.evaluate(F.A, Q, F.allowed, *F.big); D += list(o[:, 0] - base); w = np.abs(o[:, fast.OUT_T:] - T0) * terms.CRITICAL; which += [terms.NAMES[i] for i, q in zip(w.argmax(1), np.abs(o[:, 0] - base)) if q > 3]
+                o, _ = search.evaluate(F.A, Q, F.allowed, *F.big); D += list(o[:, 0] - base); w = np.abs(o[:, fast.OUT_T:] - T0) * terms.CRITICAL.any(0); which += [terms.NAMES[i] for i, q in zip(w.argmax(1), np.abs(o[:, 0] - base)) if q > 3]
     D = np.abs(D); res = dict(n=len(D), under_3=round(float((D < 3).mean()), 4), p50=round(float(np.median(D)), 2), p95=round(float(np.percentile(D, 95)), 2), p99=round(float(np.percentile(D, 99)), 2)); print(res, {k: which.count(k) for k in set(which)}); keep("stability", res); return res
 
 

@@ -234,7 +234,7 @@ def measure(buf, ext, col, raw):
     if mirror[0] > .5 * raw[RIVALS]: X_["mirror_group"], X_["mirror_move"] = int(mirror[1]), float(mirror[2])
     if raw[RIVALS] > 0:
         hot = np.bincount(group[lit], minlength=len(buf["rival"])) * 3 / S.size; X_["rival_group"], X_["rival_bright"] = int((hot + 2 * tag).argmax()), bool(hot.max() > 2 * tag.max())
-    seen = np.bincount(group[bg & (Z > ze + .1)], minlength=len(buf["nice"])) / S.size; good = buf["nice"] * np.minimum(1, seen / .03); raw[SETTING] = min(1., good.sum())
+    seen = np.bincount(group[bg & (Z > ze + .1)], minlength=len(buf["nice"])) / S.size; good = buf["nice"] * np.minimum(1, seen / .06); raw[SETTING] = min(1., good.sum())
     if good.max() > .2: X_["nice_group"] = int(good.argmax())
     # near, middle, far
     zb = Z[bg]; fg, mid = (zb < .75 * ze).sum() / n_bg, ((zb >= .75 * ze) & (zb < ze + 1)).sum() / n_bg; far = (zb >= ze + 1).sum() / n_bg

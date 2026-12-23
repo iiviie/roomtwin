@@ -284,7 +284,7 @@ def measure(A, P, ids, iz, lab, cnt, order, k, stops, lux, hidden, ext, col, raw
     raw[CLUTTER] = dens / n_bg; raw[CLUTTER_RING] = ring_d / ring_n if ring_n else 0.; raw[LINES] = n_hit / n_line if n_line > 20 else 0.; raw[BALANCE] = bal / max(tot, 1e-9) / W - .5
     raw[LAYERS] = (terms.trap(fg / n_bg, 0., .04, .22, .4) + terms.trap(mid / n_bg, .02, .10, 98., 99.) + terms.trap(far / n_bg, .05, .2, 98., 99.)) / 3
     raw[CLEAR] = max(hidden[0], ext[VNECK]) if hero else max(hidden[1], (.7 if col == 3 else .8) * hidden[2]); raw[FRONT] = front_ / N; raw[LIGHT] = lux; t = 0.
-    for g in range(ng): t += A.nice[g] * min(1., behind[g] / N / .03)
+    for g in range(ng): t += A.nice[g] * min(1., behind[g] / N / .06)
     raw[SETTING] = min(1., t)
     raw[MERGER] = 0.
     if not hero:

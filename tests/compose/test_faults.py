@@ -7,7 +7,9 @@ import validate
 
 
 def test_planted_faults_cost_ten_points_and_are_named():
-    rows = validate.faults(); assert len(rows) == 40 and min(a - b for _, _, a, b, _ in rows) >= 10 and sum(r[4] for r in rows) >= 36, rows
+    """Twelve faults in ten good shots each. Every one must cost points; a line that only just touches the head costs less than ten."""
+    rows = validate.faults(); small = [r for r in rows if r[2] - r[3] < 10]; assert len(rows) == 120 and not [r for r in rows if r[2] - r[3] < 3], small
+    assert len(small) <= 6 and sum(r[4] for r in rows) >= 110, (small, [r for r in rows if not r[4]])
 
 
 def test_a_centimetre_does_not_matter():

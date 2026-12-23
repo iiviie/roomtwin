@@ -86,7 +86,7 @@ def facts(F, S, V, R, s, behind, lab):
         good.append(("behind", n, f"the {n} is {at}" + (": it says something about you" if S.A.nice[behind] >= .5 else "")))
     if T.get("setting", 1) < .6: bad.append((.42, "the wall behind you is plain: calm, but nothing in it says anything about you" if behind is None else f"nothing behind you says anything about you, it is just the {S.name(behind)}"))
     gap = raw[terms.GAP]
-    if T.get("gap", 1) > .93: good.append(("depth", round(gap / .7), f"{gap:.1f} m of air behind you, so the room falls away and you stand free"))
+    if T.get("gap", 1) > .93: good.append(("depth", round(gap / .7), f"{gap:.1f} m of air behind you, " + ("so the room falls away and you stand free" if gap > 1.7 else "enough to stand free of the background")))
     elif T["gap"] < .85: bad.append((1.3 * (1 - T["gap"]), f"only {max(gap, 0):.1f} m of air behind you, so the picture has little depth"))
     side, t = light_words(F, V); (good if side in ("front", "side") else bad).append(("light", t.split(" reaches")[0] + side, t) if side in ("front", "side") else ({"behind": .8, "edge": .4, None: .25}[side], t))
     desk = max([(g == i).mean() for i, q in enumerate(S.groups) if q[0] in ("desk", "table")], default=0.)
