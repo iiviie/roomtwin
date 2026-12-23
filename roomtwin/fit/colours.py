@@ -475,7 +475,7 @@ def _median(x, w):
 def _weave(o, X, N, n):
     """Check or stripes, and how wide? Where the light (0) and the dark (1) colour lie on top of a cloth: a row of stripes that fits only in one direction is stripes, in both a check."""
     X = X - np.array(o["pos"]); y = np.radians(o.get("yaw_deg", 0.)); c, s = np.cos(y), np.sin(y); m = (N[:, 1] > .8) & (n < 2)
-    if m.sum() < 300: return None
+    if m.sum() < 300 or n[m].std() < .1: return None                          # hardly any of it seen from above, or only one of its tones
     v = n[m] - n[m].mean(); W = np.arange(.02, .25, .004); fit = [np.abs(np.exp(1j * np.pi * q[m][:, None] / W).T @ v) / m.sum() / v.std() for q in (c * X[:, 0] - s * X[:, 2], s * X[:, 0] + c * X[:, 2])]; (a, i), (b, j) = ((f.max(), int(f.argmax())) for f in fit)
     if max(a, b) < .25: return None
     return {"check_m": round(float(W[i if a > b else j]), 3)} if min(a, b) > .5 * max(a, b) else {"unit_m": round(float(W[i if a > b else j]), 3), "along": "v" if a > b else "u"}

@@ -169,7 +169,7 @@ wall in lamp light is orange in the photo and still white.
 How: (1) The boxes of the fitted room say which pixels show which part of which thing. A pixel counts only if the depth map agrees, everything around it shows the same thing, and it is neither burnt out nor black. (2) The light model of `roomtwin/light` says
 how windows, lamps and pale walls would light every place. (3) A pixel = own colour x light x what the phone did with this photo (one gain and one white balance per photo), plus what the surface mirrors. All photos are solved together, each visit with its own lamps.
 (4) A typical phone contrast curve is taken back first, and at the end the tints are made a tenth paler and dark things a little darker, because pictures exaggerate both. EXIF exposure is not used: the gain is solved, so missing EXIF does no harm.
-(5) The result is averaged with what the reader said, each counted by how far off it usually is: a thing a reader calls white is nearly always white, but his reds and blacks are only roughly right, and so are the photos'.
+(5) The result is averaged with what the reader said, each counted by how far off it usually is: a thing a reader calls white is nearly always white, but his reds and blacks are only roughly right, and so are the photos'. What only one photo shows counts less: if it shows the neighbour by mistake, no other photo objects.
 
 **One thing no photo can tell**: a white room in dim light and a grey room in bright light give the same picture. So it is *assumed* that the ceiling is white, and that walls are bright unless they are colourful.
 
@@ -191,34 +191,37 @@ Median / mean:
 | | surfaces | program's usual colours | average of the pixels | photos alone | + colour words | reader's guess alone | reader + photos |
 |---|---|---|---|---|---|---|---|
 | everything | 204 | 27 / 31 | 19 / 20 | 8 / 10 | 7 / 9 | 7 / 9 | **6 / 7** |
-| walls | 42 | 13 / 25 | 19 / 20 | 8 / 10 | 9 / 10 | 6 / 7 | 5 / 6 |
+| walls | 42 | 13 / 25 | 19 / 20 | 9 / 10 | 9 / 10 | 6 / 7 | 5 / 6 |
 | ceilings | 10 | 4 / 4 | 28 / 28 | 3 / 3 | 3 / 3 | 3 / 3 | 3 / 3 |
 | floors | 10 | 25 / 23 | 10 / 12 | 6 / 8 | 7 / 7 | 7 / 10 | 5 / 7 |
-| doors | 10 | 46 / 40 | 16 / 19 | 14 / 15 | 16 / 16 | 13 / 13 | 11 / 10 |
-| wardrobes, cabinets, shelves | 24 | 36 / 38 | 16 / 19 | 8 / 9 | 6 / 8 | 4 / 5 | 3 / 4 |
+| doors | 10 | 46 / 40 | 16 / 19 | 14 / 15 | 15 / 17 | 13 / 13 | 12 / 10 |
+| wardrobes, cabinets, shelves | 24 | 36 / 38 | 16 / 19 | 8 / 9 | 7 / 8 | 4 / 5 | 3 / 4 |
 | desks, tables | 24 | 41 / 43 | 19 / 22 | 8 / 10 | 7 / 8 | 7 / 9 | 6 / 7 |
-| beds: cloth | 12 | 14 / 17 | 21 / 22 | 8 / 9 | 7 / 8 | 9 / 12 | 6 / 6 |
-| chairs, stools, sofas | 20 | 25 / 33 | 16 / 21 | 13 / 13 | 11 / 13 | 14 / 16 | 10 / 11 |
-| glossy *and* dark (all kinds) | 30 | 30 / 33 | 14 / 16 | 8 / 9 | 8 / 8 | 6 / 7 | 5 / 6 |
-| white (all kinds) | 68 | 10 / 25 | 21 / 23 | 6 / 7 | 5 / 5 | 4 / 4 | 4 / 4 |
-| vivid (all kinds) | 59 | 48 / 47 | 16 / 19 | 14 / 14 | 13 / 14 | 12 / 13 | 9 / 10 |
+| beds: cloth | 12 | 14 / 17 | 21 / 22 | 8 / 9 | 7 / 8 | 9 / 12 | 6 / 7 |
+| chairs, stools, sofas | 20 | 25 / 33 | 16 / 21 | 13 / 13 | 10 / 13 | 14 / 16 | 10 / 11 |
+| glossy *and* dark (all kinds) | 30 | 30 / 33 | 14 / 16 | 8 / 9 | 8 / 7 | 6 / 7 | 5 / 6 |
+| white (all kinds) | 68 | 10 / 25 | 21 / 23 | 6 / 6 | 5 / 5 | 4 / 4 | 4 / 4 |
+| vivid (all kinds) | 59 | 48 / 47 | 16 / 19 | 14 / 14 | 13 / 14 | 12 / 13 | 10 / 10 |
 
 How to read this honestly:
 - The gain is large where nobody named a colour (31 to 10), and small on top of a careful guess by eye (9 to 7; things more than 10 off fall from 31 to 21 %). So let the reader name colours. The two readers were Claude sessions that wrote their guesses down before the true colours were opened.
 - **Truly blind is only the last room** (48 surfaces, two lightings), scored once with the finished method: photos alone 7.2 / 9.4, reader 6.6 / 7.8, reader + photos 6.0 / 7.2. So on top of a good reader expect half a step, not two. The first version of the method had 9.9 / 12.0 and 7.2 / 8.2 there, worse than its reader.
-  (Afterwards the tints were made .9 instead of .85 times as strong, which hardly moves the numbers but dulls a deep blue wall less.)
+  (Changed after that, so no longer blind: tints .9 instead of .85 times as strong, single photos count less, lamps of unknown style. With those the room has 6.9 / 9.2, 6.6 / 7.8 and 6.6 / 7.1.)
 - Does it spoil anything? Compared with the reader's guess, 3 of 204 surfaces got worse by more than 5, none by more than 10: a deep blue wall the reader had exactly right became duller (2 to 9, in both lightings), and a desk. Without a reader, 3 are more than 10 worse than plain pixels: the same wall, an orange door, a stool; all three with a confidence of .15 or less.
-- `confidence` is meant as the chance to be within 10, and is on the careful side: with a reader it said .57 and .79 were, without one .35 and .61. Things over .6 were right 9 times out of 10, things under .15 1 time out of 3.
-- **Wrong cameras.** Up to 1.5 cm and 0.5° (the program is at .4 cm and .1°) nothing changes; one photo in a quite wrong place neither. At 4 cm and 1.2° a tenth of the pixels shows the neighbour: photos alone 9 to 14, with a reader 9. At 8 cm and 2.5° photos alone are useless for single things (18, up to 70), with a reader no worse than the reader (10).
-  A lens guessed 7 % wrong, as can happen without EXIF, does the same harm as 8 cm (20; with a reader 8). Single photos work where they show the ceiling or a white wall (8 to 11), badly where a red wall fills them (32): then the reader is needed. Lamps, a mirror or half of the furniture missing in the list cost 0 to 4.
+- `confidence` is meant as the chance to be within 10, and is on the careful side: with a reader it said .56 and .79 were, without one .31 and .61. Things over .6 were right 9 times out of 10; without a reader, things under .15 1 time out of 4.
+- **The whole way**, `roomtwin new` and `roomtwin objects` on photos of an invented room, with cameras, depth, walls and furniture as the program found them (24 surfaces): photos alone 8.4 / 12.4, with colour words 6.7 / 9.5, with a guess for the main colour of each piece of furniture 7.7 / 8.9; plain pixels 23 / 25. The worst without a word: a blue basket next to a black cabinet came out black (47 off).
+- **Wrong cameras.** Up to 1.5 cm and 0.5° (the program is at .4 cm and .1°) nothing changes; one photo in a quite wrong place, or a wardrobe 25 cm too wide, does not matter either. At 4 cm and 1.2° a tenth of the pixels shows the neighbour: photos alone 13 to 14 in the mean, with a reader 9. At 8 cm and 2.5° photos alone are useless for single things (mean 18, up to 75), with a reader 9 to 10, on average no better than the reader (10).
+  A lens guessed 7 % wrong, as can happen without EXIF, does the same harm (photos alone 19 to 20, with a reader 8 to 9), depth maps that are missing or 4 % off a little less (12 to 14, 8 to 10). Lamps, a mirror or half of the furniture missing in the list cost up to 4, once 8.
+  Single things can then get clearly worse than the reader had them: 7 of 402 by more than 10, always a small thing (a plant, a basket) whose pixels showed the wall or cabinet behind it. 64 got better by more than 5.
+- **One photo** is enough where it shows the ceiling or a white wall (photos alone 8 to 17), not where a red wall fills it (29 in the brighter evening photos): then the reader is needed (9 to 13 with him).
 - In a very yellow evening photo (white walls the colour of sand) photos alone get 11 / 13 instead of 43 / 41 for plain pixels.
 
-In the real room1 (13 photos, two visits) there is no truth, only colours tuned by eye against renders. With those hidden, large things are 11 away in the median: wardrobe 3, side table 4, desk 6, floor 15; walls 9 to 16, greyer than the tuned cream (some greenish, some pink, from the mix of window and lamp light; walls that differ by less than 18 therefore get one paint). The changes made after the first version neither helped nor hurt here.
+In the real room1 (13 photos, two visits) there is no truth, only colours tuned by eye against renders. With those hidden, large things are 10.5 away in the median: wardrobe 3, side table 4, desk 6, floor 15; walls 9 to 15, greyer than the tuned cream (some greenish, some pink, from the mix of window and lamp light; walls that differ by less than 18 therefore get one paint). The changes made after the first version neither helped nor hurt here.
 Small things on the desk (cans, tubes, pens) are often plainly wrong, 30 to 70 away: cameras and places are a centimetre or more off, so the pixels show the neighbour. Their confidence says so (mostly under .2). With the tuned colours given as a guess they move by 2 in the median, but seven of 59 by more than 10, the small vivid ones: say `"sure": true` for a can of a known brand.
 
 Written into `room.json` and built in Blender, the things show the measured colour: 16 of 19 plain surfaces of the demo room are within 2 (rendered without light and compared; the other three are thin frames and a bed frame whose pixels include something else). The grain that wood-look boards and planks get is allowed for; white, grey or black boards get none.
 
-Limits: a second wall colour close to the first (pale green next to white) is taken for a trick of the light and painted over, unless the reader names it. Patterns other than stripes and checks, books and screens are not measured. A thing standing where the fit is more than 30 cm unsure is left out. All phones here are invented (seven curves, two with local contrast like a phone's); how a real phone develops its pictures is known only from room1.
+Limits: shine is not measured: a glossy black wardrobe becomes a satin black one unless `mat` says `"rough": .15`. The three colours of a picture are right, but which of them is the background is not known. A second wall colour close to the first (pale green next to white) is taken for a trick of the light and painted over, unless the reader names it. Patterns other than stripes and checks, books and screens are not measured. A thing standing where the fit is more than 30 cm unsure is left out. All phones here are invented (seven curves, two with local contrast like a phone's); how a real phone develops its pictures is known only from room1.
 
 ## Limits
 

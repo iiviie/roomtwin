@@ -138,6 +138,7 @@ def test_stripes_and_check_are_told_apart_and_measured(J0):
     X = np.c_[np.cos(y) * q[:, 0] + np.sin(y) * q[:, 2], q[:, 1], -np.sin(y) * q[:, 0] + np.cos(y) * q[:, 2]] + bed["pos"]; N = np.tile([0., 1, 0], (4000, 1)); row = lambda v, w: np.floor(v / w).astype(int) % 2
     f = lambda n: K._weave(bed, X, N, np.where(rng.random(4000) < .1, 2, n)); a, b, c = f(row(q[:, 2] + .03, .11)), f(row(q[:, 0], .08)), f(np.where(row(q[:, 0], .06) == row(q[:, 2], .06), row(q[:, 0], .06), 2))
     assert a["along"] == "u" and a["unit_m"] == pytest.approx(.11, abs=.005) and b["along"] == "v" and b["unit_m"] == pytest.approx(.08, abs=.005) and set(c) == {"check_m"} and c["check_m"] == pytest.approx(.06, abs=.005) and f(rng.integers(0, 2, 4000)) is None
+    with np.errstate(all="raise"): assert K._weave(bed, X, N, np.zeros(4000, int)) is None          # only one of its tones on top
     J = {**copy.deepcopy(J0), "objects": [bed]}; K.paint(J, {("m", "mat"): colour("#eeeeee", more=[(K.unhex("#803070"), .5)], weave=a)}); m = bed["mat"]; assert m["kind"] == "stripes" and m["along"] == "u" and [c for c, _ in m["bands"]] == ["#eeeeee", "#803070"]
 
 
