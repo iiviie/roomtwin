@@ -112,7 +112,7 @@ def cmd_blend(a):
     log = r.work / "log/blend.txt"
     log.unlink(missing_ok=True)
     say(f"Building {r.work / 'room.blend'} with {len(J.get('objects', []))} objects (a few seconds, plus waiting when other heavy jobs run) ...")
-    run([*LOCK, BLENDER, "-b", "--factory-startup", "--python-exit-code", "3", "--python", ROOT / "roomtwin/capture/blend_job.py", "--", r.room_json, r.work], log)
+    run([*LOCK, BLENDER, "-b", "--factory-startup", "--python-exit-code", "3", "--python", ROOT / "roomtwin/capture/blend_job.py", "--", r.room_json, r.work, *([r.cams] if r.cams.exists() else [])], log)
     say(f"Done. Open it:  open {r.work / 'room.blend'}   (walk through the shots in the \"Room\" tab of the sidebar, key N)\nNext:  roomtwin shots {r.root}")
 
 
@@ -121,12 +121,14 @@ def cmd_shots(a):
     from . import spec
     C = part("compose", "The shot finder")
     shots = [a.shot] if a.shot else ("MCU", "MS", "WS")
-    found = []
+    if bad := [w for w in a.wish if "=" not in w]:
+        raise SystemExit(f"--wish {bad[0]}: write it as background=shelf")
+    found, more, info = [], {"wish": dict(w.split("=", 1) for w in a.wish)} if a.wish else {}, {}
     for aspect in a.aspect:
-        say(f"Looking for good {aspect} frames ...")
-        found += C.find_shots(J, k=a.count, shots=tuple(shots), aspect=aspect)
+        say(f"Looking for good {aspect} frames (about half a minute) ...")
+        found += C.find_shots(J, k=a.count, shots=tuple(shots), aspect=aspect, info=info, **more)
     if not found:
-        raise SystemExit("No frame was good enough. Is the furniture in room.json? (roomtwin objects)")
+        raise SystemExit(f"No frame was good enough: {info.get('note', 'the search gave no reason')}. Is the furniture in room.json? (roomtwin objects)")
     J["shots"] = found; spec.save(J, r.room_json)
     for i, s in enumerate(found, 1):
         say(f"\n{i}. {s['name']}   {s.get('score', 0):.0f}/100   {s['aspect']}, {s['lens']} lens")
@@ -135,6 +137,8 @@ def cmd_shots(a):
             say(f"   + {w}")
         for w in s.get("fix", []):
             say(f"   > better if: {w}")
+        for w in s.get("how", []):
+            say(f"   - {w}")
     say(f"\nSaved in {r.room_json}. `roomtwin blend {r.root}` puts them into the Blender file. Next:  roomtwin light {r.root}")
 
 
@@ -171,8 +175,7 @@ def cmd_build(a):
         if rc == 2:
             say("(`roomtwin build` goes on from here when it is called again.)")
         return rc
-    a.aspect, a.count = ["16:9", "9:16"], 4
-    a.shot = None
+    a.aspect, a.count, a.shot, a.wish = ["16:9", "9:16"], 4, None, []
     cmd_shots(a); a.shot, a.when = 1, None; cmd_light(a); cmd_blend(a)
 
 
@@ -279,7 +282,8 @@ def main(argv=None):
         (("--accept",), dict(action="store_true", help="go on although some points do not fit")))
     add("blend", cmd_blend, "room.json -> room.blend, room.glb", room)
     add("shots", cmd_shots, "find camera angles", room, (("--aspect",), dict(nargs="*", default=["16:9"])), (("--count",), dict(type=int, default=6)),
-        (("--shot",), dict(choices=["CU", "MCU", "MS", "WS"], help="only this shot size")))
+        (("--shot",), dict(choices=["CU", "MCU", "MS", "WS", "BROLL"], help="only this shot size; BROLL = a thing, nobody in the picture")),
+        (("--wish",), dict(nargs="*", default=[], metavar="WHAT=HOW", help="e.g. background=shelf side=left seat=desk (all of them: roomtwin/compose, find_shots)")))
     add("light", cmd_light, "light advice", room, (("--shot",), dict(type=int, default=1, help="number of the shot (default 1)")),
         (("--when",), dict(choices=["day", "night"], help="default: as the light is now")))
     add("build", cmd_build, "everything", *photos, *ai)
