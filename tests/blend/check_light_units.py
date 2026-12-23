@@ -1,8 +1,8 @@
-"""Measure what a Blender watt is, headless.  Blender -b --factory-startup --python test_light_units.py
+"""Measure what a Blender watt is, headless.  Blender -b --factory-startup --python tests/blend/check_light_units.py
 A camera looks straight down at a white (0.8) Lambertian plane; the light is 2 m above it. Prints radiance vs theory."""
 import bpy, math, sys, os, tempfile
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from rtblend import units
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))      # the repo
+from roomtwin.blend import units
 
 
 def reset():

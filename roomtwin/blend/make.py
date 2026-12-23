@@ -1,8 +1,8 @@
-"""Blender -b --factory-startup --python build_demo.py -- demo_room.json out.blend [--render outdir] [--engine EEVEE|CYCLES]
+"""Blender -b --factory-startup --python roomtwin/blend/make.py -- rooms/demo/room.json out.blend [--render outdir] [--engine EEVEE|CYCLES]
 Builds the scene from JSON, packs it into one .blend, optionally renders every shot with its own light preset."""
 import bpy, sys, os, time, json, argparse
-HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
-from rtblend import scene as S, phone, render as RR
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))      # the repo
+from roomtwin.blend import scene as S, rendering as RR
 
 ap = argparse.ArgumentParser(); ap.add_argument("json"); ap.add_argument("blend"); ap.add_argument("--render"); ap.add_argument("--engine", default="EEVEE")
 ap.add_argument("--long", type=int, default=1280); ap.add_argument("--only"); ap.add_argument("--samples", type=int); ap.add_argument("--no-meter", action="store_true")

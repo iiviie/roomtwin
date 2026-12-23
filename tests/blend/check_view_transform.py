@@ -1,5 +1,5 @@
 """Which view transform behaves like a phone picture? Pushes a scene-linear ramp and a few colours through every one
-(no rendering).  Blender -b --factory-startup --python test_view_transform.py"""
+(no rendering).  Blender -b --factory-startup --python tests/blend/check_view_transform.py"""
 import bpy, os, tempfile, math, colorsys
 sc = bpy.context.scene; v = sc.view_settings; F = os.path.join(tempfile.gettempdir(), "rt_vt.png")
 stops = list(range(-6, 7)); cols = {"skin": (.40, .20, .125), "wall warm": (.62, .52, .38), "red cloth": (.5, .03, .03), "blue cloth": (.03, .08, .4), "wood": (.35, .18, .08)}

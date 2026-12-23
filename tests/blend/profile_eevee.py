@@ -1,7 +1,7 @@
 """Where does EEVEE's time go? One change at a time."""
 import bpy, sys, time, os
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from rtblend import render as RR, scene as S
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))      # the repo
+from roomtwin.blend import rendering as RR, scene as S
 sc=bpy.context.scene; shots=sorted(bpy.data.collections["Shots"].objects,key=lambda o:o.name)
 import tempfile,os; f=os.path.join(tempfile.gettempdir(),"rt_prof.png")
 def t(tag,n=8):

@@ -44,6 +44,12 @@ def still(sc, path, quality=92):
     im.file_format = "PNG" if path.endswith(".png") else "JPEG"; im.quality = quality; sc.render.filepath = path; bpy.ops.render.render(write_still=True); return path
 
 
+def picture(path, shot=None, engine="EEVEE", samples=None, long_side=1280):
+    """One finished still; shot = name or camera object."""
+    sc = bpy.context.scene; goto(sc, bpy.data.objects[shot] if isinstance(shot, str) else shot or sc.camera, long_side); settings(sc, engine, samples)
+    return still(sc, os.path.abspath(path))
+
+
 def linear_pixels(sc, w, engine="EEVEE", samples=4):
     """Tiny scene-linear render of the current camera -> (rgb rows, w, h). Restores the settings it touched."""
     r, im = sc.render, sc.render.image_settings; keep = (r.resolution_x, r.resolution_y, r.filepath, r.engine, im.file_format, sc.eevee.taa_render_samples)

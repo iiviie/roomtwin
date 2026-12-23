@@ -7,11 +7,11 @@ from bpy.props import BoolProperty, EnumProperty, FloatProperty, IntProperty, St
 from bpy.types import Operator, Panel, UIList
 from mathutils import Vector
 
-if __package__ and os.path.isdir(os.path.join(os.path.dirname(__file__), "rtblend")):
-    from .rtblend import overlay, phone, quickscore, render as RR, scene as S          # installed as an extension
+if __package__ and os.path.isdir(os.path.join(os.path.dirname(__file__), "roomtwin")):
+    from .roomtwin.blend import overlay, phone, quickscore, rendering as RR, scene as S   # installed as an extension (build_extension.sh copies roomtwin/ in)
 else:
-    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    from rtblend import overlay, phone, quickscore, render as RR, scene as S           # run from the repo: blender x.blend --python __init__.py
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+    from roomtwin.blend import overlay, phone, quickscore, rendering as RR, scene as S    # run from the repo: blender x.blend --python __init__.py
 
 _scorer = quickscore.score
 _last = {}            # camera name -> last score result

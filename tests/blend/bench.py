@@ -2,8 +2,8 @@
 Every timing is the 2nd render of a setting (the first one compiles shaders / kernels and is reported separately)."""
 import bpy, sys, os, time, json
 import numpy as np
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from rtblend import render as RR, buffers, passes
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))      # the repo
+from roomtwin.blend import rendering as RR, buffers, passes
 A = sys.argv[sys.argv.index("--") + 1:]; out = os.path.abspath(A[0]); what = A[1:] or ["eevee", "cycles", "passes"]; os.makedirs(out, exist_ok=True)
 sc = bpy.context.scene; shots = sorted(bpy.data.collections["Shots"].objects, key=lambda o: o.name); R = {}
 

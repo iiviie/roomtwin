@@ -1,4 +1,4 @@
-"""Photometric units for Blender 5.2 (pure Python; no bpy). See lab/blender/test_light_units.py for the measurements.
+"""Photometric units for Blender 5.2 (pure Python; no bpy). See tests/blend/check_light_units.py for the measurements.
 
 Measured (EEVEE and Cycles agree): Blender's light "power" P is radiant watts and scene-linear 1.0 = 1 W/(m^2 sr):
   point / spot   intensity I = P / (4 pi)      -> irradiance at d: P / (4 pi d^2)

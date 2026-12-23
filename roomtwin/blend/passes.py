@@ -27,7 +27,7 @@ def render(sc, w=160, engine="CYCLES", cryptomatte=False):
         im.media_type = "IMAGE"; im.file_format = "OPEN_EXR"
     else:
         if engine == "CYCLES":
-            from .render import gpu_cycles
+            from .rendering import gpu_cycles
             r.engine = "CYCLES"; gpu_cycles(); sc.cycles.device = "GPU"; sc.cycles.samples = 1; sc.cycles.use_denoising = False
         else: r.engine = "BLENDER_EEVEE"; sc.eevee.taa_render_samples = 1          # no object-index pass in EEVEE: ask for cryptomatte
         vl.use_pass_z = vl.use_pass_normal = vl.use_pass_object_index = True; vl.use_pass_cryptomatte_object = cryptomatte; im.media_type = "MULTI_LAYER_IMAGE"; im.file_format = "OPEN_EXR_MULTILAYER"

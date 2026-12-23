@@ -349,8 +349,8 @@ def mug(name, size=(.085, .095, .085), mat=None, **_):
     m.tube(curve([(r - .002, 0, h * .78), (r + .025, 0, h * .74), (r + .027, 0, h * .32), (r - .002, 0, h * .24)], 7), .0055, c, seg=10); return m.finish()
 
 
-def cable(name, pts, r=.003, mat=None, **_):
-    m = Mesh(name); m.tube(curve(pts, 10), r, mat or DARK, seg=8); return m.finish(weighted=False)
+def cable(name, points, r=.003, mat=None, **_):
+    m = Mesh(name); m.tube(curve(points, 10), r, mat or DARK, seg=8); return m.finish(weighted=False)
 
 
 # ---- light fixtures: only the visible lamp body; scene.py adds the actual light next to the diffuser

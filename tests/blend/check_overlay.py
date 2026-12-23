@@ -1,10 +1,10 @@
 """Draw our framing guides on top of a rendered still, off screen (gpu.init() makes the GPU usable in background mode).
-Blender -b --python test_overlay.py -- still.jpg out.png [spiral]"""
+Blender -b --python tests/blend/check_overlay.py -- still.jpg out.png [spiral]"""
 import bpy, gpu, sys, os
 import numpy as np
 from mathutils import Matrix
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from rtblend import overlay
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))      # the repo
+from roomtwin.blend import overlay
 A = sys.argv[sys.argv.index("--") + 1:]; gpu.init(); im = bpy.data.images.load(os.path.abspath(A[0])); w, h = im.size
 base = np.array(im.pixels, np.float32).reshape(h, w, 4); o = gpu.types.GPUOffScreen(w, h)
 with o.bind():

@@ -1,11 +1,11 @@
 # Using the room in Blender 5.2: decision, recipe, measurements
 
 Everything marked **measured** was run headless on this Mac (M1 Pro, 14-core GPU, 16 GB, other jobs running), Blender 5.2.2 LTS.
-**Read** = from a web page. **Not verified** = say so, don't rely on it. Code: `lab/blender/`. All pictures are of an
+**Read** = from a web page. **Not verified** = say so, don't rely on it. Code: `roomtwin/blend/`, `addon/`, `tests/blend/` (first written as `lab/blender/`; script names below are the old ones, `test_x` is now `tests/blend/check_x`). All pictures are of an
 invented test room (`demo_room.json`), never of a real one.
 
-![three shots of the test room, Cycles](../../lab/blender/images/demo_shots.jpg)
-![doll's house view, wardrobe, daylight window](../../lab/blender/images/dollhouse_and_wardrobe.jpg)
+![three shots of the test room, Cycles](../images/blend/demo_shots.jpg)
+![doll's house view, wardrobe, daylight window](../images/blend/dollhouse_and_wardrobe.jpg)
 
 ## Decision
 
@@ -15,7 +15,7 @@ the camera, light set-ups, score, take the picture. They never touch nodes, rend
 
 | question | decision | rejected, and why |
 |---|---|---|
-| What is in the file | clean separate objects built from one `room.json` by `rtblend.scene.build()`; one real thing = one Blender object | photo-textured fused mesh: melted, and cannot be moved or relit |
+| What is in the file | clean separate objects built from one `room.json` by `roomtwin.blend.scene.build()`; one real thing = one Blender object | photo-textured fused mesh: melted, and cannot be moved or relit |
 | How the panel gets there | a Blender **extension**, installed once with one command (`build_extension.sh --install`) | script saved inside the .blend: blocked by default (measured, below); asks for trust on every new file |
 | Materials | 17 small procedural materials in metres (plaster, planks, laminate, check fabric ...) | downloaded texture sets: size, licences, and photos of the real room must stay out of the public repo |
 | Live view | **EEVEE** with ray tracing + an ambient term computed from the lamps' lumens | EEVEE as is: shadows go black, it has no off-screen bounces |
@@ -26,9 +26,9 @@ the camera, light set-ups, score, take the picture. They never touch nodes, rend
 ## 1. Install and open (developer view)
 
 ```bash
-lab/blender/build_extension.sh --install          # once: builds roomtwin_panel.zip, installs and enables it
+addon/build_extension.sh --install          # once: builds roomtwin_panel.zip, installs and enables it
 open -a Blender room.blend                        # from then on: double-click any room
-lab/blender/open_room.sh room.blend               # or without installing anything
+addon/open_room.sh room.blend               # or without installing anything
 ```
 
 Measured with a throw-away Blender profile and auto-run scripts **off** (the default), `test_security.sh`:
@@ -111,7 +111,7 @@ every lamp switch instantly. Result vs Cycles: (`bench.py match`, average scene-
 
 Without it the same evening shot was close to black away from the tube. It is an average, not a simulation: a tenth of the pixels (corners, inside shelves) is 1.6-2.2x too bright or more.
 
-![left EEVEE 1.7 s, right Cycles 20 s](../../lab/blender/images/eevee_vs_cycles.jpg)
+![left EEVEE 1.7 s, right Cycles 20 s](../images/blend/eevee_vs_cycles.jpg)
 
 Sanity check on the real room: with its fitted 2 083 lm and 73 m² of surface the formula (ρ = 0.48) gives 26 lx; the two photo-based estimates in `lights.json` are 22 and 41 lx.
 Rejected: a baked Light Probe Volume, which must be re-baked after every light change.
@@ -150,11 +150,11 @@ cam.sensor_fit = "AUTO"; cam.lens = 26; cam.sensor_width = 34.61 / crop      # 3
 - Built-in guides that exist in 5.2 (**measured**, camera data properties): `show_composition_` + `thirds`, `golden`, `center`, `center_diagonal`, `golden_tria_a/b`, `harmony_tri_a/b`, and `composition_guide_color`; `show_safe_areas` + `scene.safe_areas.*`; `passepartout_alpha`.
 - Missing in Blender, so drawn by the panel: eye line at 34 %, headroom band, golden spiral (4 orientations), zones covered by app buttons in 9:16 (approximate).
 
-![guides drawn by the panel's own code, off screen](../../lab/blender/images/guides.jpg)
+![guides drawn by the panel's own code, off screen](../images/blend/guides.jpg)
 
 ## 5. The panel
 
-Sidebar tab "Room" (`lab/blender/roomtwin_panel/__init__.py`), 5 boxes, 13 operators:
+Sidebar tab "Room" (`addon/roomtwin_panel/__init__.py`), 5 boxes, 13 operators:
 
 | box | what it does |
 |---|---|

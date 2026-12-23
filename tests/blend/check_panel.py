@@ -1,5 +1,5 @@
 """Headless check of the installed panel: is it registered with auto-run OFF, does every button / property it draws exist,
-do the operators do what they say?   Blender -b room.blend --python-exit-code 3 --python test_panel.py   (after build_extension.sh --install)
+do the operators do what they say?   Blender -b room.blend --python-exit-code 3 --python tests/blend/check_panel.py   (after build_extension.sh --install)
 What this cannot check: how it looks. No window is opened."""
 import bpy, math, sys, json, time
 from mathutils import Vector
@@ -7,7 +7,7 @@ from bpy_extras.object_utils import world_to_camera_view as wv
 sc = bpy.context.scene
 print("TEST auto-run scripts allowed:", bpy.app.autoexec_fail is not None and bpy.context.preferences.filepaths.use_scripts_auto_execute, "| scripts blocked in file:", bpy.app.autoexec_fail)
 if not hasattr(bpy.types, "ROOM_PT_shots"):          # not installed: run from the repo like `--python __init__.py` does
-    import importlib.util, os; p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "roomtwin_panel", "__init__.py"); sp = importlib.util.spec_from_file_location("roomtwin_panel", p); M = importlib.util.module_from_spec(sp); sys.modules["roomtwin_panel"] = M; sp.loader.exec_module(M); M.register(); print("TEST registered from the repo")
+    import importlib.util, os; p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "addon", "roomtwin_panel", "__init__.py"); sp = importlib.util.spec_from_file_location("roomtwin_panel", p); M = importlib.util.module_from_spec(sp); sys.modules["roomtwin_panel"] = M; sp.loader.exec_module(M); M.register(); print("TEST registered from the repo")
 else: print("TEST registered by the extension:", bpy.types.ROOM_PT_shots.__module__); M = sys.modules[bpy.types.ROOM_PT_shots.__module__]
 
 

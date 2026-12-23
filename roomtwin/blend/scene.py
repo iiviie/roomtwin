@@ -1,4 +1,4 @@
-"""room.json (y up, metres, the roomtwin metric frame) -> Blender scene (z up). See demo_room.json for the format.
+"""room.json (y up, metres, the roomtwin metric frame) -> Blender scene (z up). The format is defined in roomtwin/spec.py; rooms/demo/room.json is an example.
 
     (x, y, z) -> (x, -z, y);  yaw about +y stays the same angle about +z;  size [w, h, d] stays width, height, depth.
     An object with yaw 0 faces +z in the room frame = -y in Blender = towards a front view, the convention of both.
@@ -7,8 +7,9 @@ import json, math
 import bpy, bmesh
 from mathutils import Matrix, Vector
 from . import geometry, materials, phone, subject, units
+from .. import spec as spec_
 
-SCHEMA = "roomtwin.scene/1"
+SCHEMA = spec_.SCHEMA
 
 
 def p_z(p): return Vector((p[0], -p[2], p[1]))
@@ -132,6 +133,8 @@ def place(o, spec, by_id):
 
 def build_object(spec, C, by_id):
     kw = {k: v for k, v in spec.items() if k not in ("id", "name", "kind", "pos", "yaw_deg", "lean_deg", "on")}
+    if "points" in spec:                    # room coordinates; the object's origin goes to the middle of them, so it can be turned and moved
+        P = [p_z(p) for p in spec["points"]]; c = sum(P, Vector()) / len(P); kw["points"] = [p - c for p in P]; spec = {**spec, "pos": p_y(c), "yaw_deg": 0}
     o = geometry.BUILDERS[spec["kind"]](spec.get("name", spec["id"]), **kw)
     move_to(o, C); place(o, spec, by_id); o["rt_id"] = spec["id"]; o["rt_kind"] = spec["kind"]; o["rt_role"] = "object"
     by_id[spec["id"]] = o; return o
