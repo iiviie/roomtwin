@@ -107,7 +107,7 @@ def build_light(spec, C, by_id, views=(), middle=(0, 0)):
     if k == "window":      # the opening this light shines through: the nearest view within 60 cm
         near = [(((o.matrix_world @ (sum((Vector(q) for q in o.bound_box), Vector()) / 8)) - p_z(spec["pos"])).length, o) for o in views if o.get("rt_role") == "outside" and "rt_area" in o]; d, view = min(near, key=lambda t: t[0], default=(9, None)); s["_outside"] = view = view if d < .6 else None
     o, glow, L = lamps.BUILDERS[k](n, s, em)
-    for name, loc, rot, share, typ, props in L: l = _light(f"{n} {name}", o, loc, rot, C, share, typ, **props); l.visible_glossy = k != "ring"      # the catch-light in the eyes should be a ring, not the disc behind it
+    for name, loc, rot, share, typ, props in L: l = _light(f"{n} {name}", o, loc, rot, C, share, typ, **props); l.visible_glossy = k not in ("ring", "fairy")      # mirrors show the lamp itself, not the soft helper light around it: the catch-light in the eyes is a ring, a string of bulbs stays a string
     move_to(o, C); o.visible_diffuse = False     # the lamp body is only for looks: its light is the Blender light
     place(o, spec, by_id)
     if k == "window" and s["_outside"]: o["rt_outside"] = s["_outside"].name

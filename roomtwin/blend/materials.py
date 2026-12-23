@@ -82,7 +82,7 @@ class Graph:
                      coat="Coat Weight", coat_rough="Coat Roughness", sheen="Sheen Weight", sheen_rough="Sheen Roughness",
                      sheen_tint="Sheen Tint", aniso="Anisotropic", sss="Subsurface Weight", sss_scale="Subsurface Scale",
                      emit="Emission Color", emit_strength="Emission Strength", trans="Transmission Weight", ior="IOR",
-                     diffuse_rough="Diffuse Roughness", aniso_rot="Anisotropic Rotation")
+                     diffuse_rough="Diffuse Roughness", aniso_rot="Anisotropic Rotation", tangent="Tangent")
         n = self.node("BsdfPrincipled", {names[k]: v for k, v in kw.items()})
         self.surface(n.outputs[0]); return n
 
@@ -92,8 +92,8 @@ class Graph:
 
     def image(self, name, rgb, tile):
         """A generated (never photographed) data picture that repeats every `tile` metres -> its R, G, B outputs."""
-        h, w = rgb.shape[:2]; im = bpy.data.images.new(name, w, h, float_buffer=True); im.colorspace_settings.name = "Non-Color"
-        px = np.ones((h, w, 4), np.float32); px[..., :3] = rgb; im.pixels.foreach_set(px.ravel()); im.pack()
+        im = bpy.data.images.get(name)
+        if not im: h, w = rgb.shape[:2]; im = bpy.data.images.new(name, w, h, float_buffer=True); im.colorspace_settings.name = "Non-Color"; im.use_half_precision = True; px = np.ones((h, w, 4), np.float32); px[..., :3] = rgb; im.pixels.foreach_set(px.ravel()); im.pack()
         n = self.node("TexImage", {"Vector": self.scale(self.uv, (1 / tile, 1 / tile, 1))}, image=im)
         return self.node("SeparateColor", {0: n.outputs[0]}).outputs
 
@@ -114,7 +114,7 @@ def plaster(g, color="#e4dfd3", rough=0.85, mottling=0.025, bump_mm=0.25, waves_
     g.principled(color=col, rough=g.range(big, .3, .7, rough - .05, rough + .05), normal=n, spec=0.35)
 
 
-def _grain(g, v, seed, light, dark, figure=1.0):
+def _grain(g, v, seed, light, dark, figure=1.0, punch=1.0):
     """Wood figure for a board whose grain runs along v.x (metres): long streaks + a few cathedral lines + pores."""
     p = g.scale(v, (1.0, 9.0, 1.0))
     warp = g.noise(p, 0.9, 3, 0.55, 0.4, w=seed)
@@ -122,6 +122,7 @@ def _grain(g, v, seed, light, dark, figure=1.0):
     streak = g.noise(g.scale(v, (1.3, 42.0, 1.0)), 1.0, 6, 0.6, 0.6, w=seed)
     pores = g.noise(g.scale(v, (9.0, 520.0, 1.0)), 1.0, 2, 0.5, w=seed)
     f = g.math("ADD", g.math("MULTIPLY", g.range(rings, 0, .5, 0, 1), 0.38 * figure), g.math("MULTIPLY", g.range(streak, .25, .75, 0, 1), 0.55))
+    if punch > 1: f = g.range(f, .46 - .5 / punch, .46 + .5 / punch, 0, 1)      # pushes the values apart: clear dark streaks on a pale ground
     col = g.mix(f, light, dark)
     col = g.mix(g.math("MULTIPLY", g.range(pores, .56, .72, 0, 1), 0.35), col, tuple(x * 0.45 for x in dark))
     return col, f, pores
@@ -139,7 +140,7 @@ def wood_planks(g, color="#b58f63", dark=None, plank_w=0.19, plank_l=1.28, rough
                             "Row Height": plank_w}, offset=0.0, offset_frequency=1, squash=1.0)
     rnd = g.node("RGBToBW", {0: b.outputs["Color"]}).outputs[0]; gap = b.outputs[1]
     v = g.vec(g.math("ADD", x, g.math("MULTIPLY", rnd, 37.0)), g.math("ADD", y, g.math("MULTIPLY", rnd, 5.3)), 0.0)
-    col, f, pores = _grain(g, v, g.math("MULTIPLY", rnd, 11.0), li, da, figure)
+    col, f, pores = _grain(g, v, g.math("MULTIPLY", rnd, 11.0), li, da, figure, 2.0)
     col = g.node("HueSaturation", {"Color": col, "Value": g.range(rnd, 0, 1, 1 - variation, 1 + variation),
                                    "Saturation": g.range(rnd, 0, 1, 1.03, .96)}).outputs[0]
     col = g.mix(g.math("MULTIPLY", gap, .75), g.dust(col, .05), tuple(x * .18 for x in da))
@@ -164,8 +165,8 @@ def laminate(g, color="#3a2a21", dark=None, rough=0.38, grain="v", figure=1.0, s
 def brushed_metal(g, color="#c8c9cc", rough=0.28, grain="u", **_):
     s = (3.0, 900.0, 1.0) if grain == "u" else (900.0, 3.0, 1.0)
     streak = g.noise(g.scale(g.uv, s), 1.0, 3, 0.6)
-    g.principled(color=srgb(color), metal=1.0, rough=g.range(streak, .3, .7, rough - .08, rough + .12), aniso=0.6,
-                 normal=g.bump(streak, 0.00002))
+    g.principled(color=srgb(color), metal=1.0, rough=g.range(streak, .3, .7, rough - .08, rough + .12), aniso=0.4, tangent=g.node("Tangent", direction_type="UV_MAP", uv_map="UVMap").outputs[0],
+                 aniso_rot=0.0 if grain == "u" else .25, normal=g.bump(streak, 0.00002))      # without the UV tangent every flat sheet shows a cone of light like a CD
 
 
 def plastic(g, color="#1b1c1e", rough=0.42, texture=True, coat=0.0, **_):
@@ -301,7 +302,7 @@ def _patch_tile(px, seed, lean):
 def patchwork(g, color="#1d1819", rough=.36, tile_m=.38, contrast=.42, gloss=.22, bump_mm=.35, seed=4, lean=.014, **_):
     """Embossed wardrobe laminate: small rectangles that differ in shine and texture more than in colour. gloss = spread of the roughness,
     lean = how much the pieces are tilted against each other (radians)."""
-    r = g.image(f"patchwork {seed}", _patch_tile(1024, seed, lean * tile_m / 1024 / (bump_mm / 1000)), tile_m); c = srgb(color)
+    r = g.image(f"patchwork {seed} {lean} {tile_m} {bump_mm}", _patch_tile(768, seed, lean * tile_m / 768 / (bump_mm / 1000)), tile_m); c = srgb(color)
     col = g.node("HueSaturation", {"Color": c, "Value": g.range(r[0], 0, 1, 1 - contrast, 1 + contrast)}).outputs[0]
     col = g.mix(g.range(r[0], 1.2, 2, 0, .5), col, tuple(min(1, x * 2.2 + .012) for x in c))          # the grooves are a touch paler
     g.principled(color=col, rough=g.range(r[1], 0, 1, rough + gloss * .6, max(.08, rough - gloss * .5)), normal=g.bump(r[2], bump_mm / 1000), spec=.5)

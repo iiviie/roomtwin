@@ -322,7 +322,7 @@ def curtain(name, size=(1.4, 2.4, .1), mat=None, panels=None, folds_per_m=13, ga
         pw = w * p.get("w", 1) / tot; n = max(2, int(p.get("folds") or pw * folds_per_m)); sd = seed + 7.3 * i; cx = x + pw / 2; A = min(d * .42, pw / n * .8)
 
         def fn(s, t, pw=pw, n=n, sd=sd, cx=cx):
-            z = (1 - t) * (top + (rr * 1.9 if rod else 0)); ph = 2 * math.pi * n * (s + .010 * fbm((s * 6, t * 1.5, sd)) * 2 * (.2 + t)); a = A * (1 - .25 * t + .5 * fbm((s * n * .6, t * 1.1, sd + 3)) * t)
+            z = (1 - t) * (top + (rr * 1.9 if rod else 0)); ph = 2 * math.pi * (n * s + (.30 * fbm((s * n * .45, t * .7, sd)) + .10 * fbm((s * n, t * 3, sd + 9))) * min(1, .15 + 2.2 * t)); a = A * (1 - .15 * t + (.75 * fbm((s * n * .5, t * .9, sd + 3)) + .15) * min(1, 2 * t))      # even at the rings, further down every fold goes its own way
             y = a * math.sin(ph) + .03 * t * fbm((s * 3, t * 2, sd)); wide = 1 + (gather - 1) * t + .04 * t
             return (cx + (s - .5) * pw * wide - .13 * pw / n * math.sin(2 * ph), y, max(z, 0) + .006 + .006 * math.sin(ph) * t)
         m.grid(fn, n * 20, 44, M(p.get("mat"), M(mat, {"kind": "fabric", "color": "#c9bfae", "thread_mm": 1.2})), size_uv=(pw * 1.9, h))

@@ -7,7 +7,7 @@ import bpy, bmesh
 from mathutils import Matrix, Vector, noise
 from .mesh import Mesh, curve, rx, ry
 
-SKIN = {"kind": "skin", "color": "#a97a5e"}
+SKIN = {"kind": "skin", "color": "#a87d64"}
 LIPS = {"kind": "skin", "color": "#955e50"}
 SHIRT = {"kind": "fabric", "color": "#4d6a7d", "thread_mm": 1.1, "sheen": .2, "bump_mm": .2}
 TROUSERS = {"kind": "fabric", "color": "#2b2f38", "thread_mm": 1.2, "sheen": .1, "bump_mm": .2}
@@ -107,11 +107,11 @@ def build_head(m, c, k):
     def hair(s, t):
         a = ang(s); z0 = hairline(a); z = z0 - .006 + (HEAD[-1][0] - z0 + .006) * t; full = min(1, max(0, (z - z0) / .022)) ** .6; d = abs(math.degrees(a)); vol = (.007 + .010 * min(1, max(0, (z - .12) / .07)) + .006 * max(0, 1 - d / 60) * min(1, max(0, (z - .185) / .02))) * full - .0025 * (1 - full)
         p = head_point(z, a, 0, face=False); p += (p - Vector((0, 0, .105))).normalized() * vol; r = noise.fractal(Vector((p.x * 38, p.y * 30 + p.z * 14, p.z * 38)), 1.0, 2.0, 3); return at(p + (p - Vector((0, 0, .11))).normalized() * r * .0045 * full)
-    m.grid(hair, 130, 50, HAIR, size_uv=(.5, .2)); m.blob((.024 * k, .024 * k, .006 * k), at((0, .0, .2435)), HAIR, seg=24)
+    m.grid(hair, 130, 50, HAIR, size_uv=(.5, .2)); m.blob((.034 * k, .034 * k, .007 * k), at((0, .0, .2405)), HAIR, seg=28)
     for s in (-1, 1):
         # eye: white, iris and pupil, an upper and a lower lid that leave a calm almond opening
-        e = Vector((s * .0315, -.0665, .1125)); ep = {"kind": "paint", "color": "#cdc5bc", "rough": .15}; m.blob((.0122 * k,) * 3, at(e), ep, seg=28); look = Vector((0, -1, -.02)).normalized()
-        disc = lambda r, d, mt: m.lathe([(0, .0006 * k), (r * .7 * k, .0004 * k), (r * k, 0)], at(e + look * d), mt, seg=24, rot=look.to_track_quat("Z", "Y").to_matrix()); disc(.0060, .01068, {"kind": "paint", "color": "#3a2417", "rough": .08}); disc(.0029, .01165, {"kind": "paint", "color": "#060505", "rough": .05})
+        e = Vector((s * .0315, -.0665, .1125)); ep = {"kind": "paint", "color": "#bdb4aa", "rough": .15}; m.blob((.0122 * k,) * 3, at(e), ep, seg=28); look = Vector((0, -1, -.02)).normalized()
+        disc = lambda r, d, mt: m.lathe([(0, .0006 * k), (r * .7 * k, .0004 * k), (r * k, 0)], at(e + look * d), mt, seg=24, rot=look.to_track_quat("Z", "Y").to_matrix()); disc(.0070, .01045, {"kind": "paint", "color": "#3a2417", "rough": .08}); disc(.0033, .01155, {"kind": "paint", "color": "#060505", "rough": .05})
 
         def lid(i, t, up):      # part of a slightly larger ball, from the brow side down to the lid's edge
             x = (i * 2 - 1); edge = math.radians(11 if up else -21) * (1 - x * x * .9) + math.radians(-3 * x * s); el = edge + (math.radians(78) - edge) * t if up else edge - (edge + math.radians(80)) * t; az = x * math.radians(76); r = .0132
