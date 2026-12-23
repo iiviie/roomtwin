@@ -50,41 +50,86 @@ The networks run behind the queue (`roomtwin/gpulock.py`) in pieces of at most 8
 6. **Walls** (`roomtwin/shell.py --room`, method in `docs/shell.md`), from the metric depth instead of the raw points. A ceiling or a whole side that no photo shows is assumed (2.6 m; where the seen things end)
    and listed in `shell.json: assumed` and on the screen. Closed doors look like wall here; they come with the furniture answers.
 
-## Scale without a ruler
+## How big is the room?
 
-Photos never contain the size of a room. `roomtwin new` collects opinions, each with an uncertainty, and takes their weighted mean:
+Photos never contain the size of a room. **Measure one length with a tape**; everything else is a guess, and this section says how good a guess.
 
-| opinion | trusted to | room1, against the MacBook ruler | invented demo room, against the truth |
-|---|---|---|---|
-| MASt3R (trained on metres) | 7 % | +2.9 % | −7.4 % |
-| MoGe-2 (depth of single photos; mean of its answers with the true lens and with its own guess of the lens) | 8 % | +3.1 % (+9.5 and −3.0) | −3.2 % (−1.4 and −4.9) |
-| ceilings are about 2.70 m high | 6.5 % | −5.5 % | +3.7 % |
-| **these three together, what `new` uses** | | **−1.3 %** (it printed ±4.6 %) | **−1.3 %** (it printed ±5 %) |
-| after `objects`: doors are 2.04 m high (2 %), desks 0.74 m (4 %) | | not tried, nobody has read that room yet | **+0.6 %** (it printed ±2 %) |
+`roomtwin new` collects opinions, each with an uncertainty, and takes their weighted mean:
 
-Believe the printed error, not the two lucky −1.3 %: in both rooms the guesses erred in opposite directions. How much each is trusted, and the averaging for MoGe-2, was decided while looking
-at room1; only the demo room was a blind test, and its door (2.03 m) and desk (0.74 m) are very ordinary. The networks' errors count as related (correlation 0.5), and when
-opinions contradict each other the printed error grows.
+| opinion | trusted to | why |
+|---|---|---|
+| MASt3R (trained on metres) | 8 % | its errors in the first four rooms below |
+| MoGe-2 (depth of single photos; mean of its answers with the true lens and with its own guess of the lens) | 7 % | the same |
+| ceilings are about 2.75 m high | 10 % | 2.4 m in many flats, 3.1 m and more in old houses |
+| after `objects`: doors are 2.08 m high | 5 % | 2.0 to 2.2 m nearly everywhere |
+| after `objects`: desks are 0.74 m high | 5 % | a raised standing desk contradicts the others and is left out |
 
-A length you measured replaces the guesses and is only compared with them: `--known "ceiling=2.60"`, `"room length=4.2"`, `"wall 2=3.4"` at any time, `"desk width=1.22"` once the desk's corners
-are known (`roomtwin scale rooms/x --known ...`), or two ends clicked in photos in a small file (`--known-file`, format in `capture/known.py`). Correcting is cheap: everything is multiplied, only the walls are
-searched again.
+Opinions of one kind err together: the networks learned from similar data, and a room with a high ceiling has high doors. Each kind therefore counts as correlated (0.5). The printed range is
+two sigmas wide and meant to hold 9 times out of 10. Without a measured length it is never less than 5 %, however well the guesses agree, also when the reader recognises a thing of known size (`"model"` of a laptop, trusted to 2 %).
 
-## Measured on a room whose truth is known
+| room (size error of each opinion) | MASt3R | MoGe-2 | ceiling | door | desk | **photos only** | **door and desk read** |
+|---|---|---|---|---|---|---|---|
+| room1, 13 real photos, against its MacBook ruler | +2.4 | +3.0 | −4.5 | in one photo only | −4.3 | **+0.6 %** | −1.7 % (desk only) |
+| invented demo room, ceiling 2.60 m | −7.4 | −3.2 | +5.6 | +2.8 | +0.9 | **−1.8 %** | −0.5 % |
+| "altbau": L-shaped, ceiling 3.10 m, door 2.20 m | −11.2 | −4.4 | −10.9 | −5.6 | −2.1 | **−8.2 %** | −4.4 % |
+| "tiny": 2.0 x 2.6 m, ceiling 2.35 m, half the photos ultra-wide | +2.6 | +6.6 | +16.6 | +6.9 | +3.8 | **+8.4 %** | +4.6 % |
+| "studio": 5.4 x 3.7 m, ceiling 2.48 m, desk raised to 1.08 m, 24 mm lens | −8.4 | +1.2 | +9.4 | in one photo only | −32, left out | **+0.9 %** | +0.9 % |
+| "flat": 3.1 x 3.8 m, ceiling 2.95 m, 12 photos | −7.0 | −2.1 | not found | −0.9 | −1.6 | **−3.9 %** | −2.1 % |
+| printed range | | | | | | +-11 to 13 % | +-7 % |
 
-The invented room `rooms/demo` was rendered as 14 phone photos (26 mm lens, 1200x1600, noise, two as HEIC, plausible EXIF) with known cameras: `tests/capture/render_demo.py`, `finish_demo.py`.
-`roomtwin new` got only the photos. `tests/capture/compare_demo.py` compares:
+Believe the range, not the lucky first two rooms: there the guesses erred in opposite directions. In the first version of this program the ceiling and door were trusted far too much (6.5 and 2 %); it printed 5 % for
+"altbau" and "tiny" and was wrong by twice that. Those two rooms were made by an independent tester to break it. "Studio" and "flat" were rendered after the uncertainties in the first table were fixed, with a lens that bends straight lines by 1 %,
+1 to 5 pixels of hand shake and jumping exposure: they are the blind test of the printed range, though only two rooms.
 
-| | automatic scale | with door and desk read off | `--known "ceiling=2.60"` | `--known "room length=4.2"` | `"desk width=1.5"` | bookshelf height in a file |
+**A length you measured** replaces the guesses and is only compared with them:
+
+```bash
+roomtwin new photos --out rooms/x --known "ceiling=2.60"          # or later, at any time:
+roomtwin scale rooms/x --known "room length=4.2" --known "room width=3.1"      # also "wall 2=3.4", "door width=0.8"
+roomtwin scale rooms/x --known "desk width=1.22"                  # noted now, used once the desk's corners are read
+roomtwin scale rooms/x --forget "desk width"                      # take one back
+```
+
+- Several lengths are averaged, a new one with the same name replaces the old one, and two that contradict each other are named.
+- "Room length" and "room width" are the longest distances between facing walls, also in an L-shaped room. Wall numbers are in `private/checks/plan.png`.
+- A length that contradicts all guesses by more than 20 % is refused, because it is nearly always the wrong pair of walls or a slip; `--sure` forces it.
+- A ceiling or wall that no photo shows cannot set the size: a given ceiling height is then only used as the ceiling height.
+- Two ends clicked in photos work too: `--known-file`, format in `capture/known.py`.
+
+Correcting takes 10 seconds: cameras, depth maps, walls, openings and furniture are multiplied by one number, all of them or none, so it can be interrupted. Walls moved by hand
+(`roomtwin wall rooms/x 2 --move 0.12`) and fitted doors stay. Shots and light advice contain distances in words: run those commands again.
+
+## Measured on rooms whose truth is known
+
+Invented rooms were rendered as phone photos (noise, JPEG, HEIC, plausible EXIF) with known cameras: `tests/capture/render_demo.py`, `render_room.py`, `finish_demo.py`.
+`roomtwin new` got only the photos. `tests/capture/compare_demo.py` compares. Independent of the size:
+
+| room | photos | cameras off, median (worst) | walls off | floor | found by itself |
+|---|---|---|---|---|---|
+| demo, 4.20 x 3.40 m | 14 | 3.5 mm (5.3), 0.09° | 0.6 to 1.5 cm | 0.07° tilted, 1 cm high (a rug covers much of it) | window, 13 cm too narrow behind its curtains |
+| "altbau" | 11 | 3.3 mm (7.9), 0.11° | 0 to 5 cm | 0.22°, 0.6 cm | neither window nor closed door |
+| "tiny" | 10 | 2.8 mm (9.7), 0.25° | 0.5 to 2.7 cm | 0.16°, 0.9 cm | not the closed door |
+| "studio" | 12 | 7.2 mm (19), 0.25° | 0 to 3 cm | 0.42°, 0.3 cm | the window, 15 cm too narrow; not the closed door |
+| "flat" with one more photo (below) | 12 | 9 mm (32), 0.7° | 0 to 5 cm | 0.11°, 0.1 cm | neither window nor closed door |
+| room1, real photos, against the older hand-checked result | 13 | same method, so no test (0.2 mm) | 0 to 1.5 cm, in the alcove 5 and 7 cm | 0.05° | the open door |
+
+Closed doors look like wall and bare windows are often burnt out: both come with the furniture answers, and the program says so.
+
+**When photos hang together badly.** In "flat" the door is in two photos that share only the edge of a bookshelf and a picture with the rest, and the room has a second picture with the same print. Both photos were placed 18° turned, 64 and 81 cm
+off, and nothing contradicted. Now every photo is asked separately where its walls are (MoGe-2's surface directions, which know nothing of the other photos). In six rooms the 69 well-placed photos saw them up to 7° off, these two 16 and 19°. More than 10° gives a
+warning that names the photos; it stays in `roomtwin status` until the photos fit. Turned artificially by 15°, 97 % of the photos are noticed; a photo that is only shifted, or turned by 90°, is not.
+
+The named photos are left out when floor, size and walls are determined (else the floor came out tilted by 3° and the walls up to 33 cm off; without them 1 to 13 cm). The real cure is one more photo, as the program says: with a single picture that shows bookshelf, picture and door
+together, the same command put all 12 cameras right, 0.4 to 3 cm.
+
+With a measured length the demo room came out like this:
+
+| | photos only | door and desk read | `ceiling=2.60` | `room length=4.2` | `desk width=1.5` | bookshelf height, marked in photos |
 |---|---|---|---|---|---|---|
-| size error | −1.3 % | +0.6 % | +0.5 % | +0.7 % | +1.4 % | +1.7 % |
-| ceiling (2.60 m) | 2.55 | 2.60 | 2.60 | 2.61 | 2.62 | 2.63 |
-| room (4.20 x 3.40 m) | 4.12 x 3.34 | 4.20 x 3.40 | 4.20 x 3.40 | 4.21 x 3.40 | 4.23 x 3.43 | 4.25 x 3.44 |
+| size error | −1.8 % | −0.5 % | +0.5 % | +0.7 % | +1.4 % | +1.7 % |
+| printed range | +-11 % | +-7 % | +-1.8 % | +-1.4 % | +-2.8 % | +-2.4 % |
 
-Independent of the scale: cameras 3.5 mm off (median, worst 5.3 mm) and 0.09° (worst 0.15°); walls 0.6 to 2.2 cm from their true place, exactly square; floor tilted 0.07° and 1 cm too high (a rug
-covers a good part of it); the window found 1.15 m wide instead of 1.30 because the curtains cover its sides; the closed door not found, as expected.
-
-**All the way through.** With the answers of the next section and `roomtwin/fit`, the photos alone, without any ruler, gave the furnished room. 16 of 18 things stand within 2.2 cm of their true place
+**All the way through.** `roomtwin build` made the furnished demo room, shots, light advice and Blender file from the 14 photos and the answers of the next section in one command. Apart from the size error, 16 of 18 things stand within 2.2 cm of their true place
 (median 1.0 cm) and their sizes agree within 2.5 cm. The other two: the bed is 4 cm off and 10 cm too short (its corners are under the blanket), the plant is 8 cm off. The door is right to 1 cm, the window 5 cm too narrow behind
 its curtains.
 
@@ -93,24 +138,26 @@ its curtains.
 Top: three of the 14 "photos". Bottom: what came out, built by `roomtwin/blend` and seen from the same camera places, with the light the advice for shot 1 suggests (night, ring light on). Place, size and kind of everything come from the photos. Colours
 do not yet: the mug is white instead of red, the green wall is beige, and the prints and books are the builder's own. It looks so similar partly because the invented room was drawn with earlier versions of the same furniture builders.
 
-A real room is harder than a rendering: photos are not perfectly sharp, lenses bend, things move. On room1 (13 real photos) this code finds the same six walls as the older, hand-checked `shell.json`, corners 1 to 7 cm apart,
-ceiling 2.864 against 2.858 m; there is no tape measurement of that room.
-
-Time for 14 photos on an M1 Pro: photos 1 s, cameras 9 min, single depth 2.5 min, scale 3 s, metric depth 2.5 min, walls 0.5 min: about 15 minutes, plus waiting when other heavy jobs hold the
-queue. Correcting the scale: 50 s.
+Time for 14 photos on an M1 Pro: photos 1 s, cameras 9 min, single depth 2.5 min, size 3 s, metric depth 2.5 min, walls 0.5 min: about 15 minutes, plus waiting when other heavy jobs hold the
+queue. Correcting the size: 10 s.
 
 ## The furniture answers
 
 `roomtwin objects` alternates between the program and a reader. Round 1: a gridded copy of every photo; the reader lists the objects with a box in each photo. Round 2: zoomed crops, up to four
-photos of one object on a sheet; the reader names corners by the numbers on the grid. Then the program triangulates every corner and refuses what cannot be true: rays that do not meet, left and right swapped, a mirrored table top. It says which photo is to blame and writes close-ups (`3_recheck`). `private/overlays/all_answers.jpg` shows all outlines for a final look.
+photos of one object on a sheet; the reader names corners by the numbers on the grid. Then the program triangulates every corner and refuses what cannot be true: rays that do not meet, left and right swapped in one photo, a picture that hangs "on the floor". It says which photo is to blame and writes close-ups (`3_recheck`). `private/overlays/all_answers.jpg` shows all outlines for a final look.
 
 The format, the kinds, every corner's exact meaning and the left/right rule are in `roomtwin/capture/tasks.py`, in one place, and the task sheets are generated from it.
+
+**The same mistake in every photo** fits together perfectly and used to pass: the thing then stood mirrored or with its front to the wall. Now the names are held against what must be true of a thing: its corners must not form its own mirror
+image, the front of a wardrobe or picture must look towards the photos that show it, a front needs free space before it, a laptop's lid rises from its back edge, a screen looks at the person at the desk, and nothing is five times its usual size. In the
+three invented rooms all 41 such exchanges tried (left for right, or turned round) are noticed, and none of the 32 things read in the real room1 is accused. What cannot be noticed: a bed read from the wrong end in mid-room without its headboard, and anything whose sides are all alike.
+`"sure": true` on a thing confirms what only looks unlikely. `"points": {}` says that no corner is readable: the thing is listed as not placed.
 
 **Tried once:** a Claude session read the 14 demo photos from the sheets (`tests/capture/demo_answers.json`). It had built this test and so knew the room file, but took every number from the grid. 20 things, about 55 pictures, two rounds. 87 corners were seen in two or
 more photos and agree to 1.0 grid units (median of the worst photo per corner; 9 of 10 within 4.3; one unit is about 2 mm at 2 m). Against the true room, 20 corners of stiff things (desk top, bookshelf, wardrobe, laptop, poster) are 0.9 cm off in the median and 3 cm at worst, except one
 desk corner half behind the lamp (5.6 cm). The bed, whose corners lie under a blanket, is 4 to 5 cm off.
 The checker caught one real mistake (left and right of the bed in a photo taken from its side) and named the right corner. It did not catch a rug corner hidden behind a tripod foot (10 cm off) and the foot of a plant half behind
-the chair (17 cm off along the line of sight): two photos from similar directions agree on a wrong point.
+the chair (17 cm off along the line of sight): two photos from similar directions agree on a wrong point. Comparing such points with the depth maps does not help (tried: the depth agrees to 1 % with the wrong points too).
 
 `--auto` lets the `claude` command do the reading. It is off by default because it sends the sheets, photos of a private home, to Anthropic.
 
@@ -120,6 +167,8 @@ the chair (17 cm off along the line of sight): two photos from similar direction
 - **Walls are at right angles** to each other. A slanted wall comes out as the nearest square one. Alcoves and L-shapes work.
 - **Few or similar photos.** Below 8 the result is a sketch. (Tried: 4 of the 14 photos, all towards the desk, gave the three walls they show to 4 cm and the size to 0.7 %; the fourth side was closed 1.2 m too early, and the
   program said that no photo shows it.) Two groups of photos that share no view cannot be joined.
+- **A wall that is not at right angles**, photographed alone, looks like a misplaced photo and gets the same warning.
+- **Tall furniture in a corner.** What does not reach the ceiling and has the room going on over its top is furniture, not wall. A wardrobe up to the ceiling is taken for the wall.
 - **Mirrors and windows** put points behind walls; the wall search copes with one of each, not with a mirrored wall.
 - **Furniture against a wall** hides it: the wall's place then comes from what is visible above.
 - **Nothing here is automatic seeing.** The furniture step needs a reader, a person or an assistant.

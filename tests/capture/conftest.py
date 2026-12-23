@@ -19,13 +19,15 @@ def demo_views(session=lambda i: 0, cams=HERE / "demo_cams.json"):
 
 
 def invented(name):
-    """Two more rooms, by an independent tester: "altbau" (L-shaped, 3.10 m high, tall door), "tiny" (2.0 x 2.6 m, low, no window). -> room.json, views"""
+    """Rooms by an independent tester: "altbau" (L-shaped, 3.10 m high, tall door), "tiny" (2.0 x 2.6 m, low, no window); and "studio" (standing desk, low),
+    "flat" (3.1 x 3.8 m, two equal pictures, photos that hardly overlap). -> room.json, views"""
     return spec.load(HERE / f"rooms/{name}.json"), demo_views(cams=HERE / f"rooms/{name}_cams.json")
 
 
 # what the hints said in rooms whose size is known, as reality / hint: networks from complete runs (true metres per unit over the network's), heights in metres
 SEEN = {"room1": dict(mast3r=1.029, moge=1.031, ceiling=2.858, door=2.09, desk=.773), "demo": dict(mast3r=.926, moge=.968, ceiling=2.60, door=2.03, desk=.74),
-        "altbau": dict(mast3r=.888, moge=.956, ceiling=3.10, door=2.20, desk=.76), "tiny": dict(mast3r=1.026, moge=1.066, ceiling=2.35, door=1.95, desk=.72)}
+        "altbau": dict(mast3r=.888, moge=.956, ceiling=3.10, door=2.20, desk=.76), "tiny": dict(mast3r=1.026, moge=1.066, ceiling=2.35, door=1.95, desk=.72),
+        "studio": dict(mast3r=.916, moge=1.012, ceiling=2.48, door=2.00, desk=1.08), "flat": dict(mast3r=.930, moge=.979, ceiling=2.95, door=2.10, desk=.76)}    # rendered after the uncertainties were chosen
 
 
 def hints_for(q, read=False, true=1.0):

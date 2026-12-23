@@ -17,7 +17,7 @@ from tests.capture.conftest import SEEN, hints_for, invented, perfect_answers, s
 @pytest.mark.parametrize("name", SEEN)
 def test_the_printed_range_holds_in_every_room_of_known_size(name, read):
     c = sc.combine(hints_for(SEEN[name], read)); e = sc.RANGE * c["sigma"]
-    assert abs(c["metres_per_unit"] - 1) < e and .05 < e < (.09 if read else .13)
+    assert abs(c["metres_per_unit"] - 1) < e and .05 < e < (.09 if read else .14)         # wider where the guesses contradict each other
     assert not sc.is_known(c) and "9 times out of 10" in sc.describe(c) and "One length measured" in sc.describe(c)
 
 
