@@ -62,7 +62,7 @@
     },
     "cushion": {
      "kind": "fabric",
-     "color": "#3f4f57",
+     "color": "#4a565b",
      "thread_mm": 0.7,
      "bump_mm": 0.12,
      "rough": 0.9,
@@ -210,7 +210,7 @@
     "denim": {
      "mat": {
       "kind": "fabric",
-      "color": "#58728e",
+      "color": "#5f7489",
       "sheen": 0.15
      },
      "views": {
@@ -281,7 +281,7 @@
     "teal": {
      "mat": {
       "kind": "fabric",
-      "color": "#22505a",
+      "color": "#2b4b57",
       "sheen": 0.06
      },
      "views": {
@@ -513,7 +513,7 @@
      },
      "mat": {
       "kind": "quilt",
-      "color": "#520e11",
+      "color": "#5c1013",
       "motif_m": 0,
       "stitch_m": 0.09,
       "sheen": 0.35
@@ -536,8 +536,8 @@
       "color": "#dccfc0",
       "sheen": 0.3
      },
-     "every": 0.21,
-     "r": 0.058
+     "every": 0.15,
+     "r": 0.056
     }
    ],
    "name": "Red blanket",
