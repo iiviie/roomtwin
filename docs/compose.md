@@ -39,18 +39,34 @@ rewarding change first. Whoever prints `why` can show the "but" line in another 
 | person | `person.py` | 19 ellipsoids with the mannequin's proportions; standing, sitting and talking, sitting and working |
 | places | `spots.py` | person: free floor, the chair at home or rolled elsewhere, at the desk, on the edge of a bed, mattress or sofa. Phone: tripod on free floor, or standing on furniture. A tripod needs 20 cm around it with the phone at 90 cm, growing to 35 cm at 1.5 m and above (`J["phone"]["tripod_m"]`), near the floor only: legs may reach under a desk |
 | camera | `framing.py` | says where the eyes land in the picture and how large the head is, and solves pan, tilt and distance. One definition of the angle of view, shared with Blender |
-| rules | `terms.py` | 24 terms, their weights per kind of shot, and the sentences. The only place where a measurement becomes points |
+| rules | `terms.py` | 28 terms: 21 about faults, 7 about ideas; their weights per kind of shot, and the sentences. The only place where a measurement becomes points |
 | measuring | `view.py`, `fast.py` | the same measurements twice: numpy (explains; runs in Blender) and compiled with numba (searches). A test keeps them equal |
 | search | `search.py` | all places by arithmetic, the promising ones as 96 x 54 pictures, many starts polished, the last ones as 320 x 180 pictures, in which each chosen shot may still move by a few centimetres |
 | words | `words.py`, `sheet.py`, `backdrop.py` | names, directions, contact sheet, background report |
 
-The score is `100 * (0.7 * weighted average + 0.3 * worst critical term)`, 0 when the shot is impossible (face hidden or turned away, head cut, phone closer than 55 cm).
+The score is `100 * (0.7 * weighted average of the faults + 0.3 * worst critical one) * (1 - 0.18 * (1 - interest))`, 0 when the shot is impossible (face hidden or turned away, head cut, phone closer than 55 cm).
+`interest` runs from 0 (correct but empty) to 1 (two strong ideas); see "Ideas" below.
 The last ranking uses 30 % score and 70 % average score under small errors (6 cm, 7 degrees of body turn, 2 % of the frame), reported as `steady`:
 a low `steady` next to a high `score` means the shot works only when set up exactly.
 At most two shots share the wall behind the head, and a second shot in front of a plain wall has to be 8 points better than something else. When a desk
 is in the room, seats at it get their own share of the search: they are few, and would hardly be looked at among all the places to stand.
 
 A shot may ask to move the chair (`moves`), and unused ring or panel lights are taken out of the picture. Whoever renders the shot has to do the same.
+
+To plan frame, light and clearing up together use [direct](direct.md); `find_shots` takes the lamps as they are.
+
+## Ideas
+
+The first version put "a nice background", "depth", "lines" and "frame in a frame" into the average, each with a weight of a few hundredths. The result was correct and dull: a plain wall lost 4 points against the best corner of the
+room. Seven ideas now make one number, `interest = (1 - product of (1 - strength of the idea for this kind of shot * how much of it is there)) / 0.85`: one strong idea carries a picture, a second adds something, a fourth
+hardly anything. A picture without any loses 18 %. That is less than any clear fault costs, so a pole behind the head cannot be paid for with a bookshelf, and an idea counts only as far as no fault spoils it.
+
+- **setting**: plants, books, notes, pictures behind you (video-call study in the note).
+- **lamps**: a table lamp or fairy lights that are on and in the picture. How much one counts depends on how it compares with the other light where it stands: in a bright room it is just a lamp. A bare tube in the picture is no such lamp, it is a fault.
+- **layers**: *furniture* near the lens, with something to see at the far end. An air purifier or a bag in front only stands in the way.
+- **lines**, **frame_in** (also a tall wardrobe or curtain that closes one side), **third** (you off the middle *and* something that balances you), **calm** (you in the middle of a quiet background; a real idea, not the absence of one).
+
+**tidy** is a new fault: washing, an unmade bed, open wardrobes, things lying on the floor, an open door to a dark room. A crowded desk counts a little. What a shot clears away first (`dress`) is not counted.
 
 ## What differs from the research note
 
@@ -67,7 +83,6 @@ Looking at contact sheets showed mistakes that the numbers did not. Changes made
 - **light**: under 60 lux on the face the shot loses points, under 5 it counts as black. Above that this score leaves the light to `roomtwin/light`.
 - **mirror**: when the phone sees itself, that counts as something that draws the eye, and the fix says how far to move.
 - **Wide shots** are about the room, so leaning walls sink them, and the phone may stand lower than the eyes (the picture is level then).
-- **setting**: a small bonus for a plant, books, pictures or a lamp behind (after the video-call study in the note). Its absence is never called a fault.
 - **Upright frames**: people 15 % smaller, and chest-up almost centred, because the shoulders do not fit otherwise.
 - **Leaning walls** weigh more in waist-up shots (.07 instead of .05).
 - **Glare** starts at L* 93 instead of 88, because a cream wall in good light reached 88 and sank every shot in a bright room. A bright
@@ -85,8 +100,8 @@ On an M1 Pro that other jobs kept busy (load 7 to 17). `python tests/compose/val
 | Inside Blender 5.2's Python (numpy only)? | same total as outside on the demo shot, 90 ms per view |
 | Do bad frames lose? | the research note's test frames: lowest good 92.3, highest bad 87.9; every planted fault among the first two fixes |
 | Planted faults, 10 good shots each | see below |
-| 1 cm and 0.5 degrees of shake | 97.1 % of 9,980 cases move less than 3 points (half of them less than 0.13; the worst 1 % more than 5.2, mostly an edge that starts to touch the head) |
-| Time, new process | 4.7 s with 4 threads; about 60 s the first time after a code change, while it compiles |
+| 1 cm and 0.5 degrees of shake | 95.2 % of 9,864 cases move less than 3 points (half of them less than 0.28; the worst 1 % more than 5.9, mostly an edge that starts to touch the head). Before the ideas it was 97.1 % |
+| Time, new process | 4.7 s with 4 threads; about 25 s the first time after a code change, while it compiles in two processes |
 | Time, same process | 3.7 s with 4 threads, 2.9 s with 6, in the demo room |
 | Do the placement terms order crops as people do? | 353 photos with one face, about 86 crops each, rated by 7 people (GAICD v2): rank correlation 0.66 inside a photo, 0.65 on the 41 test photos (bar: 0.60), 0.15 with the face position of another photo (bar: under 0.10, **missed**: people like large crops, and that part needs no face). The best crop is in the human top 10 in 37 % (chance 12 %, bar 55 %, **missed**: these terms ignore everything but the face) |
 | Does the crop people like best beat the same crop moved? | slid by 10 %: 68 %, by 20 %: 80 %, by 30 %: 87 % (bar: 70 % at 20 %, rising); head 25 % smaller 69 %, larger 75 %. Test photos: 70, 81, 85, 77, 73 % |
