@@ -31,8 +31,8 @@ uv venv --python 3.12 .venv && uv pip install --python .venv -e . pytest
 .venv/bin/roomtwin status rooms/x                            # what is done and what comes next
 ```
 
-In Claude Code, "turn the photos in ~/Desktop/photos into my room" does the same, reading included. No ruler is needed, but one known length
-(`--known "ceiling=2.60"`) makes all sizes much more certain. How it works and how exact it is: [docs/capture.md](docs/capture.md).
+In Claude Code, "turn the photos in ~/Desktop/photos into my room" does the same, reading included. Without a ruler all sizes can be up to about 10 %
+too large or small; one measured length (`--known "ceiling=2.60"`, also later) brings that to about 2 %. How it works and how exact it is: [docs/capture.md](docs/capture.md).
 Photos, crops and renders of the room stay in `rooms/x/private` and `rooms/x/work`, which git ignores.
 
 Room photos are not committed (see `.gitignore`); put your own in `data/<scene>/images/`.

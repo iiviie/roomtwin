@@ -181,12 +181,12 @@ def cmd_status(a):
     from .capture.new import summary
     from .capture.rooms import Room
     r = Room(a.room)
+    if left := r.report().get("unfinished"):
+        say(f"Not finished: {', '.join(left)}. Repeat the `roomtwin new` command, it goes on there."); return
     if not r.cams.exists():
         raise SystemExit(f"Nothing in {r.root} yet. Start with:  roomtwin new <photos> --out {r.root}")
     if not r.legacy and r.room_json.exists():
         say(summary(r))
-    if left := r.report().get("unfinished"):
-        say(f"\nNot finished: {', '.join(left)}. Repeat the `roomtwin new` command, it goes on there."); return
     A = r.answers(); J = json.loads(r.room_json.read_text()) if r.room_json.exists() else {}
     say(f"\nObjects: {({'inventory': 'not listed yet', 'points': 'listed, corners missing', 'done': 'read off the photos'})[T.stage(A)]}; "
         f"{len(J.get('objects', []))} objects, {len(J.get('lights', []))} lamps, {len(J.get('shots', []))} shots, {len(J.get('light_presets', {}))} light settings in room.json")

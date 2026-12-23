@@ -240,3 +240,13 @@ def test_a_step_that_queues_says_so_and_a_failing_step_shows_its_log(tmp_path, c
     assert "waiting for it" in capsys.readouterr().out
     with pytest.raises(SystemExit, match="exit 4(.|\n)*this is why"):
         N.run([sys.executable, "-c", "print('this is why'); raise SystemExit(4)"], log)
+
+
+def test_wall_pictures_follow_the_room_and_the_overview_holds_each_photo_once(room, demo):
+    import cv2
+    room.recon.mkdir(parents=True); np.savez(room.recon / "points.npz", xyz=np.random.default_rng(0).uniform(-1, 1, (500, 3)), rgb=np.zeros((500, 3), np.uint8))
+    spec.save({"schema": spec.SCHEMA, "room": demo["room"]}, room.room_json); out = room.root / "private/checks"
+    overlay.shell_overlays(room); first = cv2.imread(str(out / "walls_all.jpg")).shape; plan = (out / "plan.png").read_bytes()
+    (out / "walls_IMG_gone.jpg").write_bytes(b"x")
+    cli.main(["wall", str(room.root), "1", "--move", "0.4"])
+    assert cv2.imread(str(out / "walls_all.jpg")).shape == first and (out / "plan.png").read_bytes() != plan and not (out / "walls_IMG_gone.jpg").exists()

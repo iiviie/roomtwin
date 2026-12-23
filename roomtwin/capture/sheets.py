@@ -88,7 +88,9 @@ def inventory(room, views):
 
 Look at every sheet in this folder ({len(photos)} photos with a grid). Write `{room.answers_path}` in the form of `template` in task.json.
 
-1. List every piece of furniture, lamp, door, window, curtain, picture and rug, and the bigger loose things. Skip what is under about 4 cm.
+1. List every piece of furniture, lamp, curtain, picture and rug, and the bigger loose things. Skip what is under about 4 cm.
+   **Every door, also a closed one, and every window**, bare, bright or behind a curtain: the program cannot find them on its own (walls and glass look the
+   same to it), and windows are the main light when filming. Before you finish, go round the walls once more and ask for each: door? window?
    Choose `kind` from `kinds` in task.json. One entry per real thing, also when it is in many photos. Two curtain panels are two entries.
 2. For each, `boxes`: in EVERY photo that shows at least a third of it, [left, top, right, bottom] around the visible part, in grid numbers. Leave some air, 10 to 20 units.
 3. `on`: "floor", "wall", "ceiling", or the id of what it stands on. `against_wall`: true when its back is within a hand's width of a wall.
@@ -160,8 +162,9 @@ A sheet shows one object in up to four photos; the photo's name stands above eac
     "points": {{"IMG_1": {{"top_front_left": [452, 803], "top_back_left": [470, 790, "hidden"]}}, "IMG_2": {{...}}}}
 
 {_rules(T.RULES)}
-Do one object at a time, all its photos together: that is how mix-ups of left and right are avoided. Then run again:  roomtwin objects {room.root}
-It checks that each corner is one point in space and says which numbers do not fit.
+Do one object at a time, all its photos together: that is how mix-ups of left and right are avoided. Leave a corner out when you cannot see it (no null).
+Nothing readable in any photo: `"points": {{}}`, it is then listed as not placed. Then run again:  roomtwin objects {room.root}
+It checks that each corner is one point in space and that nothing stands with its front to the wall, and says which numbers do not fit.
 
 """ + "\n".join(lines))
     return d

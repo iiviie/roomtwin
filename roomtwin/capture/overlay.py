@@ -4,6 +4,7 @@ Solid bright line = visible in this photo, thin dark line = behind something acc
 """
 from __future__ import annotations
 import json
+from types import SimpleNamespace
 
 import cv2
 import numpy as np
@@ -79,9 +80,29 @@ def draw_shell(s, J, color=COLORS[0]):
         s.label3d(np.mean(c, 0), o["kind"], COLORS[1])
 
 
+def area(J):
+    P = np.array(J["room"]["polygon_xz"]); Q = np.roll(P, -1, 0)
+    return float(abs(np.sum(P[:, 0] * Q[:, 1] - Q[:, 0] * P[:, 1])) / 2)
+
+
+def plan(room, J):
+    """plan.png once more, from room.json: with the present size and the walls moved by hand."""
+    from ..shell import plan_png
+    W, at = spec.walls(J), lambda p: [p[0], 0, p[1]]
+    g = dict(polygon_xz=J["room"]["polygon_xz"], H=J["room"]["height"], floor_area_m2=area(J),
+             walls=[dict(index=w["i"], A3=at(w["A"]), B3=at(w["B"]), n3=at(w["n"]), length_m=w["L"]) for w in W],
+             openings=[dict(o, width_m=o["s1"] - o["s0"], cut=o["kind"] == "door") for o in J["room"].get("openings", [])])
+    with np.load(room.recon / "points.npz") as z:
+        plan_png(SimpleNamespace(P=z["xyz"], col=z["rgb"], views=list(room.views().values())), g, room.root / "private/checks/plan.png")
+
+
 def shell_overlays(room):
     J = json.loads(room.room_json.read_text())
     out = room.root / "private/checks"
+    if (room.recon / "points.npz").exists():
+        plan(room, J)
+    for f in out.glob("walls_*.jpg"):                        # also those of photos that are no longer there, and the old overview
+        f.unlink()
     for n, v in room.views().items():
         s = Sheet(v); draw_shell(s, J); s.save(out / f"walls_{n}.jpg")
     contact(sorted(out.glob("walls_*.jpg")), out / "walls_all.jpg")
@@ -107,6 +128,7 @@ def object_overlays(room, J=None):
 
 
 def contact(files, out, cols=5, w=420):
+    """All pictures small on one sheet."""
     ims = [cv2.imread(str(f)) for f in files]
     if not ims:
         return

@@ -266,8 +266,8 @@ def write_empty_room(room):
 
 def summary(room):
     """What is known about the room. Walls and openings come from room.json: it also has the answers and corrections by hand."""
+    from . import overlay
     J, g, rep = room.scene(), room.shell() or {}, room.report()
-    P = np.array(J["room"]["polygon_xz"]); Q = np.roll(P, -1, 0); area = abs(np.sum(P[:, 0] * Q[:, 1] - Q[:, 0] * P[:, 1])) / 2
     dist = ", ".join(f"wall {i} to wall {j} {d:.2f} m" for d, i, j in size.facing(J)[:3])
     ops = [f"{o['kind']} {o['s1'] - o['s0']:.2f} m wide in wall {o['wall']}" for o in J["room"].get("openings", [])]
     read = bool(J.get("objects"))
@@ -275,7 +275,7 @@ def summary(room):
     if not read and {"door", "window"} - kinds:
         ops.append(("no " if not ops else "no other ") + " or ".join(k for k in ("open door", "window") if k.split()[-1] not in kinds) + " was recognised, which says nothing about whether there is one: "
                    "windows and closed doors come with the furniture step")
-    out = (f"\nThe room{' (partly assumed)' if g.get('assumed') else ''}: {area:.1f} m2, {len(P)} walls, ceiling {J['room']['height']:.2f} m; {dist}.\nOpenings: {'; '.join(ops) or 'none'}.")
+    out = (f"\nThe room{' (partly assumed)' if g.get('assumed') else ''}: {overlay.area(J):.1f} m2, {len(J['room']['polygon_xz'])} walls, ceiling {J['room']['height']:.2f} m; {dist}.\nOpenings: {'; '.join(ops) or 'none'}.")
     if c := rep.get("scale"):
         out += f"\nSize: {c['source']}; {sc.expected(c)}."
         if c.get("warning"):
