@@ -94,10 +94,10 @@ function info() {
   I.onchange = (e) => { if (e.target.dataset.n === undefined) return; const n = +e.target.dataset.n; e.target.checked ? done.add(n) : done.delete(n); store.set(key, [...done]); $('again').hidden = !done.size; }; I.onclick = (e) => { if (e.target.id === 'again') { store.set(key, []); info(); } };
 }
 function infoFree() {
-  const I = $('info'), s = shots[S.sel], P = Object.keys(D.presets), now = D.states[S.state].preset, pose = !S.me || !S.person ? 'none' : seated(S.person) ? 'sit' : 'stand';
+  const I = $('info'), s = shots[S.sel], now = D.states[S.state].preset, P = Object.keys(D.presets).filter(p => p === now || D.states['preset:' + p]), pose = !S.me || !S.person ? 'none' : seated(S.person) ? 'sit' : 'stand';
   I.innerHTML = `<h2>Your own view</h2><p class="soft" id="where"></p><div id="live"></div><div class="row"><button class="btn main" id="better">Improve this frame</button><button class="btn" id="keep">Keep it</button>${s ? '<button class="btn" id="back">Back to the shot</button>' : ''}</div>
     <div class="row"><label>Light<select id="light">${P.map(p => `<option ${p === now ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select></label><label>Person<select id="pose"><option value="stand" ${pose === 'stand' ? 'selected' : ''}>Standing</option><option value="sit" ${pose === 'sit' ? 'selected' : ''}>Sitting</option><option value="none" ${pose === 'none' ? 'selected' : ''}>Nobody</option></select></label></div>`;
-  I.onchange = async (e) => { if (e.target.id === 'light') setLight('preset:' + e.target.value); if (e.target.id === 'pose') setPose(e.target.value); };
+  I.onchange = async (e) => { if (e.target.id === 'light') setLight(D.states[shots[S.sel]?.state]?.preset === e.target.value ? shots[S.sel].state : 'preset:' + e.target.value); if (e.target.id === 'pose') setPose(e.target.value); };
   I.onclick = (e) => { if (e.target.id === 'back') pick(S.sel); if (e.target.id === 'better') better(e.target); if (e.target.id === 'keep') keep(); }; live(); ask();
 }
 function live() {

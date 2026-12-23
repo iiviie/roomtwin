@@ -49,3 +49,10 @@ def test_the_chair_follows_who_sits_on_it(J):
 
 def test_people(J):
     P = states.persons(J, [{"subject": {"pose": "seated", "seat_h": .301, "height": 1.8}}]); assert "seated_0.3_1.8" in P and any(k.startswith("standing") for k in P)
+
+
+def test_a_plan_of_the_director_bakes_one_layer_per_shot(J):
+    n = len(states.plan(J, [])[1]); a, b = "a talk", "a talk, desk cleared"
+    for p in (a, b): J["light_presets"][p] = {**copy.deepcopy(J["light_presets"]["Warm key + cool back"]), "by": "direct"}; J["light_presets"][p]["lights"]["ring"]["pos"] = [.4, 0, .8 if p == a else .9]
+    S, L, of, _ = states.plan(J, [{**J["shots"][0], "preset": a}, {**J["shots"][0], "preset": b, "dress": [{"id": "rug", "do": "take_away"}]}])
+    assert f"preset:{a}" in S and f"preset:{b}" not in S and of[1] in S and len(L) == n + 2 and "preset:Daylight" in S

@@ -88,9 +88,10 @@ def state(J, preset, gone=None):
 
 
 def plan(J, shots):
-    """-> (states {name: state}, layers {key: job}, [name of the state each shot uses], bodies {key: lamp}). States "preset:<name>" show the room at home; dressed shots get their own."""
-    S, L, of = {}, {}, []
-    for p in list(J.get("light_presets") or {}) or [None]:
+    """-> (states {name: state}, layers {key: job}, [name of the state each shot uses], bodies {key: lamp}). States "preset:<name>" show the room at home; dressed shots get their own.
+    A set-up made for dressed shots only (the director writes one per shot) is not baked for the untouched room, where nobody would ask for it."""
+    S, L, of = {}, {}, []; own = [(s.get("preset"), bool(moves(J, s))) for s in shots]; only = {p for p, m in own if m} - {p for p, m in own if not m} - {start(J)}; hand = lambda p: (J["light_presets"][p] or {}).get("by") != "direct" if p else True
+    for p in [p for p in J.get("light_presets") or {} if hand(p) or p not in only] or [None]:
         S[f"preset:{p}"], q = state(J, p); L.update(q)
     for s in shots:
         p = s.get("preset") if s.get("preset") in (J.get("light_presets") or {}) else start(J); m = moves(J, s); n = f"preset:{p}"
