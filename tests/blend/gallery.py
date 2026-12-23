@@ -2,9 +2,29 @@
 
     python3 roomtwin/gpulock.py -- Blender -b --factory-startup --python tests/blend/gallery.py -- outdir [--rows desk,soft] [--engine CYCLES|EEVEE|SKETCH] [--long 1280]
 
+    .venv/bin/python tests/blend/gallery.py --sheet outdir docs/images/blend/gallery.jpg      # one labelled picture of all rows
+
 Without outdir it only checks: every kind of spec.KINDS and spec.LIGHTS is here, sizes are what was asked for, nothing floats, no option is unknown."""
-import argparse, contextlib, io, math, os, sys, time
+import argparse, contextlib, io, json, math, os, sys, time
+
+
+def sheet(folder, out, w=1500, size=15):
+    """Put the rendered rows below each other, every name under its thing."""
+    from PIL import Image, ImageDraw, ImageFont
+    font = ImageFont.truetype("/System/Library/Fonts/Helvetica.ttc", size); parts = []
+    for n in json.load(open(os.path.join(folder, "rows.json"))):
+        im = Image.open(os.path.join(folder, n["row"] + ".jpg")); k = w / im.width; im = im.resize((w, round(im.height * k)), Image.LANCZOS); im = im.crop((0, int(im.height * n["top"]), w, im.height)); lines = max(t.count("\n") for t, _ in n["marks"]) + 1; q = Image.new("RGB", (w, im.height + 12 + lines * (size + 3)), "white"); q.paste(im, (0, 0)); d = ImageDraw.Draw(q)
+        for i, (t, x) in enumerate(n["marks"]):
+            d.multiline_text((min(max(x * w, 45), w - 45), im.height + 5), t, fill=(40, 40, 40), font=font, anchor="ma", align="center", spacing=2)
+        parts.append(q)
+    S = Image.new("RGB", (w, sum(p.height for p in parts)), "white"); y = 0
+    for p in parts: S.paste(p, (0, y)); y += p.height
+    S.save(out, quality=82, optimize=True); print(out, S.size, os.path.getsize(out) // 1000, "kB")
+
+
+if "--sheet" in sys.argv: i = sys.argv.index("--sheet"); sheet(*sys.argv[i + 1:i + 3]); sys.exit()
 import bpy, bmesh
+from bpy_extras.object_utils import world_to_camera_view
 from mathutils import Vector
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))      # the repo
 from roomtwin import spec
@@ -29,7 +49,7 @@ ROWS = {
     "soft": [
         ("bed", dict(kind="bed", size=[1.05, .95, 2.0], pillows=1)), ("mattress\nchecked sheet, pillow, blanket", dict(kind="mattress", size=[.95, .12, 1.95])), ("rug, bands", dict(kind="rug", size=[.75, .012, .45], bands=[["#4a3024", 1], ["#8a5530", 1], ["#d9c7a4", 1], ["#8a5530", 1], ["#4a3024", 1]])), ("rug, fringe", dict(kind="rug", size=[.9, .012, .6], fringe=True)), ("blob", dict(kind="blob", size=[.8, .5, .8])), ("blanket", dict(kind="blanket", size=[.9, .28, .8]))],
     "electronics": [
-        ("monitor, feet", dict(kind="monitor", size=[.73, .5, .2], stand="feet", panel_h=.433)), ("monitor", dict(kind="monitor", size=[.61, .46, .2], nits=120)), ("laptop", dict(kind="laptop", nits=150)), ("laptop\nclosed", dict(kind="laptop", size=[.355, .016, .248], open_deg=0, yaw_deg=20)), ("purifier", dict(kind="purifier", size=[.30, .47, .24], yaw_deg=-25)), ("purifier\nother side", dict(kind="purifier", size=[.30, .47, .24], yaw_deg=60, grille="sides"))],
+        ("monitor, feet", dict(kind="monitor", size=[.73, .5, .2], stand="feet", panel_h=.433)), ("monitor", dict(kind="monitor", size=[.61, .46, .2], nits=120)), ("laptop", dict(kind="laptop", nits=150, z=.4)), ("laptop\nclosed", dict(kind="laptop", size=[.355, .016, .248], open_deg=0, yaw_deg=20)), ("purifier", dict(kind="purifier", size=[.30, .47, .24], yaw_deg=-25)), ("purifier\nother side", dict(kind="purifier", size=[.30, .47, .24], yaw_deg=60, grille="sides"))],
     "cases": [("suitcase\nflat, open", dict(kind="suitcase", size=[.7, .30, .48], open_deg=5, yaw_deg=15)), ("suitcase\nupright", dict(kind="suitcase", size=[.46, .70, .27], pose="upright", ribs="lines", mat="#8a3b32", yaw_deg=15)), ("rounded_box", dict(kind="rounded_box", size=[.25, .4, .25])), ("box, crate", dict(kind="box", size=[.4, .3, .3], open=True, mat="#8d9094", handles=True)), ("box, lid", dict(kind="box", size=[.4, .25, .3], lid=True, mat={"kind": "paint", "color": "#b99a72", "rough": .7}))],
     "clutter": [(p, dict(kind="clutter", proxy=p, size=s, yaw_deg=10)) for p, s in (("bottle", [.065, .22, .065]), ("flask", [.075, .27, .075]), ("jar", [.08, .09, .08]), ("can", [.066, .12, .066]), ("cup", [.08, .1, .08]), ("glass", [.07, .12, .07]), ("tube", [.05, .15, .035]), ("box", [.12, .06, .08]), ("book", [.15, .02, .21]), ("books", [.17, .09, .23]), ("papers", [.21, .012, .29]), ("pens", [.075, .17, .075]), ("headphones", [.19, .075, .19]), ("vase", [.12, .22, .12]), ("basket", [.22, .12, .16]))],
     "clutter2": [(p, dict(kind="clutter", proxy=p, size=s, yaw_deg=10)) for p, s in (("bowl", [.18, .07, .18]), ("plate", [.22, .02, .22]), ("mouse", [.06, .036, .11]), ("phone", [.075, .008, .155]), ("tape", [.1, .024, .1]), ("toy", [.1, .13, .09]), ("clock", [.1, .13, .05]), ("bag", [.42, .16, .30]), ("keyboard", [.36, .025, .13]), ("speaker", [.09, .16, .09]), ("strip", [.26, .035, .05]), ("coil", [.22, .03, .16]), ("shoes", [.2, .09, .28]))] + [("mug", dict(kind="mug", yaw_deg=30)), ("plant", dict(kind="plant", size=[.3, .5, .3]))],
@@ -65,13 +85,6 @@ def scene_of(name):
     return J, marks, X, D, H, small
 
 
-def label_all(marks, small):
-    for text, x, z, q in marks:
-        if not text: continue
-        wall = "y" in q or "points" in q; c = bpy.data.curves.new("label", "FONT"); c.body = text; c.size = .016 if small else .05; c.align_x = "CENTER"; o = bpy.data.objects.new("label", c); bpy.context.scene.collection.objects.link(o)
-        o.location = (x, -max(z, .35) - .12 if not small else -z - .04, .035 if small else .11 * (1 + text.count("\n") * .5)); o.rotation_euler.x = math.radians(62); m = bpy.data.materials.new("label"); m.use_transparent_shadow = False; next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED").inputs[0].default_value = (.02, .02, .02, 1); c.materials.append(m)
-
-
 def camera(X, small, long, top, front):
     """Just wide enough for the row, from a little above."""
     s = bpy.context.scene; c = bpy.data.cameras.new("c"); o = bpy.data.objects.new("c", c); s.collection.objects.link(o); s.camera = o; c.lens = 60; c.sensor_width = 36; W = X + (.5 if not small else .12); pitch = math.radians(11 if not small else 24); H = top + front * math.sin(pitch) * 1.5 + (.22 if not small else .06); H = max(H, W * .3)
@@ -98,13 +111,16 @@ def check(ids, J):
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("out", nargs="?"); ap.add_argument("--rows"); ap.add_argument("--engine", default="CYCLES"); ap.add_argument("--long", type=int, default=1280); ap.add_argument("--samples", type=int); a = ap.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [])
     seen = {q["kind"] for r in ROWS.values() for _, q in r} | {"pillow", "window"}; missing = (set(spec.KINDS) | set(spec.LIGHTS)) - seen - {"mesh"}; bad = [f"not in the gallery: {k}" for k in sorted(missing)]
+    rows = []
     for n in a.rows.split(",") if a.rows else ROWS:
         t = time.time(); J, marks, X, D, H, small = scene_of(n); log = io.StringIO()
         with contextlib.redirect_stdout(log): ids = S.build(J)
         for k in ("key", "fill"): ids[k].hide_render = ids[k].hide_viewport = True      # the studio lights shine, their bodies stay out of the picture
         bad += [l for l in log.getvalue().splitlines() if l.startswith("BLEND")] + check(ids, J); print(f"GALLERY {n}: {len(J['objects']) + len(J['lights'])} things, {sum(len(o.data.polygons) for o in bpy.data.objects if o.type == 'MESH')} faces, {time.time() - t:.1f} s", flush=True)
         if a.out:
-            label_all(marks, small); camera(X, small, a.long, max((q.get("y", 0) if q["kind"] not in ("fan", "pendant") else q["y"] - .05) + (spec.size_of(q)[1] if q["kind"] not in ("tube", "fan", "pendant", "fairy") else .05) if "points" not in q else max(p[1] for p in q["points"]) for _, _, _, q in marks), max(z for _, _, z, _ in marks) + .1); s = bpy.context.scene; t = time.time(); os.makedirs(a.out, exist_ok=True)
+            camera(X, small, a.long, max((q.get("y", 0) if q["kind"] not in ("fan", "pendant") else q["y"] - .05) + (spec.size_of(q)[1] if q["kind"] not in ("tube", "fan", "pendant", "fairy") else .05) if "points" not in q else max(p[1] for p in q["points"]) for _, _, _, q in marks), max(z for _, _, z, _ in marks) + .1); s = bpy.context.scene; t = time.time(); os.makedirs(a.out, exist_ok=True)
+            bpy.context.view_layer.update(); y = [world_to_camera_view(s, s.camera, o.matrix_world @ Vector(c)).y for o in s.objects if o.get("rt_id") and o.type == "MESH" and o["rt_id"] not in ("key", "fill") for c in o.bound_box]
+            rows.append({"row": n, "top": round(max(0, .93 - max(y)), 3), "marks": [(t, round(world_to_camera_view(s, s.camera, Vector((x, -z, 0))).x, 4)) for t, x, z, _ in marks if t]}); json.dump(rows, open(os.path.join(a.out, "rows.json"), "w"))
             if a.engine == "SKETCH": bpy.context.view_layer.update(); buffers.save(buffers.sketch(s, s.camera, a.long), os.path.join(os.path.abspath(a.out), n + "_sketch.jpg")); print(f"GALLERY {n} sketched in {time.time() - t:.1f} s", flush=True); continue
             RR.settings(s, a.engine, a.samples or (48 if a.engine == "CYCLES" else 32)); s.view_settings.exposure = RR.meter(s, engine=a.engine, samples=6, target=.36); t = time.time(); RR.still(s, os.path.join(os.path.abspath(a.out), n + ".jpg"), 90); print(f"GALLERY {n} rendered in {time.time() - t:.1f} s, exposure {s.view_settings.exposure:.2f}", flush=True)
     print("\n".join("BAD " + b for b in bad) if bad else "GALLERY ALL OK"); return 1 if bad else 0

@@ -221,15 +221,15 @@ class Mesh:
         return o
 
 
-def curve(pts, n=12, closed=False):
-    """Catmull-Rom through pts."""
+def curve(pts, n=12, closed=False, tight=False):
+    """Catmull-Rom through pts. tight = never swing out beyond two neighbouring points: a wire along a wall must not dive into it."""
     P = [Vector(p) for p in pts]; m = len(P); out = []
     for i in range(m if closed else m - 1):
         g = lambda k: P[k % m] if closed else P[max(0, min(m - 1, k))]
         a, b, c, d = g(i - 1), g(i), g(i + 1), g(i + 2)
         for k in range(n):
             t = k / n
-            out.append(.5 * ((2 * b) + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3))
+            q = .5 * ((2 * b) + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3); out.append(Vector([min(max(x, min(u, v)), max(u, v)) for x, u, v in zip(q, b, c)]) if tight else q)
     if not closed: out.append(P[-1])
     return out
 

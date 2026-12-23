@@ -13,8 +13,8 @@ def settings(sc, engine="EEVEE", samples=None):
     """EEVEE = what the owner sees while flying around; CYCLES = the honest picture (real bounces)."""
     r = sc.render
     if engine.startswith("CYC"):
-        r.engine = "CYCLES"; gpu_cycles(); S.set_ambient(sc, False); c = sc.cycles; c.device = "GPU"; c.samples = samples or 96; c.use_adaptive_sampling = True; c.adaptive_threshold = .03
-        c.use_denoising = True; c.denoiser = "OPENIMAGEDENOISE"; c.denoising_use_gpu = True; c.denoising_quality = "BALANCED"; c.denoising_prefilter = "FAST"
+        r.engine = "CYCLES"; gpu_cycles(); S.set_ambient(sc, False); c = sc.cycles; c.device = "GPU"; c.samples = samples or 96; c.use_adaptive_sampling = True; c.adaptive_threshold = .012
+        c.use_denoising = True; c.denoiser = "OPENIMAGEDENOISE"; c.denoising_use_gpu = True; c.denoising_quality = "HIGH"; c.denoising_prefilter = "ACCURATE"      # FAST smears wood grain and thin edges like oil paint
         c.max_bounces = 10; c.diffuse_bounces = 4; c.glossy_bounces = 3; c.transmission_bounces = 8; c.transparent_max_bounces = 8
         c.sample_clamp_indirect = 4; c.caustics_reflective = c.caustics_refractive = False; c.blur_glossy = 1.0; r.use_persistent_data = True
     else:

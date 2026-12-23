@@ -245,7 +245,7 @@ def _bag(m, w, h, d, c, c2, R):
     for s in (-1, 1): m.tube(curve([(s * w * .2, d * .42, h * .8), (s * w * .34, d * .2, h), (s * w * .36, -d * .1, h * .97), (s * w * .24, -d * .3, h * .8)], 6), .011, c2, seg=8)
 
 
-def _glass(m, w, h, d, c, c2, R): r = min(w, d) / 2; m.lathe([(0, 0), (r * .8, 0), (r * .84, .003), (r, h - .001), (r - .001, h), (r - .0022, h - .001), (r * .8, .009), (0, .008)], mat={"kind": "glass", "tint": "#eef4f3"})
+def _glass(m, w, h, d, c, c2, R): r = min(w, d) / 2; m.lathe([(0, 0), (r * .8, 0), (r * .84, .003), (r, h - .001), (r - .001, h), (r - .0016, h - .001), (r * .82, .005), (0, .004)], mat={"kind": "glass", "tint": "#eef4f3"})
 def _keyboard(m, w, h, d, c, c2, R): m.slab(w, d, h * .55, mat=c, r=.008, edge=.002); [m.box((w / 15 - .003, d / 5 - .003, h * .4), ((i - 6.75) * w / 14.6, (j - 2) * d / 5.3, h * .52), c2, bevel=.0015, segments=1) for i in range(14) for j in range(5)]
 def _speaker(m, w, h, d, c, c2, R): m.slab(w, d, h, mat=c, r=min(w, d) * .3, edge=.006); m.join(_quad(w * .7, h * .75, -d / 2 - .0008, h * .1, {"kind": "perforated", "color": c.get("color", "#222222"), "hole": "#050505", "pitch_mm": 4, "y0": 9, "y1": 10}), Matrix())
 def _strip(m, w, h, d, c, c2, R): m.slab(w, d, h, mat=c, r=.006, edge=.003); [m.cyl(min(d * .36, .02), .001, (x, 0, h - .0004), c2, seg=20) for x in (-w * .32, 0, w * .32)]
@@ -324,7 +324,7 @@ def curtain(name, size=(1.4, 2.4, .1), mat=None, panels=None, folds_per_m=13, ga
         def fn(s, t, pw=pw, n=n, sd=sd, cx=cx):
             z = (1 - t) * (top + (rr * 1.9 if rod else 0)); ph = 2 * math.pi * n * (s + .010 * fbm((s * 6, t * 1.5, sd)) * 2 * (.2 + t)); a = A * (1 - .25 * t + .5 * fbm((s * n * .6, t * 1.1, sd + 3)) * t)
             y = a * math.sin(ph) + .03 * t * fbm((s * 3, t * 2, sd)); wide = 1 + (gather - 1) * t + .04 * t
-            return (cx + (s - .5) * pw * wide + .22 * pw / n * math.sin(2 * ph) * .5, y, max(z, 0) + .006 + .006 * math.sin(ph) * t)
+            return (cx + (s - .5) * pw * wide - .13 * pw / n * math.sin(2 * ph), y, max(z, 0) + .006 + .006 * math.sin(ph) * t)
         m.grid(fn, n * 20, 44, M(p.get("mat"), M(mat, {"kind": "fabric", "color": "#c9bfae", "thread_mm": 1.2})), size_uv=(pw * 1.9, h))
         if rod and rings:                                     # steel eyelets where the cloth crosses the rod
             for k in range(2 * n): q = Mesh("_"); q.tube([(0, .021 * math.cos(b), .021 * math.sin(b)) for b in (2 * math.pi * j / 20 for j in range(20))], .0028, STEEL, seg=8, closed=True); m.join(q, Matrix.Translation((cx - pw / 2 + pw * (k + .02) / (2 * n), 0, top)) @ Matrix.Rotation(math.radians(25 * (-1) ** k), 4, "Z"))
@@ -360,7 +360,7 @@ def wall_plate(name, size=(.15, .1, .012), mat=None, type="switch", n=None, **_)
 # ------------------------------------------------------------------------------------------------ lines and loaded meshes
 
 def cable(name, points, r=.003, mat=None, sag=True, **_):
-    m = Mesh(name); m.tube(curve(points, 10) if sag else points, r, M(mat, DARK), seg=16 if r > .006 else 8); return m.finish(weighted=False)
+    m = Mesh(name); m.tube(curve(points, 10, tight=True) if sag else points, r, M(mat, DARK), seg=16 if r > .006 else 8); return m.finish(weighted=False)
 
 
 def light_wire(m, pts, spacing, bulb, wire, heaps=(), seed=1, r=.0011):
@@ -373,7 +373,7 @@ def light_wire(m, pts, spacing, bulb, wire, heaps=(), seed=1, r=.0011):
             acc += (b - a).length
             if acc >= gap: acc = 0; q = Vector((R.uniform(-1, 1), R.uniform(-1, 1), R.uniform(-.2, 1))).normalized(); m.tube([b, b + q * .010], .0016, wire, seg=5); m.blob((.0026, .0026, .0042), b + q * .013, bulb, seg=8, rot=q.to_track_quat("Z", "Y").to_matrix()); out.append(b + q * .013)
     if pts:
-        P = curve(pts, 16); m.tube(P, r, wire, seg=6); m.tube([p + Vector((.0022 * math.cos(i * 1.1), .0022 * math.sin(i * 1.1), .0006)) for i, p in enumerate(P)], r, wire, seg=6); lay(P, spacing)
+        P = curve(pts, 16, tight=True); m.tube(P, r, wire, seg=6); m.tube([p + Vector((.0022 * math.cos(i * 1.1), .0022 * math.sin(i * 1.1), .0006)) for i, p in enumerate(P)], r, wire, seg=6); lay(P, spacing)
     for c, (w, h, d), n in heaps:
         c = Vector(c); P = []; loops = max(24, int(n * 1.1))
         for k in range(loops): a = k * 1.05 + R.uniform(-.3, .3); q = (.25 + .75 * R.random() ** .7); P.append(c + Vector((math.cos(a) * w / 2 * q, math.sin(a) * d / 2 * q, .002 + h * R.random() ** 2 * (1.05 - q))))

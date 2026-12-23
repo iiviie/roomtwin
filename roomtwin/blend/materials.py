@@ -281,13 +281,13 @@ def _patch_tile(px, seed, lean):
     R = random.Random(seed); A = np.zeros((px, px, 3), np.float32); A[..., 0] = 2; T = np.zeros((px, px), np.float32); yy, xx = np.mgrid[0:px, 0:px]; rng = np.random.default_rng(seed); grain = rng.random((px, px)).astype(np.float32); gap = max(2, px // 340)
 
     def leaf(x0, y0, x1, y1):
-        w, h = x1 - x0, y1 - y0; s = np.s_[y0 + gap:y1, x0 + gap:x1]; kind = R.random(); tone, gloss = R.uniform(.1, .9), R.choice([.05, .3, .5, .7, 1.]); A[s] = (tone, gloss, .8); T[s] = (R.uniform(-1, 1) * (xx[s] - x0) + R.uniform(-1, 1) * (yy[s] - y0))
-        if min(w, h) > px * .085 and kind < .34:           # mosaic of small bricks
+        w, h = x1 - x0, y1 - y0; s = np.s_[y0 + gap:y1, x0 + gap:x1]; kind = R.random(); tone, gloss = R.uniform(.1, .9), R.uniform(.05, 1); A[s] = (tone, gloss, .8); T[s] = (R.uniform(-1, 1) * (xx[s] - x0) + R.uniform(-1, 1) * (yy[s] - y0))
+        if min(w, h) > px * .085 and kind < .42:           # mosaic of small bricks
             bw, bh = max(6, px // 42), max(4, px // 85); r = (yy[s] - y0) // bh; c = (xx[s] - x0 + (r % 2) * bw // 2) // bw; v = rng.random((r.max() + 1, c.max() + 1)).astype(np.float32)[r, c]; e = ((yy[s] - y0) % bh > 0) & ((xx[s] - x0 + (r % 2) * bw // 2) % bw > 0)
             A[s] = np.stack([.15 + .7 * v, .1 + .8 * v, np.where(e, .55 + .4 * v, .3)], -1); T[s] = ((rng.random(v.shape) - .5)[0, 0] + (v - .5) * 3) * ((yy[s] - y0) % bh)
-        elif kind < .52:                                   # diagonal hatching
+        elif kind < .66:                                   # diagonal hatching
             k = ((xx[s] + yy[s]) % 8 < 3).astype(np.float32); A[s] = np.stack([tone - .1 * k, gloss - .3 * k + .1, .8 - .5 * k], -1)
-        elif kind < .74: A[s] = np.stack([tone + .2 * (grain[s] - .5), np.full_like(grain[s], gloss * .6), .55 + .45 * grain[s]], -1)      # sandblasted
+        elif kind < .86: A[s] = np.stack([tone + .2 * (grain[s] - .5), np.full_like(grain[s], gloss * .6), .55 + .45 * grain[s]], -1)      # sandblasted
 
     def cut(x0, y0, x1, y1, depth):
         w, h = x1 - x0, y1 - y0; big = max(w, h) / px
@@ -298,7 +298,7 @@ def _patch_tile(px, seed, lean):
     cut(0, 0, px, px, 0); A[..., 1:] = A[..., 1:].clip(0, 1); A[..., 2] += T * lean; return A
 
 
-def patchwork(g, color="#1d1819", rough=.36, tile_m=.38, contrast=.45, gloss=.36, bump_mm=.35, seed=4, lean=.018, **_):
+def patchwork(g, color="#1d1819", rough=.36, tile_m=.38, contrast=.42, gloss=.22, bump_mm=.35, seed=4, lean=.014, **_):
     """Embossed wardrobe laminate: small rectangles that differ in shine and texture more than in colour. gloss = spread of the roughness,
     lean = how much the pieces are tilted against each other (radians)."""
     r = g.image(f"patchwork {seed}", _patch_tile(1024, seed, lean * tile_m / 1024 / (bump_mm / 1000)), tile_m); c = srgb(color)
@@ -358,9 +358,11 @@ def screen(g, nits=0.0, w=0.6, h=0.35, look="desktop", color="#1a2a4a", **_):
         if look == "desktop":
             inx = g.math("LESS_THAN", g.math("ABSOLUTE", g.math("ADD", x, w * .12)), w * .28)
             iny = g.math("LESS_THAN", g.math("ABSOLUTE", g.math("SUBTRACT", y, h * .04)), h * .32)
-            rows = g.math("LESS_THAN", g.math("FRACT", g.math("DIVIDE", y, .012)), .45)
-            text = g.math("MULTIPLY", rows, g.math("GREATER_THAN", g.noise(g.scale(g.uv, (60, 83, 1)), 1.0, 0, .5), .47))
-            col = g.mix(g.math("MULTIPLY", inx, iny), col, g.mix(text, srgb("#1d1f24"), srgb("#aab4c4")))
+            row = g.math("DIVIDE", y, h / 34); no = g.math("FLOOR", row); rnd = []      # lines of "code": each with its own indent, length and colour, broken into words; nothing to read
+            for k in (3.1, 8.7, 5.9): wn = g.node("TexWhiteNoise", noise_dimensions="1D"); g.set(wn.inputs["W"], g.math("ADD", no, k)); rnd.append(wn.outputs[0])
+            a = g.math("ADD", -w * .38, g.math("MULTIPLY", g.math("FLOOR", g.math("MULTIPLY", rnd[0], 4)), w * .025)); b = g.math("ADD", a, g.math("MULTIPLY", g.math("POWER", rnd[1], 1.6), w * .42))
+            text = g.math("MULTIPLY", g.math("LESS_THAN", g.math("FRACT", row), .36), g.math("MULTIPLY", g.math("GREATER_THAN", x, a), g.math("LESS_THAN", x, b))); words = g.node("TexWhiteNoise", noise_dimensions="2D"); g.set(words.inputs["Vector"], g.vec(g.math("FLOOR", g.math("DIVIDE", x, w * .016)), no)); text = g.math("MULTIPLY", text, g.math("GREATER_THAN", words.outputs[0], .2))
+            ink = g.mix(g.math("GREATER_THAN", rnd[2], .62), g.mix(g.math("GREATER_THAN", rnd[2], .3), srgb("#8fa3bd"), srgb("#7fae86")), srgb("#c79a6b")); col = g.mix(g.math("MULTIPLY", inx, iny), col, g.mix(text, srgb("#1d1f24"), ink))
         kw.update(emit=col, emit_strength=units.radiance(nits))
     g.principled(**kw)
 
