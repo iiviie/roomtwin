@@ -53,7 +53,7 @@ async function pick(i, ms) {
 /* the view is now the user's own: same place, but live */
 function own() { if (S.free) return; S.free = true; S.before = false; S.moves = { ...(D.states[S.state].moves || {}) }; document.querySelectorAll('.shot').forEach(b => b.setAttribute('aria-current', 'false')); buttons(); info(); marks(); }
 function changed() { own(); if (!S.out && !fly) R.setView(viewNow()); setPhone(); planLive(); marks(); S.meter = true; ask(); }
-function setPhone() { const s = shots[S.sel], [tu, tv] = R.tans(S.lens, S.aspect); R.setPhone(S.out ? { ...S.cam, tu, tv, tripod: S.free || !s?.phone || s.phone.support === 'tripod' } : null); }
+function setPhone() { R.lid(S.out); const s = shots[S.sel], [tu, tv] = R.tans(S.lens, S.aspect); R.setPhone(S.out ? { ...S.cam, tu, tv, tripod: S.free || !s?.phone || s.phone.support === 'tripod' } : null); }
 
 function list() {
   const own_ = store.get(name + ':own', []); shots = [...D.shots, ...own_.filter(s => D.states[s.state])]; const by = {}; shots.forEach((s, i) => { s.group ||= i >= D.shots.length ? 'own' : s.hero ? 'detail' : { MS: s.subject && seated(s.subject) ? 'desk' : 'talk', WS: 'wide', CU: 'talk', MCU: 'talk', BROLL: 'detail' }[s.shot] || (s.subject ? 'talk' : 'view'); (by[s.group] ||= []).push(i); });

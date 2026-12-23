@@ -70,13 +70,15 @@ void main() {
   if (uShine > 0.) {
     // the picture of the room from its middle, shifted as if painted on the walls (box projection)
     vec3 R = reflect(-V, N), p = spin(vW, uBoxTurn), r = spin(R, uBoxTurn), t = max((uBoxLo - p) / r, (uBoxHi - p) / r); float k = min(t.x, min(t.y, t.z)); vec3 dir = spin(p + r * max(k, 0.) - .5 * (uBoxLo + uBoxHi), -uBoxTurn);
-    float lod = rough * (1.7 - .7 * rough) * 6.; vec3 L = textureLod(uEnv, dir, lod).rgb; vec4 q = rough * vec4(-1., -.0275, -.572, .022) + vec4(1., .0425, 1.04, -.04); float a = min(q.x * q.x, exp2(-9.28 * nv)) * q.x + q.y; vec2 ab = vec2(-1.04, 1.04) * a + q.zw;
+    float lod = rough * (1.7 - .7 * rough) * 6.; vec3 L = min(textureLod(uEnv, dir, lod).rgb, vec3(uMean * mix(400., 12., clamp(rough * 3., 0., 1.))));      // a lamp in the room is not where this picture has it: on rough things only a soft glow of it
+     vec4 q = rough * vec4(-1., -.0275, -.572, .022) + vec4(1., .0425, 1.04, -.04); float a = min(q.x * q.x, exp2(-9.28 * nv)) * q.x + q.y; vec2 ab = vec2(-1.04, 1.04) * a + q.zw;
     float hidden = clamp(dot(E, vec3(.33)) / max(uMean, 1e-6) * 1.3, 0., 1.);      // dark corners do not mirror the bright room
-    vec3 s = L * (f0 * ab.x + ab.y * min(1., 12. * f0.g)) * uShine;
+    vec3 s = f0 * ab.x + ab.y * min(1., 12. * f0.g);
 #ifdef GLASS
     float f = .04 + .96 * pow(1. - nv, 5.); frag = vec4(L, f * uShine); return;
 #endif
-    col += s * mix(1., hidden, .8);
+    // the rougher, the wider the part of the room it mirrors: from the picture of the room towards the light that arrives at this very spot
+    col += s * mix(L * mix(1., hidden, .8), E, clamp(1.5 * rough - .1, 0., 1.)) * uShine;
   }
 #ifdef GLASS
   discard;
@@ -216,8 +218,8 @@ export class Room {
 
   /* Do something (draw a small picture) as if another state and person were set, then put everything back before the next frame is drawn. */
   async elsewhere(state, person, fn) {
-    const L = await this.lightOf(state), keep = { state: this.state, person: this.person, moves: this.moved, on: this.personOn }; if (keep.state) await this.lightOf(keep.state); this.kept.has(state) || this.kept.set(state, L); const cur = this.B; this.finishFade();
-    this.show(state, L, null); this.personOn = true; this.setPerson(person); const out = fn(); if (keep.state) { this.show(keep.state, cur, keep.moves); this.personOn = keep.on; this.setPerson(keep.person); } return out;
+    const L = await this.lightOf(state), keep = { state: this.state, person: this.person, moves: this.moved, on: this.personOn, open: this.open }; if (keep.state) await this.lightOf(keep.state); this.kept.has(state) || this.kept.set(state, L); const cur = this.B; this.finishFade();
+    this.lid(false); this.show(state, L, null); this.personOn = true; this.setPerson(person); const out = fn(); if (keep.state) { this.show(keep.state, cur, keep.moves); this.personOn = keep.on; this.setPerson(keep.person); this.lid(keep.open); } return out;
   }
   moveThings(M) { this.moved = M; for (const t of this.things.values()) if (t.role === 'object') this.place(t, M[t.id]); this.envDirty = this.personDirty = this.dirty = true; }
 
@@ -240,8 +242,11 @@ export class Room {
     for (const v of this.views) { const c = v.quad.reduce((a, p) => a.map((x, i) => x + p[i] / 4), [0, 0, 0]), l = S.lamps.find(l => l.kind === 'window' && l.on && Math.hypot(...l.pos.map((x, i) => x - c[i])) < .6), n = l ? l.lumens / Math.PI / v.area : 0, day = n > 3 * v.nits; v.u.uPicture.value = day ? v.dayT : v.duskT; v.u.uGlow.value.setScalar(2 * NIT * (day ? (lampsToo ? n : 0) : v.nits)); }
   }
 
+  /* For the look from outside: take off what hangs under the ceiling (beams, a fan) and the hall behind the door, they would hide the room. */
+  lid(off) { off = !!off; if (!!this.open === off) return; this.open = off; for (const t of this.things.values()) { t.lid = t.what === 'outside' || t.role === 'object' && t.at[1] > .82 * this.D.room.height; if (t.lid) this.place(t, this.moved?.[t.id]); } this.dirty = true; }
+
   place(t, m, visible = true) {
-    t.group.visible = visible && !(m && m.absent); if (!t.pos) return; const a = m && m.pos ? (m.yaw_deg - t.yaw_deg) * RAD : 0; t.turn.value = a; const M = t.group.matrix;
+    t.group.visible = visible && !(m && m.absent) && !(this.open && t.lid); if (!t.pos) return; const a = m && m.pos ? (m.yaw_deg - t.yaw_deg) * RAD : 0; t.turn.value = a; const M = t.group.matrix;
     if (m && m.pos) M.makeTranslation(...m.pos).multiply(new THREE.Matrix4().makeRotationY(a)).multiply(new THREE.Matrix4().makeTranslation(-t.pos[0], -t.pos[1], -t.pos[2])); else M.identity(); t.group.matrixWorldNeedsUpdate = true;
   }
 
