@@ -8,7 +8,7 @@ fragment. Every object is rebuilt only when its settings, its masks or this pack
 import argparse, hashlib, json, os, subprocess, sys
 from pathlib import Path
 import numpy as np
-from . import build
+from . import build, kit
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -44,7 +44,7 @@ def main():
     rel = os.path.relpath(meshes, Path(a.fragment).resolve().parent.parent); L = list(out.values())
     for o in L: o["mesh"] = f"{rel}/{Path(o['mesh']).name}"
     Path(a.fragment).parent.mkdir(parents=True, exist_ok=True)
-    text = json.dumps({"objects": L}, indent=1); Path(a.fragment).write_text(text + "\n"); print(f"{a.fragment}: {len(L)} objects")
+    text = kit.dumps({"objects": L}); Path(a.fragment).write_text(text + "\n"); print(f"{a.fragment}: {len(L)} objects")
     if a.look: R.look(L, Path(a.look), only)
 
 

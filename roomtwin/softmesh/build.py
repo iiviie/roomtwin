@@ -31,6 +31,11 @@ def boxes_of(V, layers=3, keep=2.):
     return out
 
 
+def soft_edge(m, px=4):
+    """Rounder mask edge: a blur of `px` pixels, cut at one half."""
+    return cv2.GaussianBlur(m.astype(np.float32), (0, 0), px) > .5
+
+
 class Room:
     def __init__(self, tasks, root, mask_dir, meshes):
         self.T, self.root, self.md, self.meshes = tasks, Path(root), Path(mask_dir), Path(meshes); self.views = load_views(Path(tasks["photos"]).parent.name)
@@ -95,9 +100,14 @@ class Room:
             Q, _, wq, _ = hull.seen(self.views, cover); k = np.random.default_rng(0).permutation(len(Q))[:len(P) // 2]; d = Q[k] - c; below = Q; P = np.r_[P, c + d * (1 - .035 / np.linalg.norm(d, axis=1, keepdims=True))]; w = np.r_[w, .02 * wq[k]]
         clear = {v: m for v, m in full.items() if v in t.get("clear", full)}      # photos where nothing hides the object: there its outline is the limit
         near = hull.around(self.views, {v: m for v, m in full.items()}, c, 2.5 * r); below = near if below is None else np.r_[below, near]
-        X, F = hull.star(P, w, c, n=5, detail=1., tol=.03, empty=hull.outside_masks(self.views, clear), radius=r, below=below, gap=t.get("gap", .02), smooth=t.get("smooth", 40)); X, F = hull.upsample(X, F, c, 2)
+        X, F = hull.star(P, w, c, n=5, detail=1., tol=.03, empty=hull.outside_masks(self.views, clear), radius=r, below=below, gap=t.get("gap", .02), smooth=t.get("smooth", 40))
+        if t.get("fit_outline", True):
+            O = hull.outline_points(self.views, clear, X, c); X, F = hull.star(np.r_[P, O], np.r_[w, np.full(len(O), .3 * w.sum() / max(len(O), 1))], c, n=5, detail=1., tol=.03, empty=hull.outside_masks(self.views, clear), radius=r, below=below, gap=t.get("gap", .02), smooth=t.get("smooth", 40))
+        X, F = hull.upsample(X, F, c, 2)
         if "sew" in t: X = hull.sewn(X, F, c, **t["sew"])
-        X, F = decimate.reduce(hull.settle(X, self.walls, t.get("ground", 0.)), F, t.get("faces", 20000)); T = place.Target(self.views, M, 400)
+        X, F = decimate.reduce(hull.settle(X, self.walls, t.get("ground", 0.)), F, t.get("faces", 20000))
+        if "sew" in t: X, F, _, b = regions.cut(X, F, hull.panels(X, c, **{k: v for k, v in t["sew"].items() if k in ("pole", "seams", "through", "ring")})[0]); X = regions.crease(regions.relax(X, F, b), F, b, t.get("seam", .0035), .004)
+        T = place.Target(self.views, M, 400)
         o = self.write(t, t["id"], X, F, np.zeros(len(F), int), [{"name": "cover", "mat": t["mat"]}], target=T); self.sessions(t, o, X); return o
 
     def sessions(self, t, o, W):
@@ -110,14 +120,18 @@ class Room:
 
     def do_pile(self, t):
         """The measured surface with all its folds, cut into regions of one material each: clothes, blankets."""
-        M = self.outline(t); P, N, w, i, c, r = self.points(t, M); low = c[1] < t.get("ground", 0.); X, F = hull.star(P, w, c, n=5, detail=1., tol=.03, empty=hull.outside_masks(self.views, {v: M[v] for v in t.get("clear", M)}), radius=hull.flat(c, t.get("ground", 0.)) if low else r, smooth=t.get("smooth", 1.), below=hull.around(self.views, M, c, 2.5 * r), gap=.004)
-        k = hull.lead(self.views, M, P, i) & hull.trusted(self.views, M, i, N); Y, E = hull.refine(*hull.thin(P[k], N[k], w[k]), X, F, c, h=t.get("grid", .007), planes=[(np.array([0, 1., 0]), -t.get("ground", 0.) - (.018 if low else 0))] + self.walls); Y = hull.fair(Y, E)
+        M = self.outline(t); P, N, w, i, c, r = self.points(t, M); G = t.get("ground", 0.); low = c[1] < G; clear = {v: M[v] for v in t.get("clear", M)}; near = hull.around(self.views, M, c, 2.5 * r); out = hull.outside_masks(self.views, clear); shapes = []; Q, q = P, w
+        for _ in range(3):      # one star shape reaches what can be seen from its centre; what it missed gets another
+            X, F = hull.star(Q, q, c, n=5, detail=1., tol=.03, empty=out, radius=hull.flat(c, G) if low else r, smooth=t.get("smooth", 1.), below=near, gap=.004); shapes.append((X, c)); k = np.min([hull.star_distance(Q, *s) for s in shapes], 0) > .05
+            if k.mean() * len(Q) < .02 * len(P): break
+            Q, q = Q[k], q[k]; m = np.median(Q, axis=0); c = np.array([m[0], c[1] if low else (m[1] + G) / 2, m[2]]); r *= .5
+        k = hull.lead(self.views, M, P, i) & hull.trusted(self.views, M, i, N); Y, E = hull.refine(*hull.thin(P[k], N[k], w[k]), shapes, h=t.get("grid", .007), planes=[(np.array([0, 1., 0]), -G - (.018 if low else 0))] + self.walls, free=hull.free_space(self.views, clear)); Y = hull.fair(Y, E)
         if low: Y[:, 1] -= .022 * np.exp(-((Y[:, 1] - Y[:, 1].min()) / .02) ** 2)      # cut a little above the ground, then let the hem down: no paper-thin skirt around the heap
         Y, E = decimate.reduce(Y, E, t.get("faces", 30000)); base = t.get("base")
-        R = t["regions"]; order = ([base] if base else []) + [r for r in R if r != base]; S, known = regions.label_vertices(Y, E, self.views, {r: {v: self.mask(t["id"], r, v) for v in R[r]["views"]} for r in order}, order); Y, E, L, b = regions.cut(Y, E, S)
-        Y = regions.crease(Y, E, b, t.get("crease", .005)); whole = (Y, E)
+        R = t["regions"]; order = ([base] if base else []) + [r for r in R if r != base]; S, known = regions.label_vertices(Y, E, self.views, {r: {v: soft_edge(self.mask(t["id"], r, v)) for v in R[r]["views"]} for r in order}, order); Y, E, L, b = regions.cut(Y, E, S)
+        Y = regions.crease(regions.relax(Y, E, b), E, b, t.get("crease", .005)); whole = (Y, E)
         if base:
-            Y, E, _ = regions.submesh(Y, E, L != 0); L = L[L != 0]; Y, E, L = regions.drop_small(Y, E, L); Y, E, src = regions.lift_off(Y, E); L = L[src]
+            Y, E, _ = regions.submesh(Y, E, L != 0); L = L[L != 0]; Y, E, L = regions.drop_small(Y, E, L); Y, E, L = regions.trim(Y, E, L); Y, E, src = regions.lift_off(Y, E); L = L[src]
         used = np.unique(L); groups = [{"name": order[j], "mat": R[order[j]]["mat"]} for j in used]; g = np.searchsorted(used, L); uv = regions.cloth_uv(Y, E, g)
         for d in t.get("decals", []): Y, E, g, groups, uv = regions.scatter(Y, E, g, groups, uv, **d)
         o = self.write(t, t["id"], Y, E, g, groups, uv=uv, target=place.Target(self.views, M, 400), whole=whole); self.sessions(t, o, Y); return o

@@ -86,3 +86,11 @@ def shell(P, thick):
     i, j = np.meshgrid(np.arange(n - 1), np.arange(m - 1), indexing="ij"); a = (i * m + j).ravel(); q = np.c_[a, a + m, a + m + 1, a + 1]; o = n * m
     e = np.r_[np.arange(m - 1), np.arange(n - 1) * m + m - 1, (n - 1) * m + np.arange(m - 1, 0, -1), np.arange(n - 1, 0, -1) * m]; l = np.r_[e[1:], e[0]]
     Q = np.r_[q, q[:, ::-1] + o, np.c_[e, l, l + o, e + o]]; return outward(V, np.r_[Q[:, [0, 1, 2]], Q[:, [0, 2, 3]]])
+
+
+def dumps(o):
+    """JSON with one line per setting: lists of plain values stay on one line."""
+    import json, re
+    t = json.dumps(o, indent=1); p = None
+    while p != t: p = t; t = re.sub(r"\[([^\[\]{}]*?)\n\s*([^\[\]{}]*?)\]", lambda m: "[" + " ".join((m[1] + " " + m[2]).split()) + "]", t)
+    return re.sub(r"\[\s*(\[[^{}]*?\])\s*\]", lambda m: "[" + " ".join(m[1].split()) + "]", t)

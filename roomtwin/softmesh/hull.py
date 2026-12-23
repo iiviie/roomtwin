@@ -67,6 +67,35 @@ def flat(centre, ground):
     return f
 
 
+def free_space(views, masks, slack=3, front=.02):
+    """-> f(V): distance (m) by which a point lies in space that a photo looks through: beside the outline with background behind it,
+    or inside the outline but in front of the measured surface (first photo only: photos disagree by a few cm there)."""
+    import cv2
+    T = []
+    for n, M in masks.items():
+        d = views[n].depth(); h, w = d.depth_m.shape; m = cv2.resize(M.astype(np.uint8), (w, h), interpolation=cv2.INTER_NEAREST); T.append((d, w, h, cv2.distanceTransform(1 - m, cv2.DIST_L2, 5) - slack, m > 0))
+
+    def f(V):
+        out = np.full(len(V), -1.)
+        for d, w, h, D, m in T:
+            X = V @ d.R.T + d.t; z = np.maximum(X[:, 2], .1); x, y = (X[:, 0] / z * d.K[0, 0] + d.K[0, 2]).astype(int), (X[:, 1] / z * d.K[1, 1] + d.K[1, 2]).astype(int); i = np.nonzero((X[:, 2] > .1) & (x >= 0) & (y >= 0) & (x < w) & (y < h))[0]
+            x, y, z = x[i], y[i], z[i]; e = np.where(d.mask[y, x] & (d.depth_m[y, x] > z + .01), D[y, x] * z / d.K[0, 0], -1.); e = np.where(m[y, x] & d.mask[y, x], d.depth_m[y, x] - z - front, e) if d is T[0][0] else e; out[i] = np.maximum(out[i], e)
+        return out
+    return f
+
+
+def outline_points(views, masks, V, centre, step=3):
+    """Where the outline in the photos should touch the shape: for every outline pixel with background behind it, the point of its line of
+    sight that is nearest to the shape. Depth maps are vague at outlines, so without these the shape ends a little inside its photo."""
+    import cv2
+    out = []; rad = np.linalg.norm(V - centre, axis=1).max()
+    for n, M in masks.items():
+        d = views[n].depth(); h, w = d.depth_m.shape; m = cv2.resize(M.astype(np.uint8), (w, h), interpolation=cv2.INTER_AREA); k = np.ones((3, 3), np.uint8); e = (m > 0) & (cv2.erode(m, k) == 0); y, x = np.nonzero(e); ok = (x > 4) & (y > 4) & (x < w - 5) & (y < h - 5); x, y = x[ok][::step], y[ok][::step]
+        far = cv2.dilate(np.where((cv2.dilate(m, np.ones((5, 5), np.uint8)) == 0) & d.mask, d.depth_m, 0).astype(np.float32), np.ones((9, 9), np.uint8)); zc = (d.R @ centre + d.t)[2]; z = zc + np.linspace(-1.2, 1.2, 60) * rad; r = np.stack([(x - d.K[0, 2]) / d.K[0, 0], (y - d.K[1, 2]) / d.K[1, 1], np.ones(len(x))], 1)
+        P = ((r[:, None] * z[None, :, None]).reshape(-1, 3) - d.t) @ d.R; s = star_distance(P, V, centre).reshape(len(x), -1); j = s.argmin(1); i = np.arange(len(x)); q = P.reshape(len(x), -1, 3)[i, j]; out.append(q[(far[y, x] > z[j] + .04) & (np.abs(s[i, j]) < .06) & (q[:, 1] > .02)])
+    return np.concatenate(out)
+
+
 def outside_masks(views, masks, margin=4):
     """-> f(V): is this point drawn on background, in front of what the photo measured there? Only for photos that show the outline."""
     import cv2
@@ -101,16 +130,22 @@ def thin(P, N, w, cell=.004):
     n = f(N); return f(P), n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9), s
 
 
-def refine(P, N, w, V, F, centre, h=.007, reach=.011, trust=.04, band=.06, k=40, planes=()):
+def star_distance(G, V, centre):
+    """Rough signed distance of points G to a star-shaped mesh (negative inside)."""
+    D = V - centre; r = np.linalg.norm(D, axis=1); q = G - centre; s = np.linalg.norm(q, axis=1); d, i = cKDTree(D / r[:, None]).query(q / np.maximum(s, 1e-9)[:, None], k=3, workers=3); b = 1 / (d + 1e-4); return s - (r[i] * b).sum(1) / b.sum(1)
+
+
+def refine(P, N, w, shapes, h=.007, reach=.011, trust=.04, band=.06, k=40, planes=(), free=None):
     """Second pass with the measured surface directions, which carry the finest folds: every grid point near the surface asks its
-    nearest measured points on which side of their little planes it lies; where nobody measured, the smooth shape V answers.
-    Give it points of one photo per surface (`lead`), evenly spaced (`thin`). planes = [(n, d)] with n.x + d >= 0 on the side to keep."""
+    nearest measured points on which side of their little planes it lies; where nobody measured, the smooth shapes [(V, centre), ...] answer.
+    Give it points of one photo per surface (`lead`), evenly spaced (`thin`). planes = [(n, d)] with n.x + d >= 0 on the side to keep;
+    free(G) = how far (m) a point lies in space that a photo shows to be empty."""
     from .surfacenets import surface_nets
-    lo, hi = V.min(0) - 3 * h, V.max(0) + 3 * h; n = np.ceil((hi - lo) / h).astype(int) + 1; G = np.stack(np.meshgrid(*[np.arange(k) for k in n], indexing="ij"), -1).reshape(-1, 3) * h + lo
-    D = V - centre; r = np.linalg.norm(D, axis=1); T = cKDTree(D / r[:, None]); q = G - centre; s = np.linalg.norm(q, axis=1); d, i = T.query(q / np.maximum(s, 1e-9)[:, None], k=3, workers=3); b = 1 / (d + 1e-4)
-    f = s - (r[i] * b).sum(1) / b.sum(1); near = np.abs(f) < band; g = G[near]; d, i = cKDTree(P).query(g, k=k, workers=3, distance_upper_bound=3 * reach); ok = np.isfinite(d); i = np.where(ok, i, 0)
+    A = np.concatenate([V for V, _ in shapes]); lo, hi = A.min(0) - 3 * h, A.max(0) + 3 * h; n = np.ceil((hi - lo) / h).astype(int) + 1; G = np.stack(np.meshgrid(*[np.arange(k) for k in n], indexing="ij"), -1).reshape(-1, 3) * h + lo
+    f = np.min([star_distance(G, V, c) for V, c in shapes], 0); near = np.abs(f) < band; g = G[near]; d, i = cKDTree(P).query(g, k=k, workers=3, distance_upper_bound=3 * reach); ok = np.isfinite(d); i = np.where(ok, i, 0)
     W = np.where(ok, np.exp(-(d / reach) ** 2), 0); s = np.einsum("nkj,nkj->nk", N[i], g[:, None] - P[i]); f[near] = (np.sum(W * s, 1) + trust * f[near]) / (W.sum(1) + trust)
     for pn, pd in planes: f = np.maximum(f, -(G @ pn + pd))      # floor and walls cut the shape off flat
+    if free is not None: k = f < 2 * h; f[k] = np.maximum(f[k], free(G[k]))
     X, Q = surface_nets(f.reshape(n)); X = X * h + lo; return largest(X, Q)
 
 
@@ -151,21 +186,25 @@ def noise(P, scale, seed=0, n=48):
     r = np.random.default_rng(seed); k = r.normal(size=(n, P.shape[1])) / scale * 1.6; return np.cos(P @ k.T + r.uniform(0, 6.283, n)).sum(1) * (2 / n) ** .5
 
 
-def sewn(V, F, centre, pole, seams=6, through=None, ring=None, depth=.006, puff=.008, wrinkle=.0035, seed=1):
-    """Turn a smooth lump into a sewn bag: `seams` run from pole to pole like on an orange, the panels between them bulge a little and
-    the cover gathers into short folds across every seam. through: a point one seam passes. ring: angle (deg) from the pole of a round end panel."""
+def panels(V, centre, pole, seams=6, through=None, ring=None):
+    """The panels a bag is sewn from: `seams` lines run from pole to pole like on an orange. through: a point that one seam passes.
+    ring: angle (deg) from the pole of a round end panel. -> scores (n, panels) for regions.cut, and [(distance to the seam, position along it, seam number, side)]"""
     p = np.asarray(pole, float); p /= np.linalg.norm(p); a = np.asarray(through, float) - centre if through is not None else np.array([.31, .2, .93]); a -= p * (a @ p); a /= np.linalg.norm(a); b = np.cross(p, a)
-    q = V - centre; R = np.linalg.norm(q, axis=1); d = q / R[:, None]; th = np.arccos(np.clip(d @ p, -1, 1)); ph = np.arctan2(d @ b, d @ a); N = vertex_normals_of(V, F); out = np.zeros(len(V)); lines = []
-    if seams:
-        s = 2 * np.pi / seams; u = (ph + .05 * np.sin(3 * th + ph)) / s; f = u - np.round(u); w = R * np.sin(th); lines.append((np.abs(f) * s * w, th * R, np.round(u) % seams, np.sign(f)))
-        out += puff * (np.cos(np.pi * f) * 0 + 1 - (1 - 2 * np.abs(f)) ** 2 - .6) * np.clip(np.sin(th), 0, 1) ** .5
-    if ring: lines.append((np.abs(th - np.radians(ring)) * R, ph * R * np.sin(np.radians(ring)), np.zeros(len(V)), np.sign(th - np.radians(ring))))
+    q = V - centre; R = np.linalg.norm(q, axis=1); d = q / R[:, None]; th = np.arccos(np.clip(d @ p, -1, 1)); ph = np.arctan2(d @ b, d @ a); ph = ph + .05 * np.sin(3 * th + ph) * np.sin(th); S, lines = np.zeros((len(V), 1)), []
+    if seams: u = ph * seams / (2 * np.pi); f = u - np.round(u); S = np.cos(ph[:, None] - (np.arange(seams) + .5) * 2 * np.pi / seams); lines.append((np.abs(f) * 2 * np.pi / seams * R * np.sin(th), th * R, np.round(u) % seams, np.sign(f)))
+    if ring: t = th - np.radians(ring); S = np.c_[S, S.max(1) - t]; lines.append((np.abs(t) * R, ph * R * np.sin(np.radians(ring)), np.zeros(len(V)), np.sign(t)))
+    return S, lines, f if seams else None
+
+
+def sewn(V, F, centre, puff=.008, wrinkle=.006, seed=1, **sew):
+    """Turn a smooth lump into a filled bag: panels bulge a little, the cover gathers into short folds across every seam. The seams themselves
+    are cut in after the triangles were reduced (`regions.cut` + `crease`), so that they stay thin clean lines."""
+    N = vertex_normals_of(V, F); out = np.zeros(len(V)); _, lines, f = panels(V, centre, **sew)
+    if f is not None: out += puff * (.4 - (1 - 2 * np.abs(f)) ** 2)
     for dist, along, k, side in lines:
-        g = np.c_[along + .5 * dist, k * 9.1 + side * 3.3, dist * .25]; f1 = noise(g * [1, 1, 1], .030, seed); f2 = noise(g, .016, seed + 1); amp = np.clip(noise(np.c_[along, k * 7., side], .16, seed + 2) * .7 + .8, .15, 1.6)
-        out -= wrinkle * amp * (np.abs(f1) ** .7 * np.exp(-(dist / .085)) * 1.5 + .4 * np.abs(f2) * np.exp(-(dist / .035)))
-        out -= depth * np.exp(-(dist / .0065) ** 2) - depth * .55 * np.exp(-((dist - .012) / .007) ** 2)
-    out += .0022 * noise(V, .11, seed + 5) + .0011 * noise(V, .045, seed + 6)
-    return V + N * out[:, None]
+        g = np.c_[along + .5 * dist, k * 9.1 + side * 3.3, dist * .25]; f1 = noise(g, .034, seed); f2 = noise(g, .018, seed + 1); amp = np.clip(noise(np.c_[along, k * 7., side], .16, seed + 2) * .7 + .8, .15, 1.6)
+        out -= wrinkle * amp * ((f1 ** 2 + .04) ** .5 * np.exp(-(dist / .09)) + .35 * np.abs(f2) * np.exp(-(dist / .035)))
+    out += .0022 * noise(V, .11, seed + 5) + .0011 * noise(V, .045, seed + 6); return V + N * out[:, None]
 
 
 def vertex_normals_of(V, F):
