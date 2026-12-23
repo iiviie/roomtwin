@@ -174,7 +174,7 @@ class Search:
         self.tans = np.array([framing.half_tans(lens[k], aspect, self.crop) for k in self.lens]); self.mm = np.array([lens[k] for k in self.lens])
         self.places = spots.Spots(S, fixed, wish.get("seat"), away=wish.get("look") == "away"); self.looks_at = bool(fixed) and "yaw_deg" in fixed
         self.A, self.G, self.stands = S.A, self.places.G, self.places.stands; self.L = self._limits(wish)
-        self.must, self.must_wall = self._background(wish.get("background"))
+        self.must, self.must_wall = self._background(wish.get("background")); self.desk_only = wish.get("seat") == "desk"
         W, H = view.frame_size(*self.tans[0], SMALL); self.small, self.big = (W, H), view.frame_size(*self.tans[0], view.HEIGHT)
 
     def warm(self):
@@ -214,7 +214,7 @@ class Search:
         Q = np.ascontiguousarray(Q, np.float64); P, ok = spots.to_views(self.A, self.G, self.tans, Q); W, H = size or self.small
         out, sig = evaluate(self.A, P, self.allowed, W, H); out[~ok, 0] = 0; self.renders += len(Q)
         if wished and self.must is not None: out[(sig[:, self.must].sum(1) < .3 * WISHED) & (Q[:, QT] >= 0), 0] = 0        # the wished thing must be visible
-        if wished and self.wish.get("seat") == "desk": out[~self.at_desk(Q), 0] = 0                                    # the polish may roll the chair away from it
+        if wished and self.desk_only: out[~self.at_desk(Q), 0] = 0                                    # the polish may roll the chair away from it
         wall = spots.walls_behind(self.A.poly, P, Q)
         if wished and self.must_wall is not None: out[wall != self.must_wall, 0] = 0
         return Pool(Q, P, out, sig, wall)
@@ -230,6 +230,7 @@ class Search:
             if not len(self.places.S_): return None
             bound, Q = solve_all(self.A, self.G, self.L, self.stands, self.tans, self.places.S_, self.places.C, col, self.allowed, sizes, U, np.array(FIXED_TURNS if self.looks_at or self.L.turn > 1 else TURNS[SHOTS[col]]), above, v + (.02 if self.tans[0, 0] < self.tans[0, 1] else 0))
             ok = bound > 0; bound, Q = bound[ok], np.ascontiguousarray(Q[ok], np.float64)
+            if self.desk_only and len(Q): ok = self.at_desk(Q); bound, Q = bound[ok], Q[ok]
             if self.must_wall is not None and len(Q): ok = spots.walls_behind(self.A.poly, spots.to_views(self.A, self.G, self.tans, Q)[0], Q) == self.must_wall; bound, Q = bound[ok], Q[ok]
         if not len(Q): return None
         o = rng.permutation(len(Q)); o = o[np.argsort(-np.round(bound[o] / 2), kind="stable")][:budget]; bag = []; n = 0
@@ -268,14 +269,16 @@ PLANS = {"quick": (4000, ((64, .4, 4, 16), (24, .5, 5, 24)), 100, 30), "normal":
 def candidates(F, shots, plan, seed=0, clock=None):
     """Steps 2 to 4. -> Pool of everything good that was seen, ranked by small pictures."""
     rng = np.random.default_rng(seed); pools = []; cols = [SHOTS.index(s) for s in shots]; T0 = time.perf_counter()
-    todo = [(c, 0) for c in cols if c < BROLL] + [(BROLL, h) for h in range(len(F.S.heroes)) if BROLL in cols]
-    for col, hero in todo:
-        a = F.first_look(col, plan[0] if col < BROLL else plan[0] // 6, rng, hero)
+    todo = [(c, 0, False) for c in cols if c < BROLL] + [(BROLL, h, False) for h in range(len(F.S.heroes)) if BROLL in cols]
+    if 2 in cols and not F.wish.get("seat") and any(l["what"] == "desk" for l in F.places.labels): todo.append((2, 0, True))      # three seats at the desk among a hundred places to stand would hardly be looked at
+    for col, hero, desk in todo:
+        F.desk_only = desk or F.wish.get("seat") == "desk"; a = F.first_look(col, plan[0] if col < BROLL else plan[0] // 6, rng, hero)
         if a is None or not len(a): continue
         for seeds, tau, rounds, lam in plan[1]:
             if clock and time.perf_counter() - T0 > clock * .75: break         # a slow or busy machine: better fewer polish steps than late
             bag = [a]; F.polish(a, max(8, seeds // len(todo)), tau, rounds, lam, rng, bag); a = Pool.cat(bag)
         pools.append(a)
+    F.desk_only = F.wish.get("seat") == "desk"
     return Pool.cat(pools) if pools else None
 
 

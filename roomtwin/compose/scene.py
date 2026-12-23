@@ -36,7 +36,7 @@ DETAIL_KIND = {"shelf": 8., "clutter": 9., "note_grid": 9., "plant": 9., "string
 # what makes a background pleasant (0..1). Plants and bookshelves got the best marks on video-call stills (Cook 2023), by a small margin;
 # pictures and small lamps are craft
 NICE_TAG = {"books": 1., "plant": 1., "frame": .5}
-NICE_KIND = {"plant": 1., "shelf": .8, "frame": .5, "lamp": .6, "string_lights": .8, "fairy": .8, "note_grid": .4, "sofa": .3, "desk": .3, "window": .3}
+NICE_KIND = {"plant": 1., "shelf": .8, "frame": .5, "lamp": .6, "string_lights": .8, "fairy": .8, "note_grid": .6, "sofa": .3, "desk": .3, "window": .3}
 
 # Things have an outline that a viewer sees whatever its colour: a cream door on a cream wall has a casing and a shadow line, a mirror has a frame.
 # The preview paints both in one flat colour, so the line where one thing meets another counts as at least this Delta-E; the corner of a room only just (view.EDGE).

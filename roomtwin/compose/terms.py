@@ -151,6 +151,11 @@ def turn_words(r):
     return f"turn about {5 * round(abs(r.get('looks', 0)) / 5)} degrees to your {'right' if r.get('looks', 0) > 0 else 'left'}"
 
 
+def many(name):
+    """"the notes are", "the mattress is"."""
+    return name.endswith("s") and not name.endswith("ss")
+
+
 def _pct(x):
     return f"{100 * x:.0f}%"
 
@@ -165,7 +170,7 @@ GOOD = {
     "gap": lambda r: f"about {r['gap']:.1f} m of air behind you gives depth", "merger": lambda r: "your head is clear of every edge behind it", "clutter_ring": lambda r: "it is calm around your face",
     "clutter": lambda r: "the background has some life without being busy", "rivals": lambda r: "nothing bright or readable competes with your face",
     "layers": lambda r: "there is something near, in the middle and far away", "lines": lambda r: "lines in the room lead to you", "frame_in": lambda r: f"the {r.get('frame_name', 'opening')} behind you works as a frame",
-    "balance": lambda r: "left and right feel evenly weighted", "setting": lambda r: f"the {r.get('nice', 'background')} gives the background some character"}
+    "balance": lambda r: "left and right feel evenly weighted", "setting": lambda r: f"the {r.get('nice', 'background')} give{'' if many(r.get('nice', '')) else 's'} the background some character"}
 BAD = {
     "size": lambda r: f"you are too {'small' if r['small'] else 'large'} for this shot: {'move the phone closer or use a longer lens' if r['small'] else 'move the phone back or use a wider lens'}",
     "eyeline": lambda r: f"your eyes sit {_pct(r['eyeline'])} of the way down: tilt the phone {'down' if r['eyeline'] > .4 else 'up'} until they are about a third from the top",

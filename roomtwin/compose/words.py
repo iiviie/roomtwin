@@ -83,8 +83,8 @@ def facts(F, S, V, R, s, behind, lab):
     b, raw, T = R["buffers"], R["buffers"]["raw"], R["terms"]; col = terms.SHOTS.index(s["shot"]); r = b["said"]; good, bad = [], []; ids = b["ids"]; g = S.A.group[ids]; H, W = ids.shape; m = g == behind if behind is not None else np.zeros((H, W), bool)
     if m.any():
         x = np.nonzero(m)[1].mean() / W - raw[terms.PLACE_X]; at = "right behind you" if abs(x) < .10 else f"behind you, on the {'left' if x < 0 else 'right'} of the picture"; n = S.name(behind)
-        good.append(("behind", n, f"the {n} is {at}" + (": it says something about you" if S.A.nice[behind] >= .5 else "")))
-    if T.get("setting", 1) < .6: bad.append((.42, "the wall behind you is plain: calm, but nothing in it says anything about you" if behind is None else f"nothing behind you says anything about you, it is just the {S.name(behind)}"))
+        good.append(("behind", n, f"the {n} {'are' if terms.many(n) else 'is'} {at}" + (f": {'they say' if terms.many(n) else 'it says'} something about you" if S.A.nice[behind] >= .5 else "")))
+    if T.get("setting", 1) < .6 and (behind is None or S.A.nice[behind] < .35): bad.append((.42, "the wall behind you is plain: calm, but nothing in it says anything about you" if behind is None else f"nothing behind you says anything about you, it is just the {S.name(behind)}"))
     gap = raw[terms.GAP]
     if T.get("gap", 1) > .93: good.append(("depth", round(gap / .7), f"{gap:.1f} m of air behind you, " + ("so the room falls away and you stand free" if gap > 1.7 else "enough to stand free of the background")))
     elif T["gap"] < .85: bad.append((1.3 * (1 - T["gap"]), f"only {max(gap, 0):.1f} m of air behind you, so the picture has little depth"))
