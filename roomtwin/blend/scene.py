@@ -169,6 +169,8 @@ def set_ambient(scene, on=True):
     """Bounced light for EEVEE: what was measured for this light set-up (bounce.py), else an even glow. Cycles works it out by itself (on = False)."""
     from . import bounce
     glow(scene, not bounce.use(scene, on) and on)
+    for o in scene.objects:      # the bulbs of fairy lights: their shadows cost the live view a tenth of its speed and nobody can see them
+        if o.type == "LIGHT" and o.data.type == "POINT" and o.data.energy * units.LM_PER_W < 15: o.data.use_shadow = not on
 
 
 # ------------------------------------------------------------------------------------------------ moving things for a while

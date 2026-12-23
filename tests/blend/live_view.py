@@ -28,7 +28,7 @@ if not a.no_pictures:
     for o in pick:
         x0, y0 = picture(o, "CYCLES", 64, "0_cycles")
         for name, use in (("1_baked", True), ("2_glow", False)):
-            x, y = picture(o, "EEVEE", 32, name, use); d = np.log2(np.clip(x @ W, 1e-3, 50) / np.clip(x0 @ W, 1e-3, 50)); m = x0 @ W > .01; R.setdefault(name, []).append((np.median(d[m]), np.sqrt((d[m] ** 2).mean()), np.sqrt(((y - y0) ** 2).mean()))); print("LIVE %-9s %-40s middle %+.2f stop, spread %.2f stop, %.1f of 255" % (name[2:], o.name[:40], *R[name][-1]), flush=True)
+            x, y = picture(o, "EEVEE", 48, name, use); d = np.log2(np.clip(x @ W, 1e-3, 50) / np.clip(x0 @ W, 1e-3, 50)); m = x0 @ W > .01; R.setdefault(name, []).append((np.median(d[m]), np.sqrt((d[m] ** 2).mean()), np.sqrt(((y - y0) ** 2).mean()))); print("LIVE %-9s %-40s middle %+.2f stop, spread %.2f stop, %.1f of 255" % (name[2:], o.name[:40], *R[name][-1]), flush=True)
     for n, r in R.items(): print("LIVE %-9s mean: middle %+.2f stop, spread %.2f stop, %.1f of 255" % (n[2:], *np.mean(r, 0)))
 # redraws while the camera turns, one sample each, like the window does it
 import gpu

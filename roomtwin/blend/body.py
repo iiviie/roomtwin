@@ -39,8 +39,8 @@ def shirt(J, k, sit):
         pull = np.zeros(len(X), np.float32)
         for s, n, a, e in side:      # sleeves: a wide open tube down to two thirds of the upper arm
             ax = unit(e - a); L = float(np.linalg.norm(e - a)); t = (X - a) @ ax; a = a + A(-s * .004, 0, -.014) * k; w = tube(X, [a, a + ax * L * .72], np.array((.0465, .0625)) * k); w = smax(w, t - L * .60, .004 * k); R = frame(ax, (0, -1, 0)); q = (X - a) @ R
-            w = w - .0036 * k * ridge(np.stack([q[:, 0], q[:, 1], q[:, 2] + .6 * q[:, 1]], -1), A(.075, .075, .028) * k, 21 + s) * np.clip(t / (.10 * k), 0, 1); d = smin(d, w, .030 * k)
-            hole = tube(X, [a + ax * L * .50, a + ax * L * .9], np.array((.047, .0570)) * k); d = cut(d, hole, .003 * k)
+            w = w - .0030 * k * ridge(np.stack([q[:, 0], q[:, 1], q[:, 2] + .6 * q[:, 1]], -1), A(.075, .075, .028) * k, 21 + s) * np.clip(t / (.10 * k), 0, 1); d = smin(d, w, .030 * k)
+            hole = tube(X, [a + ax * L * .50, a + ax * L * .9], np.array((.043, .0525)) * k); d = cut(d, hole, .003 * k)
             p = a + A(-s * .035, -.055, -.095) * k; v = X - p; r = np.sqrt((v * v).sum(-1)) / k; ang = np.arctan2(v[:, 2], -s * v[:, 0]) * .10 * k; pull += .0013 * k * np.exp(-((r - .07) / .065) ** 2) * ridge(np.stack([ang, r * .06 * k, v[:, 1] * .3], -1), A(.021, .05, .05) * k, 5 + s)      # creases that run out from the armpit
         low = np.exp(-((X[:, 2] - J["waist"][2] + (.055 if sit else .10) * k) / (.075 * k)) ** 2); squeeze = ridge(np.stack([X[:, 0] + .4 * X[:, 2], X[:, 1] * .6, X[:, 2] + .35 * np.abs(X[:, 0])], -1), A(.16, .16, .034 if sit else .060) * k, 9)
         soft = ridge(np.stack([X[:, 0] + .25 * X[:, 2], X[:, 1], X[:, 2] * .45], -1), A(.075, .075, .11) * k, 14, 1.5); d = d - pull - (.0060 if sit else .0035) * k * low * squeeze - .0032 * k * soft * np.clip((z + .06) / .15, 0, 1); d = smax(d, hem - X[:, 2] + .003 * k * noise(X, .07 * k, 4), .006 * k)
@@ -59,7 +59,7 @@ def loop(c, R, r, thick, n=72, m=10):
 def seams(J, k):
     """Collar and the hems of the sleeves: too fine for the grid the shirt is worked out on."""
     out = [loop(J["neck"] + A(0, -.003, -.028) * k + frame((0, -.32, 1), (0, -1, 0)) @ A(0, 0, -.001) * k, frame((0, -.32, 1), (0, -1, 0)), (.0668 * k, .0650 * k), .0046 * k)]
-    for s, n in ((-1, "l"), (1, "r")): a, e = J["shoulder_" + n], J["elbow_" + n]; ax = unit(e - a); L = float(np.linalg.norm(e - a)); out.append(loop(a + A(-s * .004, 0, -.014) * k + ax * (L * .60 - .0035 * k), frame(ax, (0, -1, 0)), (.0585 * k,) * 2, .0034 * k))
+    for s, n in ((-1, "l"), (1, "r")): a, e = J["shoulder_" + n], J["elbow_" + n]; ax = unit(e - a); L = float(np.linalg.norm(e - a)); out.append(loop(a + A(-s * .004, 0, -.014) * k + ax * (L * .60 - .0035 * k), frame(ax, (0, -1, 0)), (.0572 * k,) * 2, .0042 * k))
     return out
 
 

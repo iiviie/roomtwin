@@ -1,6 +1,6 @@
 """Every shot of a finished room.blend as a final picture (Cycles, long side 1920, noise removed), and one sheet with all of them: name, points, and the lines of the idea behind the frame.
 
-    .venv/bin/python -m roomtwin.blend.finals work/x/room.blend work/x/finals [--samples 128] [--long 1920] [--only words] [--again] [--sheet-only] [--private]
+    .venv/bin/python -m roomtwin.blend.finals work/x/room.blend work/x/finals [--samples 64] [--long 1920] [--only words] [--again] [--sheet-only] [--private]
 
 Pictures that are there already and newer than the .blend are kept, so it can be stopped and started. Blender works in turns of a few minutes through the gpulock queue, so others get their turn too.
 Pictures of a real room show a private home: keep the folder git-ignored."""
@@ -10,7 +10,7 @@ REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 
 
 def arguments(argv):
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); ap.add_argument("blend"); ap.add_argument("out"); ap.add_argument("--samples", type=int, default=128); ap.add_argument("--long", type=int, default=1920); ap.add_argument("--only", help="only shots with this in their name"); ap.add_argument("--again", action="store_true", help="render pictures that exist already once more"); ap.add_argument("--sheet-only", action="store_true"); ap.add_argument("--columns", type=int, default=3)
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); ap.add_argument("blend"); ap.add_argument("out"); ap.add_argument("--samples", type=int, default=64, help="64: 2 of 255 away from 128 samples in half the time"); ap.add_argument("--long", type=int, default=1920); ap.add_argument("--only", help="only shots with this in their name"); ap.add_argument("--again", action="store_true", help="render pictures that exist already once more"); ap.add_argument("--sheet-only", action="store_true"); ap.add_argument("--columns", type=int, default=3)
     a = ap.parse_args(argv); a.blend, a.out = os.path.abspath(a.blend), os.path.abspath(a.out); return a
 
 
@@ -70,7 +70,7 @@ def sheet(a):
         x, y = pad + i % C * (W + pad), pad + i // C * (H + text + pad); im = Image.open(os.path.join(a.out, n["file"])); im.thumbnail((W, H), Image.LANCZOS); im = guides(im, (n.get("idea") or {}).get("guides")); d.rectangle((x, y, x + W, y + H), fill="#0e0f10"); s.paste(im, (x + (W - im.width) // 2, y + (H - im.height) // 2))
         q = n.get("scores") or {}; p = [f"{n['score']:.0f}"] if (n.get("score") or -1) >= 0 else []; p += [f"{k} {v:.0f}" for k, v in q.items()]; right = "   ".join(p); w = d.textlength(right, font=big); d.text((x + W - w, y + H + 8), right, font=big, fill="#ffd65a")
         for j, t in enumerate(wrap(d, f"{i + 1}  " + re.sub(r"^\d+\s+", "", n["name"]), big, W - w - 24, 2)): d.text((x, y + H + 8 + 20 * j), t, font=big, fill="#f2f2f2")
-        idea = n.get("idea") or {}; d.text((x, y + H + 52), wrap(d, ": ".join(t for t in (idea.get("name"), idea.get("why")) if t) or n.get("preset") or "", small, W, 1)[0], font=small, fill="#a8adb3")
+        idea = n.get("idea") or {}; d.text((x, y + H + 52), wrap(d, ": ".join(t for t in (idea.get("name"), idea.get("why")) if t) or n.get("preset") or "", small, W - 24, 1)[0], font=small, fill="#a8adb3")
     f = os.path.join(a.out, "sheet.jpg"); s.save(f, quality=90); print(f"FINALS {len(N)} pictures, sheet {f} {s.width} x {s.height}")
 
 

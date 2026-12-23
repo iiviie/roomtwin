@@ -19,10 +19,10 @@ def settings(sc, engine="EEVEE", samples=None):
         c.max_bounces = 10; c.diffuse_bounces = 4; c.glossy_bounces = 3; c.transmission_bounces = 8; c.transparent_max_bounces = 8
         c.sample_clamp_indirect = 4; c.caustics_reflective = c.caustics_refractive = False; c.blur_glossy = 1.0; r.use_persistent_data = True
     else:
-        r.engine = "BLENDER_EEVEE"; S.set_ambient(sc, True); e = sc.eevee; e.taa_render_samples = samples or 32; e.taa_samples = 16
+        r.engine = "BLENDER_EEVEE"; S.set_ambient(sc, True); e = sc.eevee; e.taa_render_samples = samples or 48; e.taa_samples = 32
         e.use_raytracing = True; e.ray_tracing_method = "SCREEN"; o = e.ray_tracing_options; o.resolution_scale = "2"; o.trace_max_roughness = .25      # rougher things take their reflections from the baked light
         e.use_fast_gi = True; e.fast_gi_method = "GLOBAL_ILLUMINATION"; e.fast_gi_resolution = "2"; e.fast_gi_distance = 0; e.fast_gi_ray_count = 3; e.fast_gi_step_count = 12
-        e.use_shadows = True; e.shadow_ray_count = 2; e.shadow_step_count = 6; e.use_shadow_jitter_viewport = True; e.light_threshold = .002
+        e.use_shadows = True; e.shadow_ray_count = 1; e.shadow_step_count = 6; e.use_shadow_jitter_viewport = True; e.light_threshold = .002
 
 
 def goto(sc, shot, long_side=None):
