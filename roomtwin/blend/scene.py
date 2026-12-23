@@ -164,9 +164,15 @@ def apply_preset(scene, name):
 
 # ------------------------------------------------------------------------------------------------ shots
 
+def show_person(scene, on):
+    """The person in the room, or the room as it is. A hidden one moves nothing: the chair stays where it was measured."""
+    p = bpy.data.objects.get("Subject")
+    if p: p.hide_viewport = p.hide_render = not on; bring_chair(scene)
+
+
 def bring_chair(scene):
     """Seated: the chair belongs under the subject, unless they sit much lower than a chair (bean bag, mattress)."""
-    p = bpy.data.objects.get("Subject"); ch = next((o for o in scene.objects if o.get("rt_seat")), None)
+    p = bpy.data.objects.get("Subject"); p = p if p and not p.hide_render else None; ch = next((o for o in scene.objects if o.get("rt_seat")), None)
     if p and ch and p.data.get("rt_pose") != "standing" and p.data.get("rt_seat_h", .45) > .36: ch.location = p.location; ch.rotation_euler.z = p.rotation_euler.z
 
 
@@ -259,8 +265,9 @@ def build(J, session=None, tidy=False, cams=None, root=None):
         todo = [q for q in todo if q["id"] not in done]
     if J.get("subject"):
         q = J["subject"]; o = subject.add_subject(q.get("height", 1.75), q.get("pose", "talking"), q.get("seat_h", .47), subj); place(o, q, {}); ids["subject"] = o
+        if q.get("hidden"): show_person(s, False)
     J["shots"] = J.get("shots") or [overview(J)]
-    for i, q in enumerate(J["shots"]): ids["shot:" + q["name"]] = build_shot({"subject": J.get("subject"), **q}, shots, i)
+    for i, q in enumerate(J["shots"]): ids["shot:" + q["name"]] = build_shot({"subject": None if (J.get("subject") or {}).get("hidden") else J.get("subject"), **q}, shots, i)
     if cams: c = coll("Photo cameras"); build_photo_cameras(cams, c); find_layer(bpy.context.view_layer.layer_collection, c.name).hide_viewport = True
     s.frame_start = 1; s.frame_end = len(J["shots"]); s["rt_presets"] = json.dumps(J.get("light_presets", {})); s["rt_schema"] = SCHEMA; s["rt_room"] = json.dumps(J["room"])
     k = 0

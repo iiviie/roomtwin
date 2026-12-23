@@ -8247,14 +8247,15 @@
  ],
  "subject": {
   "pos": [
-   -0.42,
+   -0.528,
    0,
-   -0.72
+   -0.9526
   ],
-  "yaw_deg": 12,
+  "yaw_deg": 166.6,
   "pose": "talking",
   "height": 1.75,
-  "seat_h": 0.51
+  "seat_h": 0.511,
+  "hidden": true
  },
  "phone": {
   "lenses": {

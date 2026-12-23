@@ -74,7 +74,7 @@ def meter(sc, w=96, engine="EEVEE", samples=4, target=.27, face_weight=.5):
     from bpy_extras.object_utils import world_to_camera_view
     px, W, H = linear_pixels(sc, w, engine, samples); Y = [.2126 * px[i] + .7152 * px[i + 1] + .0722 * px[i + 2] for i in range(0, len(px), 4)]
     mean = math.exp(sum(math.log(max(min(y, 50), 1e-4)) for y in Y) / len(Y)); s = bpy.data.objects.get("Subject"); face = None
-    if s and "kp_head" in s.data:
+    if s and not s.hide_render and "kp_head" in s.data:
         p = world_to_camera_view(sc, sc.camera, s.matrix_world @ S.Vector(s.data["kp_head"])); q = world_to_camera_view(sc, sc.camera, s.matrix_world @ S.Vector(s.data["kp_head_top"]))
         rad = max(1, abs(q.y - p.y) * H * .8)
         if 0 < p.x < 1 and 0 < p.y < 1 and p.z > 0:

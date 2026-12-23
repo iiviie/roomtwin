@@ -18,7 +18,7 @@ REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 
 def arguments(argv):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); ap.add_argument("room"); ap.add_argument("cams"); ap.add_argument("--photos", required=True); ap.add_argument("--views", help="parts of photo names, comma separated; default all"); ap.add_argument("--out", required=True)
-    ap.add_argument("--session", help="A or B: the photo session the views are from"); ap.add_argument("--preset"); ap.add_argument("--engine", default="CYCLES"); ap.add_argument("--samples", type=int, default=16); ap.add_argument("--long", type=int, default=640); ap.add_argument("--subject", action="store_true", help="leave the person in"); ap.add_argument("--no-queue", action="store_true", help="already inside a gpulock job"); ap.add_argument("--exr", action="store_true", help="keep the linear renders, to try other film curves on them"); ap.add_argument("--blend", help="also save the .blend here"); ap.add_argument("--shots", nargs="?", const="", metavar="TEXT", help="also render the shots of room.json (whose name contains TEXT) into <out>/<shot>.jpg, exposed like a phone would")
+    ap.add_argument("--session", help="A or B: the photo session the views are from"); ap.add_argument("--preset", help="light set-up; all = render the shots in every one of them"); ap.add_argument("--engine", default="CYCLES"); ap.add_argument("--samples", type=int, default=16); ap.add_argument("--long", type=int, default=640); ap.add_argument("--subject", action="store_true", help="leave the person in"); ap.add_argument("--no-queue", action="store_true", help="already inside a gpulock job"); ap.add_argument("--exr", action="store_true", help="keep the linear renders, to try other film curves on them"); ap.add_argument("--blend", help="also save the .blend here"); ap.add_argument("--shots", nargs="?", const="", metavar="TEXT", help="also render the shots of room.json (whose name contains TEXT) into <out>/<shot>.jpg, exposed like a phone would")
     return ap.parse_args(argv)
 
 
@@ -31,8 +31,8 @@ def in_blender(a):
     import bpy
     sys.path.insert(0, REPO)
     from roomtwin.blend import rendering as RR, scene as S
-    S.build(a.room, session=a.session, cams=pick(a)); shots = [o for o in bpy.data.collections["Shots"].objects if a.shots is not None and a.shots.lower() in o.name.lower()]; sc = bpy.context.scene; r = sc.render; im = r.image_settings
-    if a.preset or sc.get("rt_preset"): S.apply_preset(sc, a.preset or sc["rt_preset"])
+    S.build(a.room, session=a.session, cams=pick(a)); shots = [o for o in bpy.data.collections["Shots"].objects if a.shots is not None and any(t in o.name.lower() for t in a.shots.lower().split(","))]; sc = bpy.context.scene; r = sc.render; im = r.image_settings
+    every = a.preset == "all"; first = sc.get("rt_preset") if every else a.preset or sc.get("rt_preset"); first and S.apply_preset(sc, first)
     if a.blend: RR.default_view(sc); bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(a.blend), compress=True)
     p = bpy.data.objects.get("Subject")
     if p and not a.subject: p.hide_render = True
@@ -46,8 +46,9 @@ def in_blender(a):
             if abs(step) < .03: break
             v.exposure += 1.2 * step
         bpy.data.images.remove(i); a.exr or os.remove(f); print(f"COMPARE {c['name']} exposure {v.exposure:.2f}", flush=True)
-    for o in shots:
-        sc.camera = o; RR.phone.apply_aspect(sc, o.data["rt_aspect"], a.long); p and setattr(p, "hide_render", not a.subject); v.exposure = RR.meter(sc, engine=a.engine, samples=8, face_weight=.5 if a.subject else 0); RR.settings(sc, a.engine, a.samples); RR.still(sc, os.path.join(a.out, o.name.replace(" ", "_") + ".jpg")); print(f"COMPARE {o.name} exposure {v.exposure:.2f}", flush=True)
+    for o, n in ((o, n) for n in (json.loads(sc["rt_presets"]) if every else [None]) for o in shots):
+        sc.camera = o; n and S.apply_preset(sc, n); RR.phone.apply_aspect(sc, o.data["rt_aspect"], a.long); p and setattr(p, "hide_render", not a.subject); v.exposure = RR.meter(sc, engine=a.engine, samples=8, face_weight=.5 if a.subject else 0); RR.settings(sc, a.engine, a.samples)
+        RR.still(sc, os.path.join(a.out, (o.name + (f" - {n}" if n else "")).replace(" ", "_") + ".jpg")); print(f"COMPARE {o.name} {n or ''} exposure {v.exposure:.2f}", flush=True)
 
 
 def lin(x): return np.where(x <= .04045, x / 12.92, ((x + .055) / 1.055) ** 2.4)

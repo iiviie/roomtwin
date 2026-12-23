@@ -83,6 +83,7 @@ PROPS = [
     (bpy.types.Object, "rt_pose_ui", EnumProperty(items=POSE, get=lambda o: max(0, [p[0] for p in POSE].index(o.data.get("rt_pose", "standing")) if o.data else 0), set=lambda o, v: _set_pose(o, POSE[v][0]))),
     (bpy.types.Object, "rt_seat_ui", FloatProperty(name="Seat height", unit="LENGTH", min=.05, max=.8, step=1, precision=2, description="Chair 0.45 m, bean bag 0.30 m, edge of a mattress on the floor 0.12 m", get=lambda o: o.data.get("rt_seat_h", .45), set=lambda o, v: subject.set_pose(o, None, v))),
     (bpy.types.Scene, "rt_tidy_ui", BoolProperty(name="Tidy room", description="Hide clothes and clutter: what the room looks like after ten minutes of tidying", get=lambda s: s.get("rt_tidy", False), set=lambda s, v: S.set_tidy(s, v))),
+    (bpy.types.Scene, "rt_person_ui", BoolProperty(name="Me in the picture", description="Show the stand-in person. Hidden, the room is exactly as measured; shown and seated, the chair comes along", get=lambda s: bool(person()) and not person().hide_render, set=lambda s, v: S.show_person(s, v))),
     (bpy.types.Object, "rt_lumens_ui", _lamp("rt_lumens", 800.0, name="lm", min=0, soft_max=4000, step=5000, precision=0, description="Brightness in lumens (on the lamp's box)")),
     (bpy.types.Object, "rt_cct_ui", _lamp("rt_cct", 5000.0, name="K", min=1500, max=12000, step=10000, precision=0, description="Colour: 2700 warm, 4000 neutral, 6500 daylight")),
     (bpy.types.Object, "rt_on_ui", _lamp("rt_on", True, name="On")),
@@ -161,6 +162,7 @@ class ROOM_OT_aim(Op, Operator):
     def execute(self, ctx):
         sc, o, p = ctx.scene, ctx.scene.camera, person()
         if not p: return {"CANCELLED"}
+        S.show_person(sc, True); ctx.view_layer.update()
         e = p.matrix_world @ Vector(p.data["kp_eyes"]); fx = {"L": 1 / 3, "C": .5, "R": 2 / 3}[self.where]; S.aim(o, e); ctx.view_layer.update()
         from bpy_extras.object_utils import world_to_camera_view as wv
         tr = o.data.view_frame(scene=sc)[0]; kx, ky = 2 * tr.x / abs(tr.z), 2 * tr.y / abs(tr.z)      # frame size at distance 1
@@ -172,12 +174,12 @@ class ROOM_OT_aim(Op, Operator):
 class ROOM_OT_face(Op, Operator):
     bl_idname = "room.face"; bl_label = "Face the camera"; angle: FloatProperty(default=0.0, description="0 = straight at the lens, 30 = three-quarter view")
     def execute(self, ctx):
-        p = person(); d = ctx.scene.camera.matrix_world.translation - p.matrix_world.translation; p.rotation_euler.z = math.atan2(d.x, -d.y) + math.radians(self.angle); S.bring_chair(ctx.scene); return {"FINISHED"}
+        p = person(); d = ctx.scene.camera.matrix_world.translation - p.matrix_world.translation; p.rotation_euler.z = math.atan2(d.x, -d.y) + math.radians(self.angle); S.show_person(ctx.scene, True); return {"FINISHED"}
 
 
 class ROOM_OT_here(Op, Operator):
     bl_idname = "room.here"; bl_label = "Put me at the 3D cursor"; bl_description = "Shift + right-click on the floor to set the 3D cursor, then press this"
-    def execute(self, ctx): p = person(); c = ctx.scene.cursor.location; p.location = (c.x, c.y, 0); S.bring_chair(ctx.scene); return {"FINISHED"}
+    def execute(self, ctx): p = person(); c = ctx.scene.cursor.location; p.location = (c.x, c.y, 0); S.show_person(ctx.scene, True); return {"FINISHED"}
 
 
 class ROOM_OT_light(Op, Operator):
@@ -256,6 +258,7 @@ class ROOM_PT_me(P_, Panel):
     def draw(self, ctx):
         l = self.layout; p = person()
         if not p: l.label(text="No subject in this file"); return
+        l.prop(ctx.scene, "rt_person_ui", toggle=True, icon="USER")
         l.row(align=True).prop(p, "rt_pose_ui", expand=True); r = l.row(align=True)
         for a, t in ((-35, "3/4 left"), (0, "Straight"), (35, "3/4 right")): r.operator("room.face", text=t).angle = a
         if p.data.get("rt_pose") != "standing": l.prop(p, "rt_seat_ui")

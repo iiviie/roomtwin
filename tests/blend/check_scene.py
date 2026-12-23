@@ -75,3 +75,7 @@ S.build({k: v for k, v in J.items() if k not in ("shots", "objects", "lights", "
 # a wardrobe door that stands ajar turns its front, mirror included, about the hinge on the outside
 J["objects"] = [{"id": "w", "kind": "wardrobe", "pos": [0, 0, 0], "size": [1, 2, .5], "doors": 2, "mirror": [-.4, .5, -.1, 1.7], "ajar": {"0": 10}}]; J["lights"] = []; J.pop("shots"); J.pop("light_presets"); me = S.build(J)["w"].data
 k = next(i for i, m in enumerate(me.materials) if json.loads(m["rt_spec"])["kind"] == "mirror"); nn = max((p for p in me.polygons if p.material_index == k), key=lambda p: (round(p.area, 4), -p.normal.y)).normal; assert abs(math.degrees(math.atan2(nn.x, -nn.y)) + 10) < .5, nn[:]; print("SCENE a door ajar turns its mirror towards its hinge")
+
+# a person who starts hidden leaves the chair where it was measured until somebody shows them
+J["objects"] = [{"id": "chair", "kind": "chair", "pos": [0, 0, 1]}]; J["subject"]["hidden"] = True; J["subject"]["seat_h"] = .45; J["shots"] = [{"name": "a", "pos": [0, 1, 1.4], "look_at": [0, .6, 0]}]; ids = S.build(J); sc = bpy.context.scene; ch = ids["chair"]; RR.goto(sc, bpy.data.objects["a"])
+assert near(S.p_y(ch.location), [0, 0, 1]) and ids["subject"].hide_render; S.show_person(sc, True); assert near(S.p_y(ch.location), [0, 0, .5]) and not ids["subject"].hide_render; print("SCENE a hidden person moves no chair")
