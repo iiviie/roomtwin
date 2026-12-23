@@ -5,11 +5,11 @@
    "id": "wardrobe",
    "mat": {
     "kind": "laminate",
-    "color": "#2b2422",
+    "color": "#1b1614",
     "grain": "v",
     "contrast": 0.12,
     "figure": 0.3,
-    "rough": 0.36
+    "rough": 0.42
    },
    "drawer_h": 0.24,
    "cornice_h": 0.035,
@@ -25,22 +25,22 @@
    "door_mats": {
     "0": {
      "kind": "patchwork",
-     "color": "#2a2321",
+     "color": "#1c1816",
      "tile_m": 0.3,
-     "contrast": 0.1,
+     "contrast": 0.12,
      "gloss": 0.12,
      "bump_mm": 0.12,
-     "rough": 0.38,
+     "rough": 0.44,
      "seed": 4
     },
     "1": {
      "kind": "patchwork",
-     "color": "#2d2725",
+     "color": "#211d1c",
      "tile_m": 0.3,
-     "contrast": 0.4,
+     "contrast": 0.5,
      "gloss": 0.34,
      "bump_mm": 0.35,
-     "rough": 0.34,
+     "rough": 0.4,
      "seed": 4
     }
    }
@@ -49,8 +49,8 @@
    "id": "desk",
    "mat": {
     "kind": "laminate",
-    "color": "#76513a",
-    "dark": "#4a3021",
+    "color": "#5f4334",
+    "dark": "#3a281e",
     "grain": "u",
     "contrast": 0.38,
     "rough": 0.3
@@ -77,8 +77,8 @@
     "feet": 0.03,
     "mat": {
      "kind": "laminate",
-     "color": "#6a4630",
-     "dark": "#432a1c",
+     "color": "#664836",
+     "dark": "#412b20",
      "grain": "v",
      "contrast": 0.38,
      "rough": 0.32
@@ -89,8 +89,8 @@
    "id": "side_table",
    "mat": {
     "kind": "laminate",
-    "color": "#6f5140",
-    "dark": "#4b3428",
+    "color": "#5a4437",
+    "dark": "#3b2a21",
     "grain": "u",
     "contrast": 0.34,
     "rough": 0.36
@@ -182,13 +182,13 @@
    "proxy": "books",
    "mat": {
     "kind": "paint",
-    "color": "#2f56b0",
-    "rough": 0.35
+    "color": "#d9742f",
+    "rough": 0.4
    },
    "mat2": {
     "kind": "paint",
-    "color": "#e0762f",
-    "rough": 0.4
+    "color": "#2f56b0",
+    "rough": 0.35
    },
    "tidy": "remove",
    "sessions": {
@@ -375,8 +375,9 @@
    "shape": "jar",
    "proxy": "jar",
    "mat": {
-    "kind": "glass",
-    "tint": "#e4ebec"
+    "kind": "plastic",
+    "color": "#bdbab3",
+    "rough": 0.15
    },
    "mat2": {
     "kind": "plastic",
@@ -839,8 +840,8 @@
    "bevel": 0.001,
    "mat": {
     "kind": "plastic",
-    "color": "#2a2758",
-    "rough": 0.3
+    "color": "#2d2a78",
+    "rough": 0.5
    },
    "movable": true,
    "tidy": "remove",
@@ -1667,12 +1668,12 @@
    "proxy": "books",
    "mat": {
     "kind": "paint",
-    "color": "#1f2c5c",
+    "color": "#7b2d26",
     "rough": 0.4
    },
    "mat2": {
     "kind": "paint",
-    "color": "#7b2d26",
+    "color": "#1f2c5c",
     "rough": 0.4
    },
    "movable": true,
@@ -3184,7 +3185,7 @@
    "spacing": 0.16,
    "mat": {
     "kind": "plastic",
-    "color": "#b7ab96",
+    "color": "#ddd2c0",
     "rough": 0.4
    },
    "movable": true,
@@ -3216,12 +3217,15 @@
     "rough": 0.35
    },
    "on": true,
+   "lumens": 130,
+   "sigma_lumens": 60,
+   "cct": 2500,
    "source": "fit",
    "stands_on": "desk",
    "sigma": {
     "pos": 0.005
    },
-   "note": "foot and head measured in six photos; the real head is a flat ring, 14 cm outside; lumens are usual for such a lamp"
+   "note": "light output judged from the lit wall behind it, render against photo; foot and head measured in six photos; the real head is a flat ring, 14 cm outside"
   },
   {
    "id": "lamp_brass",
@@ -3241,7 +3245,7 @@
    "style": "mushroom",
    "mat": {
     "kind": "brushed_metal",
-    "color": "#b99a5a",
+    "color": "#caa650",
     "rough": 0.28
    },
    "lumens": 200,
