@@ -1,6 +1,6 @@
 """Look at the "Room" panel the way the owner sees it: opens a second Blender WITH a window, clicks through the panel, saves pictures of the window and closes it again. Not a test for pytest: a tool for eyes.
 
-    .venv/bin/python tests/blend/see_panel.py room.blend out_folder [scene ...] [--size 1600x1000]        scenes: SCENES below; default: first
+    .venv/bin/python tests/blend/see_panel.py room.blend out_folder [scene ...] [--size max]        scenes: SCENES below; default: first
 
 It has its own settings folder (out_folder/user) and never touches the Blender that is installed or open. The window does not take the keyboard. Every run ends by itself after at most 100 s."""
 import argparse, json, math, os, subprocess, sys, time
@@ -9,10 +9,10 @@ HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.dirname(os.pat
 
 
 def outside():
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); ap.add_argument("blend"); ap.add_argument("out"); ap.add_argument("scenes", nargs="*", default=["first"]); ap.add_argument("--size", default="1600x1000"); ap.add_argument("--no-lock", action="store_true"); a = ap.parse_args(); out = os.path.abspath(a.out); os.makedirs(out + "/user", exist_ok=True); env = {**os.environ, "BLENDER_USER_RESOURCES": out + "/user", "OUT": out + "/dist"}
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); ap.add_argument("blend"); ap.add_argument("out"); ap.add_argument("scenes", nargs="*", default=["first"]); ap.add_argument("--size", default="max", help="max, or for example 1400x850"); ap.add_argument("--no-lock", action="store_true"); a = ap.parse_args(); out = os.path.abspath(a.out); os.makedirs(out + "/user", exist_ok=True); env = {**os.environ, "BLENDER_USER_RESOURCES": out + "/user", "OUT": out + "/dist"}
     r = subprocess.run(["bash", REPO + "/addon/build_extension.sh", "--install"], env=env, capture_output=True, text=True)
     if r.returncode: sys.exit(r.stdout[-1500:] + r.stderr[-1500:])
-    w, h = a.size.split("x"); cmd = [BLENDER, "--no-window-focus", "--window-geometry", "40", "40", w, h, "--enable-event-simulate", os.path.abspath(a.blend), "--python", os.path.abspath(__file__), "--", out, *a.scenes]; lock = [] if a.no_lock else [sys.executable, REPO + "/roomtwin/gpulock.py", "--"]
+    size = ["--window-maximized"] if a.size == "max" else ["--window-geometry", "100", "100", *a.size.split("x")]; cmd = [BLENDER, "--no-window-focus", *size, "--enable-event-simulate", os.path.abspath(a.blend), "--python", os.path.abspath(__file__), "--", out, *a.scenes]; lock = [] if a.no_lock else [sys.executable, REPO + "/roomtwin/gpulock.py", "--"]
     p = subprocess.Popen(lock + cmd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace")
     for t in p.stdout:
         if t.startswith(("SEE", "Traceback", "  File", "[gpulock]")) or "rror" in t: print(t.rstrip(), flush=True)

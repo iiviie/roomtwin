@@ -10,7 +10,7 @@ now = {"score": None, "of": None, "exact": False, "error": None}      # the last
 notes, better = {}, {}      # one sentence per part of the panel; the last answer to "Improve this frame": {"of": shot, "at": key, "answer" | "error"}
 programs = []
 job = None                 # the long job that runs: {"what", "say", "part", "stop": function}
-_quick = _slow = None; _k = _base = _shown = _room = None; _moved = 0.; _asked = None; _late = []
+_quick = _slow = None; _k = _base = _shown = _room = None; _moved = 0.; _asked = _size = None; _late = []
 
 
 class Helper:
@@ -139,13 +139,17 @@ def tick():
 
 
 def _tick():
-    global _k, _base, _shown, _moved, _asked
+    global _k, _base, _shown, _moved, _asked, _size
     for h in (_quick, _slow):
         if h: h.poll()
     for p in list(programs): p.poll()
     sc = scene()
     if "rt_json" not in sc or bpy.app.is_job_running("RENDER"): return .5
     if _late: _late.pop(0)()
+    size = tuple((a.width, a.height, r.width) for a in w.screen.areas if a.type == "VIEW_3D" for r in a.regions if r.type == "UI") if (w := next(iter(bpy.context.window_manager.windows), None)) else None
+    if size != _size:      # the window or the sidebar has another size: the phone's picture is made to fit again, once it stays so
+        if _size: core.window.fit(sc, force=True)
+        _size = size
     k = state.key(sc); t = time.time()
     if sc.get("rt_shows") != _shown: _shown = sc.get("rt_shows"); _base = k; now["of"] = None
     if k != _k: _k = k; _moved = t; redraw()

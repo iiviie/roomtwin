@@ -37,11 +37,20 @@ def layout(sc):
     sc["rt_first_look"] = True; fit(sc, bpy.data.screens, True)
 
 
+def tools(on=None, win=None):
+    """Blender's own two bars of buttons above the view: shown? With on = True or False: show or hide them."""
+    L = [a.spaces[0] for w in ([win] if win else bpy.context.window_manager.windows) for a in w.screen.areas if a.type == "VIEW_3D"]
+    if on is not None:
+        for s in L: s.show_region_header = s.show_region_tool_header = on
+    return any(s.show_region_header for s in L)
+
+
 def maximise(w):
-    """One big 3D view. "Back to Previous" at the top of the window brings the other panels back."""
+    """One big 3D view without Blender's own buttons. "Back to Previous" at the top of the window brings the other panels back."""
     a = max((a for a in w.screen.areas if a.type == "VIEW_3D"), key=lambda a: a.width * a.height, default=None)
     if a and len(w.screen.areas) > 1:
         with bpy.context.temp_override(window=w, screen=w.screen, area=a): bpy.ops.screen.screen_full_area(use_hide_panels=False)
+    tools(False, w)
 
 
 def first_look(tries=40):

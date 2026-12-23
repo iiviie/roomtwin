@@ -136,7 +136,7 @@ class ROOM_OT_keep(Room, Operator):
         s = {k: v for k, v in s.items() if v is not None or k == "subject"}; s["exposure"] = round(sc.view_settings.exposure, 2); P = json.loads(sc.get("rt_presets", "{}")); P[name] = {**L, "name": name, "by": "me"}; sc["rt_presets"] = json.dumps(P)
         o = S.build_shot(s, bpy.data.collections["Shots"], 0); renumber(sc); sc.rt_when = s["when"]; sc.rt_kind = "all" if group else "look"
         if q["aspect"] in ("16:9", "9:16"): sc.rt_shape = q["aspect"]
-        show(ctx, o); self.report({"INFO"}, f"Kept as “{name}”. Double-click its name to call it something else"); return {"FINISHED"}
+        show(ctx, o); self.report({"INFO"}, f"Kept as “{name}”. Its name is at the top of “This frame”: click it to call it something else"); return {"FINISHED"}
 
 
 class ROOM_OT_back(Room, Operator):

@@ -1,5 +1,5 @@
 """What the "Room" tab shows, from what everybody needs at the top to what few need at the bottom, and what is drawn over the picture."""
-import json, math
+import json, math, re
 import blf, bpy
 from bpy.props import BoolProperty, EnumProperty, FloatProperty, IntProperty
 from bpy.types import Panel, UIList
@@ -63,13 +63,14 @@ def _follow(sc, v):
 
 
 PROPS = [
-    (bpy.types.Scene, "rt_shot_i", IntProperty(name="Shot", get=lambda s: s.get("rt_shot_index", 0), set=_pick, description="Click a shot to see it. Double-click its name to rename it")),
+    (bpy.types.Scene, "rt_shot_i", IntProperty(name="Shot", get=lambda s: s.get("rt_shot_index", 0), set=_pick, description="Click a shot to see it")),
     (bpy.types.Scene, "rt_when", _choose("rt_when_", WHEN)), (bpy.types.Scene, "rt_shape", _choose("rt_shape_", SHAPE)), (bpy.types.Scene, "rt_kind", _choose("rt_kind_", KIND)),
     (bpy.types.Scene, "rt_thirds", BoolProperty(name="Thirds", default=False, description="Lines that divide the picture in three. Eyes on the upper line are a safe start")),
     (bpy.types.Scene, "rt_idea", BoolProperty(name="The idea of this shot", default=False, description="Draws what carries this picture, for example the door that frames you")),
     (bpy.types.Scene, "rt_spiral", BoolProperty(name="Golden spiral", default=False, description="Pretty to look at. In studies people did not prefer pictures that follow it")), (bpy.types.Scene, "rt_spiral_flip", IntProperty(name="Turn it", min=0, max=3, default=0, description="Which corner the spiral winds into")),
-    (bpy.types.Scene, "rt_app_zones", BoolProperty(name="App buttons", default=True, description="Upright only: the parts of the picture that an app covers with its buttons and texts")),
+    (bpy.types.Scene, "rt_app_zones", BoolProperty(name="What the app covers", default=False, description="Upright only: the parts of the picture that an app covers with its buttons and texts")),
     (bpy.types.Scene, "rt_points", BoolProperty(name="Points on the picture", default=True, description="The points of what you see, in the corner of the picture")),
+    (bpy.types.Scene, "rt_tools", BoolProperty(name="Blender's own buttons", description="Shows or hides Blender's two bars of buttons above the picture. You do not need them for this panel", get=lambda s: core.window.tools(), set=lambda s, v: core.window.tools(v) and None)),
     (bpy.types.Scene, "rt_follow", BoolProperty(name="Mouse moves the phone", description="On: turning and zooming the view moves the phone. Off: you fly beside it and the phone stays where it is", get=lambda s: bool(getattr(_through(s), "lock_camera", False)), set=_follow)),
     (bpy.types.Camera, "rt_lens_ui", _enum("rt_lens", LENS, "1x", lambda c, v: _set_cam(c, lens=v), name="Lens")), (bpy.types.Camera, "rt_aspect_ui", _enum("rt_aspect", MORE_SHAPES, "16:9", lambda c, v: _set_cam(c, aspect=v), name="Shape")),
     (bpy.types.Object, "rt_cm", FloatProperty(name="Height", description="How high the lens is above the floor, in centimetres. Eye height is a good start: about 115 to 125 when you sit, 160 when you stand", min=5, max=280, step=100, precision=0, get=lambda o: 100 * o.location.z, set=lambda o, v: setattr(o.location, "z", v / 100))),
@@ -121,9 +122,14 @@ def working(ctx, layout, *what):
     r = layout.row(align=True); r.progress(factor=j["part"], text=j["say"]); r.operator("room.cancel", text="", icon="X"); return True
 
 
+def short(name):
+    """A planned name without what the buttons above the list say already."""
+    t = re.sub(r"( behind)?(, upright)?(, by day)?(?=$| \(\d+\)$)", "", re.sub(r"^(\d+ |Detail: (the )?)", "", name), count=1).replace(" standing by ", " by ").strip(); t = t[:1].upper() + t[1:]; return re.sub(r" and [^,]*$", "", t) if len(t) > 34 else t      # what does not fit would be cut out of the middle
+
+
 class ROOM_UL_shots(UIList):
     def draw_item(self, ctx, layout, data, o, icon, active_data, active_prop, index=0, flt_flag=0):
-        s = full(o).get("score"); r = layout.row(align=True); q = r.row(); q.scale_x = .32; q.label(text=f"{s:.0f}" if s is not None else "–"); r.prop(o, "name", text="", emboss=False)
+        s = full(o).get("score"); r = layout.row(align=True); q = r.row(); q.scale_x = .32; q.label(text=f"{s:.0f}" if s is not None else "–"); r.label(text=short(o.name))
 
     def draw_filter(self, ctx, layout): pass
 
@@ -164,6 +170,8 @@ class ROOM_PT_frame(P_, Panel):
     def draw(self, ctx):
         l, sc = self.layout, ctx.scene; o = sc.camera; q = full(o); r = live.now["score"]; plan = q.get("scores") if not live.changed() else None
         if o.get("rt_role") == "photo": say(ctx, l, f"You stand where photo {o.name} was taken.", "IMAGE_DATA"); l.operator("room.step", text="Back to the shots", icon="LOOP_BACK").d = 1; return
+        if q.get("by") == "me": l.prop(o, "name", text="")
+        else: say(ctx, l, o.name + ".")
         if getattr(ctx.region_data, "view_perspective", "CAMERA") != "CAMERA": say(ctx, l, "You are looking from beside the phone.", "INFO"); l.operator("room.through", icon="VIEW_CAMERA")
         if plan: r = {**(r or {"good": q.get("why", []), "fix": "", "bad": [], "rejected": None}), "score": q["score"], "scores": plan, **({"good": q["why"]} if q.get("why") else {})}
         if not r: say(ctx, l, "No points: nobody and nothing special is in this picture. Put yourself in it with “You”, “Me in the picture”." if not S.person() or S.person().hide_render else live.now["error"] or "Counting …"); l.operator("room.keep", icon="ADD"); return
@@ -249,7 +257,7 @@ class ROOM_PT_show(P_, Panel):
         if sc.rt_idea and idea: say(ctx, g, idea["why"], "BLANK1")
         g.prop(sc, "rt_app_zones"); r = g.row(); r.prop(sc, "rt_spiral")
         if sc.rt_spiral: r.prop(sc, "rt_spiral_flip")
-        l.prop(sc, "rt_tidy_ui", toggle=True, icon="BRUSH_DATA")
+        l.prop(sc, "rt_tidy_ui", toggle=True, icon="BRUSH_DATA"); l.prop(sc, "rt_tools")
         if core.has_photos():
             l.operator("room.photo", icon="IMAGE_DATA")
             if sc.camera.data.background_images: l.prop(sc.camera.data, "show_background_images", text="Photo over the view", toggle=True)
@@ -299,6 +307,7 @@ def draw_over():
     if sc.rt_idea and not live.changed_place():
         for g in (full(sc.camera).get("idea") or {}).get("guides", []):
             if g.get("label"): x, y = at(g["xy"][0][0], 1 - g["xy"][0][1]); blf.enable(0, blf.SHADOW); blf.shadow(0, 5, 0, 0, 0, .9); text(x + 6 * k, y - 16 * k, g["label"], 12 * k, (1, .84, .35)); blf.disable(0, blf.SHADOW)
+    if sc.rt_app_zones and sc.render.resolution_y > sc.render.resolution_x: text(at(0, .02)[0] + 12 * k, at(0, .02)[1], "covered by the app", 11 * k, (.8, .8, .8))
     r = live.now["score"]; q = full(sc.camera)
     if not sc.rt_points or sc.camera.get("rt_role") == "photo" or ctx.screen.is_animation_playing: return
     if not live.changed() and q.get("scores"): r = {"score": q["score"], "scores": q["scores"]}

@@ -23,7 +23,7 @@ def spiral(flip_x=False, flip_y=False, n=10):
 def shapes(portrait, eye_line=True, app_zones=True, golden_spiral=False, flip=(False, False), face=None):
     """-> list of (kind, points, rgba): 'line' polylines and 'rect' fills."""
     S = []
-    if app_zones and portrait: S += [("rect", z, (1, .25, .2, .16)) for z in APP_ZONES]
+    if app_zones and portrait: S += [("rect", z, (0, 0, 0, .6)) for z in APP_ZONES] + [("line", [(0, .86), (1, .86)], (1, 1, 1, .35)), ("line", [(1, .5), (.86, .5), (.86, .19), (0, .19)], (1, 1, 1, .35))]      # dark: colours that glow would change how the light looks
     if eye_line:
         S.append(("line", [(0, 1 - .34), (1, 1 - .34)], (.3, .9, 1, .9))); S.append(("rect", (0, 1 - .14, 1, 1 - .05), (.3, .9, 1, .10)))
     if golden_spiral: S.append(("line", spiral(*flip), (1, .8, .2, .9)))
