@@ -6,7 +6,7 @@ import math
 import numpy as np
 from .. import spec
 from . import words
-from .engine import RHO_KIND, UP, _flatten, _open_laptop, reflectance
+from .engine import RHO_KIND, UP, _flatten, _open_laptop, albedo, reflectance
 
 WEIGHTS = dict(level=.22, even=.16, glare=.14, clipping=.12, background=.1, colour=.1, softness=.08, direction=.08)
 ROUGH = {"plaster": .9, "wood_planks": .34, "laminate": .38, "plastic": .42, "paint": .45, "brushed_metal": .3, "glass": .1, "mirror": .1, "leatherette": .42, "tiles": .22}      # as the Blender materials; not listed = cloth, no shine
@@ -51,7 +51,7 @@ class Thing:
                 continue                                              # the lens is inside it: watch_out says so
             e = np.where(np.abs(e) < 1e-9, 1e-9, e); mid, half = -a / e, b[3:6] / np.abs(e); near = (mid - half).max(1); m = (near < (mid + half).min(1)) & (near > 1e-3) & (near < t)
             ax = (mid - half).argmax(1); q = K[i]; r = gloss(q.get("mat"), ROUGH_KIND.get(q["kind"], 0.))
-            put(m, near, -np.sign(e[np.arange(n), ax])[:, None] * X[ax], i, .8 if "mirror" in q.get("tags", ()) or q.get("mirror") else reflectance(q.get("mat"), RHO_KIND.get(q["kind"], .3)), SCREEN_ROUGH if q["kind"] in ("monitor", "laptop") else r)
+            put(m, near, -np.sign(e[np.arange(n), ax])[:, None] * X[ax], i, albedo(q), SCREEN_ROUGH if q["kind"] in ("monitor", "laptop") else r)
         self.t, self.P = t, o + t[:, None] * d + 1e-3 * self.N
 
     def _choose(self, J, hero, firmly):
@@ -175,7 +175,7 @@ def faults(s, m, S, w, entries, below=.75):
     say = {"level": f"{words.cap(t)} gets {'only ' if g['lux'] < 100 else ''}{words.num(g['lux'])} lux. The phone goes to {words.iso(g['iso'])} and the picture gets {words.grain(g['iso'])}.",
            "even": f"The light on {t} is uneven: the bright parts get {words.times(g['even_ev'])} times more than the dark parts.",
            "glare": f"{words.cap(words.the(who))} mirrors in {on}: a white shine lies over {words.num(100 * g['glare'])}% of {t}.",
-           "clipping": f"{words.cap(words.both(burnt)) if burnt else 'A bright patch'} {'are' if len(burnt) > 1 else 'is'} in the picture and pure white: {words.num(100 * g['clip'])}% of it is burnt out.",
+           "clipping": f"{words.cap(words.both(burnt)) if burnt else 'A bright patch'} {'are' if len(burnt) > 1 or words.both(burnt).endswith('s') else 'is'} in the picture and pure white: {words.num(100 * g['clip'])}% of it is burnt out.",
            "background": f"What is around {t} gets {words.times(g['bg_ev'])} times more light than {t}, so eyes go there first." if g["bg_ev"] > 0 else f"What is around {t} gets {words.times(g['bg_ev'])} times less light and turns black.",
            "colour": f"Two colours of light mix on {t}: {words.the(entries[warm])} is {words.hue(1e6 / S['mired'][warm])}, {words.the(entries[cool])} is {words.hue(1e6 / S['mired'][cool])}." if warm != cool else f"The colour of the light changes across {t}.",
            "softness": f"{words.cap(words.the(entries[lit[0]]))} looks small from {t}, so {'hands and things throw' if T.hands else 'it gets'} hard-edged shadows.",

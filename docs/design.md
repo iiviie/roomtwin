@@ -22,12 +22,12 @@ crosses between parts. Add a kind or a field there first, with a test.
 | field | content |
 |---|---|
 | `room` | `polygon_xz`, `height`, `openings[] {wall, kind, s0, s1, y0, y1, ...}`, `wall_mat`, `wall_mats{"i"}`, `floor_mat`, `ceiling_mat`, `floor_dir_deg`, `skirting` |
-| `objects[]` | `id, kind, pos, yaw_deg, size [w,h,d], mat, on` + options of the kind. Optional: `sessions {"A": {pos, yaw_deg}}`, `movable`, `tidy: "remove"` (clothes, clutter), `tags`, `boxes`, `mesh` (path relative to room.json, kind `mesh`), `source`, `sigma`, `evidence` |
-| `tags` | what the frame score must know: `text`, `screen_on`, `face`, `laundry`, `unmade_bed`, `open_wardrobe`, `plant`, `books`, `mirror`, `frame` (door, window, alcove, picture) |
+| `objects[]` | `id, kind, pos, yaw_deg, size [w,h,d], mat, on` + options of the kind. Optional: `sessions {"A": {pos, yaw_deg}}`, `movable`, `tidy: "remove"` (clothes, clutter), `tags`, `boxes`, `mesh` (path relative to room.json: a measured shape; `kind` still says what the thing is, or `mesh` when it is nothing we have a word for), `source`, `sigma`, `evidence` |
+| `tags` | what the frame score must know: `text` (large enough to read in a picture: a poster, a label; not handwriting on small notes), `screen_on`, `face`, `laundry`, `unmade_bed`, `open_wardrobe`, `plant`, `books`, `mirror`, `frame` (door, window, alcove, picture), `seat` (a chair whose shape is a mesh: somebody can sit there, `seat_h` high) |
 | `lights[]` | `id, kind, pos, yaw_deg, lumens, cct, on, movable, owned` + options: `size`, `tilt_deg`, `height_range` (stand), `sigma_lumens` when known |
 | `light_presets{}` | `name: {lights: {id: {on, lumens, cct, pos?, yaw_deg?, tilt_deg?, size?, hide?, covered?} or {nits} for a screen}, add?: [lamps that exist only in this preset], wb, exposure?, score, why[]}`. `spec.with_preset(J, name)` gives the room as the preset leaves it: show and score presets through it |
 | `subject` | `pos, yaw_deg, pose (standing, seated, talking), height, seat_h, hidden`; from `find_shots` also `seat` (id of what the person sits on) |
-| `shots[]` | `name, pos, look_at, lens, aspect, preset, subject, shot (CU, MCU, MS, WS, BROLL), score, why[] , fix[], terms{}`; from `find_shots` also `steady` (average score when phone and person end up a little off), `how[]` (steps to set it up), a last `why` line that starts with "but" (what you give up; only when `fix` is empty), `phone {height_cm, distance_m, tilt_deg, support}`, `moves {chair id: {pos, yaw_deg} or {absent: true}}` (what to move first; a renderer must do the same), `look: "away"` (looking past the phone was wished), `hero` (BROLL: the id of the thing shown, or `on:<id>` for the things on it; `subject` is then null) |
+| `shots[]` | `name, pos, look_at, lens, aspect, preset, subject, shot (CU, MCU, MS, WS, BROLL), score, why[] , fix[], terms{}`; from `find_shots` also `steady` (average score when phone and person end up a little off), `how[]` (steps to set it up), a last `why` line that starts with "but" (what you give up; only when `fix` is empty), `phone {height_cm, distance_m, tilt_deg, support}`, `moves {chair id: {pos, yaw_deg} or {absent: true}}` (what to move first; a renderer must do the same), `look: "away"` (looking past the phone was wished), `hero` (BROLL: the id of the thing shown, or `on:<id>` for the things on it; `subject` is then null). From `direct.plan`: `exposure`, `scores {frame, light}`, `dress []`, `idea {name, why, guides[]}`, `steps[]`, `but`, `group (talk, desk, wide, detail)`, `when`, `by: "direct"`; [direct.md](direct.md) says what they mean |
 | `phone` | `lenses {"1x": mm_eq}`, `video_crop`, `tripod_m` (free floor a tripod needs around it, default .35) |
 
 Conventions: metres, y up, yaw 0 faces +z, `pos` = centre of the footprint at the underside (exceptions: `spec.MOUNTED`), all `points` in room
@@ -62,8 +62,15 @@ score_view(J, view) -> {"total": 0..100, "terms": {name: 0..1}, "why": [str], "f
 advise(J, view, when=None) -> {"about", "verdict", "now": {...}, "ladder": [{"step", "score", "lux", "why": [str], "what_to_do": [str], "sure", "preset": {...}}]}
 apply(J, advice) -> room.json with one preset per step ("<shot>, night: <step>"); nothing that was there changes
 score_light(J, view, preset) -> {"total", "terms", "why", "fix"}
+# direct: frame, light and clearing up decided together
+plan(J, group=None, when="night", aspect="16:9", k=6, wish=None) -> {"shots": [...], "light_presets": {...}, "note"};  write(J, plan) -> J
+improve(J, view, when) -> {"now": {"score", "scores", "good", "bad"}, "changes": [{"kind", "say", "gain", "score"}], "shots": [improved], "light_presets", "note"}
+rate(J, view) -> {"score", "scores": {"frame", "light"}, "good": [str], "bad": [str], "fix", "rejected", "lux", "shot"}      THE number of a view: panel, browser page and plan all use it; under 0.1 s, needs no numba
+advise(J, view, when) -> as light.advise, plus "points" per step: the whole picture, frame and light, with that set-up. Set-ups that would spoil the picture are left out
+keep(path, shots, presets) -> J     frames somebody kept in Blender ("by": "me") go into room.json and parts/zz_mine.json
 # blend (inside Blender)
 blend.build(J) -> {id: object};  blend.render(...);  blend.export_glb(path)
+blend.state.room(scene), .view(scene), .light(scene)      the open file read back as room.json, camera and light set-up, with everything people have moved in it
 ```
 
 `score_view` works on small buffers (object id, depth, luminance) drawn from `spec.boxes`; Blender-side checks may feed it real id and depth
@@ -76,10 +83,12 @@ roomtwin new photos/ --out rooms/x        cameras, scale, shell, depth         (
 roomtwin scale rooms/x --known "desk width=1.20"     corrects the size of everything, at any time
 roomtwin wall rooms/x 2 --move 0.12       corrects one wall by hand
 roomtwin objects rooms/x                  keypoint tasks → answers → fit → room.json      (a Claude session answers the tasks, or a click page)
-roomtwin blend rooms/x                    room.blend + room.glb
-roomtwin shots rooms/x                    finds shots, writes them into room.json and the .blend, prints reasons
-roomtwin light rooms/x                    light advice
-roomtwin build photos/ --out rooms/x      all of the above
+roomtwin shots rooms/x                    plans complete shots with their light (evening and day, sideways and upright), writes them into room.json, prints them
+roomtwin blend rooms/x                    room.blend + room.glb; frames kept in the old file come along
+roomtwin pictures rooms/x                 every shot as a finished picture, and a sheet
+roomtwin view rooms/x                     the room in the browser (--phone: also in the same Wi-Fi)
+roomtwin light rooms/x --shot 1           explains the light of one shot; changes nothing
+roomtwin build photos/ --out rooms/x      new, objects, shots, blend
 roomtwin status rooms/x; roomtwin doctor  what is there and what is missing
 ```
 

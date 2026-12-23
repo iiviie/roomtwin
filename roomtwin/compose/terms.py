@@ -10,28 +10,40 @@ import numpy as np
 from ._jit import jit
 
 NAMES = ("size", "eyeline", "place_x", "lookroom", "distance", "elevation", "stretch", "verticals", "crop", "facing",
-         "clear", "front", "separation", "gap", "merger", "clutter_ring", "clutter", "rivals", "layers", "lines", "frame_in", "balance", "setting", "light")
-SIZE, EYELINE, PLACE_X, LOOKROOM, DISTANCE, ELEVATION, STRETCH, VERTICALS, CROP, FACING, CLEAR, FRONT, SEPARATION, GAP, MERGER, CLUTTER_RING, CLUTTER, RIVALS, LAYERS, LINES, \
-    FRAME_IN, BALANCE, SETTING, LIGHT = range(24)
-NT, ARITH = 24, 10
+         "clear", "front", "separation", "gap", "merger", "clutter_ring", "clutter", "rivals", "balance", "light", "tidy", "setting", "lamps", "layers", "lines", "frame_in", "third", "calm")
+SIZE, EYELINE, PLACE_X, LOOKROOM, DISTANCE, ELEVATION, STRETCH, VERTICALS, CROP, FACING, CLEAR, FRONT, SEPARATION, GAP, MERGER, CLUTTER_RING, CLUTTER, RIVALS, BALANCE, LIGHT, TIDY, \
+    SETTING, LAMPS, LAYERS, LINES, FRAME_IN, THIRD, CALM = range(28)
+NT, ARITH, IDEA0 = 28, 10, 21                      # 0..9 need no picture, 10..20 are faults a picture can have, 21..27 are ideas that can carry it
 SHOTS = ("CU", "MCU", "MS", "WS", "BROLL")        # BROLL: no person; the "head" is then the whole hero object
 BROLL = 4
 #                        head (or hero) height / frame height: low edge, plateau, high edge
 SHOT = np.array([(.36, .42, .58, .72), (.21, .26, .36, .44), (.13, .165, .235, .29), (.05, .075, .125, .17), (.18, .34, .66, .90)])
 #                        eye height (hero centre) below the top edge
 EYES = np.array([(.22, .34, .42, .62), (.13, .28, .39, .62), (.10, .27, .39, .62), (.08, .24, .38, .62), (.22, .42, .62, .80)])
-WEIGHTS = np.array([     # size eye  plcx look dist elev strc vert crop face clr  frnt sep  gap  merg ring clut rivl layr line fram bal  sett lght
-    (.08, .12, .10, .05, .12, .09, .03, .01, .00, .08, .05, .04, .12, .03, .10, .08, .02, .03, .00, .00, .00, .02, .04, .03),
-    (.08, .12, .10, .05, .10, .08, .03, .04, .00, .08, .06, .04, .11, .06, .09, .07, .04, .04, .01, .01, .01, .02, .10, .03),
-    (.08, .10, .08, .04, .04, .05, .03, .07, .05, .07, .06, .05, .10, .07, .07, .05, .07, .06, .04, .03, .03, .03, .10, .03),
-    (.08, .05, .06, .03, .04, .04, .02, .12, .07, .06, .05, .05, .10, .05, .05, .03, .09, .06, .10, .08, .06, .05, .10, .03),
-    (.12, .08, .12, .00, .00, .08, .04, .10, .00, .00, .16, .05, .10, .00, .00, .00, .08, .10, .08, .04, .00, .04, .00, .03)])
-CRITICAL = np.array([1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 0, 0, 0, 0, 0, 1], bool) & (WEIGHTS >= .03)       # one of these being bad sinks the shot
+WEIGHTS = np.array([     # size eye  plcx look dist elev strc vert crop face clr  frnt sep  gap  merg ring clut rivl bal  lght tidy
+    (.08, .12, .10, .05, .12, .09, .03, .01, .00, .08, .05, .04, .12, .03, .10, .08, .02, .03, .02, .03, .04),
+    (.08, .12, .10, .05, .10, .08, .03, .04, .00, .08, .06, .04, .11, .06, .09, .07, .04, .04, .02, .03, .06),
+    (.08, .10, .08, .04, .04, .05, .03, .07, .05, .07, .06, .05, .10, .07, .07, .05, .07, .06, .03, .03, .07),
+    (.08, .05, .06, .03, .04, .04, .02, .12, .07, .06, .05, .05, .10, .05, .05, .03, .09, .06, .05, .03, .08),
+    (.12, .08, .12, .00, .00, .08, .04, .10, .00, .00, .16, .05, .10, .00, .00, .00, .08, .10, .04, .03, .06)])
+WEIGHTS = np.hstack([WEIGHTS, np.zeros((5, NT - IDEA0))])
+REST = np.array([.0, .07, .13, .26, .06])          # weight that always counts as good: the ideas once were terms like the others, and without their share every fault would cost more than the checks were made with
+# How far one idea alone carries a picture (0..1). A frame without a fault is only correct; one good idea makes it worth looking at, and a second one adds less than the first:
+# interest = 1 - product of (1 - worth x strength). docs/compose.md says what is known about each: the setting is measured (people rate shelves and plants behind a speaker higher), the
+# frame in a frame, layers and small lamps are the craft's word, being centred before something calm is safe but never exciting.
+IDEA = np.array([        # sett lamp layr line fram thrd calm
+    (.35, .30, .00, .00, .20, .15, .45),
+    (.50, .50, .25, .20, .45, .25, .30),
+    (.45, .50, .40, .30, .45, .25, .20),
+    (.40, .45, .50, .45, .50, .20, .15),
+    (.30, .60, .45, .35, .00, .20, .35)])
+STAKE = .18                                        # what a picture without any idea loses at most. It has to stay below what a clear fault costs (tests/compose/test_sanity.py: every faultless frame beats every faulty one)
+FULL = .85                                         # interest from which on more ideas add nothing: two strong ones
+CRITICAL = np.array([1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 0, 1, 1] + [0] * (NT - IDEA0), bool) & (WEIGHTS >= .03)       # one of these being bad sinks the shot
 CRITICAL[3, VERTICALS] = True                      # a wide shot is about the room: walls that fall over ruin it
 # how good a term usually is in a decent shot: a reason that is true of every shot says nothing about this one
 USUAL = dict(size=.9, eyeline=.95, place_x=.95, lookroom=.8, distance=.93, elevation=.95, stretch=.95, verticals=.75, crop=.95, facing=.97, clear=.95, front=.95, separation=.93, gap=.75, merger=.75, clutter_ring=.9,
-             clutter=.75, rivals=.85, layers=.6, lines=.55, frame_in=.45, balance=.75, setting=.45, light=.98)
-BONUS = ("lines", "layers", "frame_in", "setting")           # their absence is never reported as a fault
+             clutter=.75, rivals=.85, balance=.75, light=.98, tidy=.95, setting=.35, lamps=.15, layers=.4, lines=.4, frame_in=.1, third=.2, calm=.3)
 
 (HIDDEN, EDGE_SIDE, EDGE_TOP, EDGE_BOTTOM, WRONG_SIZE, TOO_CLOSE, ROLLED, STEEP, FOREGROUND, BACK) = (1 << i for i in range(10))
 REASONS = {HIDDEN: "something blocks {the face}", EDGE_SIDE: "{the head} leaves the frame at the side", EDGE_TOP: "the top of {the head} is cut off",
@@ -87,7 +99,7 @@ def grade(raw, col, tall, T, n):
     T[VERTICALS] = trap(raw[VERTICALS], -2., -1., 2., 9.) if col < 3 else .3 + .7 * trap(raw[VERTICALS], -2., -1., 2., 14.) if col == 3 else trap(raw[VERTICALS], -2., -1., 4., 24.)
     # where the lower edge cuts the legs, in metres above the floor of a 1.75 m person: feet or knees just cut off look like a mistake, the shin between them is
     # half a mistake. Below 0 the shoes are in, above .6 the cut is at the thigh or the lap
-    c = raw[CROP]; T[CROP] = 1 - .75 * max(trap(c, -.06, .03, .26, .36), trap(c, .38, .44, .54, .62) if c < 9 else 0., .67 * trap(c, -.06, .03, .54, .62) if c < 9 else 0.)
+    c = raw[CROP]; T[CROP] = 1 - .75 * max(trap(c, -.08, .05, .23, .37), trap(c, .37, .46, .52, .64) if c < 9 else 0., .67 * trap(c, -.08, .05, .52, .64) if c < 9 else 0.)
     # degrees between the way the person faces and the phone. -1: looking away is wanted
     T[FACING] = trap(raw[FACING], -2., -1., 35., 80.) if col < 2 else trap(raw[FACING], -2., -1., 42., 100.)
     if n <= ARITH:
@@ -101,27 +113,40 @@ def grade(raw, col, tall, T, n):
     c = raw[CLUTTER]
     T[CLUTTER] = .7 + .3 * trap(c, -1e-9, .012, 98., 99.) if c < .012 else trap(c, -2., -1., .06, .16)
     T[RIVALS] = trap(raw[RIVALS], -2., -1., .06, .60)
-    T[LAYERS] = .4 + .6 * raw[LAYERS]
-    T[LINES] = .45 + .55 * trap(raw[LINES], .10, .35, 98., 99.)
-    T[FRAME_IN] = .5 + .5 * raw[FRAME_IN]
     T[BALANCE] = bell(raw[BALANCE], 0., 0., .12)
-    T[SETTING] = .3 + .7 * raw[SETTING]
     T[LIGHT] = trap(math.log2(max(raw[LIGHT], .1)), DARK[0], DARK[1], 98., 99.)
+    T[TIDY] = 1 - .85 * trap(raw[TIDY], .10, .9, 98., 99.)
+    # ideas: how strong each is, 0 = not there
+    T[SETTING] = raw[SETTING]; T[LAMPS] = raw[LAMPS]; T[FRAME_IN] = raw[FRAME_IN]
+    T[LAYERS] = trap(raw[LAYERS], .60, .97, 98., 99.) * T[CLEAR] * T[FRONT] * (.35 + .65 * min(1., raw[SETTING] + raw[LAMPS]))      # depth needs somewhere to go: with a bare wall at the far end the thing in front only gets in the way. What stands before you is no layer. middle and far ground are nearly always there; the idea is that something near completes them
+    T[LINES] = trap(raw[LINES], .10, .38, 98., 99.)
+    T[THIRD] = raw[THIRD] * trap(off, .05, .10, .18, .26)                      # what balances you on the other side, and you off the middle
+    T[CALM] = trap(off, -2., -1., .04, .11) * trap(raw[CLUTTER], -2., -1., .02, .06) * T[TIDY] * trap(raw[RIVALS], -2., -1., .04, .2)
+
+
+@jit
+def interest(T, col):
+    """0..1: does an idea carry the picture? The strongest counts most, every further one adds less."""
+    q = 1.
+    for k in range(NT - IDEA0): q *= 1 - IDEA[col, k] * T[IDEA0 + k]
+    return min(1., (1 - q) / FULL)
 
 
 @jit
 def total(T, raw, col, bound):
-    """0..100. bound: count every term that needs a picture as perfect, which gives an upper limit."""
-    s = w = 0.; worst = 1.
-    for i in range(NT):
+    """0..100: how free of faults the picture is, times what its ideas make of it. An idea counts only as far as no fault spoils it: nobody sees the
+    fine lamp behind somebody whose head sprouts a pole. bound: count every term that needs a picture as perfect, which gives an upper limit."""
+    s = w = REST[col]; worst = spoilt = 1.                  # spoilt leaves out three faults that come and go within a centimetre or half a degree: they cost enough as the worst term
+    for i in range(IDEA0):
         wi = WEIGHTS[col, i]
         if wi == 0 or (i == LOOKROOM and raw[LOOKROOM] < 0):
             continue
         t = 1. if bound and i >= ARITH else T[i]
         s += wi * t; w += wi
-        if CRITICAL[col, i] and t < worst:
-            worst = t
-    return 100 * (.7 * s / w + .3 * worst)
+        if CRITICAL[col, i]:
+            worst = min(worst, t)
+            if i != MERGER and i != CROP and i != PLACE_X: spoilt = min(spoilt, t)
+    return 100 * (.7 * s / w + .3 * worst) * (1. if bound else 1 - STAKE * (1 - spoilt * interest(T, col)))
 
 
 @jit
@@ -151,6 +176,11 @@ def turn_words(r):
     return f"turn about {5 * round(abs(r.get('looks', 0)) / 5)} degrees to your {'right' if r.get('looks', 0) > 0 else 'left'}"
 
 
+def listed(names):
+    """"desk lamp and the fairy lights and the ..." -> "the desk lamp, the fairy lights and the ..."."""
+    L = ["the " + n for n in names.split(" and the ")]; return " and ".join([", ".join(L[:-1])] * (len(L) > 1) + L[-1:])
+
+
 def many(name):
     """"the notes are", "the mattress is"."""
     return name.endswith("s") and not name.endswith("ss")
@@ -169,8 +199,11 @@ GOOD = {
     "clear": lambda r: "nothing stands in front of you", "front": lambda r: "nothing big stands near the lens", "light": lambda r: "there is enough light on your face", "separation": lambda r: "you stand out clearly from what is behind you",
     "gap": lambda r: f"about {r['gap']:.1f} m of air behind you gives depth", "merger": lambda r: "your head is clear of every edge behind it", "clutter_ring": lambda r: "it is calm around your face",
     "clutter": lambda r: "the background has some life without being busy", "rivals": lambda r: "nothing bright or readable competes with your face",
-    "layers": lambda r: "there is something near, in the middle and far away", "lines": lambda r: "lines in the room lead to you", "frame_in": lambda r: f"the {r.get('frame_name', 'opening')} behind you works as a frame",
-    "balance": lambda r: "left and right feel evenly weighted", "setting": lambda r: f"the {r.get('nice', 'background')} give{'' if many(r.get('nice', '')) else 's'} the background some character"}
+    "layers": lambda r: "there is something near, in the middle and far away", "lines": lambda r: "lines in the room lead to you", "frame_in": lambda r: f"the edge of the {r['frame_name']} frames you from the side" if r.get("frame_side") else f"the {r.get('frame_name', 'opening')} behind you works as a frame",
+    "balance": lambda r: "left and right feel evenly weighted", "tidy": lambda r: "nothing untidy is in the picture",
+    "setting": lambda r: f"the {r.get('nice', 'background')} give{'' if many(r.get('nice', '')) else 's'} the background some character",
+    "lamps": lambda r: f"{listed(r.get('lamp_names', 'small lamp'))} {'are' if many(r.get('lamp_names', '')) or ' and the ' in r.get('lamp_names', '') else 'is'} on behind you: small warm lights give the room depth", "third": lambda r: f"you stand a little to one side and {('the ' + r['nice']) if r.get('nice') else 'the room'} fill{'' if many(r.get('nice', '')) else 's'} the other",
+    "calm": lambda r: "you are in the middle of a calm background: nothing pulls the eye away"}
 BAD = {
     "size": lambda r: f"you are too {'small' if r['small'] else 'large'} for this shot: {'move the phone closer or use a longer lens' if r['small'] else 'move the phone back or use a wider lens'}",
     "eyeline": lambda r: f"your eyes sit {_pct(r['eyeline'])} of the way down: tilt the phone {'down' if r['eyeline'] > .4 else 'up'} until they are about a third from the top",
@@ -188,34 +221,34 @@ BAD = {
     "light": lambda r: f"too dark with these lights: only about {max(1, round(r['light']))} lux on your face, a phone needs 60 or more for a clean picture",
     "separation": lambda r: "you blend into what is behind you: put more light on yourself, darken the background or wear another colour",
     "gap": lambda r: f"only {max(0, r['gap']):.1f} m between you and what is behind you: move away from it",
-    "merger": lambda r: "busy: several things touch the outline of your head: clear them away or choose another direction" if r.get("merge") == "many" else f"{r.get('behind', 'an edge')} {dict(top='seems to grow out of your head', side='draws a line through your head or neck').get(r.get('merge'), 'touches the outline of your head')}: shift the phone or yourself 10 to 20 cm sideways",
+    "merger": lambda r: "busy: several things touch the outline of your head: clear them away or choose another direction" if r.get("merge") == "many" else f"{r.get('behind', 'an edge')} {dict(top=('seems', 'seem'), side=('draws', 'draw')).get(r.get('merge'), ('touches', 'touch'))[many(r.get('behind', ''))]}{dict(top=' to grow out of your head', side=' a line through your head or neck').get(r.get('merge'), ' the outline of your head')}: shift the phone or yourself 10 to 20 cm sideways",
     "clutter_ring": lambda r: "busy detail right around your face: clear it or shift the phone sideways", "clutter": lambda r: "the background is busy: take things away or choose another direction",
     "rivals": lambda r: f"the phone shows in the {r['mirror']}: move it {cm(r['mirror_move'])} sideways" if r.get("mirror") else f"{r.get('rival', 'something bright')} competes with your face: {r.get('rival_fix', 'turn it off, remove it or keep it out of the frame')}", "balance": lambda r: "all the weight is on one side",
-    "layers": lambda r: "the picture is flat", "lines": lambda r: "no lines lead to you", "frame_in": lambda r: "nothing frames you", "setting": lambda r: "nothing behind you says anything about you"}
+    "tidy": lambda r: f"{r.get('mess', 'the clutter')} in the picture looks untidy: {r.get('mess_fix', 'take it away or turn the phone')}"}
 HERO_GOOD = {"size": "it fills the frame well", "eyeline": "it sits at a natural height", "place_x": "it sits between the middle and the third line", "elevation": "a natural camera height for it",
              "stretch": "the lens does not stretch it", "clear": "you see all of it", "front": "nothing big stands near the lens", "separation": "it stands out from what is behind it", "clutter": "the rest of the picture is calm",
-             "verticals": "walls and edges stand upright", "rivals": "nothing brighter competes with it", "lines": "lines in the room lead to it", "layers": "there is something near, in the middle and far away"}
+             "verticals": "walls and edges stand upright", "rivals": "nothing brighter competes with it", "lines": "lines in the room lead to it", "layers": "there is something near, in the middle and far away", "tidy": "nothing untidy is in the picture", "lamps": "a small lamp that is on gives it warmth and depth", "setting": "the things around it tell something", "third": "it sits to one side and something else fills the other", "calm": "nothing else asks for attention"}
 HERO_BAD = {"size": "it is the wrong size: change the distance or the lens", "eyeline": "it sits too high or too low: tilt the phone", "place_x": "it is too close to the side: turn the phone",
             "elevation": "strange camera height for it: aim for level to slightly above", "stretch": "it is near the edge of a wide lens and gets stretched", "clear": "it is cut off or hidden: move the phone", "front": "something large stands close to the lens: move it away", "light": "too dark with these lights for a clean picture",
             "separation": "it blends into what is behind it: light it or change the direction", "clutter": "too many other things in the picture", "verticals": "edges lean: tilt less",
-            "rivals": "something brighter or readable competes with it"}
+            "rivals": "something brighter or readable competes with it", "tidy": "something untidy is in the picture: take it away"}
 
 
 def explain(T, raw, r, col, n=3):
     """(why, fix) sentences. A reason needs a score above .8, and at most one is about plain placement: a solved frame always has that, so it
     says nothing about this one. A fix is ordered by the points it would give back; under 1.5 points it is not worth a sentence."""
-    r = dict(r, covered=r.get("covered", r["clear"])); w = WEIGHTS[col]; now = total(T, raw, col, False); why, fix = [], []
+    r = dict(r, covered=r.get("covered", r["clear"])); w = np.r_[WEIGHTS[col, :IDEA0], .2 * IDEA[col]]; now = total(T, raw, col, False); why, fix = [], []
     used = [i for i in range(NT) if w[i] > 0 and not (i == LOOKROOM and raw[LOOKROOM] < 0)]
     good = {k: (lambda r, s=s: s) for k, s in HERO_GOOD.items()} if col == BROLL else GOOD
     bad = {k: (lambda r, s=s: s) for k, s in HERO_BAD.items()} if col == BROLL else BAD
     placed = 0
     for i in sorted(used, key=lambda i: -w[i] * (T[i] - USUAL[NAMES[i]])):
         plain = i in (SIZE, EYELINE, PLACE_X, LOOKROOM, DISTANCE, STRETCH, ELEVATION, CROP, FACING, CLEAR, FRONT, LIGHT)
-        if T[i] > (.97 if i == MERGER else .8) and NAMES[i] in good and len(why) < n and not (plain and placed):
+        if T[i] > (.97 if i == MERGER else .55 if i >= IDEA0 else .8) and NAMES[i] in good and len(why) < n and not (plain and placed):
             why.append(good[NAMES[i]](r)); placed += plain
     gain = []
     for i in used:
-        if T[i] < .75 and w[i] >= .03 and NAMES[i] not in BONUS and NAMES[i] in bad:
+        if i < IDEA0 and T[i] < .75 and w[i] >= .03 and NAMES[i] in bad:
             U = np.array(T, float); U[i] = 1.; gain.append((total(U, raw, col, False) - now, i))
     for g, i in sorted(gain, reverse=True)[:n]:
         if g > 1.5: fix.append(bad[NAMES[i]](r))

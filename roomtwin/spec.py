@@ -59,6 +59,14 @@ def support(o):
     return o.get("stands_on") or (o["on"] if isinstance(o.get("on"), str) else None)
 
 
+SEATS = ("office_chair", "chair", "stool")
+
+
+def is_seat(o):
+    """A seat somebody can carry around: a chair by its kind, by the tag "seat", or a scanned one (kind "mesh") that says how high one sits on it."""
+    return o["kind"] in SEATS or "seat" in o.get("tags", ()) or (o["kind"] == "mesh" and "seat_h" in o)
+
+
 def lit(lamp):
     """Is the lamp switched on (when no light preset says otherwise)?"""
     return lamp["on"] if isinstance(lamp.get("on"), bool) else True
@@ -123,6 +131,69 @@ def for_session(J, session=None, tidy=False):
     return J
 
 
+def glass(o):
+    """The mirror on a thing as (x0, y0, x1, y1) in metres from the middle of its underside, None without one. A wardrobe with a mirror on its door is not a mirror as a whole."""
+    m = o.get("mirror"); m = m.get("rect") if isinstance(m, dict) else m
+    if isinstance(m, (list, tuple)): return tuple(float(v) for v in m)
+    if not (m or "mirror" in o.get("tags", [])): return None
+    w, h, _ = size_of(o); return -w / 2, 0., w / 2, h
+
+
+def glass_at(o):
+    """Where that mirror is in the room: (its middle [x, y, z], yaw_deg, half width, half height), None without one. A wardrobe door that stands open ("ajar": {door: degrees}) turns its mirror with it: five
+    degrees move what one sees in it by ten."""
+    g = glass(o)
+    if not g: return None
+    w, _, d = size_of(o); x, z, turn = (g[0] + g[2]) / 2, d / 2, 0.
+    if o.get("ajar") and o.get("doors"):
+        n = o["doors"]; k = max(0, min(n - 1, int((x + w / 2) / (w / n)))); right = k % 2 == 1 or (n % 2 == 1 and k == n - 1); turn = (1 if right else -1) * float(o["ajar"].get(str(k), 0)); hinge = -w / 2 + w / n * (k + right); dx, dz = yaw_xz(turn, x - hinge, 0.); x, z = hinge + dx, z + dz
+    dx, dz = yaw_xz(o.get("yaw_deg", 0.), x, z); return [o["pos"][0] + dx, o["pos"][1] + (g[1] + g[3]) / 2, o["pos"][2] + dz], o.get("yaw_deg", 0.) + turn, (g[2] - g[0]) / 2, (g[3] - g[1]) / 2
+
+
+def riders(J, i):
+    """Ids of thing i and of everything that stands on it, directly or on something else."""
+    out, more = [i], True
+    while more:
+        more = [o["id"] for o in J.get("objects", []) + J.get("lights", []) if support(o) in out and o["id"] not in out]; out += more
+    return out
+
+
+def shift(J, i, pos, yaw_deg=None):
+    """Put thing i somewhere else (J is changed); what stands on it goes along."""
+    go = set(riders(J, i)); L = [o for o in J.get("objects", []) + J.get("lights", []) if o["id"] in go]; o = next(o for o in L if o["id"] == i); (x, y, z), turn = o["pos"], 0. if yaw_deg is None else yaw_deg - o.get("yaw_deg", 0.)
+    at = lambda p: (lambda q: [pos[0] + q[0], p[1] + pos[1] - y, pos[2] + q[1]])(yaw_xz(turn, p[0] - x, p[2] - z))
+    for q in L:
+        q["pos"] = at(q["pos"]); q["yaw_deg"] = q.get("yaw_deg", 0.) + turn
+        if "points" in q: q["points"] = [at(p) for p in q["points"]]
+        if "heaps" in q: q["heaps"] = [{**h, "pos": at(h["pos"])} for h in q["heaps"]]
+
+
+def with_dress(J, dress):
+    """Copy of J after the clearing up a shot asks for, THE meaning of a shot's "dress": [{"id", "do": "take_away"} or {"id", "do": "move", "pos", "yaw_deg"?}]. A
+    thing takes along what stands on it. A shot's "moves" (the chair) means the same: {id: {"pos", "yaw_deg"} or {"absent": true}}."""
+    J = copy.deepcopy(J); known = {o["id"] for o in J.get("objects", []) + J.get("lights", [])}
+    if isinstance(dress, dict): dress = [{"id": i, "do": "take_away" if m.get("absent") else "move", **m} for i, m in dress.items()]
+    for d in dress or ():
+        if d["id"] not in known: continue
+        if d["do"] == "move": shift(J, d["id"], d["pos"], d.get("yaw_deg"))
+        else:
+            gone = set(riders(J, d["id"]))
+            for k in ("objects", "lights"): J[k] = [o for o in J.get(k, []) if o["id"] not in gone]
+    return J
+
+
+def by_hand(J, by="direct"):
+    """Copy of J without the shots and light presets that a planner wrote into it (both carry "by")."""
+    J = copy.deepcopy(J); J["shots"] = [s for s in J.get("shots", []) if s.get("by") != by]; J["light_presets"] = {n: p for n, p in J.get("light_presets", {}).items() if p.get("by") != by}
+    if J.get("start_preset") not in J["light_presets"]: J.pop("start_preset", None)
+    return J
+
+
+def in_order(shots):
+    """The shots as a list for people: the planned ones first (they are the answer), then the views somebody made by hand."""
+    return sorted(shots, key=lambda s: s.get("by") != "direct")
+
+
 PRESET_SETS = ("pos", "yaw_deg", "tilt_deg", "size", "lumens", "cct", "covered")   # what a light preset may change about a lamp
 SCREEN_NITS = 120.                                                                # a screen that is on, when nobody gave its brightness
 
@@ -132,6 +203,8 @@ def lamp_in(o, state):
     if state.get("hide"):
         return None
     out = {**o, **{k: state[k] for k in PRESET_SETS if k in state}, "on": bool(state.get("on", False))}; out.pop("stands_on", None)
+    if "pos" in state:                                                            # put somewhere else, a stand is upright again, and its measured outline no longer holds
+        for k in ("lean_deg", "roll_deg", "boxes"): out.pop(k, None)
     if support(o) and "pos" not in state:                                         # a moved lamp no longer stands where it stood
         out["stands_on"] = support(o)
     return out
@@ -281,10 +354,17 @@ def aligned(J):
                 x, z = turn(q[f][0], q[f][2]); q[f] = [x, q[f][1], z]
         if "points" in q:
             q["points"] = [[turn(p[0], p[2])[0], p[1], turn(p[0], p[2])[1]] for p in q["points"]]
+        for h in q.get("heaps", []):
+            x, z = turn(h["pos"][0], h["pos"][2]); h["pos"] = [x, h["pos"][1], z]
         if "pos" in q:
             q["yaw_deg"] = q.get("yaw_deg", 0.) - a
+        elif "yaw_deg" in q:
+            q["yaw_deg"] -= a
         for v in q.get("sessions", {}).values():
             move(v)
+    for p in (K.get("light_presets") or {}).values():          # lamps a preset puts somewhere else
+        for q in list(p.get("lights", {}).values()) + p.get("add", []):
+            move(q)
     for q in K.get("objects", []) + K.get("lights", []) + ([K["subject"]] if K.get("subject") else []):
         move(q)
 

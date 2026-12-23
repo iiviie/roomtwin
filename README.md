@@ -1,127 +1,87 @@
 # roomtwin
 
-Turn a handful of ordinary phone photos of a room into a **metric (1:1 scale) 3D model**, using one
-object of known size that appears in the photos (e.g. a closed MacBook) as the ruler. Then fly a
-virtual camera around the model to find good recording angles and backdrops before moving anything.
+Turn a folder of phone photos of a room into a clean 3D room in Blender, with every piece of furniture as its own object in its real size. Then let it tell you **where to put the phone, where
+to sit or stand, which lamps to switch on and what to clear away first**, for filming yourself alone with a phone on a tripod.
 
-No LiDAR, no depth sensor: just images + EXIF + a known object.
+![Six shots it planned for an invented room, then what most people would do, then upright shots](docs/img/direct-demo.jpg)
 
-## How it works (short version)
+*An invented room in the evening, one person, a desk lamp and a ring light. The first six pictures are what the planner proposes. The one after them is what most people do: phone on the desk, lamps
+as they are. Below: the same for an upright phone.*
 
-1. **Intrinsics from EXIF** – focal length (35 mm-equivalent) gives each photo's camera matrix.
-2. **Multi-view reconstruction** – several interchangeable back-ends are A/B tested
-   (feed-forward multi-view models and classic SfM); all write the same `recon.npz` format.
-3. **Metric scale from a known object** – the reference object's corners are located in every photo,
-   triangulated, and the model is scaled so the object has its true size.
-4. **Self-verification** – scale-free checks (object aspect ratio, planarity, camera-pose agreement
-   with per-photo PnP on the object, Manhattan walls) plus cross-method scale agreement and,
-   when available, your own tape-measure readings.
-5. **Viewer** – browser viewer with phone-lens FOV presets, 16:9 / 9:16 frame overlays and a
-   click-to-measure tool.
+You do not need an eye for framing. Each proposal comes with points, with reasons in plain words, and with a list of steps such as "Put the ring light 1.4 m from your face, 20 degrees to your right".
 
-Status: work in progress. See `docs/` for the method log and A/B results.
-
-## Your own room
+## From photos to shots
 
 ```bash
-uv venv --python 3.12 .venv && uv pip install --python .venv -e . pytest
-.venv/bin/roomtwin doctor                                    # what is installed, what is missing, how to get it
-.venv/bin/roomtwin new ~/Desktop/photos --out rooms/x        # cameras, scale, walls: about 15 minutes for 14 photos
-.venv/bin/roomtwin objects rooms/x --tasks                   # the furniture: somebody with eyes names corners, the program checks them
-.venv/bin/roomtwin status rooms/x                            # what is done and what comes next
+git clone <this repository> && cd roomtwin
+uv venv --python 3.12 .venv && uv pip install --python .venv -e . pytest && source .venv/bin/activate
+roomtwin doctor                                              # says what is missing and how to get it (Blender 5.x, the photo networks)
 ```
-
-In Claude Code, "turn the photos in ~/Desktop/photos into my room" does the same, reading included. Without a ruler all sizes can be up to about 10 %
-too large or small; one measured length (`--known "ceiling=2.60"`, also later) brings that to about 2 %. How it works and how exact it is: [docs/capture.md](docs/capture.md).
-Photos, crops and renders of the room stay in `rooms/x/private` and `rooms/x/work`, which git ignores.
-
-Room photos are not committed (see `.gitignore`); put your own in `data/<scene>/images/`.
-
-## The first room (room1), step by step
-
-The same room as a Blender file with separate objects, measured furniture and its real lamps: [docs/room1.md](docs/room1.md) (`rooms/room1/build.sh`).
-
-What follows is the older, manual way with a known object as the ruler and a browser viewer.
 
 ```bash
-# 1. a reconstruction back-end (each has its own env under envs/, see methods/<name>/run.py)
-python3 roomtwin/gpulock.py -- envs/mast3r/bin/python methods/mast3r/run.py
-# 2. annotate the reference object's lid corners once (data/<scene>/annotations/macbook.json), then
-.venv/bin/python -m roomtwin.verify outputs/room1          # scale + align + verify every method -> report.md
-.venv/bin/python -m roomtwin.export_viewer outputs/room1/mast3r
-# 3. view
-python3 -m http.server 8770   # open http://localhost:8770/viewer/?ply=outputs/room1/mast3r/metric.ply
+roomtwin new ~/Desktop/photos --out rooms/x --known "ceiling=2.60"     # 1. where each photo was taken, walls, size: about 15 minutes for 14 photos
+roomtwin objects rooms/x                                               # 2. the furniture: somebody with eyes names things and corners, the program measures
+roomtwin shots rooms/x                                                 # 3. the best shots for evening and day, phone sideways and upright
+roomtwin blend rooms/x                                                 # 4. everything in one file, rooms/x/work/room.blend
+roomtwin pictures rooms/x                                              # 5. every shot as a finished picture, and a sheet with all of them
 ```
 
-## Viewer
+- **Photos:** 12 or more, standing, from every corner. **Measure one length with a tape** (best the ceiling): photos do not contain the size of a room.
+- **Step 2 needs eyes.** The easy way is Claude Code: say "turn the photos in ~/Desktop/photos into my room" and it does all five steps, reading included ([the instructions it follows](.claude/skills/roomtwin/SKILL.md)).
+- `roomtwin status rooms/x` says what is done and what comes next, `roomtwin light rooms/x --shot 1` explains the light of one shot, `roomtwin view rooms/x` shows the room in the browser, also on the phone.
+- Want to try it without photos? `roomtwin blend rooms/demo` builds the invented room of the pictures above.
 
-`viewer/` is a static three.js page (no build step): serve the repo root and open
-`http://127.0.0.1:8770/viewer/?ply=outputs/room1/best/metric.ply` (`python3 -m http.server 8770 --bind 127.0.0.1`).
+## In Blender
 
-- **Representation switcher** (Points / Mesh / Shell / Scene / Splat, key `P`, URL `&rep=`): files are found next to
-  the ply — `fused/mesh.glb|ply`, `shell/shell.glb`, `shell/scene.glb`, `splat/scene.{spz,splat,ply}` (else the newest
-  `splat/runs/*/scene.*`), `lighting/lights.json`; override any with `&mesh= &shell= &scene= &splat= &lights=`.
-  Default: scene > splat > mesh > points > shell. Switching keeps the camera; "Rescan" picks up files that appeared later.
-- **Splats** render with [Spark](https://sparkjs.dev) 2.4.0 inside the same scene and camera, so the lens/frame
-  overlay, photo-snap overlay, bookmarks and mini-map all work on them; measuring on a splat picks the point cloud.
-- **Measure** hits the drawn mesh (mesh / scene), the nearer of shell and cloud (shell), or the cloud (points / splat).
-- **Shell / scene**: *X-ray walls* hides every wall seen from outside (dollhouse view), *Ceiling* toggles the ceiling.
-- **Lights** (if `lights.json` exists): gizmos coloured by colour temperature, labels with type / CCT / on-off per
-  photo session, and an **approximate** *Preview lighting* mode for mesh / shell / scene (three.js lights at the
-  estimated positions in physical units, white-balanced like the photos, no shadows; *Neutral clay* shows only the
-  estimated light). Fake example for the synthetic room: `viewer/test/lights.json`.
-- Recording camera: 0.5× / 1× / 2× iPhone lens presets, 16:9 / 9:16 / 4:3 frames, walk / orbit, height in cm,
-  saved shots, a source-photo snap view with photo overlay to check alignment.
-- Screenshots: `viewer/screenshots/` (synthetic room); real-room screenshots stay local in `viewer/screenshots/room1/`.
+```bash
+addon/open_room.sh rooms/x/work/room.blend            # opens the room with its panel
+addon/build_extension.sh --install                    # or install the panel once: then a double click on any room.blend is enough
+```
 
-## A/B results on room1 (6 photos, MacBook Pro 14" as the ruler)
+The window shows the picture the phone takes. Everything else is in the sidebar on the right, tab **Room** (if the sidebar is hidden: mouse over the picture, key **N**).
 
-Scale-free checks first; a method can't pass these by being re-scaled.
+![The Blender window with the panel "Room": the list of shots, the points and the reasons beside the picture the phone takes](docs/img/panel-demo.jpg)
 
-| method | lid aspect err | camera rot err (med) | camera pos err vs MacBook-PnP (med) | leave-one-out scale Δ | ceiling | notes |
-|---|---|---|---|---|---|---|
-| **MASt3R, 13 views** (2 rulers) | +0.30% | 0.49° | 0.9 cm | – | 2.86 m | **current best** — purifier ruler vs desk ruler agree to 0.5% (no scale drift); walls 0.8° from square |
-| MASt3R, 6 views (sparse GA, EXIF K) | +0.46% | 0.40° | 1.3 cm | 0.23% | 2.86 m | best overall; walls 88.6–89.4° apart |
-| COLMAP (DSP-SIFT) | +0.32% | 0.60° | 2.7 cm | 0.26% | – | accurate but only ~1k points |
-| VGGT | −0.70% | 1.3° | 2.5 cm | 1.0% | – | fast (44 s), looser cameras; with 13 views its two rulers disagree by 3.3% (drift) |
-| MapAnything (EXIF K) | −0.27% | 2.4° | 7.0 cm | – | 3.33 m | better with K, still internally stretched (camera vs lid scale −8%) |
-| MapAnything (no K) | +0.36% | 3.0° | 12.7 cm | 2.1% | 3.53 m | internally distorted; native scale 10% small |
+| part of the panel | what it is for |
+|---|---|
+| **Shots** | the list with points, best picture first (one with an idea comes before a correct but empty one, even with a few points less); Previous and Next, or the arrow keys. "Find new shots" searches again while you go on working |
+| **This frame** | what you see right now, with points that follow while you move the camera: why it works, what to fix. "Improve this frame" looks for the few small changes that help most, "Keep this frame" puts it into the list |
+| **Set it up** | what to do in the real room, step by step |
+| **Camera** | lens 0.5x, 1x, 2x or selfie, shape, height. "Walk around with the phone" is like a computer game: mouse and W A S D |
+| **You** | sit, stand or talk, and where: "Put me where I click" shows the room from above |
+| **Light** | the lamps as planned, as they are today, with one purchase; or each lamp by hand |
+| **Show**, **Picture** | lines of three, the idea of the shot, what the app's buttons cover, your own photo on top of the model; finished pictures |
 
-Full numbers: `outputs/room1/report.md`.
+What you keep is saved with the file (Cmd or Ctrl + S), and `roomtwin blend` takes it along when it builds the file again. The file you worked in stays beside the new one as `room_before.blend`.
 
-## From point cloud to a usable model (room1, 13 photos)
+## How good is it?
 
-The raw MASt3R cloud is accurate but noisy and full of holes. Four stages turn it into something to frame shots in;
-each keeps the metric frame (floor y=0, metres) and has its own A/B log in `docs/`.
+| | |
+|---|---|
+| Size of the room | with one measured length about 2 %, without up to 10 % wrong (five test rooms) |
+| Places and sizes of furniture | about 1 cm in the middle for things with clear corners, 4 to 10 cm for what is half hidden or under a blanket |
+| Looks | every object is a clean stand-in of the right size and colour, not a copy: no real book titles, own folds in the cloth |
+| Shots | planned ones get 76 to 99 points in the two rooms tried. The obvious set-up, phone on the desk and lamps as they are, gets 60 and 69 |
+| Light | lamp brightness is typical for the kind of lamp, not measured. The order of the advice is more reliable than the numbers |
 
-| stage | what it does | result | doc |
-|---|---|---|---|
-| **Fusion** (`roomtwin.fuse`) | MoGe-2 monocular depth aligned to MASt3R per view (log-scale fit + local correction), floor prior, multi-view consistency (later session wins for moved objects), tiled TSDF at 1.5 cm, best-view photo textures | holes 8.5–14% → ~5% per view, edge-F 0.63 → 0.72; walls move ≤ 0.4 cm, desk MacBook 78.98 vs 78.86 cm triangulated; thin objects (fan, stand, cables) lost | [docs/fusion.md](docs/fusion.md) |
-| **Room shell** (`roomtwin.shell`) | Manhattan wall / floor / ceiling planes, free-space carving, door & window openings, photo-projected textures; `scene.glb` = shell + fused furniture | L-shaped room 3.85 × 3.13 m main area (4.98 m long), 13.6 m², ceiling 2.86 m, door 0.81 m | [docs/shell.md](docs/shell.md) |
-| **Gaussian splats** (`methods/splat`) | Brush 0.3.0 on Metal, init from the metric cloud, 13 views, 7k steps (~18 min on an M1 Pro), needle pruning | 420k splats, train PSNR 26.5 / SSIM 0.90, held-out view 18.4 dB; most photo-like novel views of the photographed half of the room; lid top at 49.0 cm (truth 48.6) | [docs/splats.md](docs/splats.md) |
-| **Lighting** (`roomtwin.lighting`) | EXIF photometry (ISO / shutter / aperture → luminance), light sources triangulated across photos, colour temperature from the iPhone's white balance, inverse Lambertian fit | tube light ~5500 K, desk lamp ~2700 K, fairy lights on; ring light and monitor off; window on the left wall; face illuminance ~75–135 lx (approximate, ±~0.1 EV calibration spread) | [docs/lighting.md](docs/lighting.md) |
+Is there a formula for a good picture, such as the golden ratio? No: in studies people did not prefer it. What a computer finds well are mistakes (a pole growing out of a head, a face darker than
+the wall) and simple ideas that carry a picture (lamps glowing behind you, a frame in the frame). The points mean that and no more: 95 against 92 is not a difference, 95 against 60 is.
 
-| **Clean room** (`roomtwin.cleanroom`) | Shell planes with 4 mm multi-band-blended textures (per-photo exposure gains, graph-cut seams), never-seen areas filled with LaMa (marked in `*_seen.png`), cleaned & re-textured furniture, hallway box behind the door | no holes (was 1–4%), photo-pose PSNR 16.9 → 18.4, 11/13 views better; thin objects still flat decals | [docs/cleanroom.md](docs/cleanroom.md) |
-| **Splat + Difix** (`methods/splat_difix`) | Novel-view renders cleaned by NVIDIA Difix (single-step diffusion, on MPS fp16), filtered for hallucinations, fed back as pseudo views in 2 progressive Brush finetune rounds | held-out LPIPS 0.257 → 0.248, SSIM 0.666 → 0.689; wall smudges / floaters mostly gone; non-commercial licence | [docs/splat_difix.md](docs/splat_difix.md) |
-| **Geometry-regularised splat** (`methods/splat_geomreg`) | metalsplat (PyTorch/Metal) with MoGe-2 depth + normal + free-space losses, flat Gaussians, per-photo exposure, shell-fill init | best held-out numbers (SSIM 0.710, LPIPS 0.233), no black walls, but flatter walls and a black doorway blob in novel views | [docs/splat_geomreg.md](docs/splat_geomreg.md) |
+## What it cannot do
 
-Which to use in the viewer (it picks these by default): **Splat** = `splat_difix`, the most photo-like; **Scene** =
-`cleanroom/scene.glb`, hole-free, measurable, supports the lighting preview; **Points** is the raw, most honest geometry.
-With only 13 photos every method still struggles away from the photographed viewpoints; a slow video walkthrough
-(hundreds of frames) is the biggest remaining lever.
+- Make a room out of photos by itself: somebody, or Claude, has to point at the furniture. Fewer than 8 photos give a sketch.
+- Judge taste, faces or clothes. The person in the pictures is a mannequin of your height. Nobody but its makers has judged the pictures so far.
+- Know your lamps. One photo of a white sheet of paper per lamp would tell it ([docs/light.md](docs/light.md)).
+- Follow you: it plans fixed shots, no moving camera.
 
-### Ground truth so far (room1)
+## Private things stay private
 
-No tape measure was available, so: purifier = Honeywell Air Touch V2 spec height (47 cm) + 1.55 cm MacBook;
-desk = user estimate of 2.3–2.4 MacBook widths (71.9–75.0 cm).
+Photos, everything made from them, `.blend` files and pictures of a real room stay in folders that git ignores (`rooms/x/private`, `rooms/x/work`, `work/`). A `.blend` contains small copies of your photos: whoever gets the
+file gets them. Nothing is sent anywhere, except with `roomtwin objects --auto`, which says so.
 
-| method | purifier top + lid (48.6 cm) | desk top, front-right corner (≈73.5 cm) | desk top, back-right corner (≈73.5 cm) |
-|---|---|---|---|
-| MASt3R | 48.9 cm (+0.7%) | 75.9 cm (+3.2%) | 79.8 cm (+8.6%) |
-| VGGT | 47.6 cm (−2.0%) | 72.8 cm (−0.9%) | 76.1 cm (+3.5%) |
-| COLMAP | 49.4 cm (+1.7%) | 76.9 cm (+4.6%) | 80.8 cm (+10.0%) |
-| MapAnything (K) | 56.3 cm (+15.9%) | 82.2 cm (+11.9%) | 87.4 cm (+19.0%) |
+## Reading on
 
-**Desk height, settled by the second ruler.** In the 13-photo set the MacBook lies flat on the desk, so it measures the
-desk directly: MASt3R puts the lid top at 78.9 cm above the floor, i.e. the desk top at ≈77.3 cm (≈2.47 MacBook widths).
-The earlier "2.3–2.4 MacBooks" estimate was a few cm low; the desk-ruler-only scale gives the same answer (+4.8% vs the estimate), so this is not scale drift.
+[Photos to room](docs/capture.md) · [good frames](docs/compose.md) · [light](docs/light.md) · [planning both together](docs/direct.md) · [the Blender file](roomtwin/blend/README.md) · [every kind of object](docs/objects.md) ·
+[the page for the browser](docs/viewer.md) · [the first real room](docs/room1.md) · [how the parts fit together](docs/design.md) · [earlier experiments with point clouds and splats](docs/history.md)
+
+Tests: `pytest tests` (some of them start Blender; about ten minutes in all).

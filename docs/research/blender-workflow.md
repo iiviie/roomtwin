@@ -162,24 +162,9 @@ cam.sensor_fit = "AUTO"; cam.lens = 26; cam.sensor_width = 34.61 / crop      # 3
 
 ## 5. The panel
 
-Sidebar tab "Room" (`addon/roomtwin_panel/__init__.py`), 5 boxes, 13 operators:
-
-| box | what it does |
-|---|---|
-| Shots | list with frame shape and score; previous / next; save this view; update; delete. A shot restores camera, lens, frame shape, light set-up **and where I sit** |
-| Frame | 0.5x / 1x / 2x / selfie; 16:9, 9:16, 4:5, 1:1, 4:3; video / photo; **Walk with the camera** (WASD + mouse); me left / centre / right (aims so the eyes land on the guide, error < 0.3 % of the frame, **measured**); phone height; level; guides |
-| Me | standing / seated / talking; face the camera or three-quarter; put me at the 3D cursor. Seated, the chair comes along |
-| Light | set-ups as buttons; every lamp with on/off, lumens, kelvin; auto exposure (half face, half frame, like a phone) |
-| Check and shoot | score with the three most useful hints in plain words; fast still; honest-light still; all shots |
-
-The composition engine plugs in with one call; the built-in score is only a placeholder:
-
-```python
-import bl_ext.user_default.roomtwin_panel as room
-room.set_scorer(fn)      # fn(scene, camera) -> {"total": 0..100, "parts": {name: 0..1}, "hints": [str]}
-```
-
-Blender's Python is 3.13 with numpy 2.3.4 and OpenImageIO inside, so a numpy-only engine runs in-process. Its search results come back as `shots` in `room.json`, or live through `room.save_shot`.
+The first panel, built on the findings above, had 13 operators, a placeholder score and everything open at once: too much for somebody who hardly knows Blender. It has been replaced; what the present one does is in
+[roomtwin/blend/README.md](../../roomtwin/blend/README.md) and in the README of the project. Two results still hold: aiming the phone so that the eyes land on a given place of the frame is exact to 0.3 % of the frame,
+and Blender's Python (3.13 with numpy 2.3.4, no numba) can score a view but not search for one, which is why the search runs in a process of its own.
 
 ## 6. Speed and quality
 

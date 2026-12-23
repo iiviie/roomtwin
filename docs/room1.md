@@ -13,7 +13,7 @@ rooms/room1/build.sh B            # the room as it was in the second set of phot
 ```
 
 It needs, all git-ignored: the photos (`data/room1/images`), the cameras (`outputs/room1/best/cams.json`, how: [capture.md](capture.md)) and the meshes of
-the soft things (`work/room1/meshes`, made from photos and depth by `roomtwin.softmesh`, [soft-objects.md](soft-objects.md); the script makes them when they are missing).
+the soft things (`work/room1/meshes`, made from photos and depth by `roomtwin.softmesh`, [soft-objects.md](soft-objects.md); the script makes them when they are missing; the falling cloth takes about five minutes, once).
 
 What happens inside:
 
@@ -25,7 +25,8 @@ What happens inside:
    | `base.json` | walls, beam, lamps, wall colours, the person |
    | `answers/desk-side.json`, `floor-side.json`, `desk_corner.json`, `openings.json` | corners read in the photos; sizes and places of big furniture are solved from them |
    | `parts/desk-side.json`, `floor-side.json` | looks and options of everything, and small things placed by hand |
-   | `parts/soft.json` (written by softmesh from `soft_tasks.json`) | chair, bean bag, clothes, sack, blanket, seat pads |
+   | `parts/soft.json` (written by softmesh from `soft_tasks.json`) | chair, bean bag, sack, blanket, seat pads, and the heap of clothes as measured |
+   | `parts/soft_cloth.json` (written by `softmesh.drape` from the list `cloth` in `soft_tasks.json`) | clothes, sheet and pillows as cloth that fell into place; read after `soft.json`, so it replaces the measured heap |
    | `parts/lights.json`, `parts/views.json` | light set-ups, free views |
 
 2. `roomtwin/blend/make.py` builds the `.blend`: collections per kind of thing, photo cameras with their photos, shots, metered light set-ups.
@@ -36,14 +37,14 @@ The photos were taken in two sittings. Between them the chair, bean bag, sack, c
 
 ## What is in the file
 
-About 130 objects, each one separate, named and movable: things that stand on the desk move with the desk, "tidy" hides the clutter with one click.
+About 150 objects, each one separate, named and movable: things that stand on the desk move with the desk, "tidy" hides the clutter with one click.
 
 - **Free views** open with the file: from the door, desk corner, from the balcony, from the chair (three directions), from the mattress, from the desk, to the window.
 - **Photo cameras** (collection "Photo cameras"): stand where a photo was taken; the panel button "Photo over the view" lays the photo half transparent on top.
   For that, smaller copies of the photos are packed into the `.blend`: whoever gets the file gets the photos.
 - **Light set-ups**: "As photographed" (tube, desk lamp, fairy lights), "Ring light on", "Lamp and fairy lights only", "Daylight". Each sets white balance and exposure.
   The exposure is one number per set-up, metered in the first view. Other views can be off with it (the bed and the door wall 1 to 1.2 stops too bright; by daylight the desk corner 2 stops too dark):
-  press "Auto exposure" in the panel after changing the view. The file opens in the quick renderer (EEVEE), whose shadows are softer and flatter than those of
+  press "Auto brightness" (part Light of the panel) after changing the view. The file opens in the quick renderer (EEVEE), whose shadows are softer and flatter than those of
   the pictures in `looks/`, which are rendered with Cycles and metered view by view.
 
 ## How sure is it
@@ -54,8 +55,10 @@ About 130 objects, each one separate, named and movable: things that stand on th
 | wardrobe, desk, screen, folding table, purifier, suitcase, balcony door, notebooks | corners named in 2 to 7 photos, solved together | 0.5 to 1.5 cm, 1 to 3 px in the photos |
 | side table (width), ceiling fan (blade tips), second laptop, room door height | same, but partly hidden | 3 to 10 cm in the hidden direction |
 | bottles, jars, boxes, pillows, wall sockets, sticky notes | one or two points in two photos, size read off | about 1 cm in place; shapes are stand-ins |
-| 20 smallest things on the desk (`"source": "user"` in `parts/`) | read off a straightened view of the desk top by eye | about 2 cm |
-| chair, bean bag, clothes, sack, blanket, seat pads | own meshes shaped after photos and depth | front sides follow the photos; backs that no photo shows are invented |
+| the smallest things on the desk and side table (`"source": "user"` in `parts/`) | read off a straightened view of the desk top by eye | about 2 cm |
+| chair, bean bag, sack, blanket, seat pads | own meshes shaped after photos and depth | front sides follow the photos; backs that no photo shows are invented |
+| clothes, sheet, pillows (`"source": "generated"`) | flat patterns laid where the photos show each piece, then simulated | right piece at the right place (judged by eye against two photos, not measured), own folds: no fold is copied from the photos |
+| cracks and dirty spots on the walls, chipped floor boards | the long cracks and big stains read off straightened wall views (`lines`, `marks`), the rest random | drawn ones by eye, some centimetres |
 | floor boards | width 18.3 cm, length 120 cm and the end joint of 18 rows measured on straightened photos | joints within 1 cm; the grain is drawn by formula, not copied |
 | wardrobe pattern | tile of 21 x 15 cm with 23 pieces measured in the straightened front | the embossing inside the pieces is invented |
 | colours | compared patch by patch in linear light, render against photo, under the same lamps | about 10 % for matt things, worse for glossy black |
@@ -68,14 +71,18 @@ Sticky notes, book covers, screens and labels are deliberately without real writ
 
 ## Known weaknesses
 
-Worst first, from laying renders over the photos (mean brightness difference per photo 12 to 20 of 255):
+Worst first, from laying renders over the photos (mean brightness difference per photo 13 to 18 of 255) and from looking at views nobody photographed:
 
-1. **The clothes on the bean bag** have the right colours and places but read as soft clay: few sharp folds, no seams or buttons.
-2. **The camera's own processing is not copied.** A phone brightens far walls and tames the glow of a lamp. In the photos the wall next to the tube is about
-   30 % darker, and the walls by the bed and the door about 20 % brighter, than in the model at the same overall exposure.
-3. **Everything is clean.** Stains, cracks in the plaster, scratched door edges, a chipped floor board and dust are left out on purpose or only hinted at.
-4. **Bedding**: the sheet has painted creases but lies flat where the real one is rumpled, and the pillows are plain cushions with a guessed print.
-5. **Small things are stand-ins**: right size, colour and place, plain labels, simplified shapes (tulips, cans, toy).
-6. **Room door**: in the wide-angle photo from the doorway the door frame at the left edge covers a little more of the picture than it should: that wall or its frame is about 2 cm off.
-7. **Session B** moves what was measured in both sittings; things that only appear there (a second tripod, crumpled paper) are missing.
-8. **Daylight, hallway and balcony** are invented, see the table.
+1. **The camera's own processing is not copied.** A phone brightens far walls and tames the glow of a lamp. In the photos the wall next to the tube is about
+   a fifth darker, and the walls by the bed and the door about 20 % brighter, than in the model at the same overall exposure. Part of the first number was real and is fixed:
+   the tube sits closer to its wall than assumed (6 cm, not 11) and its housing keeps light off it.
+2. **Clothes** have real folds but no seams, buttons, pockets or prints; from very close they look like cut cloth, which they are.
+3. **The blanket** is still the measured shape with a printed star pattern: its edge is too thick and round, the lining lies too smooth.
+4. **Small things are generic**: right size, colour and place, made-up labels, simplified shapes (toy panda, folders). About 100 things lie on desk, side table and
+   floor; bits smaller than about 2 cm are left out.
+5. **The floor pattern is drawn by formula.** Boards and joints are where they are, but the knots and arches of the real print are not copied.
+6. **Session B** moves what was measured in both sittings; things that only appear there (a second tripod, crumpled paper) are missing.
+7. **Daylight, hallway and balcony** are invented, see the table.
+
+Solved since the first version: the room door's wall was 2.9 cm too close to the door edge (found with two photos together, both now agree within a pixel);
+walls and floor show wear; 65 things lie on desk and side table instead of 47, and clothes, sheet and pillows are cloth.

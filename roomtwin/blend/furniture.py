@@ -30,6 +30,11 @@ def bow_handle(m, x, y, z, length=.11, mat=None, along="x"):
     for s in (-1, 1): m.box((.018, .003, .014) if along == "x" else (.014, .003, .018), (at(s * e, 0)[0], y - .0015, at(s * e, 0)[2] - (.007 if along == "x" else .009)), mt, bevel=.0012)
 
 
+def lock(m, x, y, z, mat=None):
+    """Round furniture lock without its key: a ring and a dark slot."""
+    m.cyl(.0105, .003, (x, y, z), mat or STEEL, seg=24, rot=rx(90)); m.cyl(.0065, .0042, (x, y, z), {"kind": "brushed_metal", "color": "#8d8b86"}, seg=20, rot=rx(90)); m.box((.0014, .0006, .007), (x, y - .0044, z - .0035), BLACK, bevel=0)
+
+
 def lock_and_key(m, x, y, z, mat=None):
     mt = mat or STEEL; m.cyl(.008, .004, (x, y, z), mt, seg=20, rot=rx(90)); m.box((.003, .022, .009), (x, y - .013, z - .0045), mt, bevel=.001)
     m.tube([(x, y - .026 - .009 * math.cos(a), z - .006 + .009 * math.sin(a) - .009) for a in (2 * math.pi * k / 16 for k in range(16))], .0012, mt, seg=6, closed=True)
@@ -149,18 +154,21 @@ def shelf(name, size, mat=None, shelves=4, books=True, fill=.85, colors=None, se
 # ------------------------------------------------------------------------------------------------ tables
 
 def pedestal_unit(m, x, w, d, z1, y, lam, o, hm):
-    """Drawer(s) over a cupboard door, on small feet. o = the pedestal option of the desk."""
+    """Drawer(s) over a cupboard door, on small feet. o = the pedestal option of the desk; `locks` a round lock on each front, with a key in the drawer's; `drawer_out` how far the top drawer stands open, in metres."""
     ft = o.get("feet", .025); n = o.get("drawers", 1); dh = o.get("drawer_h", .17); t = .018; yf = y - d / 2; H = z1 - ft; fm = M(o.get("mat"), lam); door = o.get("door", True)
     m.box((w, d - t - .003, H), (x, y + (t + .003) / 2, ft), grained(lam, "v"), bevel=.0015)
     for sx in (-1, 1):
         for sy in (-1, 1): m.slab(.03, .03, ft, (x + sx * (w / 2 - .02), y + sy * (d / 2 - .025), 0), BLACK, r=.006, edge=.002)
     dh = dh if door else H / n; z = z1 - .012
     for i in range(n):
-        z -= dh; m.box((w - .004, t, dh - .004), (x, yf + t / 2, z + .002), {**grained(fm, "v"), **({"seed": 4.4 + i} if fm["kind"] == "laminate" else {})}, bevel=.002)
-        bow_handle(m, x, yf, z + dh * .55, .11, hm)
+        z -= dh; out = o.get("drawer_out", 0) if i == 0 else 0; m.box((w - .004, t, dh - .004), (x, yf + t / 2 - out, z + .002), {**grained(fm, "v"), **({"seed": 4.4 + i} if fm["kind"] == "laminate" else {})}, bevel=.002)
+        bow_handle(m, x, yf - out, z + dh * (.42 if o.get("locks") else .55), .11, hm)
+        if out: m.box((w - .05, out + .01, dh - .05), (x, yf - out / 2 + t, z + .015), grained(lam, "u"), bevel=0)      # the drawer's own box, seen in the gap
+        if o.get("locks"): lock_and_key(m, x - .005, yf - out, z + dh * .74, hm) if i == 0 else lock(m, x - .005, yf, z + dh * .74, hm)
     if door:
         m.box((w - .004, t, z - ft - .06), (x, yf + t / 2, ft + .056), {**grained(fm, "v"), **({"seed": 4.4} if fm["kind"] == "laminate" else {})}, bevel=.002)
         s = -1 if o.get("side", "right") == "right" else 1; bow_handle(m, x + s * (w / 2 - .035), yf, z - .11, .10, hm, along="z")
+        if o.get("locks"): lock(m, x + s * (w / 2 - .075), yf, z - .035, hm)
         m.box((w - .004, .012, .05), (x, yf + t / 2 + .004, ft), grained(fm, "u"), bevel=.0015)
 
 

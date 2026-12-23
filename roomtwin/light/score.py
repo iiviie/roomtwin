@@ -1,7 +1,7 @@
 """Light score from the features of engine.py. score(W, S) judges N light mixes at once: W is (N, lamps) of dimmer values 0..1.
 Which quantity has which target, and why: docs/research/lighting-math.md, sections 3 and 4. Pictures without a face: things.py, same functions."""
 import numpy as np
-from .engine import HEAD, REG, UP, features
+from .engine import HEAD, REG, UP, _flatten, features
 
 i_ = {r: k for k, r in enumerate(REG)}
 FRONT = [i_[r] for r in ("forehead", "cheek_left", "cheek_right", "eye_left", "eye_right", "nose", "mouth_chin")]
@@ -13,7 +13,9 @@ RHO_SKIN, RHO_HAIR = .25, .06                                       # reflectanc
 WEIGHTS = dict(level=.17, direction=.17, eyes=.15, ratio=.13, background=.13, clipping=.08, softness=.07, separation=.04, colour=.06)
 STYLE = {"natural": [(-.2, .6), (.7, 1), (2., 1), (3, .5), (4.5, .1)], "dramatic": [(0, .2), (1.2, .6), (2, 1), (3, 1), (4.5, .3)],
          "flat": [(0, 1), (1, 1), (2, .6), (3, .2)]}
+CAST = [(.01, 1), (.05, .85), (.12, .7), (.25, .55)]                 # your own shadow on what is behind you, by the share of it that shows a shadow with an edge. Set by eye on 25 renders, not from a study: a blemish (14 points at most), nothing to buy a lamp for
 ip = lambda x, pts: np.interp(x, *zip(*pts))
+SMALL = 300.                                                        # lumens up to which a lamp is one that people like to see in a picture
 LONG_43 = 43.267 * 4 / 5                                            # long side (mm) of the 4:3 frame that phone "35 mm equivalents" refer to
 
 
@@ -74,6 +76,20 @@ def seen_side(head, cam):
     v = (cam.pos - head.pos) @ head.M.T; n = HEAD["normal"][FRONT]; w = np.clip(n @ (v / np.linalg.norm(v)) / np.maximum(n[:, 2], .1), .02, 1); return w / w.sum()
 
 
+BODY = [(0., .13), (-.36, .2), (-.56, .21), (-.76, .2), (-.96, .19)]     # the person as balls: height against the eyes, radius
+
+
+def shadow(lights, head, cam, i, coarse=1):
+    """(lamps, background patches i): how much less a patch sends to the phone because the person stands in the light of the lamp (the room itself is computed without the person).
+    What the eye minds is a shape with an edge. A blurred edge counts less, and how blurred it looks depends on the picture: the same edge fills a tenth of a wide shot and half of a close one."""
+    room = head.room; C = room.C[i]; pos, own, beam = _flatten(lights, coarse); d = C[None] - pos[:, None]; r = np.sqrt((d ** 2).sum(-1)); d /= r[..., None]; free = np.ones(r.shape)
+    for y, R in BODY:
+        v = head.pos + [0, y, 0] - pos; t = (v[:, None] * d).sum(-1); off = np.sqrt(np.maximum((v ** 2).sum(1)[:, None] - t ** 2, 0)); free = np.minimum(free, np.where((t > 0) & (t < r), np.clip((off - R) / .06 + .5, 0, 1), 1))
+    e = beam(d) * np.clip(-(d * room.N[i][None]).sum(-1), 0, None) / r ** 2 * (1 - free); out = np.zeros((len(lights), len(i))); np.add.at(out, own, e)
+    near = np.array([np.linalg.norm(L.pos.mean(0) - head.pos) for L in lights]); edge = np.outer([L.size for L in lights] / near, np.linalg.norm(C - head.pos, axis=1)) / (2 * cam.ty * np.linalg.norm(C - cam.pos, axis=1))
+    return out * room.rho[i] / np.pi * np.interp(edge, [.05, .3], [1, 0])
+
+
 def stack(lights, head, cam, coarse=1, skin=RHO_SKIN):
     """Everything the score needs, one row per lamp."""
     if hasattr(head, "stack"):                                            # no face in this picture: things.Thing draws and judges what is there
@@ -85,12 +101,12 @@ def stack(lights, head, cam, coarse=1, skin=RHO_SKIN):
             inn *= max(0, float(q @ L.axis) / np.linalg.norm(q))
         shown.append(min(1, inn * L.area / (4 * cam.tx * cam.ty * (q @ q))))
     d = np.array([np.linalg.norm(L.pos.mean(0) - head.pos) for L in lights]); size = np.array([L.size for L in lights])
-    return dict(face=F["face"], vec=F["vec"] @ head.M.T, sca=F["sca"], bg=F["patch"][:, bi], direct=F["direct"][:, FRONT].mean(1), main=F["face"][:, FRONT].mean(1), vis=seen_side(head, cam), mired=np.array([1e6 / L.cct for L in lights]),
+    return dict(face=F["face"], vec=F["vec"] @ head.M.T, sca=F["sca"], bg=F["patch"][:, bi], cast=np.minimum(shadow(lights, head, cam, bi, coarse), F["patch"][:, bi]), direct=F["direct"][:, FRONT].mean(1), main=F["face"][:, FRONT].mean(1), vis=seen_side(head, cam), mired=np.array([1e6 / L.cct for L in lights]),
                 delta=np.degrees(2 * np.arctan(size / 2 / d)), Lsrc=np.array([L.lm / np.pi / L.area for L in lights]), inframe=np.array(shown),
-                surface=np.array([float(L.surface) for L in lights]), bw=bw, names=[L.id for L in lights], cam=cam, skin=skin)
+                surface=np.array([float(L.surface) for L in lights]), small=np.array([float(L.lm <= SMALL) for L in lights]), bw=bw, names=[L.id for L in lights], cam=cam, skin=skin)
 
 
-PER_LAMP = ("face", "vec", "sca", "bg", "direct", "main", "mired", "delta", "Lsrc", "inframe", "surface", "E", "shine", "glow")
+PER_LAMP = ("face", "vec", "sca", "bg", "cast", "direct", "main", "mired", "delta", "Lsrc", "inframe", "surface", "small", "E", "shine", "glow")
 
 
 def join(S, X, i=slice(None)):
@@ -112,6 +128,8 @@ def measure(W, S):
     if not S["bw"].any():
         back = Lf                                                         # nothing to be seen around the person: no verdict on it
     m["face_nits"], m["back_nits"] = Lf, back; m["bg_ev"] = np.log2(back / Lf + 1e-9)
+    big = (W * (1 - S["small"])) @ S["bg"]; m["hot"] = np.clip(np.log2(big / Lf[:, None] + 1e-9) - .5, 0, 1) @ S["bw"]                          # share of the background that outshines the face: the patch of wall under a tube. The pool of light round a small lamp is wanted
+    drop = -np.log2(1 - np.minimum(W @ S["cast"] / (bg + 1e-9), .99)); m["cast"] = (np.clip((drop - .15) / .6, 0, 1) * np.clip(bg / Lf[:, None] / .3 - .3, 0, 1)) @ S["bw"]     # share of the background on which your own shadow shows; on a black wardrobe nobody sees it
     over = lambda L: np.clip(2 * np.log2(np.maximum(L, 1e-9) / white[:, None]), 0, 1)              # burnt out from half a stop above white; a ramp, so that nothing hangs on one lumen
     m["clip"] = over(bg) @ S["bw"] + over(own) @ S["inframe"]
     m["hair_ev"] = np.log2(RHO_HAIR * f[:, HAIR].mean(1) / np.pi / (back + 1e-9))
@@ -128,10 +146,10 @@ def score(W, S, style="natural"):
     m = measure(W, S); s = {}
     s["level"] = ip(np.log2(m["lux"]), [(np.log2(25), .05), (np.log2(75), .45), (np.log2(150), .75), (np.log2(300), 1)])
     s["direction"] = ip(np.abs(m["az"]), [(0, .85), (15, .95), (25, 1), (50, 1), (65, .7), (90, .35), (120, .05)]) * \
-        ip(m["el"], [(-30, .1), (-5, .5), (12, 1), (45, 1), (60, .55), (75, .15)])
+        ip(m["el"], [(-30, .1), (-12, .5), (-2, .93), (8, 1), (45, 1), (60, .55), (75, .15)])                            # at eye height is as good as above: between 0 and 30 degrees people saw no difference (docs/research/lighting-math.md)
     s["eyes"] = ip(m["eye"], [(.15, .05), (.35, .5), (.6, 1)]) * ip(m["eye_dark"], [(.05, .4), (.3, 1)])
     s["ratio"] = ip(m["ratio_ev"], STYLE[style])
-    s["background"] = ip(m["bg_ev"], [(-5, .3), (-3, .8), (-2, 1), (0, 1), (1, .7), (2, .35), (3.5, .05)])
+    s["background"] = ip(m["bg_ev"], [(-5, .3), (-3, .8), (-2, 1), (-1, 1), (-.4, .97), (0, .87), (1, .65), (2, .35), (3.5, .05)]) * ip(m["hot"], [(.01, 1), (.08, .7), (.3, .4)]) * ip(m["cast"], CAST)       # one to two stops darker is what makes a face stand out; as bright as the face is flat
     s["clipping"] = np.exp(-m["clip"] / .02)
     s["softness"] = 1 - m["direct_share"] * (1 - ip(m["delta"], [(1, .2), (5, .5), (15, .9), (25, 1)]))
     s["separation"] = ip(np.abs(m["hair_ev"]), [(0, .3), (.5, .7), (1.5, 1)])
@@ -161,14 +179,14 @@ def glasses_glare(L, head, cam, tilt=8., curve=14.):
     return bool(np.any(np.degrees(np.arccos(np.clip(h @ n, -1, 1))) < curve))
 
 
-def mirrored(cam, pane, L, room):
+def mirrored(cam, pane, L, room, margin=1.):
     """Does the picture show lamp L as a reflection in a flat pane (mirror, screen, dark window)? pane = (centre, normal, half
     width, half height); its lower edge is level, it may lean back like a laptop lid. The lamp is mirrored through the pane; the line lens -> image must cross the pane, inside the frame."""
     c, n, hw, hh = pane; back = (L.pos - c) @ n; ahead = (cam.pos - c) @ n
     if ahead <= .02 or np.all(back <= .02):
         return False
     q = L.pos - 2 * back[:, None] * n; t = ahead / (ahead + np.abs(back)); hit = cam.pos + t[:, None] * (q - cam.pos)
-    side = np.cross(UP, n); side /= np.linalg.norm(side); ok = (back > .02) & (np.abs((hit - c) @ side) < hw) & (np.abs((hit - c) @ np.cross(n, side)) < hh) & cam.sees(hit)
+    side = np.cross(UP, n); side /= np.linalg.norm(side); ok = (back > .02) & (np.abs((hit - c) @ side) < hw) & (np.abs((hit - c) @ np.cross(n, side)) < hh) & cam.sees(hit, margin)
     if ok.any():                                                                # nothing may stand between lens and pane, or lamp and pane
         h = hit[ok] + .06 * n; ok = ~room.crosses(np.tile(cam.pos, (len(h), 1)), h) & ~room.crosses(L.pos[ok], h, L.body)
     return bool(ok.any())

@@ -31,19 +31,24 @@ def _kept(store, key, make, n=4):
 
 
 def prepare(J):
-    """The room solved for light (about a second), kept until walls or furniture change. Moving a lamp costs milliseconds."""
-    R = [J["room"], J.get("objects")]; L = _kept(_labs, [R, J.get("lights")], lambda: Lab(copy.deepcopy(J), _kept(_rooms, R, lambda: Room.from_spec(J))))
+    """The room solved for light (about a second), kept until walls or furniture change. Moving a lamp costs milliseconds, and so does a chair that comes along with the person: seats are left out of the light."""
+    seats = {i for o in J.get("objects", []) if spec.is_seat(o) for i in spec.riders(J, o["id"])}; R = [J["room"], [o for o in J.get("objects", []) if o["id"] not in seats]]; L = _kept(_labs, [J["room"], J.get("objects"), J.get("lights")], lambda: Lab(copy.deepcopy(J), _kept(_rooms, R, lambda: Room.from_spec(J))))
     L.J["light_presets"], L.J["subject"], L.J["start_preset"], L.J["phone"] = J.get("light_presets", {}), J.get("subject"), J.get("start_preset"), J.get("phone", {}); return L
+
+
+def staged(J, view):
+    """The room while this shot is filmed: what it clears away first ("dress") is gone and its chair has moved ("moves")."""
+    return spec.with_dress(spec.with_dress(J, view.get("dress")), view.get("moves")) if view.get("dress") or view.get("moves") else J
 
 
 def score_light(J, view, preset=None, style="natural"):
     """preset: a name, a dict, or None for the one the view (or the file) uses now. "why" explains the score, "fix" says which switch helps."""
-    lab = prepare(J); q = Search(lab, {**view, "preset": preset} if preset is not None else view, style=style); r = report(q.now); return {"total": r["score"], **{k: r[k] for k in ("terms", "why", "lux", "iso", "facts")}, "fix": _advise.fixes(q)}
+    lab = prepare(staged(J, view)); q = Search(lab, {**view, "preset": preset} if preset is not None else view, style=style); r = report(q.now); return {"total": r["score"], **{k: r[k] for k in ("terms", "why", "lux", "iso", "facts")}, "fix": _advise.fixes(q)}
 
 
 def advise(J, view, when=None, style="natural", buy=True):
     """when: "day", "night" or None (whatever the preset in use now implies)."""
-    return _advise.advise(prepare(J), view, when, style, buy)
+    return _advise.advise(prepare(staged(J, view)), view, when, style, buy)
 
 
 def _views(J, views, preset):

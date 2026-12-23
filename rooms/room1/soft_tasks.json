@@ -56,13 +56,14 @@
    "mats": {
     "plastic": {
      "kind": "plastic",
-     "color": "#2b1f1a",
-     "rough": 0.38,
-     "texture": false
+     "color": "#281d18",
+     "rough": 0.5,
+     "texture": false,
+     "worn": 0.8
     },
     "cushion": {
      "kind": "fabric",
-     "color": "#3e494d",
+     "color": "#353f43",
      "thread_mm": 0.7,
      "bump_mm": 0.12,
      "rough": 0.9,
@@ -113,6 +114,10 @@
       "foot_front_right": [475.0, 1376.5]
      }
     }
+   },
+   "tags": ["seat"],
+   "files": {
+    "chair": "chair_tufted"
    }
   },
   {
@@ -148,7 +153,8 @@
    "mat": {
     "kind": "leatherette",
     "color": "#1a191a",
-    "rough": 0.33
+    "rough": 0.34,
+    "crease_mm": 1.0
    },
    "faces": 28000,
    "clear": ["IMG_7282"],
@@ -520,7 +526,8 @@
      "mat": {
       "kind": "fabric_check",
       "check_m": 0.0195,
-      "bands": [["#dfcbbf", 2.6], ["#a34a43", 2.0], ["#dfcbbf", 0.8], ["#171214", 0.7], ["#dfcbbf", 1.6], ["#171214", 0.5], ["#c98d80", 1.2], ["#a34a43", 0.8]]
+      "bands": [["#e4d2c6", 2.6], ["#b0433b", 2.0], ["#e4d2c6", 0.8], ["#0d0a0b", 1.0], ["#e4d2c6", 0.7], ["#0d0a0b", 1.0], ["#e4d2c6", 1.2], ["#c98374", 1.2], ["#b0433b", 0.8]],
+      "quilt_m": 0.085
      }
     },
     "velvet": {
@@ -562,6 +569,628 @@
    ],
    "name": "Red blanket",
    "movable": true
+  }
+ ],
+ "cloth": [
+  {
+   "id": "clothes",
+   "file": "clothes_cloth",
+   "name": "Clothes on the bean bag",
+   "on": "bean_bag",
+   "tidy": "remove",
+   "tags": ["laundry"],
+   "movable": true,
+   "colliders": ["bean_bag"],
+   "walls": [[ [2.1438, 1.4379], [-2.8327, 1.2421]]
+   ],
+   "top": 1.3,
+   "turns": [60, 140],
+   "pieces": [
+    {
+     "name": "beige",
+     "pattern": "rect",
+     "size": [0.32, 0.34],
+     "fabric": "cotton",
+     "mat": {
+      "kind": "fabric",
+      "color": "#b8aa8c",
+      "sheen": 0.05,
+      "wrinkle_mm": 3
+     },
+     "lay": {
+      "at": [-1.6, 1.09],
+      "toward": [-1.3, 1.09],
+      "squeeze": [0.7, 0.75]
+     },
+     "frames": 108
+    },
+    {
+     "name": "jeans",
+     "pattern": "trousers",
+     "size": [0.44, 0.72],
+     "layers": 2,
+     "fabric": "denim",
+     "hem": 0.02,
+     "mat": {
+      "kind": "fabric",
+      "color": "#5a6875",
+      "sheen": 0.05,
+      "thread_mm": 2.2,
+      "mottling": 0.22,
+      "wrinkle_mm": 3.5
+     },
+     "lay": {
+      "at": [-1.36, 0.8],
+      "toward": [-1.7, 0.82],
+      "squeeze": [0.88, 0.7]
+     },
+     "frames": 84,
+     "waves": 0.2
+    },
+    {
+     "name": "jacket",
+     "pattern": "shirt",
+     "size": [0.76, 0.5],
+     "cut": {
+      "sleeve": 0.24,
+      "cuff": 0.12
+     },
+     "fabric": "denim",
+     "hem": 0.03,
+     "mat": {
+      "kind": "fabric",
+      "color": "#46566a",
+      "sheen": 0.05,
+      "thread_mm": 2.2,
+      "mottling": 0.25,
+      "wrinkle_mm": 3.5
+     },
+     "lay": {
+      "at": [-1.69, 0.72],
+      "toward": [-1.3, 0.74],
+      "squeeze": [0.86, 0.8]
+     },
+     "frames": 84,
+     "waves": 0.17
+    },
+    {
+     "name": "rose",
+     "pattern": "rect",
+     "size": [0.36, 0.36],
+     "fabric": "thin",
+     "mat": {
+      "kind": "fabric",
+      "color": "#a8685a",
+      "sheen": 0.03,
+      "print": ["#ecdcd0"],
+      "print_m": 0.022,
+      "print_size": 0.26,
+      "wrinkle_mm": 3
+     },
+     "lay": {
+      "at": [-1.44, 1.1],
+      "toward": [-1.1, 1.1],
+      "squeeze": [0.65, 0.7]
+     },
+     "frames": 108
+    },
+    {
+     "name": "turquoise",
+     "pattern": "rect",
+     "size": [0.3, 0.3],
+     "fabric": "thin",
+     "mat": {
+      "kind": "fabric",
+      "color": "#1f8f9b",
+      "sheen": 0.03,
+      "wrinkle_mm": 3
+     },
+     "lay": {
+      "at": [-1.24, 1.16],
+      "toward": [-1.0, 1.17],
+      "squeeze": [0.6, 0.7]
+     },
+     "frames": 108
+    },
+    {
+     "name": "sleeve one",
+     "pattern": "rect",
+     "size": [0.24, 0.42],
+     "fabric": "denim",
+     "hem": 0.03,
+     "mat": {
+      "kind": "fabric",
+      "color": "#46566a",
+      "sheen": 0.05,
+      "thread_mm": 2.2,
+      "mottling": 0.25,
+      "wrinkle_mm": 3.5
+     },
+     "lay": {
+      "at": [-1.56, 0.62],
+      "toward": [-1.8, 0.46],
+      "squeeze": [0.62, 0.8],
+      "lift": 0.016
+     },
+     "frames": 108,
+     "waves": 0.09,
+     "layers": 1
+    },
+    {
+     "name": "sleeve two",
+     "pattern": "rect",
+     "size": [0.26, 0.46],
+     "fabric": "denim",
+     "hem": 0.03,
+     "mat": {
+      "kind": "fabric",
+      "color": "#46566a",
+      "sheen": 0.05,
+      "thread_mm": 2.2,
+      "mottling": 0.25,
+      "wrinkle_mm": 3.5
+     },
+     "lay": {
+      "at": [-1.46, 0.64],
+      "toward": [-1.12, 0.8],
+      "squeeze": [0.62, 0.85],
+      "lift": 0.016
+     },
+     "frames": 108,
+     "waves": 0.09,
+     "layers": 1
+    },
+    {
+     "name": "royal",
+     "pattern": "shirt",
+     "size": [0.44, 0.76],
+     "cut": {
+      "sleeve": 0.12,
+      "cuff": 0.13
+     },
+     "fabric": "knit",
+     "hem": 0.03,
+     "mat": {
+      "kind": "fabric",
+      "color": "#172f86",
+      "sheen": 0.03,
+      "wrinkle_mm": 3
+     },
+     "lay": {
+      "at": [-1.6, 0.74],
+      "toward": [-1.08, 0.98],
+      "squeeze": [0.6, 0.92]
+     },
+     "frames": 84,
+     "waves": 0.15
+    },
+    {
+     "name": "yellow",
+     "pattern": "rect",
+     "size": [0.34, 0.36],
+     "fabric": "thin",
+     "mat": {
+      "kind": "fabric",
+      "color": "#c9b256",
+      "sheen": 0.05,
+      "wrinkle_mm": 3
+     },
+     "lay": {
+      "at": [-1.37, 0.55],
+      "toward": [-1.17, 0.75],
+      "squeeze": [0.36, 0.7]
+     },
+     "frames": 108,
+     "waves": 0.085
+    },
+    {
+     "name": "charcoal",
+     "pattern": "trousers",
+     "size": [0.62, 0.7],
+     "cut": {
+      "leg": 0.45,
+      "rise": 0.38
+     },
+     "layers": 1,
+     "fabric": "denim",
+     "hem": 0.03,
+     "mat": {
+      "kind": "fabric",
+      "color": "#353436",
+      "sheen": 0.02,
+      "thread_mm": 1.2,
+      "mottling": 0.3,
+      "wrinkle_mm": 2.5
+     },
+     "thick": 0.003,
+     "bend": 2.8,
+     "quality": 10,
+     "lay": {
+      "at": [-0.97, 0.93],
+      "toward": [-0.6, 0.81],
+      "squeeze": [0.97, 0.97],
+      "slope": 5,
+      "smooth": 4
+     },
+     "hold": 0.33,
+     "frames": 48,
+     "waves": 0.22
+    },
+    {
+     "name": "black",
+     "pattern": "rect",
+     "size": [0.98, 0.62],
+     "fabric": "cotton",
+     "hem": 0.025,
+     "mat": {
+      "kind": "fabric",
+      "color": "#0b0b0c",
+      "sheen": 0.03,
+      "wrinkle_mm": 3.5,
+      "thread_mm": 0.8
+     },
+     "lay": {
+      "at": [-1.08, 1.04],
+      "toward": [-0.7, 1.1],
+      "squeeze": [0.76, 0.7]
+     },
+     "hold": 0.05,
+     "frames": 84,
+     "smooth": 3,
+     "waves": 0.13
+    },
+    {
+     "name": "teal",
+     "pattern": "rect",
+     "size": [0.5, 0.48],
+     "fabric": "cotton",
+     "piping": {
+      "r": 0.0018,
+      "mat": {
+       "kind": "fabric",
+       "color": "#c9a040",
+       "sheen": 0.05
+      }
+     },
+     "mat": {
+      "kind": "fabric",
+      "color": "#28454f",
+      "sheen": 0.04,
+      "wrinkle_mm": 2.5,
+      "thread_mm": 0.8
+     },
+     "lay": {
+      "at": [-1.24, 1.0],
+      "toward": [-0.88, 0.8],
+      "squeeze": [0.62, 0.74]
+     },
+     "frames": 84,
+     "waves": 0.13
+    },
+    {
+     "name": "orange",
+     "pattern": "rect",
+     "size": [0.34, 0.32],
+     "fabric": "thin",
+     "mat": {
+      "kind": "fabric",
+      "color": "#c08229",
+      "sheen": 0.03,
+      "print": ["#e8c070"],
+      "print_m": 0.03,
+      "print_size": 0.2,
+      "wrinkle_mm": 3,
+      "thread_mm": 1.0
+     },
+     "lay": {
+      "at": [-0.88, 0.73],
+      "toward": [-0.75, 0.65],
+      "squeeze": [0.44, 0.5]
+     },
+     "frames": 108,
+     "waves": 0.11
+    }
+   ],
+   "core": {
+    "id": "clothes",
+    "shrink": 0.02,
+    "keep": true,
+    "drop": ["orange", "yellow", "teal", "charcoal", "denim", "royal"],
+    "free": ["charcoal", "orange", "yellow"],
+    "trim": true
+   },
+   "extra": [
+    {
+     "name": "hanger",
+     "make": "wire",
+     "with": {
+      "r": 0.0028,
+      "points": [[-1.075, 0.3532, 0.745], [-1.092, 0.3632, 0.742], [-1.098, 0.3683, 0.728], [-1.088, 0.3646, 0.712], [-1.07, 0.3558, 0.7], [-1.07, 0.3576, 0.685], [-1.1, 0.3762, 0.672], [-1.16, 0.4136, 0.645], [-1.215, 0.4477, 0.622], [-1.243, 0.4656, 0.606], [-1.247, 0.4695, 0.592], [-1.232, 0.4618, 0.585], [-1.18, 0.4323, 0.585], [-1.07, 0.3696, 0.586], [-0.96, 0.3068, 0.587], [-0.91, 0.2783, 0.588], [-0.895, 0.269, 0.594], [-0.9, 0.2704, 0.606], [-0.93, 0.2855, 0.622], [-0.99, 0.3163, 0.65], [-1.05, 0.3472, 0.677], [-1.07, 0.3572, 0.688]]
+     },
+     "mat": {
+      "kind": "plastic",
+      "color": "#d9d8d4",
+      "rough": 0.35
+     }
+    }
+   ],
+   "step": 0.0115
+  },
+  {
+   "id": "mattress",
+   "file": "mattress_cloth",
+   "name": "Floor mattress",
+   "tags": ["unmade_bed"],
+   "movable": true,
+   "blocks": [
+    {
+     "size": [0.95, 0.055, 1.905],
+     "r": 0.026,
+     "at": [1.695, 0, -0.695],
+     "yaw_deg": -4.5
+    }
+   ],
+   "step": 0.015,
+   "pieces": [
+    {
+     "name": "sheet",
+     "over": {
+      "size": [0.95, 0.055, 1.905],
+      "r": 0.026,
+      "at": [1.695, 0, -0.695],
+      "yaw_deg": -4.5
+     },
+     "loose": [[0, 0.14], [0.3, 0.12], [0.55, 0.06], [1, 0.045]],
+     "bend": 0.06,
+     "fabric": "cotton",
+     "frames": 40,
+     "mat": {
+      "kind": "fabric_check",
+      "bands": [["#13161a", 1.35], ["#274a86", 1.25], ["#d8d3c9", 1.15]],
+      "check_m": 0.0098,
+      "wrinkle_mm": 2,
+      "crease_mm": 0.6
+     }
+    }
+   ]
+  },
+  {
+   "id": "pillow_low",
+   "file": "pillow_low_cloth",
+   "name": "Off-white pillow, flat",
+   "on": "mattress",
+   "movable": true,
+   "colliders": [],
+   "walls": [[ [1.59, -1.6695], [2.2459, -1.648]],
+    [[2.2459, -1.7212], [2.1438, 1.4379]]
+   ],
+   "blocks": [
+    {
+     "size": [0.95, 0.055, 1.905],
+     "r": 0.026,
+     "at": [1.695, 0, -0.695],
+     "yaw_deg": -4.5
+    }
+   ],
+   "step": 0.013,
+   "pieces": [
+    {
+     "name": "case",
+     "pattern": "pillow",
+     "size": [0.44, 0.36],
+     "at": [2.0, 0.105, -1.36],
+     "yaw_deg": -10,
+     "tilt_deg": 0,
+     "pressure": 7,
+     "fabric": "cotton",
+     "frames": 40,
+     "mat": {
+      "kind": "fabric",
+      "color": "#d3ccbd",
+      "thread_mm": 1.6
+     }
+    }
+   ]
+  },
+  {
+   "id": "pillow_white",
+   "file": "pillow_white_cloth",
+   "name": "Off-white pillow, upright",
+   "on": "mattress",
+   "movable": true,
+   "colliders": [],
+   "blocks": [
+    {
+     "size": [0.95, 0.055, 1.905],
+     "r": 0.026,
+     "at": [1.695, 0, -0.695],
+     "yaw_deg": -4.5
+    }
+   ],
+   "step": 0.013,
+   "pieces": [
+    {
+     "name": "case",
+     "pattern": "pillow",
+     "size": [0.5, 0.46],
+     "at": [1.775, 0.335, -1.578],
+     "yaw_deg": -2,
+     "tilt_deg": 82,
+     "pressure": 5,
+     "fabric": "cotton",
+     "frames": 30,
+     "mat": {
+      "kind": "stripes",
+      "bands": [["#cfc6b4", 3], ["#bdb3a0", 0.5]],
+      "unit_m": 0.01,
+      "along": "u"
+     },
+     "gravity": 0
+    }
+   ]
+  },
+  {
+   "id": "pillow_striped",
+   "file": "pillow_striped_cloth",
+   "name": "Striped pillow, upright",
+   "on": "mattress",
+   "movable": true,
+   "colliders": [],
+   "walls": [[ [1.59, -1.6695], [2.2459, -1.648]],
+    [[2.2459, -1.7212], [2.1438, 1.4379]]
+   ],
+   "blocks": [
+    {
+     "size": [0.95, 0.055, 1.905],
+     "r": 0.026,
+     "at": [1.695, 0, -0.695],
+     "yaw_deg": -4.5
+    }
+   ],
+   "step": 0.013,
+   "pieces": [
+    {
+     "name": "case",
+     "pattern": "pillow",
+     "size": [0.47, 0.43],
+     "at": [1.95, 0.385, -1.485],
+     "yaw_deg": 3,
+     "tilt_deg": 77,
+     "pressure": 8,
+     "fabric": "cotton",
+     "frames": 30,
+     "mat": {
+      "kind": "stripes",
+      "bands": [["#4f4c4e", 2.6], ["#c8bdaa", 0.4], ["#4f4c4e", 0.4], ["#c8bdaa", 0.4], ["#90605e", 2.4], ["#c8bdaa", 0.4], ["#90605e", 0.4], ["#c8bdaa", 0.4]],
+      "unit_m": 0.01,
+      "along": "v"
+     },
+     "gravity": 0
+    }
+   ]
+  },
+  {
+   "id": "pillow_floral",
+   "file": "pillow_floral_cloth",
+   "name": "Pillow under a flowered cloth",
+   "on": "mattress",
+   "movable": true,
+   "colliders": [],
+   "walls": [[ [1.59, -1.6695], [2.2459, -1.648]],
+    [[2.2459, -1.7212], [2.1438, 1.4379]]
+   ],
+   "blocks": [
+    {
+     "size": [0.95, 0.055, 1.905],
+     "r": 0.026,
+     "at": [1.695, 0, -0.695],
+     "yaw_deg": -4.5
+    }
+   ],
+   "step": 0.013,
+   "pieces": [
+    {
+     "name": "case",
+     "pattern": "pillow",
+     "size": [0.58, 0.37],
+     "at": [1.73, 0.112, -1.4],
+     "yaw_deg": -6,
+     "tilt_deg": 4,
+     "pressure": 6,
+     "fabric": "cotton",
+     "frames": 30,
+     "mat": {
+      "kind": "fabric",
+      "color": "#d9a3a3",
+      "thread_mm": 1.2,
+      "print": ["#eadad3", "#b56079", "#7892a6", "#8a9a76"],
+      "print_m": 0.115,
+      "print_size": 0.33,
+      "flowers": 1
+     },
+     "bend": 0.05,
+     "gravity": 0.15
+    }
+   ]
+  },
+  {
+   "id": "suitcase_clothes",
+   "file": "suitcase_cloth",
+   "name": "Clothes hanging out",
+   "tags": ["laundry"],
+   "tidy": "remove",
+   "movable": true,
+   "top": 0.15,
+   "blocks": [
+    {
+     "size": [0.715, 0.118, 0.498],
+     "r": 0.03,
+     "at": [0.292, 0, 1.02],
+     "yaw_deg": 0.3
+    }
+   ],
+   "step": 0.01,
+   "pieces": [
+    {
+     "name": "white",
+     "pattern": "rect",
+     "size": [0.2, 0.2],
+     "lay": {
+      "at": [0.13, 0.9],
+      "toward": [0.13, 0.6],
+      "squeeze": [0.6, 0.7]
+     },
+     "hold": 0.45,
+     "fabric": "thin",
+     "waves": 0.07,
+     "mat": {
+      "kind": "fabric",
+      "color": "#dcdde0",
+      "sheen": 0.1
+     }
+    },
+    {
+     "name": "pale",
+     "pattern": "rect",
+     "size": [0.16, 0.17],
+     "lay": {
+      "at": [0.52, 0.9],
+      "toward": [0.52, 0.6],
+      "squeeze": [0.6, 0.8]
+     },
+     "hold": 0.55,
+     "fabric": "thin",
+     "waves": 0.06,
+     "mat": {
+      "kind": "fabric",
+      "color": "#cfd0d2",
+      "sheen": 0.1
+     }
+    },
+    {
+     "name": "black",
+     "pattern": "shirt",
+     "size": [0.46, 0.4],
+     "cut": {
+      "sleeve": 0.2,
+      "cuff": 0.12
+     },
+     "lay": {
+      "at": [0.33, 0.93],
+      "toward": [0.31, 0.5],
+      "squeeze": [0.58, 0.86]
+     },
+     "hold": 0.3,
+     "fabric": "cotton",
+     "waves": 0.11,
+     "hem": 0.015,
+     "mat": {
+      "kind": "fabric",
+      "color": "#0f0f11",
+      "sheen": 0.08
+     }
+    }
+   ]
   }
  ]
 }

@@ -104,8 +104,8 @@ def faults(s, m, j=0, S=None, W=None, entries=None, below=.75):
         "direction": way,
         "eyes": f"Your eyes sit in shadow: they get {num(100 * g['eye'])}% of the light on your forehead" + (f", the darker one {num(100 * g['eye_dark'])}%." if g["eye_dark"] < .3 else "."),
         "ratio": "Your face looks flat: both sides get the same light." if g["ratio_ev"] < 1 else f"One side of your face is {times(g['ratio_ev'])} times darker than the other.",
-        "background": f"What is behind you is {times(g['bg_ev'])} times brighter than your face, so eyes go there first." if g["bg_ev"] > 0 else f"What is behind you is {times(g['bg_ev'])} times darker than your face, so you float in a black picture.",
-        "clipping": f"{cap(both([the(e) for e in burnt])) if burnt else 'A lit patch of wall'} {'are' if len(burnt) > 1 else 'is'} in the picture and pure white: {num(100 * g['clip'])}% of it is burnt out.",
+        "background": "Your own shadow falls on what is behind you, with a clear edge. Move the light further to the side or stand further from the wall." if g.get("cast", 0) > max(.03, g.get("hot", 0)) and g["bg_ev"] < .8 else f"A part of the wall behind you is lit brighter than your face, so eyes go there first." if g.get("hot", 0) > .06 and g["bg_ev"] < .4 else f"What is behind you is {times(g['bg_ev'])} times brighter than your face, so eyes go there first." if g["bg_ev"] > 0 else f"What is behind you is {times(g['bg_ev'])} times darker than your face, so you float in a black picture.",
+        "clipping": f"{cap(both([the(e) for e in burnt])) if burnt else 'A lit patch of wall'} {'are' if len(burnt) > 1 or both([the(e) for e in burnt]).endswith('s') else 'is'} in the picture and pure white: {num(100 * g['clip'])}% of it is burnt out.",
         "softness": f"{key} looks small from where you sit, so shadows on your face have hard edges.",
         "separation": "Your hair is about as bright as what is behind it, so your outline gets lost.",
         "colour": mix}
@@ -143,7 +143,7 @@ def gains(a, b, top=3):
                    f"Your eyes get {num(100 * m1['eye'])}% of the light on your forehead instead of {num(100 * m0['eye'])}%.",
            "ratio": f"The dark side of your face is now {times(m1['ratio_ev'])} times darker than the bright side, instead of {times(m0['ratio_ev'])}." if m0["ratio_ev"] > 1 else
                     f"One side of your face is now a little darker than the other ({2 ** m1['ratio_ev']:.1f} to 1), so it looks less flat.",
-           "background": f"What is behind you was {rel(b0)} your face. Now it is {rel(b1)} it{', so people look at you' if b1 < -.2 else ''}." if rel(b0) != rel(b1) else None,
+           "background": "Your own shadow no longer shows on what is behind you." if m0.get("cast", 0) > .03 and m1.get("cast", 0) < .4 * m0["cast"] else f"What is behind you was {rel(b0)} your face. Now it is {rel(b1)} it{', so people look at you' if b1 < -.2 else ''}." if rel(b0) != rel(b1) else None,
            "clipping": "Nothing in the picture is burnt out any more." if m1["clip"] < .001 else f"The burnt-out part of the picture shrinks from {num(100 * m0['clip'])}% to {num(100 * m1['clip'])}%.",
            "softness": f"Shadows on your face get softer: seen from your face the light is {num(m1['delta'] / max(m0['delta'], .1))} times wider." if m1["delta"] > 1.15 * m0["delta"] else "Shadows on your face get softer: more of the light comes back from walls and big surfaces.",
            "separation": "Your hair stands out better from what is behind it.",
@@ -151,6 +151,6 @@ def gains(a, b, top=3):
     good = [say[k] for k in sorted(w, key=lambda k: -w[k]) if w[k] > .1 * up and say[k]][:top]
     worst = min(w, key=w.get); bad = {
         "level": "there is less light on your face", "direction": f"the light comes {where(m1['az'], m1['el'])}", "eyes": "your eyes are a bit darker than your forehead",
-        "ratio": f"one side of your face is {times(m1['ratio_ev'])} times darker than the other" if m1["ratio_ev"] > 1 else "your face looks a bit flatter", "background": f"what is behind you is {rel(b1)} your face",
+        "ratio": f"one side of your face is {times(m1['ratio_ev'])} times darker than the other" if m1["ratio_ev"] > 1 else "your face looks a bit flatter", "background": "your shadow shows on what is behind you" if m1.get("cast", 0) > max(.03, m0.get("cast", 0)) else "a part of what is behind you is lit brighter than your face" if m1.get("hot", 0) > .02 and b1 < 0 else f"what is behind you is {rel(b1)} your face",
         "clipping": f"{num(100 * m1['clip'])}% of the picture is burnt out", "softness": "shadows have harder edges", "separation": "your hair stands out less", "colour": "the colours on your face differ a little more"}[worst]
     return good, f"The price: {bad}." if s0[worst] - s1[worst] > .12 else None

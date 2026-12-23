@@ -6,26 +6,26 @@ one second, with numpy alone, so it also runs inside Blender. Why these quantiti
 
 ## 1. What it says (invented demo room, evening, "Desk talk")
 
-> The light scores 11 of 100 now. Move the ring light and hang a white sheet next to you: 93, probably enough. It is not if the ring light gives less than
-> about 620 lumens (I counted with 1000, which nobody measured). One photo of a white sheet in its light tells you. Or turn the whole set-up 20 degrees to
-> your right: 90, but with another background. A soft light would bring 99.
+> The light scores 8 of 100 now. Move the ring light and hang a white sheet next to you: 93, probably enough. It is not if the ring light gives less than
+> about 640 lumens (I counted with 1000, which nobody measured). One photo of a white sheet in its light tells you. Or turn the whole set-up 20 degrees to
+> your right: 89, but with another background. A soft light would bring 97.
 >
-> **Now: 11.** Most of the light comes from behind you, so your face is in shadow. Your face gets only 36 lux. The phone goes to ISO 890 and the
-> picture gets grainy. The monitor is in the picture and pure white: 4.7% of it is burnt out.
+> **Now: 8.** Most of the light comes from behind you, so your face is in shadow. Your face gets only 36 lux. The phone goes to ISO 890 and the
+> picture gets grainy. What is behind you is 3 times brighter than your face, so eyes go there first.
 >
-> **1. Switches only: 59.** Turn the brightness of the monitor down to about a third (or show something dark). Turn the ring light on.
-> *The price: one side of your face is 7.6 times darker than the other.*
+> **1. Switches only: 52.** Turn the brightness of the monitor down to about a third (or show something dark). Turn the tube light off. Turn the ring light on.
+> *The price: one side of your face is 16 times darker than the other.*
 >
-> **1. Turn the whole set-up: 90.** Turn your chair 20 degrees to your right. Take the phone along. This changes what is behind you. Turn the monitor
+> **1. Turn the whole set-up: 89.** Move your chair 30 cm back and turn it 20 degrees to your right. Take the phone along. This changes what is behind you. Turn the monitor
 > down and the tube light off. Turn the ring light on. *The laptop shows the ring light in the picture. Cover it, or turn it a little.*
 >
-> **2. Move a lamp you own: 88.** Put the ring light 0.9 m from your face, 40 degrees to your right (between 1 and 2 o'clock if you face 12). Middle of
+> **2. Move a lamp you own: 87.** Put the ring light 0.9 m from your face, 40 degrees to your right (between 1 and 2 o'clock if you face 12). Middle of
 > the ring 1.28 m above the floor, pointing at your face. Full power. (I assume its stand goes from 0.8 to 1.6 m.)
 >
 > **3. Free trick: white sheet beside you: 93.** The same, and hang a white bed sheet next to you, 1.6 m from your face, 60 degrees to your left, just
 > outside the picture. *The dark side of your face is now 5.4 times darker than the bright side, instead of 6.6.*
 
-Every number in a sentence comes out of the computation. The same set-ups rendered in Blender from the presets (exposure and white balance from the preset):
+Every number in a sentence comes out of the computation. The same set-ups rendered in Blender from the presets of an earlier version (nearly the same places; exposure and white balance from the preset):
 
 ![The demo room now, after switching, with the ring light moved and a sheet, and turned by 20 degrees](img/light-demo.jpg)
 
@@ -49,6 +49,8 @@ Rules:
 - A floor stand needs free floor (15 cm around the pole, and not between the person's feet), may not stand in furniture, and neither lamp nor pole may be in the
   picture. It goes from 0.8 to 1.6 m unless `height_range` says otherwise, and the advice says that this is an assumption. A lamp less than 60 cm high that is not
   on a floor stand belongs on furniture and stays at its own height.
+- **Your own shadow.** A lamp beside the phone throws your shadow onto the wall next to you. It costs points (14 at most) when it has a clear edge in the picture and falls on something light. A lamp close to the phone hides the shadow behind
+  you; a step away from the wall makes it soft. It is worked out from five balls that stand for the head and the body, so its outline is rough.
 - Lamps that already stand in the picture are pointed out under `watch_out`, like reflections in a mirror, a black screen, a laptop lid (which leans back) or the
   dark window, and glare in glasses.
 - **How sure.** Nobody measured the lamps, so every step is scored 300 times with outputs drawn from their likely range. `sure.good` is the share of draws that
@@ -89,7 +91,7 @@ A = light.advise(J, view, "night")         # "day", "night" or None = what the p
 J2 = light.apply(J, A)                     # room.json with one light preset per step, named "1 Desk talk, night: Switches only"; nothing that was there changes
 light.luminance(J, views)                  # face_nits, back_nits, lux, iso, bg_ev, clip, light, about for many views: 2 to 3 ms each for a face, 20 ms for a thing
 light.surfaces(J, "Daylight")              # {"desk": 41.0, "wall 0": 37.2, ...} cd/m2, to paint a fast preview
-light.joint(J, shots, "night", k=6)        # best (shot, light) pairs by sqrt(frame score x light score); move=True also moves a lamp
+light.joint(J, shots, "night", k=6)        # best (shot, light) pairs by sqrt(frame score x light score); move=True also moves a lamp. To plan shots from nothing use roomtwin.direct (direct.md)
 ```
 
 `advise` returns `{"when", "shot", "about", "verdict", "now", "ladder", "skipped"}`; `about` is `"face"` or the id of the thing. A ladder entry: `step`, `title`, `score`, `gain`, `compared_with`, `lux`, `iso`, `terms`, `facts`,

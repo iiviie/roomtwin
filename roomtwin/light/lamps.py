@@ -51,7 +51,7 @@ def body(o):
     """Points on a ring light or panel with its whole stand, lit or not: glowing face, pole, feet. To ask whether it is in the picture."""
     p, L = np.array(o["pos"], float), _size(o)[0]; c = centre(o); foot = p[1] if o["kind"] == "ring" else o.get("base_y", 0.)
     pole = np.c_[np.full(25, p[0]), np.linspace(foot + .05, c[1] + .16, 25), np.full(25, p[2])]
-    ax = direction(o.get("yaw_deg", 0.), tilt_of(o)); face = ring(c, ax, L / 2, 16) if o["kind"] == "ring" or o.get("round") else rect(c, ax, 1.25 * L, 1.25 * _size(o)[1], 5)      # 5 cell centres of 1.25 L reach the edge
+    ax = direction(o.get("yaw_deg", 0.), tilt_of(o)); face = np.vstack([ring(c, ax, L / 2 + .02, 32), ring(c, ax, L / 2 - .03, 16)]) if o["kind"] == "ring" or o.get("round") else rect(c, ax, 1.25 * L, 1.25 * _size(o)[1], 5)      # 5 cell centres of 1.25 L reach the edge
     if o.get("stand") is False:                                      # a sheet that hangs
         return face
     return np.vstack([pole, face, ring(np.array([p[0], foot + .05, p[2]]), UP, min(FOOT, .4 * (c[1] - foot)), 8)])
@@ -142,7 +142,7 @@ class Lab:
 
     def __init__(self, J, room=None):
         self.J, self.room = J, room or Room.from_spec(J); self.entries = [{**o, "size": _size(o), "yaw_deg": o.get("yaw_deg", 0.), "cct": o.get("cct", 5000)} for o in J.get("lights", []) + daylight(J)] + screens(J)      # defaults go in here, once
-        self.by_id = {o["id"]: o for o in self.entries}; self.known = {o["id"] for o in J.get("lights", [])} | {o["id"] for o in J.get("objects", [])}; self._lamps, self._heads, self._things = {}, {}, {}
+        self.by_id = {o["id"]: o for o in self.entries}; self.known = {o["id"] for o in J.get("lights", [])} | {o["id"] for o in J.get("objects", [])}; self._things = {}; self._lamps, self._heads = self.room.__dict__.setdefault("met", ({}, {}))      # what a lamp or a head finds in a room stays true for as long as the room does
 
     def lamps(self, entries, coarse=1):
         """Lights for entries, each evaluated on the walls once and then kept."""

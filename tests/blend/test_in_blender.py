@@ -26,6 +26,14 @@ def test_panel(demo):
     blender("--factory-startup", demo, "--python-exit-code", 3, "--python", HERE / "check_panel.py", want="TEST ALL OK")
 
 
+def test_what_opens(demo):
+    blender("--factory-startup", "--python-exit-code", 3, "--python", HERE / "check_opens.py", "--", demo, want="OPENS ALL OK")
+
+
+def test_the_room_travels_to_gltf(demo):
+    blender("--factory-startup", demo, "--python-exit-code", 3, "--python", HERE / "check_export.py", want="EXPORT ALL OK")
+
+
 def test_ships_and_registers(demo):
     out = subprocess.run(["bash", str(HERE / "check_security.sh"), str(demo)], capture_output=True, text=True, timeout=300).stdout
     assert out.count("panel registered: True") == 3, out      # allowed script, --python, installed extension; the plain saved script is blocked
@@ -33,6 +41,10 @@ def test_ships_and_registers(demo):
 
 def test_scene_promises():
     blender("--factory-startup", "--python-exit-code", 3, "--python", HERE / "check_scene.py", want="SCENE ALL OK")
+
+
+def test_every_shot_shows_what_was_planned():
+    blender("--factory-startup", "--python-exit-code", 3, "--python", HERE / "check_shots.py", want="SHOTS ALL OK")
 
 
 def test_every_kind_has_a_builder_of_the_right_size():

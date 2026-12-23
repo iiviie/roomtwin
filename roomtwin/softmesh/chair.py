@@ -33,11 +33,17 @@ def back_plate(p):
     x = np.sign(S) * np.where(np.abs(S) <= 1, q * pw, pw + (np.abs(S) - 1) / .5 * (W - pw)); z = z - p["bulge"] * np.interp(y, [.36, .6, .87], [.7, 1, 1]) * (1 - (x / W) ** 2)
     inside = (np.abs(S) < 1) & (T > 0) & (T < 1); u, v = (S + 1) / 2 * nc, T * nr; cu, cv = np.abs(np.sin(np.pi * u)), np.abs(np.sin(np.pi * v))
     du, dv = (np.abs(u - np.round(u)) / nc * 2 * pw), np.abs(v - np.round(v)) / nr * (y1 - y0); knot = (np.round(u) % nc > 0) & (np.round(v) % nr > 0); r = np.hypot(du, dv)
-    d = np.where(inside, -.0062 + .0058 * (cu * cv) ** .42 - .0016 * np.exp(-(r / .0065) ** 2) + np.where(knot, .0034 * np.exp(-(r / .0036) ** 4), 0), 0.)
+    d = np.where(inside, -.0062 + .0058 * (cu * cv) ** .42 - .0024 * np.exp(-(r / .0085) ** 2), 0.)
     d -= .0022 * (np.isclose(np.abs(S), 1) & (T > 1)) + .0022 * (np.isclose(T, 1) & (np.abs(S) > 1)) + .002 * (np.isclose(T, 0) & (np.abs(S) > 1)) + .004 * (np.isclose(np.abs(S), 1) & (T <= 1) & (T >= 0))
     r0 = p["corner"]; ex, ey = np.abs(x) - (W - r0), y - (p["h"] - r0); e2 = np.hypot(ex, ey); c = (ex > 0) & (ey > 0) & (e2 > r0); x = np.where(c, np.sign(x) * (W - r0 + ex * r0 / np.maximum(e2, 1e-9)), x); y = np.where(c, p["h"] - r0 + ey * r0 / np.maximum(e2, 1e-9), y)
     P = np.stack([x, y, z], -1); N = np.cross(np.gradient(P, axis=1), np.gradient(P, axis=0)); N /= np.linalg.norm(N, axis=-1, keepdims=True); N *= np.sign(N[..., 2:3])
-    return shell(P + N * d[..., None], .0062)
+    at = knot & inside & (r < 1e-6); return shell(P + N * d[..., None], .0062), [stud(q, n) for q, n in zip((P + N * (d[..., None] - .003))[at], N[at])]
+
+
+def stud(at, n, r=.0046, h=.0036):
+    """One moulded button on the back, where four cushions meet: a low dome on the point `at`, facing n."""
+    u = np.cross(n, [0, 1., 0]); u /= np.linalg.norm(u); w = np.cross(n, u); a = np.linspace(0, 2 * np.pi, 7, endpoint=False); ring = np.cos(a)[:, None] * u + np.sin(a)[:, None] * w
+    return loft(np.array([at + ring * q + n * k for q, k in ((r, 0), (r * .96, h * .65), (r * .5, h))]))
 
 
 def band(p, side):
@@ -145,8 +151,8 @@ def keypoints(p):
 def build(plastic=PLASTIC, fabric=FABRIC, **kw):
     """-> (body, pads): two Mesh objects in the same frame, so that the pads can be taken off."""
     p = {**P0, **kw}; b, c = Mesh(), Mesh(); H, A = p["seat_h"], p["arm_h"]; fx, fz, rx, rz = p["front_x"], p["front_z"], p["rear_x"], p["rear_z"]
-    b.add(*back_plate(p), "plastic", plastic); b.add(*seat(p), "plastic", plastic)
-    for V, F in rim(p): b.add(V, F, "plastic", plastic)
+    back, studs = back_plate(p); b.add(*back, "plastic", plastic); b.add(*seat(p), "plastic", plastic)
+    for V, F in studs + rim(p): b.add(V, F, "plastic", plastic)
     for s in (-1, 1):
         b.add(*band(p, s), "plastic", plastic)
         at = lambda y: (y, fx - .002 + (p["foot_x"] - fx + .002) * (A - y) / A, fz + (p["foot_z"] - fz) * (A - y) / A)      # one straight line from the arm to the foot

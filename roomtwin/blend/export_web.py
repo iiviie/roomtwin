@@ -6,10 +6,10 @@ Lights go out as KHR_lights_punctual: only point / spot / sun exist there, so ar
 import inspect, json, math, os, sys, time
 import bpy
 import numpy as np
-if __package__: from . import materials, phone, units
+if __package__: from . import materials, phone, scene, subject, timeline, units
 else:
     sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))      # the repo
-    from roomtwin.blend import materials, phone, units
+    from roomtwin.blend import materials, phone, scene, subject, timeline, units      # subject brings the skin along
 
 def tile(k, P):
     """(width, height, pixels) in metres of the piece of material that is baked and then repeats; None = this kind is plain enough as it is.
@@ -51,7 +51,8 @@ def bake_tile(m, w, h, px, chans=("Base Color", "Roughness"), centred=False):
 
 def export(out, bake=False):
     """Changes the open scene (materials become plain ones): use it on a file you do not save afterwards."""
-    sc = bpy.context.scene; t0 = time.time(); out = os.path.abspath(out)
+    sc = bpy.context.scene; t0 = time.time(); out = os.path.abspath(out); timeline.sleep(sc); timeline.clear(sc)      # the stand-ins for people without the add-on would all show at once
+    for o in [o for o in sc.objects if o.type in ("LIGHT_PROBE", "CURVES")]: bpy.data.objects.remove(o)      # baked light is Blender's own; single hairs do not travel, the solid hair under them does
     if bake: sc.render.engine = "CYCLES"; sc.cycles.samples = 4; sc.cycles.device = "CPU"
     nbaked = 0
     for m in list(bpy.data.materials):

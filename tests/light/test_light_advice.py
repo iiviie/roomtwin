@@ -8,7 +8,7 @@ from roomtwin.light.engine import rect_irradiance
 from roomtwin.light.lamps import body
 from roomtwin.light.score import Camera
 
-ROOT = pathlib.Path(__file__).parents[2]; DEMO = spec.load(ROOT / "rooms/demo/room.json"); DESK, REEL, WIDE = DEMO["shots"]
+ROOT = pathlib.Path(__file__).parents[2]; DEMO = spec.by_hand(spec.load(ROOT / "rooms/demo/room.json")); DESK, REEL, WIDE = DEMO["shots"]
 SEAT = {"pos": [.3, 0, .1], "yaw_deg": 0, "pose": "seated", "height": 1.75, "seat_h": .47}
 FRONT = {"pos": [.3, 1.3, 1.6], "look_at": [.3, 1.2, .1], "subject": SEAT}                          # facing the door wall, desk wall behind
 

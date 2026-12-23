@@ -65,7 +65,7 @@ class Room:
     def write(self, t, name, W, F, g, groups, yaw=0., uv=None, target=None, whole=None, **extra):
         """Room coordinates -> file in the object's own frame + its room.json entry + how well it agrees with the photos."""
         c, s = np.cos(np.radians(yaw)), np.sin(np.radians(yaw)); L = np.c_[c * W[:, 0] - s * W[:, 2], W[:, 1], s * W[:, 0] + c * W[:, 2]]; lo, hi = L.min(0), L.max(0); m = (lo + hi) / 2; L = L - [m[0], lo[1], m[2]]; pos = [c * m[0] + s * m[2], lo[1], -s * m[0] + c * m[2]]
-        kit.save(self.meshes / f"{name}.npz", L, F, g, groups, uv); o = {"id": name, "kind": "mesh", "pos": [round(float(v), 4) for v in pos], "yaw_deg": round(float(yaw), 2), "size": [round(float(v), 4) for v in hi - lo], "mesh": f"{name}.npz",
+        file = t.get("files", {}).get(name, name); kit.save(self.meshes / f"{file}.npz", L, F, g, groups, uv); o = {"id": name, "kind": "mesh", "pos": [round(float(v), 4) for v in pos], "yaw_deg": round(float(yaw), 2), "size": [round(float(v), 4) for v in hi - lo], "mesh": f"{file}.npz",
              "parts": [{"group": i, "name": q["name"], "mat": q["mat"]} for i, q in enumerate(groups)], "mat": groups[0]["mat"], "boxes": extra.pop("boxes", None) or boxes_of(L), "source": extra.pop("source", "fit")}
         for k in ("name", "on", "tidy", "tags", "movable"):
             if t.get(k) not in (None, []): o[k] = t[k]

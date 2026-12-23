@@ -97,3 +97,31 @@ def test_details_of_furniture_stay_inside_its_outer_size():
     assert len(spec.parts({"kind": "desk", "size": [1.2, .75, .6]})) == 4 and len(spec.parts({"kind": "wardrobe", "size": [1, 2, .5]})) == 1
     body, board = spec.parts({"kind": "wardrobe", "size": [1, 2, .5], "cornice": .02}); assert np.isclose(body[3], .96) and np.isclose(body[2] + body[5] / 2, .23) and np.isclose(body[2] - body[5] / 2, -.25) and board[3] == 1
     up, back = (spec.parts({"kind": "monitor", "size": [.7, .45, .2], "panel_h": .4, "lean_deg": a})[0] for a in (0, 10)); assert up[2] == 0 and up[5] == .04 and np.isclose(back[2], -.4 * math.sin(math.radians(10)) / 2)
+
+
+def test_seats_are_known_by_kind_tag_or_height():
+    assert spec.is_seat({"kind": "stool"}) and spec.is_seat({"kind": "mesh", "seat_h": .5}) and spec.is_seat({"kind": "box", "tags": ["seat"]})
+    assert not spec.is_seat({"kind": "mesh"}) and not spec.is_seat({"kind": "sofa", "seat_h": .43})
+
+
+def test_clearing_up_takes_along_what_stands_on_a_thing():
+    J = {"objects": [{"id": "case", "kind": "suitcase", "pos": [1, 0, 0], "yaw_deg": 0}, {"id": "book", "kind": "clutter", "pos": [1, .3, .2], "on": "case"}, {"id": "cup", "kind": "mug", "pos": [1, .34, .2], "on": "book"}, {"id": "desk", "kind": "desk", "pos": [0, 0, 0]}],
+         "lights": [{"id": "lamp", "kind": "lamp", "pos": [0, .75, 0], "stands_on": "desk", "lumens": 1}]}
+    A = spec.with_dress(J, [{"id": "case", "do": "take_away"}, {"id": "nothing", "do": "take_away"}]); assert [o["id"] for o in A["objects"]] == ["desk"] and len(A["lights"]) == 1 and len(J["objects"]) == 4
+    B = {o["id"]: o for o in spec.with_dress(J, [{"id": "case", "do": "move", "pos": [2, 0, 1], "yaw_deg": 90}])["objects"]}; assert np.allclose(B["cup"]["pos"], [2.2, .34, 1]) and B["cup"]["yaw_deg"] == 90 and np.allclose(B["desk"]["pos"], 0)
+    assert np.allclose(spec.with_dress(J, {"desk": {"pos": [0, 0, 3], "yaw_deg": 0}})["lights"][0]["pos"], [0, .75, 3]) and "desk" not in [o["id"] for o in spec.with_dress(J, {"desk": {"absent": True}})["objects"]]
+
+
+def test_a_moved_lamp_stands_upright():
+    o = {"id": "ring", "kind": "ring", "pos": [0, 0, 0], "size": [.3, 1.5, .3], "lumens": 900, "lean_deg": 4, "roll_deg": 2, "boxes": [[0, 1.4, .1, .3, .3, .1]]}
+    assert spec.lamp_in(o, {"on": True})["lean_deg"] == 4 and "boxes" in spec.lamp_in(o, {"on": True}); m = spec.lamp_in(o, {"on": True, "pos": [1, 0, 1]}); assert not {"lean_deg", "roll_deg", "boxes"} & set(m) and "lean_deg" in o
+
+
+def test_the_mirror_turns_with_its_door():
+    o = {"id": "w", "kind": "wardrobe", "pos": [1, 0, 2], "yaw_deg": 0, "size": [1., 2., .5], "doors": 2, "mirror": [-.4, .5, -.1, 1.5]}; c, yaw, hw, hh = spec.glass_at(o); assert np.allclose(c, [.75, 1., 2.25]) and yaw == 0 and np.allclose((hw, hh), (.15, .5))
+    c, yaw, *_ = spec.glass_at({**o, "ajar": {"0": 10}}); assert yaw == -10 and c[2] > 2.28 and c[0] < .75                 # hinge on the left, the free edge comes forward and the glass looks a little to the left
+    c, yaw, *_ = spec.glass_at({**o, "mirror": [.1, .5, .4, 1.5], "ajar": {"1": 10}}); assert yaw == 10 and c[2] > 2.28 and c[0] > 1.25; assert spec.glass_at({**o, "mirror": None}) is None
+
+
+def test_what_people_made_by_hand():
+    J = {"shots": [{"name": "a"}, {"name": "b", "by": "direct"}], "light_presets": {"x": {}, "b": {"by": "direct"}, "l": {"by": "light"}}, "start_preset": "b"}; K = spec.by_hand(J); assert [s["name"] for s in K["shots"]] == ["a"] and set(K["light_presets"]) == {"x", "l"} and "start_preset" not in K and len(J["shots"]) == 2

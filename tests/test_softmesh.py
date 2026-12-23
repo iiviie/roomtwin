@@ -97,3 +97,26 @@ def test_chair_fit_finds_size_and_place(tmp_path):
     for n, eye in (("a", (1.9, 1.5, .8)), ("b", (-.9, 1.6, 1.)), ("c", (.5, 1.7, -2.1))): k, R, t = look_at(np.array(eye), np.array([.4, .45, -.3]), 1.2, 1152, 1536); V[n] = View(n, None, k, R, t, 1152, 1536, 0, None); clicks[n] = dict(zip(K, (V[n].project(W)[0] + rng.normal(size=(len(K), 2))).tolist()))
     p, w, I, e = fit_chair.fit({"session": "A", "poses": {"A": [.45, -.36, 190.]}, "clicks": {"A": clicks}}, V, {}, rounds=0)
     assert np.median(e) < 2 and all(abs(p[k] - true[k]) < .006 for k in ("h", "arm_h", "front_x", "rear_z")) and np.allclose(w["A"][:2], pose[:2], atol=.006) and abs(w["A"][2] - 200) < .6
+
+
+def test_cloth_patterns_and_thickness():
+    """Cut a pattern, sew two layers, give it thickness: right size, even triangles, closed surface, hem where asked."""
+    from roomtwin.softmesh import cloth
+    for name, w, h, rims in (("rect", .4, .3, 1), ("trousers", .5, .9, 1), ("shirt", .6, .6, 1)):
+        poly, op = cloth.PATTERNS[name](w, h); P, F, side = cloth.triangles(poly, .02, op); assert np.allclose(np.ptp(P, axis=0), [w, h], atol=.002); assert len(cloth.rims(F)) == rims and len(np.unique(F)) == len(P)
+        e = np.linalg.norm(P[F[:, 0]] - P[F[:, 1]], axis=1); assert np.median(e) == pytest.approx(.02, rel=.15) and np.percentile(e, 99) < .035
+        V = np.c_[P[:, 0], np.zeros(len(P)), P[:, 1]]; W, G, U, H = cloth.finish(V, F, P, .003, .03); assert open_edges(G) == 0 and np.ptp(W[:, 1]) == pytest.approx(.003 * 1.6, rel=.05) and 0 < H.mean() < .6 and len(U) == len(G)
+    poly, op = cloth.PATTERNS["pillow"](.5, .4); P, F, side = cloth.triangles(poly, .02, op); P2, F2, layer, sewn = cloth.two_layers(P, F, side, op); assert open_edges(F2) == 0 and layer.sum() == (~sewn).sum()      # sewn all round: closed
+    poly, op = cloth.PATTERNS["trousers"](.5, .9); P, F, side = cloth.triangles(poly, .02, op); P2, F2, layer, sewn = cloth.two_layers(P, F, side, op); assert len(cloth.rims(F2)) == 3      # waist and two hems stay open
+
+
+def test_cloth_smoothing_takes_out_saw_teeth():
+    from roomtwin.softmesh import cloth, drape
+    P, F, side = cloth.triangles([(0, 0), (.4, 0), (.4, .3), (0, .3)], .02, {0, 1, 2, 3}); V = np.c_[P[:, 0], np.zeros(len(P)), P[:, 1]]; rng = np.random.default_rng(0); R = V + rng.normal(0, .003, V.shape); S = drape.smooth(R, F, 4)
+    inner = (P[:, 0] > .03) & (P[:, 0] < .37) & (P[:, 1] > .03) & (P[:, 1] < .27); assert np.abs(S[inner, 1]).mean() < .55 * np.abs(R[inner, 1]).mean(); edge = np.flatnonzero((P[:, 1] == 0) & (P[:, 0] > .04) & (P[:, 0] < .36)); assert np.abs(S[edge, 2]).std() < .6 * R[edge, 2].std() and np.allclose(np.ptp(S, axis=0)[[0, 2]], [.4, .3], atol=.012)
+
+
+def test_sheet_starts_around_its_mattress():
+    from roomtwin.softmesh import drape
+    P, F, rest, X, held = drape.sheet({"over": {"size": [.9, .06, 1.9], "r": .025, "at": [1, 0, 2], "yaw_deg": 0}, "loose": [[0, .1], [1, 0]]}, .03); assert X[:, 1].max() == pytest.approx(.064, abs=.002) and X[:, 1].min() > 0 and np.allclose((X.max(0) + X.min(0))[[0, 2]] / 2, [1, 2], atol=.002)
+    assert np.allclose(np.ptp(X, axis=0)[[0, 2]], [.908, 1.908], atol=.004) and .02 < held.mean() < .3; assert np.ptp(rest[:, 0]) > np.ptp(P[:, 0]) and np.ptp(rest[:, 1]) > np.ptp(P[:, 1])

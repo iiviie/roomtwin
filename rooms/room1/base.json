@@ -24,8 +24,8 @@
     -1.7212
    ],
    [
-    2.1449,
-    1.4029
+    2.1438,
+    1.4379
    ],
    [
     -2.8327,
@@ -164,7 +164,7 @@
    ],
    "yaw_deg": -1.85,
    "length": 1.08,
-   "to_wall": 0.11,
+   "to_wall": 0.06,
    "lumens": 1700,
    "sigma_lumens": 600,
    "cct": 5500,
@@ -172,7 +172,7 @@
    "movable": false,
    "source": "fit",
    "owned": true,
-   "note": "910 to 2700 lm in two light models"
+   "note": "910 to 2700 lm in two light models; to_wall = what a batten with an opaque back and a round diffuser 2 to 3 cm in front of the wall throws along it"
   },
   {
    "id": "lamp",

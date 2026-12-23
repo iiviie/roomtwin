@@ -103,6 +103,11 @@ def pick(tot, eff):
     tot, eff = np.asarray(tot), np.asarray(eff); ok = np.nonzero(tot >= tot.max() - GAIN)[0]; return int(ok[np.lexsort((-tot[ok], np.round(eff[ok], 2)))[0]])
 
 
+def corners(B):
+    """The corners of boxes (spec.boxes rows) and the middles of their edges."""
+    k = np.array(list(itertools.product((-1, 0, 1), repeat=3)))[None] * B[:, None, 3:6]; c, s = B[:, 6:7], B[:, 7:8]; return (np.stack([c * k[..., 0] + s * k[..., 2], k[..., 1], -s * k[..., 0] + c * k[..., 2]], -1) + B[:, None, :3]).reshape(-1, 3)
+
+
 def shown(room, cam, P, margin=1.03):
     """Is any of the points P in the picture (made a bit larger) and not hidden behind furniture?"""
     P = P[cam.sees(P, margin)]; return len(P) > 0 and not room.blocked(cam.pos, P).all()
@@ -113,7 +118,7 @@ class Search:
         self.lab, self.room, self.style = lab, lab.room, style; self.view = full_view(lab.J, view); P, self.when = lab.current(view, when)
         E, w = lab.applied(P, everything=True); self._name_windows(E); self.now = Setup(lab, self.view, E, w, style=style); self.face = self.now.face
         s = (self.view["subject"] or {}).get("pos", [99, 0, 99]); kinds = {o["id"]: o["kind"] for o in lab.J.get("objects", [])}
-        near = {o["id"] for o in lab.J.get("objects", []) if o["kind"] in ("chair", "office_chair", "stool") and math.hypot(o["pos"][0] - s[0], o["pos"][2] - s[2]) < .6}
+        near = {i for o in lab.J.get("objects", []) if spec.is_seat(o) for i in spec.riders(lab.J, o["id"]) if math.hypot(o["pos"][0] - s[0], o["pos"][2] - s[2]) < .6}
         B, own = spec.boxes(lab.J); keep = [i for i, o in enumerate(own) if o in kinds and o not in near and B[i, 1] + B[i, 4] > .05]
         self.solid, self.solid_kind, self.solid_id = B[keep], [kinds[own[i]] for i in keep], [own[i] for i in keep]        # furniture a person or a stand would bump into (not the person's own chair, not rugs)
 
@@ -152,21 +157,24 @@ class Search:
         q = q[self.standing_room(q, .2) & self.off_legs(q, who) & (np.linalg.norm(q - head[[0, 2]], axis=1) > .7) & (np.linalg.norm(q - cam.pos[[0, 2]], axis=1) > .45)]
         return next((r2([a, o["pos"][1], b]) for a, b in q[np.argsort(np.linalg.norm(q - at, axis=1))] if not shown(self.room, cam, body({**o, "pos": [a, o["pos"][1], b]}), 1.2)), None)
 
-    def stands(self, at, o):
+    def stands(self, at, o, every=1):
         """Places for a lamp on a floor stand around the face or the thing: free floor under it, clear of the legs, nothing in the way, neither lamp nor pole in the picture."""
         h, cam, s = at.head, at.cam, o["size"]; D, A, E = np.meshgrid((.7, .9, 1.2, 1.5, 2., 2.6), range(-90, 91, 10), (0, 12, 25, 38, 50) if self.face else (0, 15, 30, 45, 60), indexing="ij"); a, e = np.radians(A.ravel()), np.radians(E.ravel())
         q = h.pos + D.ravel()[:, None] * (np.stack([np.cos(e) * np.sin(a), np.sin(e), np.cos(e) * np.cos(a)], 1) @ h.M); gap = cam.pos - h.pos; lo, hi = heights(o)
+        q[(q[:, 1] > hi) & (q[:, 1] < hi + .6), 1] = hi                                          # somebody who stands: as high as the stand goes
         inside_ring = o["kind"] == "ring" and .6 < np.linalg.norm(gap) < 2.
         if inside_ring:
             q = np.vstack([q, cam.pos])                                              # the phone in the middle of the ring
         ok = self.free(q, .12) & (q[:, 1] <= hi + .01) & (q[:, 1] >= lo - .01) & self.standing_room(q[:, [0, 2]], .15, q[:, 1]) & self.off_legs(q[:, [0, 2]], at.view["subject"]) & (np.hypot(*(q - h.pos)[:, [0, 2]].T) > (.5 if self.face else .3))
-        ok &= (np.hypot(*(q - cam.pos)[:, [0, 2]].T) > .25) | (np.arange(len(q)) == len(D.ravel()))           # not where the phone stands
+        ok &= (np.hypot(*(q - cam.pos)[:, [0, 2]].T) > .3 + s[0] / 2) | (np.arange(len(q)) == len(D.ravel()))           # not where the phone stands
+        if every > 1: ok &= (np.arange(len(q)) % every == 0) | (np.arange(len(q)) == len(D.ravel()))          # a first look: every n-th place
         ok[ok] = ~self.room.blocked(h.pos, q[ok])[0]; out = []
         for p in q[ok]:
             d = h.pos - p; yaw, tilt = round(math.degrees(math.atan2(d[0], d[2]))), round(-math.degrees(math.asin(d[1] / np.linalg.norm(d))))
             e = {**o, "yaw_deg": yaw, "tilt_deg": tilt, "placed": "stand", "in_ring": bool(np.allclose(p, cam.pos))}
             e.update({"pos": r2([p[0], 0, p[2]]), "size": [s[0], round(float(p[1]), 2), s[2] if len(s) > 2 else s[0]]} if o["kind"] == "ring" else {"pos": r2(p)})
-            if not shown(self.room, cam, body(e)):
+            if e["in_ring"] and o.get("phone") is False or not e["in_ring"] and len(B := spec.boxes({"lights": [e]})[0]) and (cam.sees(corners(B), 1.08)).any(): continue
+            if not shown(self.room, cam, body(e), 1.08):                              # a stand is never put down to the centimetre
                 out.append(e)
         return out
 
@@ -269,7 +277,7 @@ class Search:
         return Setup(self.lab, at.view, at.entries + [e], w, ef, at.seat, at.notes, self.style)
 
     def movable(self):
-        return [e for e in self.now.entries if e.get("owned", True) and e.get("movable", e["kind"] in MOVABLE)]
+        return [e for e in self.now.entries if e.get("owned", True) and e["kind"] in MOVABLE and e.get("movable", True)]                       # fairy lights hang where they hang
 
     def reach(self, at, extra=0.):
         d = lambda e: np.linalg.norm(centre(e) - at.head.pos)
@@ -371,7 +379,7 @@ def recipe(now, b):
     def at(p):
         """(degrees to the side, metres, both in words) of a point, as seen by the person, or as seen in the picture when there is only a thing"""
         q = spot(p); az = math.degrees(math.atan2(q[0], q[2])); return az, float(np.linalg.norm(q)), words.aside(az) if b.face else things.place(az, h.down)
-    if b.seat:
+    if b.seat and (b.seat["fwd"] or b.seat["left"] or b.seat["turn"]):
         q = b.seat; move = [f"{round(abs(v) * 100)} cm {w}" for v, w in ((q["fwd"], "forward" if q["fwd"] > 0 else "back"), (q["left"], "to your left" if q["left"] > 0 else "to your right")) if v]
         up = b.view["subject"].get("pose") == "standing"; go, turn = ("step " if up else "move your chair "), "turn " if up else "turn it " if move else "turn your chair "
         do = " and ".join([go + " and ".join(move)] * bool(move) + [turn + f"{abs(q['turn'])} degrees to your {words.side(q['turn'])}"] * bool(q["turn"])); c = np.array(b.view["pos"]); az, d, w = at(c); a = round(abs(az)); past = f"; you then look {a} degrees past it" + (", as in an interview." if a <= 45 else ", so people see your face from the side.")
@@ -439,9 +447,10 @@ def panes(lab, lit):
     """Things that mirror: (name, (centre, normal, half width, half height)). Mirrors always, screens that are off, windows at night."""
     out = []
     for o in lab.J.get("objects", []):
-        w, h, d = spec.size_of(o); n = direction(o.get("yaw_deg", 0.), 0)
-        if o.get("mirror") or "mirror" in o.get("tags", ()) and o["kind"] in ("frame", "box", "wardrobe"):
-            out.append((words.the({"name": o.get("name", "mirror"), **o}), (np.array(o["pos"]) + [0, h / 2, 0] + n * d / 2, n, w / 2, h / 2)))
+        g = spec.glass(o)
+        if g:
+            c, yaw, hw, hh = spec.glass_at(o); part = (g[2] - g[0]) * (g[3] - g[1]) < .8 * spec.size_of(o)[0] * spec.size_of(o)[1]
+            out.append(("the mirror on " + words.the(o) if part else words.the({"name": o.get("name", "mirror"), **o}), (np.array(c), direction(yaw, 0), hw, hh)))
     out += [(words.the(e), (np.array(e["pos"]), direction(e["yaw_deg"], e["tilt_deg"]), e["size"][0] / 2, e["size"][1] / 2)) for e in lab.entries if e["kind"] == "screen" and e["id"] not in lit]
     if not any(lab.by_id[i]["kind"] == "window" for i in lit if i in lab.by_id):
         for op in lab.J["room"].get("openings", []):

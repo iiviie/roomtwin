@@ -65,7 +65,7 @@ def stability(n=250, rooms=("demo", 0, 1, 2, 3)):
             F = search.Search(J, aspect); F.warm(); a = search.candidates(F, ("MCU", "MS", "WS"), search.PLANS["quick"]); a = a[search.pick(a, n, .25)]; F.allowed = np.ones(4, bool); b, _ = search.evaluate(F.A, a.P, F.allowed, *F.big); g = b[:, 0] > 75; P, base, T0 = a.P[g], b[g, 0], b[g, fast.OUT_T:]
             for _ in range(4):
                 Q = P.copy(); d = r.standard_normal((len(P), 3)); Q[:, [view.CX, view.CY, view.CZ]] += .01 * d / np.linalg.norm(d, axis=1, keepdims=True); Q[:, [view.YAW, view.PITCH]] += np.radians(.5) * r.choice([-1, 1], (len(P), 2)) / 2 ** .5
-                o, _ = search.evaluate(F.A, Q, F.allowed, *F.big); D += list(o[:, 0] - base); w = np.abs(o[:, fast.OUT_T:] - T0) * terms.CRITICAL.any(0); which += [terms.NAMES[i] for i, q in zip(w.argmax(1), np.abs(o[:, 0] - base)) if q > 3]
+                o, _ = search.evaluate(F.A, Q, F.allowed, *F.big); D += list(o[:, 0] - base); w = np.abs(o[:, fast.OUT_T:] - T0) * (terms.CRITICAL.any(0) + .3 * (np.arange(terms.NT) >= terms.IDEA0)); which += [terms.NAMES[i] for i, q in zip(w.argmax(1), np.abs(o[:, 0] - base)) if q > 3]
     D = np.abs(D); res = dict(n=len(D), under_3=round(float((D < 3).mean()), 4), p50=round(float(np.median(D)), 2), p95=round(float(np.percentile(D, 95)), 2), p99=round(float(np.percentile(D, 99)), 2)); print(res, {k: which.count(k) for k in set(which)}); keep("stability", res); return res
 
 
