@@ -136,6 +136,7 @@ def test_a_stop_at_any_moment_leaves_one_size(made, monkeypatch, stop):
         finished = False
     monkeypatch.setattr(os, "replace", real[0]); monkeypatch.setattr(np, "savez_compressed", real[1])
     r = Room(r.root); S = sizes_of(r)
+    assert not list(r.root.rglob("*.next"))
     assert max(S.values()) - min(S.values()) < 1e-3, S                                            # all old or all new
     size.apply_known(r, [("ceiling", 2.35)])                                                      # and the same command again does it once
     assert all(v == pytest.approx(1, abs=1e-3) for v in sizes_of(r).values()) and r.scene()["room"]["height"] == pytest.approx(2.35)

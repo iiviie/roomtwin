@@ -45,9 +45,14 @@ class Room:
     def write_together(self, jobs):
         """Write several files so that all of them change or none: [(path, write(open file))]. A stop at any moment leaves the old
         state, or, once everything is written, the new one (the next command finishes the exchange)."""
-        for path, write in jobs:
-            with open(f"{path}.next", "wb") as f:
-                write(f)
+        try:
+            for path, write in jobs:
+                with open(f"{path}.next", "wb") as f:
+                    write(f)
+        except BaseException:
+            for path, _ in jobs:
+                Path(f"{path}.next").unlink(missing_ok=True)
+            raise
         self.work.mkdir(parents=True, exist_ok=True)
         tmp = self._pending.with_suffix(".tmp"); tmp.write_text(json.dumps([str(Path(p).relative_to(self.root)) for p, _ in jobs])); os.replace(tmp, self._pending)
         self._exchange()
