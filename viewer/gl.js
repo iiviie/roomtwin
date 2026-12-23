@@ -70,7 +70,7 @@ void main() {
   if (uShine > 0.) {
     // the picture of the room from its middle, shifted as if painted on the walls (box projection)
     vec3 R = reflect(-V, N), p = spin(vW, uBoxTurn), r = spin(R, uBoxTurn), t = max((uBoxLo - p) / r, (uBoxHi - p) / r); float k = min(t.x, min(t.y, t.z)); vec3 dir = spin(p + r * max(k, 0.) - .5 * (uBoxLo + uBoxHi), -uBoxTurn);
-    float lod = rough * (1.7 - .7 * rough) * 6.; vec3 L = min(textureLod(uEnv, dir, lod).rgb, vec3(uMean * mix(400., 12., clamp(rough * 3., 0., 1.))));      // a lamp in the room is not where this picture has it: on rough things only a soft glow of it
+    float lod = rough * (1.7 - .7 * rough) * 6.; vec3 L = min(textureLod(uEnv, dir, lod).rgb, vec3(uMean * mix(400., 4., clamp(rough * 3., 0., 1.))));      // a lamp in the room is not where this picture has it: on rough things only a soft glow of it
      vec4 q = rough * vec4(-1., -.0275, -.572, .022) + vec4(1., .0425, 1.04, -.04); float a = min(q.x * q.x, exp2(-9.28 * nv)) * q.x + q.y; vec2 ab = vec2(-1.04, 1.04) * a + q.zw;
     float hidden = clamp(dot(E, vec3(.33)) / max(uMean, 1e-6) * 1.3, 0., 1.);      // dark corners do not mirror the bright room
     vec3 s = f0 * ab.x + ab.y * min(1., 12. * f0.g);

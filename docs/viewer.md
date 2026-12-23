@@ -22,14 +22,15 @@ it only this computer can connect. Prepared rooms stay in `viewer/scenes/` and a
   and shape. What the phone would record is bright, the rest is dimmed.
 - **Set it up.** The list on the right is what to do in the room, in order. Tick the lines off while you do them; the ticks stay on that device.
 - **Thirds** draws the lines that divide the picture in three. **The idea** draws what carries this picture (for example the frame inside the frame) and says it in one sentence.
-- **Person** takes you out of the picture and puts you back. **Light before** shows the same picture in the light as it is in the room today, with its points.
+- **Person** takes you out of the picture and puts you back. **Before** shows the same picture in the room as it is today:
+  nothing cleared away, the lamps as they are, with the points of that. Only the chair is already where you sit.
 - **Your own view.** Drag the picture to look around; W A S D walk, Q and E lower and raise the phone, on a phone there is a round pad. The points follow at once, with what would
   help. Lens 0.5x, 1x, 2x and the two shapes are the buttons below the picture. **Improve this frame** moves the phone a little until the frame scores better. **Keep it** adds the view
   to the list on this device.
 - **Floor plan.** Drag the yellow phone or the blue person; the small dots turn them. The phone keeps you at the same spot of the picture while you drag it.
 - **From outside** shows the room like a doll's house, with the phone, its tripod and what it sees.
 
-Keys: arrows = next shot, T thirds, I idea, P person, B light before, O outside.
+Keys: arrows = next shot, T thirds, I idea, P person, B before, O outside.
 
 ## How it is made
 
@@ -74,12 +75,13 @@ Apple M1 Pro, Chrome without a window, other jobs running beside it. A real phon
 | packing again without baking | 17 s | 22 s |
 
 Against Blender (Cycles) on the three demo shots: at the same exposure the page shows the room about 0.1 stop brighter, and the exposure it measures by itself is within 0.15 stop of
-Blender's. Two views of room1 were compared by eye only: same shadows, colours and brightness; what differs is in the next section.
+Blender's. A plan of the director for room1 (6 shots, each with its own light set-up and the chair moved, three with things cleared away) took 11 layers
+and 32 MB; every further shot of that kind adds about 0.8 MB and 45 s of baking. Three of its shots and two other views of room1 were compared with Blender's pictures by eye only: same shadows, colours and brightness; what differs is in the next section.
 
 ## What it does not show
 
 - **The person's shadow on the room.** Only a soft dark spot under them. A person close to a wall in front of the ring light would throw a real one.
-- **Shadows of things you move yourself.** When you drag the seated person, the chair comes along, but its old shadow stays. Planned shots are baked with everything in its place.
+- **Shadows of things you move yourself.** When you drag the seated person, or look at "Before", the chair comes along, but its old shadow stays. Planned shots are baked with everything in its place.
 - **A ring light that is off.** It is put away, as the shot planner assumes. Blender shows it standing there.
 - **The fine sheen of the patchwork on the wardrobe.** Its pieces are tilted by a hair in Blender; here they are flat.
 - **Light that a mirror throws onto a wall.** It is left out, because it bakes as noise. What the mirror itself shows is right.
