@@ -1,6 +1,6 @@
 """Measurements behind docs/compose.md, too slow or too statistical for pytest. Results go to work/compose/validate.json.
 
-    python tests/compose/validate.py faults | stability | brute 0 1 2 | speed | broll       (brute: random room numbers, or "demo"; takes minutes, use gpulock)
+    python tests/compose/validate.py faults | stability | brute 0 1 2 | speed       (brute: random room numbers, or "demo"; takes minutes, use gpulock)
 """
 import copy, json, math, pathlib, subprocess, sys, time
 import numpy as np
@@ -15,6 +15,7 @@ room = lambda n: demo() if n == "demo" else make_room(int(n), 0 if int(n) % 2 el
 
 
 def keep(name, value):
+    if __name__ != "__main__": return
     D = json.load(open(OUT)) if OUT.exists() else {}
     D.setdefault(name, {}).update(value) if isinstance(value, dict) else D.update({name: value}); json.dump(D, open(OUT, "w"), indent=1)
 
@@ -42,19 +43,20 @@ def faults():
         for name, K, q, words in yield_:
             r = score_view(K, q); ok = any(w in f for f in r["fix"][:2] for w in words); rows.append((name, s["name"], base, r["total"], ok)); print(f"{base:5.1f} -> {r['total']:5.1f}  {'named' if ok else 'NOT NAMED'}  {name:28s} {s['name'][:45]:45s} {r['fix'][:2] if not ok or base - r['total'] < 10 else ''}")
     for n in dict.fromkeys(r[0] for r in rows): q = [r for r in rows if r[0] == n]; res = dict(n=len(q), smallest_drop=round(min(r[2] - r[3] for r in q), 1), median_drop=round(float(np.median([r[2] - r[3] for r in q])), 1), named=sum(r[4] for r in q)); print(n, res); keep("faults", {n: res})
+    return rows
 
 
-def stability(n=250):
+def stability(n=250, rooms=("demo", 0, 1, 2, 3)):
     """1 cm and 0.5 degrees of shake on good frames: how far does the score move?"""
     r = np.random.default_rng(0); D = []; which = []
-    for name in ("demo", 0, 1, 2, 3):
+    for name in rooms:
         J = room(name)
         for aspect in ("16:9", "9:16"):
             F = search.Search(J, aspect); F.warm(); a = search.candidates(F, ("MCU", "MS", "WS"), search.PLANS["quick"]); a = a[search.pick(a, n, .25)]; F.allowed = np.ones(4, bool); b, _ = search.evaluate(F.A, a.P, F.allowed, *F.big); g = b[:, 0] > 75; P, base, T0 = a.P[g], b[g, 0], b[g, search.OUT_T:]
             for _ in range(4):
                 Q = P.copy(); d = r.standard_normal((len(P), 3)); Q[:, [view.CX, view.CY, view.CZ]] += .01 * d / np.linalg.norm(d, axis=1, keepdims=True); Q[:, [view.YAW, view.PITCH]] += np.radians(.5) * r.choice([-1, 1], (len(P), 2)) / 2 ** .5
                 o, _ = search.evaluate(F.A, Q, F.allowed, *F.big); D += list(o[:, 0] - base); w = np.abs(o[:, search.OUT_T:] - T0) * terms.CRITICAL; which += [terms.NAMES[i] for i, q in zip(w.argmax(1), np.abs(o[:, 0] - base)) if q > 3]
-    D = np.abs(D); res = dict(n=len(D), under_3=round(float((D < 3).mean()), 4), p50=round(float(np.median(D)), 2), p95=round(float(np.percentile(D, 95)), 2), p99=round(float(np.percentile(D, 99)), 2)); print(res, {k: which.count(k) for k in set(which)}); keep("stability", res)
+    D = np.abs(D); res = dict(n=len(D), under_3=round(float((D < 3).mean()), 4), p50=round(float(np.median(D)), 2), p95=round(float(np.percentile(D, 95)), 2), p99=round(float(np.percentile(D, 99)), 2)); print(res, {k: which.count(k) for k in set(which)}); keep("stability", res); return res
 
 
 def brute(names):

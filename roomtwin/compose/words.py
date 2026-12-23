@@ -126,7 +126,7 @@ def directions(F, V, s, who, dist, hero):
     if s["preset"]: out.append(f"Lights: {s['preset']}.")
     for o in S.stowed + ([S.by_id[S.seat]] if V[CHAIR] == 2 else []):
         u, v, d = framing.project(x, y, z, V[YAW], V[PITCH], V[TU], V[view.TV], o["pos"][0], 1.2 if o["kind"] == "ring" else .7, o["pos"][2])
-        if (d > .1 and -.1 < u < 1.1) or math.hypot(o["pos"][0] - x, o["pos"][2] - z) < .3: out.append(f"Put the {o.get('name', o['kind']).lower()} away: it would be in the picture or in the way.")
+        if (d > .1 and -.1 < u < 1.1) or math.hypot(o["pos"][0] - x, o["pos"][2] - z) < .3: out.insert(0, f"Put the {o.get('name', o['kind']).lower()} away: it would be in the picture or in the way.")
     return out
 
 

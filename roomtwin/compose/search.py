@@ -71,17 +71,18 @@ def solve_all(A, G, L, stands, tans, S, C, col, allowed, sizes, U, turns, above,
 
 def solve_heroes(A, h, tans, C):
     """Shots of thing h: directions round it, four sizes, three heights, three sideways places."""
-    out = []
-    for h in (h,):
-        c, r = spots.hero_centre(A, h); big = max(r[1], .6 * max(r[0], r[2])) * 2
-        for l, (tu, tv) in enumerate(tans):
-            for a in range(AZ):
-                for f in (.34, .46, .6, .8):
-                    for el in (0., 12., 26.):
-                        D = big / (2 * tv) / f + max(r[0], r[2]) * .7; az, e = 2 * math.pi * a / AZ, math.radians(el)
-                        out += [[0, 0, -1 - h, c[0] + D * math.cos(e) * math.sin(az), c[1] + D * math.sin(e), c[2] + D * math.cos(e) * math.cos(az), u, .52, 0, l] for u in (.38, .5, .62)]
-            out += [[0, 0, -1 - h, *p, u, .52, 0, l] for p in C if .5 < math.dist(p, c) < 4 for u in (.38, .5, .62)]
-    return np.array(out, float).reshape(-1, NQ)
+    out = []; c, r = spots.hero_centre(A, h); big = max(r[1], .6 * max(r[0], r[2])) * 2
+    for l, (tu, tv) in enumerate(tans):
+        for a in range(AZ):
+            for f in (.34, .46, .6, .8):
+                for el in (0., 12., 26.):
+                    D = big / (2 * tv) / f + max(r[0], r[2]) * .7; az, e = 2 * math.pi * a / AZ, math.radians(el)
+                    out += [[0, 0, -1 - h, c[0] + D * math.cos(e) * math.sin(az), c[1] + D * math.sin(e), c[2] + D * math.cos(e) * math.cos(az), u, .52, 0, l] for u in (.38, .5, .62)]
+        out += [[0, 0, -1 - h, *p, u, .52, 0, l] for p in C if .5 < math.dist(p, c) < 4 for u in (.38, .5, .62)]
+    Q = np.array(out, float).reshape(-1, NQ); b = A.boxes[A.hero_box[h]]
+    if len(b) == 1 and min(b[0, 3], b[0, 5]) < .04:                            # a picture on the wall: from the front, not along the wall
+        n = (b[0, 7], b[0, 6]) if b[0, 5] < b[0, 3] else (b[0, 6], -b[0, 7]); d = Q[:, [QCX, QCZ]] - c[[0, 2]]; Q = Q[np.abs(d @ n) > .77 * np.linalg.norm(d, axis=1)]
+    return Q
 
 
 # ------------------------------------------------------------------------------------------------ scored candidates
