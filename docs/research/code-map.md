@@ -42,7 +42,8 @@ Heavy, local only (`work/`, rebuilt by this branch, see `docs/rebuild.md`): `wor
 
 | module | what it does | reuse |
 |---|---|---|
-| `views.py` (new) | photos as metric cameras with a depth loader | `load_views(scene) -> {name: View}`; `View.project(X) -> px, z`, `.backproject(px, z)`, `.lift(px) -> X, normal, ok`, `.rgb(long_side)`, `.depth() -> DepthMap(.points, .normal_world, .mask)`, `.cam_to_world_gl()` |
+| `views.py` (new) | photos as metric cameras with a depth loader; `scene` is `room1` or a new room `rooms/x` (`scene_paths(scene)` knows all places) | `load_views(scene) -> {name: View}`; `View.project(X) -> px, z`, `.backproject(px, z)`, `.lift(px) -> X, normal, ok`, `.rgb(long_side)`, `.depth() -> DepthMap(.points, .normal_world, .mask)`, `.cam_to_world_gl()` |
+| `capture/` (new) | photos of a new room to cameras, scale, walls; the furniture questions and their checks (`docs/capture.md`) | `rooms.Room(scene)`, `tasks.KINDS`, `tasks.check(answers, views)`, `tasks.observations(answers, views)`, `scale.combine(hints)` |
 | `metric_depth.py` (new) | MoGe-2 + MASt3R → per-photo metric depth, clean cloud, checks | `surface_correction(D, M, targets)` (bring any depth map to metric targets without denting it), `snap_edges(D, M)`, `checks(scene)` |
 | `geometry.py` | planes and rays, numpy only | `ransac_plane(P, thr, normal_prior=, max_angle_deg=, vertical_to=)`, `fit_plane_lsq(P)`, `triangulate_refine(Ps, uvs) -> X, err_px`, `pixel_ray`, `ray_plane` |
 | `align.py` | similarity transforms | `umeyama(X, Y) -> s, R, t`, `apply_sim3`, `transform_cameras`, `align_cameras`, `rot_angle_deg` |

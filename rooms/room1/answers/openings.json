@@ -1,0 +1,16 @@
+{"schema": "roomtwin.answers/1", "read_by": "claude session (fit)", "objects": [
+ {"id": "room_door", "kind": "door", "name": "Room door", "on": "wall", "movable": false, "look": "cream painted leaf, open into the room towards the mattress wall", "tags": ["frame"], "attrs": {"open": true, "open_deg": 75, "hinge": "left"}, "wall": 4, "size_guess": [0.78, 2.05, null],
+  "boxes": {"IMG_7283": [690, 626, 720, 656]},
+  "points": {
+   "IMG_7283": {"bottom_right": [705, 641]}}},
+ {"id": "closed_door", "kind": "door", "name": "Closed door", "on": "wall", "movable": false, "look": "cream painted, set back 7 cm, half hidden by the wardrobe", "tags": ["frame"], "attrs": {"open": false, "hinge": "right"}, "wall": 0, "size_guess": [0.78, null, null],
+  "boxes": {"IMG_7280": [58, 926, 88, 956], "IMG_7281": [236, 541, 308, 892]},
+  "points": {
+   "IMG_7280": {"bottom_left": [73, 941]},
+   "IMG_7281": {"bottom_left": [293, 877], "top_left": [251, 556]}}},
+ {"id": "balcony_door", "kind": "window", "name": "Glazed balcony door", "on": "wall", "movable": false, "look": "white metal frame, one large glazed leaf with a cross bar, a fixed pane above", "tags": ["frame"], "attrs": {"panes": 1}, "wall": 5,
+  "boxes": {"IMG_7281": [163, 482, 258, 892], "IMG_7282": [203, 79, 626, 851]},
+  "points": {
+   "IMG_7281": {"top_right": [178, 497], "bottom_right": [243, 877]},
+   "IMG_7282": {"top_left": [218, 122], "top_right": [574, 94], "bottom_right": [611, 817], "bottom_left": [305, 836, "hidden"]}}}
+]}

@@ -130,12 +130,12 @@ def parts(o):
         return [tuple(b) for b in o["boxes"]]
     w, h, d = size_of(o); k = o["kind"]
     if k == "desk":
-        t = o.get("top", .03); p = o.get("pedestal")            # pedestal: {"side": "left"|"right", "w": .4}, as seen from the front
-        out = [(0, h - t, 0, w, t, d), (0, h - t - .3, -d / 2 + .06, w - .1, .3, .02)]
+        t = o.get("top", .03); p = o.get("pedestal"); b = o.get("back_panel", .3)      # height of the board under the back edge, 0 = none
+        out = [(0, h - t, 0, w, t, d)] + ([(0, h - t - b, -d / 2 + .06, w - .1, b, .02)] if b else [])
         legs = [-1, 1]
-        if p:
-            sx = -1 if p.get("side", "right") == "left" else 1
-            out.append((sx * (w - p["w"]) / 2, 0, 0, p["w"], h - t, d - .02)); legs = [-sx]
+        if p:                                       # {"side": "left"|"right", "w": .4, "inset": [from the side, from the front]}, as seen from the front
+            sx = -1 if p.get("side", "right") == "left" else 1; ix, iz = p.get("inset", (0, .01))
+            out.append((sx * ((w - p["w"]) / 2 - ix), 0, 0, p["w"], h - t, d - 2 * iz)); legs = [-sx]
         return out + [(sx * (w / 2 - .03), 0, 0, .05, h - t, d - .05) for sx in legs]
     if k == "table":
         t = o.get("top", .025); return [(0, h - t, 0, w, t, d)] + [(sx * (w / 2 - .03), 0, 0, .03, h - t, d * .8) for sx in (-1, 1)]
@@ -146,7 +146,10 @@ def parts(o):
     if k == "bed":
         return [(0, 0, 0, w, min(h, .52), d), (0, 0, -d / 2, w, h, .04)]
     if k == "monitor":
-        sh = o.get("panel_h", w * 9 / 16); return [(0, h - sh, 0, w, sh, .04), (0, 0, -.02, .24, h - sh, min(d, .1))]
+        sh = o.get("panel_h", w * 9 / 16); lean = sh * math.sin(math.radians(o.get("lean_deg", 0)))        # leaning back: the upright box around it
+        return [(0, h - sh, -lean / 2, w, sh, .04 + abs(lean))] + ([(0, 0, -.02, .24, h - sh, min(d, .1))] if h - sh > .01 else [])
+    if k == "wardrobe" and o.get("cornice"):             # the top board stands out at the sides and in front
+        c = o["cornice"]; return [(0, 0, -c / 2, w - 2 * c, h - .03, d - c), (0, h - .03, 0, w, .03, d)]
     if k == "plant":
         return [(0, 0, 0, w * .54, h * .26, d * .54), (0, h * .26, 0, w * .75, h * .74, d * .75)]
     if k == "fan":

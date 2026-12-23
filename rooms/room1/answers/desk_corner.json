@@ -1,0 +1,39 @@
+{"schema": "roomtwin.answers/1", "read_by": "claude session (fit)", "objects": [
+ {"id": "wardrobe", "kind": "wardrobe", "name": "Wardrobe", "on": "floor", "against_wall": true, "movable": false, "look": "black laminate, right door with a relief pattern of small squares and rectangles, mirror in the left door, bar handles, one long drawer at the bottom", "tags": ["mirror"], "attrs": {"doors": 2, "drawers": 1},
+  "boxes": {"IMG_7280": [42, 302, 495, 1090], "IMG_7281": [274, 538, 524, 962], "IMG_7282": [638, 99, 1140, 1046], "IMG_7285": [6, 366, 502, 1356]},
+  "points": {
+   "IMG_7280": {"bottom_back_left": [158.5, 1031], "bottom_front_left": [223.5, 1075], "bottom_front_right": [480, 969], "top_back_left": [57.5, 338], "top_front_left": [131.5, 317.5], "top_front_right": [445.3, 336.5], "mirror_bottom_left": [234.8, 865], "mirror_bottom_right": [311.7, 845.5], "mirror_top_left": [178, 400.3], "mirror_top_right": [263.7, 400.5]},
+   "IMG_7281": {"bottom_back_left": [340, 925], "bottom_front_left": [373.5, 947], "bottom_front_right": [509.5, 892], "top_back_left": [289, 561.5], "top_front_left": [329, 553.5], "top_front_right": [489, 562], "mirror_bottom_left": [379.2, 837], "mirror_bottom_right": [420, 826], "mirror_top_left": [350, 595], "mirror_top_right": [394.7, 594.7]},
+   "IMG_7282": {"bottom_front_left": [686.5, 1031], "bottom_front_right": [1061.5, 1011], "top_front_left": [653.5, 143], "top_front_right": [1125, 114], "mirror_bottom_left": [720.5, 805.3], "mirror_bottom_right": [820.3, 801.8], "mirror_top_left": [706.5, 244], "mirror_top_right": [819.5, 234.5]},
+   "IMG_7285": {"bottom_back_left": [154, 1293], "bottom_front_left": [262.5, 1341], "bottom_front_right": [487, 1069.5], "top_front_right": [221.5, 381], "mirror_bottom_left": [192, 1123.5], "mirror_bottom_right": [270.3, 1055], "mirror_top_right": [21.5, 565.5]}}},
+ {"id": "desk", "kind": "desk", "name": "Desk", "on": "floor", "against_wall": true, "movable": false, "look": "walnut laminate with wavy grain, black edge band, drawer block on the right with silver handles, side panel on the left", "tags": [], "attrs": {"pedestal": {"side": "right"}, "drawers": 1, "back_panel": 0, "top": 0.04},
+  "boxes": {"IMG_7280": [768, 739, 1044, 1084], "IMG_7281": [653, 760, 808, 954], "IMG_7285": [501, 676, 1066, 1096], "IMG_7287": [154, 886, 1386, 1102], "IMG_7288": [172, 887, 1400, 1113], "IMG_7289": [590, 1300, 620, 1330], "IMG_7291": [148, 630, 1380, 724], "IMG_7293": [298, 636, 328, 666]},
+  "points": {
+   "IMG_7280": {"top_front_right": [911, 802.3], "top_back_right": [1029, 754, "hidden"], "pedestal_right": [899, 1069], "pedestal_left": [783.5, 1027]},
+   "IMG_7281": {"top_front_right": [732.4, 800.7], "top_back_right": [793, 774.5, "hidden"], "pedestal_right": [727.5, 939], "pedestal_left": [668, 914.5]},
+   "IMG_7285": {"top_front_right": [974, 822.5], "top_back_right": [1051, 690.5, "hidden"], "top_front_left": [516, 795], "pedestal_right": [997, 1080.5], "pedestal_left": [848.5, 1051]},
+   "IMG_7287": {"top_front_right": [1371, 902.5], "top_front_left": [169.5, 901], "pedestal_right": [1160, 1087]},
+   "IMG_7288": {"top_front_right": [1384.5, 911], "top_front_left": [187.5, 902], "pedestal_right": [1174, 1098]},
+   "IMG_7289": {"top_front_right": [605, 1315.5]},
+   "IMG_7291": {"top_front_right": [1364.5, 709], "top_front_left": [163, 645.5]},
+   "IMG_7293": {"top_front_right": [313, 651]}}},
+ {"id": "screen", "kind": "monitor", "name": "Screen", "on": "desk", "against_wall": false, "movable": true, "look": "black TV, thin frame, glossy, switched off", "tags": [], "attrs": {"screen": "off"},
+  "boxes": {"IMG_7280": [788, 575, 1031, 772], "IMG_7281": [660, 676, 798, 792], "IMG_7285": [715, 520, 1022, 565], "IMG_7287": [608, 198, 1360, 544], "IMG_7288": [624, 207, 1374, 552], "IMG_7289": [741, 426, 771, 456], "IMG_7291": [666, 126, 1304, 158], "IMG_7292": [260, 535, 528, 1018]},
+  "points": {
+   "IMG_7280": {"panel_top_left": [802.5, 590.3], "panel_top_right": [1016, 601], "panel_bottom_right": [994, 757.5]},
+   "IMG_7281": {"panel_top_left": [675, 691.5], "panel_top_right": [783, 698], "panel_bottom_right": [773.3, 777.5]},
+   "IMG_7285": {"panel_top_left": [730, 550], "panel_top_right": [1007.5, 534.5]},
+   "IMG_7287": {"panel_top_left": [622.5, 213], "panel_top_right": [1345, 223], "panel_bottom_left": [663, 529]},
+   "IMG_7288": {"panel_top_left": [638.5, 222], "panel_top_right": [1358.5, 232], "panel_bottom_left": [676, 536.5]},
+   "IMG_7289": {"panel_top_left": [756, 440.5]},
+   "IMG_7291": {"panel_top_left": [681, 143.5], "panel_top_right": [1289.3, 140.5]},
+   "IMG_7292": {"panel_top_right": [274.5, 550], "panel_bottom_right": [513, 1002.5]}}},
+ {"id": "side_table", "kind": "table", "name": "Side table", "on": "floor", "against_wall": true, "movable": false, "look": "walnut laminate top like the desk, dark patterned metal scissor legs", "tags": [], "attrs": {"legs": "X"}, "size_guess": [0.92, null, null],
+  "boxes": {"IMG_7280": [487, 746, 518, 990], "IMG_7281": [504, 766, 536, 909], "IMG_7282": [1066, 1018, 1096, 1048], "IMG_7285": [434, 848, 532, 1090], "IMG_7289": [44, 748, 74, 778]},
+  "points": {
+   "IMG_7280": {"top_front_left": [502, 760.5], "foot_front_left": [503.5, 975]},
+   "IMG_7281": {"top_front_left": [519, 780.5], "foot_front_left": [521, 894]},
+   "IMG_7282": {"foot_front_left": [1081, 1033]},
+   "IMG_7285": {"top_front_left": [448.5, 862.5], "foot_front_left": [516.5, 1075]},
+   "IMG_7289": {"top_front_left": [59.5, 763]}}}
+]}

@@ -92,9 +92,10 @@ def main():
     ap.add_argument("--max_side", type=int, default=1536)
     ap.add_argument("--num-tokens", type=int, default=None, help="MoGe-2 ViT tokens (default: the model's maximum, 3600)")
     ap.add_argument("--names", nargs="*", default=None, help="subset of image stems")
+    ap.add_argument("--images", default=None, help="default data/<scene>/images")
     ap.add_argument("--out", default=None)
     a = ap.parse_args()
-    photos = [p for p in load_photos(ROOT / "data" / a.scene / "images") if a.names is None or p.name in a.names]
+    photos = [p for p in load_photos(a.images or ROOT / "data" / a.scene / "images") if a.names is None or p.name in a.names]
     out = Path(a.out) if a.out else ROOT / "outputs" / a.scene / f"monodepth_{a.model}"
     out.mkdir(parents=True, exist_ok=True)
     t0 = time.time()

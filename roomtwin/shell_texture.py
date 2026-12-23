@@ -78,7 +78,7 @@ class Occupancy:
                 u = (P - s["O"]) @ s["U"]
                 near &= (u > -margin) & (u < s["Lu"] + margin)
             keep &= ~near
-        Q = P[keep]
+        Q = P[keep] if keep.any() else np.full((1, 3), 1e3)          # an empty room: one point far away, blocks nothing
         self.lo = Q.min(0) - res
         self.res = res
         idx = np.floor((Q - self.lo) / res).astype(int)
