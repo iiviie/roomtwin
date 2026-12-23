@@ -88,3 +88,12 @@ def test_whole_command_without_any_network(tmp_path, monkeypatch):
     c = O["cloth"]; V, Q, *_ = kit.load(f.parent.parent / c["mesh"]); assert c["parts"][0]["name"] == "shirt" and c["pos"][1] > .2 and np.ptp(V[:, 0]) < np.ptp(B[:, 0])
     room = {"schema": spec.SCHEMA, "units": "m", "name": "t", "room": {"polygon_xz": [[-3, -3], [-3, 3], [3, 3], [3, -3]], "height": 2.6}, "objects": list(O.values()), "lights": []}; assert not [e for e in spec.validate(room) if any(i in e for i in O)]
     t = (tmp_path / "meshes" / "pouf.npz").stat().st_mtime_ns; cli.main(); assert (tmp_path / "meshes" / "pouf.npz").stat().st_mtime_ns == t      # nothing changed: nothing rebuilt
+
+
+def test_chair_fit_finds_size_and_place(tmp_path):
+    """Corners of an invented chair, clicked in two views with 1 px of error: the fit gets its sizes back."""
+    from roomtwin.softmesh import fit_chair
+    rng = np.random.default_rng(0); true = {**chair.P0, "h": .90, "arm_h": .655, "front_x": .262, "rear_z": -.175}; pose = [.4, -.3, 200.]; K = chair.keypoints(true); W = place.move(np.array(list(K.values())), [pose[0], pose[1], np.radians(pose[2]), 1, 1, 1]); V, clicks = {}, {}
+    for n, eye in (("a", (1.9, 1.5, .8)), ("b", (-.9, 1.6, 1.)), ("c", (.5, 1.7, -2.1))): k, R, t = look_at(np.array(eye), np.array([.4, .45, -.3]), 1.2, 1152, 1536); V[n] = View(n, None, k, R, t, 1152, 1536, 0, None); clicks[n] = dict(zip(K, (V[n].project(W)[0] + rng.normal(size=(len(K), 2))).tolist()))
+    p, w, I, e = fit_chair.fit({"session": "A", "poses": {"A": [.45, -.36, 190.]}, "clicks": {"A": clicks}}, V, {}, rounds=0)
+    assert np.median(e) < 2 and all(abs(p[k] - true[k]) < .006 for k in ("h", "arm_h", "front_x", "rear_z")) and np.allclose(w["A"][:2], pose[:2], atol=.006) and abs(w["A"][2] - 200) < .6

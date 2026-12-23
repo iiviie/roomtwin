@@ -58,7 +58,9 @@ smoothed and prefer to run along folds, the triangles are split exactly there, a
 the folds in metres, so a check pattern bends with the blanket.
 
 **chair**: the common moulded plastic armchair, built from curves with every size as a parameter (`roomtwin/softmesh/chair.py`), and its tied seat pads as
-a second object. Sizes and pose were fitted to clicked corners in five photos.
+a second object. Its sizes and place come from clicked corners and the outline: put 4 or more corners per photo under `clicks` (names in
+`chair.keypoints`, "right" is the sitter's right hand) and run `.venv/bin/python -m roomtwin.softmesh.fit_chair <tasks.json> chair`, which writes `params`
+and `poses` back. Here: 29 corners in five photos of two sessions.
 
 **generate**: a whole mesh from one photo by MIDI-3D (`methods/midi/`), or `"model": "file.glb"` from a CC0 library. It is cleaned (crumbs, spikes, waves,
 too many triangles), then placed by outline, depth, walls and floor, then bent onto the measured surface. Use it for things whose hidden side matters
@@ -74,9 +76,10 @@ and the outline of the mesh, divided by their joint area; depth = mean differenc
 | sack | 0.93, 0.6 cm | 0.86, 0.5 cm | cut open like a hood, because the photo's edge cuts the sack |
 | blanket | 0.94, 1.0 cm | 0.80, 2.4 cm | thin sheets that run through each other |
 | bean bag with clothes | 0.97, 0.7 cm | 0.81 to 0.90, about 7 cm (placed only, not bent) | right type of heap, other folds |
-| armchair | 0.81, 3.6 cm (built by hand; corners 3 px off in the median) | not placed | right design, wavy plastic, spikes at the ribbons |
+| armchair | 0.91, 4.8 cm (built from curves) | 0.92, depth not scored | right design, but wavy plastic, a lumpy leg, spikes at the ribbons |
 
-The armchair's numbers are low because its far arm is missing in the mask and dark plastic is hard for the depth network; its corners are the better measure.
+The armchair's depth number says little: dark plastic is hard for the depth network. Its clicked corners are 3 px off in the median in the first session
+(about 5 mm), 7 px in the second. The generated chair got its overlap by stretching freely along three axes, and it came out 14 cm wider than the measured chair.
 The depth maps and the masks are also what the shapes were fitted to, so these numbers say "true to the photos", not "true to a tape measure".
 
 ## When something is not installed

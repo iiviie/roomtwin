@@ -8,7 +8,7 @@ import numpy as np
 from .kit import Mesh, loft, outward, rounded, shell, spline
 
 P0 = dict(h=.873, seat_h=.405, arm_h=.637, back_w=.400, arm_w=.057, front_x=.249, front_z=.225, foot_x=.262, foot_z=.255, rear_x=.217, rear_z=-.188,
-          top_z=-.284, hip_z=-.130, bulge=.034, corner=.014, cols=8, rows=10, pads=2, pad_t=.060, pad_front=.292)
+          top_z=-.284, hip_z=-.130, bulge=.034, corner=.014, cols=8, rows=10, pads=2, pad_t=.060, pad_front=.292, pad_back=-.014, pad_w=.2, apron=.055, rear_wx=1., rear_wz=1., rear_mx=.006, rear_mz=-.012)
 PLASTIC = {"kind": "plastic", "color": "#33251f", "rough": .36, "texture": False}
 FABRIC = {"kind": "fabric", "color": "#46555c", "thread_mm": .7, "bump_mm": .12, "rough": .9}
 
@@ -79,15 +79,15 @@ def seat(p):
     """Seat plate with a rolled front edge and an apron that is deeper next to the legs."""
     a = np.linspace(0, 2 * np.pi, 97)[:-1]; e = 4.6; cx, cz = np.cos(a), np.sin(a); zc, dz = (p["front_z"] - .006 + p["hip_z"] + .012) / 2, (p["front_z"] - .006 - p["hip_z"] - .012) / 2
     ux, uz = np.sign(cx) * np.abs(cx) ** (2 / e), np.sign(cz) * np.abs(cz) ** (2 / e); hw = np.interp(uz, [-1, 1], [p["back_w"] / 2 * .9, p["front_x"] - .012]); H = p["seat_h"]
-    apron = .030 + .055 * np.abs(ux * uz) ** 1.5; ring = lambda k, y: np.c_[ux * hw * k, np.broadcast_to(y, len(a)), zc + uz * dz * k]
+    apron = .030 + p["apron"] * np.abs(ux * uz) ** 1.5; ring = lambda k, y: np.c_[ux * hw * k, np.broadcast_to(y, len(a)), zc + uz * dz * k]
     dip = lambda k: H - .008 + .010 * k ** 2
     R = [ring(k, dip(k)) for k in (.02, .3, .6, .85)] + [ring(.955, H + .001), ring(.985, H - .003), ring(.998, H - .012), ring(1., H - .02), ring(1.004, H - apron), ring(.99, H - apron), ring(.985, H - .02), ring(.95, H - .009)] + [ring(k, dip(k) - .007) for k in (.85, .5, .02)]
     return loft(np.array(R))
 
 
-def pad(p, y, seed, front, tuft=True, n=50):
+def pad(p, y, seed, front, tuft=True, n=None):
     """Stitched seat pad: flat pillow with 3 x 3 tufts, pulled seams and small folds. Different seeds give different pads."""
-    rng = np.random.default_rng(seed); hw, z0, z1 = .2, p["hip_z"] - .014, front; t = p["pad_t"]
+    n = n or p.get("pad_n", 50); rng = np.random.default_rng(seed); hw, z0, z1 = p["pad_w"], p["hip_z"] + p["pad_back"], front; t = p["pad_t"]
     g = np.sin(np.linspace(-1, 1, n) * np.pi / 2) * .35 + np.linspace(-1, 1, n) * .65; U, V = np.meshgrid(g, g); k = np.maximum(np.abs(U), np.abs(V)); ph = np.arctan2(V, U)
     X = U * hw * (1 - .04 * smooth(-V, .2, 1) - .03 * V ** 2 * U ** 2) ; Z = (z0 + z1) / 2 + V * (z1 - z0) / 2 * (1 - .03 * U ** 2)
     edge = (1 - np.abs(U) ** 7) * (1 - np.abs(V) ** 7); f = np.clip(edge, 0, 1) ** .4
@@ -152,7 +152,8 @@ def build(plastic=PLASTIC, fabric=FABRIC, **kw):
         at = lambda y: (y, fx - .002 + (p["foot_x"] - fx + .002) * (A - y) / A, fz + (p["foot_z"] - fz) * (A - y) / A)      # one straight line from the arm to the foot
         b.add(*leg([(*at(A - .021), .055, .050), (*at(H + .06), .056, .058), (*at(H - .01), .062, .072), (*at(H - .07), .055, .062), (*at(.16), .043, .048), (*at(0), .034, .038)], s, 1), "plastic", plastic)
         zr = p["hip_z"] - .012; xr = back_edge(p, .38)[0] + .002
-        b.add(*leg([(H + .02, xr, zr, .055, .050), (H - .03, xr + .001, zr - .003, .078, .074), (H - .09, xr + .005, zr - .010, .068, .066), (.16, (xr + rx) / 2 + .006, (zr + rz) / 2 - .012, .052, .052), (0, rx, rz, .042, .042)], s, -1), "plastic", plastic)
+        u, v = p["rear_wx"], p["rear_wz"]
+        b.add(*leg([(H + .02, xr, zr, .055 * u, .050 * v), (H - .03, xr + .001, zr - .003, .078 * u, .074 * v), (H - .09, xr + .005, zr - .010, .068 * u, .066 * v), (.16, (xr + rx) / 2 + p["rear_mx"], (zr + rz) / 2 + p["rear_mz"], .052 * u, .052 * v), (0, rx, rz, .042, .042)], s, -1), "plastic", plastic)
     y = H + .001
     for i in range(p["pads"]):
         top = i == p["pads"] - 1
