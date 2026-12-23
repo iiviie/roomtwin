@@ -68,38 +68,101 @@
    {
     "wall": 4,
     "kind": "door",
-    "s0": 0.09,
-    "s1": 0.9,
-    "y0": 0,
-    "y1": 2.03,
+    "s0": 0.2033,
+    "s1": 0.9833,
+    "y0": 0.0,
+    "y1": 2.05,
+    "id": "room_door",
+    "name": "Room door",
+    "tags": [
+     "frame"
+    ],
     "open": true,
-    "source": "prior",
+    "open_deg": 75,
+    "hinge": "left",
+    "desc": "cream painted leaf, open into the room towards the mattress wall",
+    "source": "fit",
     "sigma": {
-     "width": 0.05
+     "width": 0.078,
+     "height": 0.205
     },
-    "note": "width measured, height assumed"
+    "evidence": {
+     "photos": [
+      "7283"
+     ],
+     "points": 1,
+     "px": 1.5,
+     "px_max": 1.5,
+     "worst": "IMG_7283 bottom_right",
+     "guessed": [
+      "width",
+      "height"
+     ]
+    }
    },
    {
     "wall": 0,
     "kind": "door",
-    "s0": 0.2,
-    "s1": 1.0,
-    "y0": 0,
-    "y1": 2.03,
+    "s0": 0.2396,
+    "s1": 1.0196,
+    "y0": 0.0,
+    "y1": 2.1174,
+    "id": "closed_door",
+    "name": "Closed door",
+    "tags": [
+     "frame"
+    ],
     "open": false,
-    "source": "prior",
-    "note": "closed, leaf 7.5 cm behind the wall face; edges to about 10 cm from depth"
+    "hinge": "right",
+    "desc": "cream painted, set back 7 cm, half hidden by the wardrobe",
+    "source": "fit",
+    "sigma": {
+     "width": 0.2467,
+     "height": 0.0348
+    },
+    "evidence": {
+     "photos": [
+      "7280",
+      "7281"
+     ],
+     "points": 3,
+     "px": 4.3,
+     "px_max": 9.6,
+     "worst": "IMG_7281 top_left",
+     "guessed": [
+      "width"
+     ]
+    }
    },
    {
     "wall": 5,
     "kind": "window",
     "s0": 0.0,
-    "s1": 1.17,
-    "y0": 0.08,
-    "y1": 2.48,
+    "s1": 1.1467,
+    "y0": 0.0457,
+    "y1": 2.4773,
+    "id": "balcony_door",
+    "name": "Glazed balcony door",
+    "tags": [
+     "frame"
+    ],
     "panes": 1,
-    "source": "prior",
-    "note": "glazed balcony door with a transom; seen in few photos"
+    "desc": "white metal frame, one large glazed leaf with a cross bar, a fixed pane above",
+    "source": "fit",
+    "sigma": {
+     "width": 0.0098,
+     "height": 0.0117
+    },
+    "evidence": {
+     "photos": [
+      "7281",
+      "7282"
+     ],
+     "points": 6,
+     "px": 1.4,
+     "px_max": 4.4,
+     "worst": "IMG_7282 top_right"
+    }
    }
   ]
  },
@@ -202,8 +265,8 @@
     "worst": "IMG_7281 top_front_left",
     "px_without": 2.2,
     "depth_cm": {
-     "front": -0.1,
-     "left": -0.5
+     "front": 0.7,
+     "left": 0.3
     }
    }
   },
@@ -274,9 +337,9 @@
    "legs": "X",
    "desc": "walnut laminate top like the desk, dark patterned metal scissor legs",
    "pos": [
-    -1.301,
+    -1.3013,
     0.0,
-    -1.3834
+    -1.3755
    ],
    "yaw_deg": 88.15,
    "size": [
@@ -303,18 +366,16 @@
      "7289"
     ],
     "points": 8,
-    "px": 2.4,
-    "px_max": 6.1,
+    "px": 1.1,
+    "px_max": 2.9,
     "worst": "IMG_7280 foot_front_left",
     "guessed": [
      "width"
     ],
-    "moved_cm": 0.8,
     "px_without": 1.9,
     "depth_cm": {
      "front": -0.3,
-     "left": -1.8,
-     "top": 1.3
+     "top": 1.2
     }
    }
   },

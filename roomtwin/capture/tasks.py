@@ -90,7 +90,7 @@ KINDS = {
     "desk": Kind("the side you sit at", {**_corners(("top",), "corner of the table top (upper surface)"),
                                          **{f"foot_{f}_{s}": P((None, 0.0, None), f"{f} {s} leg where it meets the floor, outer edge (legs often stand a little inside the top)") for f in ("front", "back") for s in ("left", "right")},
                                          **{f"pedestal_{s}": P((None, 0.0, .5), f"drawer block: its {s} front corner at the floor") for s in ("left", "right")}},
-                 TOP4 + ("foot_front_left", "foot_front_right"), {"top": "thickness of the top in metres, if clearly unusual", "pedestal": "{\"side\": \"left\" or \"right\"} if a drawer block stands under one end", "drawers": "number"}),
+                 TOP4 + ("foot_front_left", "foot_front_right"), {"top": "thickness of the top in metres, if clearly unusual", "pedestal": "{\"side\": \"left\" or \"right\"} if a drawer block stands under one end", "drawers": "number", "back_panel": "0 if you can look under the desk through to the wall, else the height of the board there in metres"}),
     "table": Kind("a long side, the same one in every photo", {**_corners(("top",), "corner of the table top (upper surface)"), **{f"foot_{f}_{s}": P((None, 0.0, None), f"{f} {s} leg at the floor") for f in ("front", "back") for s in ("left", "right")}},
                   TOP4, {"legs": "\"4\", \"X\", \"U\" or \"pedestal\"", "round": "true for a round top"}, "side table, folding table, coffee table"),
     "bed": Kind("the foot end", {**{f"mattress_{f}_{s}": P((-.5 if s == "left" else .5, None, .5 if f == "front" else -.5), f"{f} {s} corner of the lying surface") for f in ("front", "back") for s in ("left", "right")},
@@ -146,7 +146,7 @@ KINDS = {
     "panel": Kind("the glowing side", _face(0), RECT4, {"on": "true or false"}, "flat LED panel"),
     "fairy": Kind("any side", {f"p{i}": P(None, "points along the wire in order; the same number is the same place in every photo") for i in range(1, 16)}, ("p1", "p2", "p3"), {"on": "true or false"}, "fairy lights"),
     # holes in the wall
-    "door": Kind("the side towards the room", _face(0, "corner of the opening (inner edge of the frame) in the wall"), RECT4, {"open": "true or false", "hinge": "\"left\" or \"right\", seen from inside the room"}, "door in a wall, open or closed"),
+    "door": Kind("the side towards the room", _face(0, "corner of the opening (inner edge of the frame) in the wall"), RECT4, {"open": "true or false", "hinge": "\"left\" or \"right\", seen from inside the room", "open_deg": "how far it stands open, 90 = straight into the room"}, "door in a wall, open or closed"),
     "window": Kind("the side towards the room", _face(0, "corner of the opening in the wall (outer edge of the window frame)"), RECT4, {"panes": "number side by side"}, "window or glass door"),
 }
 assert set(spec.KINDS) | set(spec.LIGHTS) | set(OPENINGS) == set(KINDS), "tasks.KINDS and spec.KINDS must list the same kinds"

@@ -8,7 +8,6 @@ their pixels are the sheet units of the answers. They show a private home: never
 """
 from __future__ import annotations
 import colorsys
-import zlib
 
 import cv2
 import numpy as np
@@ -21,9 +20,14 @@ LONG = T.SHEET_LONG
 EDGES = [(i, i | b) for i in range(8) for b in (1, 2, 4) if not i & b]
 
 
-def color(name):
-    """The same id always gets the same colour."""
-    h = zlib.crc32(name.encode()); return tuple(int(255 * c) for c in colorsys.hsv_to_rgb((h % 997) / 997, .55 + .4 * ((h >> 10) % 5) / 4, 1.))
+def palette(J):
+    """{id: colour}, neighbours in the list as different as possible."""
+    ids = [o["id"] for o in J.get("objects", []) + J.get("lights", [])] + [_opening_id(k, o) for k, o in enumerate(J["room"].get("openings", []))]
+    return {n: tuple(int(255 * c) for c in colorsys.hsv_to_rgb((.02 + .618034 * k) % 1, (.95, .6, .8)[k % 3], 1.)) for k, n in enumerate(ids)}
+
+
+def _opening_id(k, o):
+    return o.get("id", f"{o['kind']}_{k}")
 
 
 def box_corners(b):
@@ -75,8 +79,9 @@ class Canvas:
         path.parent.mkdir(parents=True, exist_ok=True); cv2.imwrite(str(path), self.im[..., ::-1], [cv2.IMWRITE_JPEG_QUALITY, 88])
 
 
-def _wireframes(cv, J, only=None, width=2):
+def _wireframes(cv, J, colors, only=None, width=2):
     """Boxes, wires and openings of J (already the right session)."""
+    color = colors.__getitem__
     lean = {o["id"]: o for o in J.get("objects", []) if o.get("lean_deg")}; at = {}
     B, owner = spec.boxes({**J, "objects": [{k: v for k, v in o.items() if k != "lean_deg"} for o in J.get("objects", [])]})
     for b, o in zip(B, owner):
@@ -101,7 +106,7 @@ def _wireframes(cv, J, only=None, width=2):
             for p, q in zip(c, c[1:] + c[:1]):
                 cv.line(p, q, color(o["id"]), 1)
     for k, o in enumerate(J["room"].get("openings", [])):
-        n = o.get("id", f"{o['kind']}_{k}")
+        n = _opening_id(k, o)
         if only is None or n in only:
             c = [spec.on_wall(J, o["wall"], s, y)[0] for s, y in ((o["s0"], o["y0"]), (o["s1"], o["y0"]), (o["s1"], o["y1"]), (o["s0"], o["y1"]))]
             for p, q in zip(c, c[1:] + c[:1]):
@@ -119,12 +124,13 @@ def shell(cv, J):
 
 def overlays(J, views, out, only=None, contact=True):
     """One picture per photo. Objects at their place in that photo's session."""
+    colors = palette(J)
     for n, v in views.items():
         cv = Canvas(v); K = spec.for_session(J, "ABCDEFGH"[v.session]); shell(cv, K)
-        for o, px in _wireframes(cv, K, only).items():
+        for o, px in _wireframes(cv, K, colors, only).items():
             px = np.vstack(px); see = px[px[:, 2] == 0]
             if len(see) >= max(4, .12 * len(px)):                 # label only what is really visible here
-                cv.label((np.median(see[:, 0]), see[:, 1].min() + 14), o, color(o))
+                cv.label((np.median(see[:, 0]), see[:, 1].min() + 14), o, colors[o])
         cv.save(out / f"{n}.jpg")
     if contact:
         from ..capture.overlay import contact as sheet
@@ -136,7 +142,7 @@ def closeups(J, views, answer, out, height=620, width=1540):
     i = answer["id"]; T_ = []
     for n, pts in answer.get("points", {}).items():
         v = views[n]; cv = Canvas(v, max(v.size)); k = T.unit(v); K = spec.for_session(J, "ABCDEFGH"[v.session])
-        q = np.array([p[:2] for p in pts.values()]) * k; wd = max(2, round(max(np.ptp(q[:, 0]), np.ptp(q[:, 1]), 150 * k) / 380)); px = _wireframes(cv, K, {i}, wd).get(i)
+        q = np.array([p[:2] for p in pts.values()]) * k; wd = max(2, round(max(np.ptp(q[:, 0]), np.ptp(q[:, 1]), 150 * k) / 380)); px = _wireframes(cv, K, palette(J), {i}, wd).get(i)
         for p in pts.values():
             cv.cross((p[0] * k, p[1] * k), (255, 60, 60) if len(p) < 3 else (255, 170, 40), 6 * wd)
         lo, hi = q.min(0), q.max(0)

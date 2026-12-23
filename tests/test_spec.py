@@ -63,3 +63,12 @@ def test_aligned_makes_walls_straight_and_comes_back(a):
 def test_a_lamp_that_is_switched_off_or_on_is_not_standing_on_something():
     J = copy.deepcopy(J0); J["lights"][0]["on"] = False; assert spec.validate(J) == [] and spec.for_session(J)["lights"]
     J["lights"][0]["on"] = True; assert spec.validate(J) == [] and spec.for_session(J)["lights"]
+
+
+def test_details_of_furniture_stay_inside_its_outer_size():
+    """Options that the fit writes: where they put the boxes that everybody searches, lights and checks with."""
+    b = np.array(spec.parts({"kind": "desk", "size": [1.2, .75, .6], "pedestal": {"side": "right", "w": .4, "inset": [.03, .02]}, "back_panel": 0}))
+    assert len(b) == 3 and np.isclose(b[1][0] + b[1][3] / 2, .57) and np.isclose(b[1][5], .56)
+    assert len(spec.parts({"kind": "desk", "size": [1.2, .75, .6]})) == 4 and len(spec.parts({"kind": "wardrobe", "size": [1, 2, .5]})) == 1
+    body, board = spec.parts({"kind": "wardrobe", "size": [1, 2, .5], "cornice": .02}); assert np.isclose(body[3], .96) and np.isclose(body[2] + body[5] / 2, .23) and np.isclose(body[2] - body[5] / 2, -.25) and board[3] == 1
+    up, back = (spec.parts({"kind": "monitor", "size": [.7, .45, .2], "panel_h": .4, "lean_deg": a})[0] for a in (0, 10)); assert up[2] == 0 and up[5] == .04 and np.isclose(back[2], -.4 * math.sin(math.radians(10)) / 2)

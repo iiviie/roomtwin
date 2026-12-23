@@ -50,7 +50,7 @@ def sheet(argv):
         o = next(o for o in read_answers(room.root)[0]["objects"] if o["id"] == argv[1]); name = o["id"]; want = argv[2:] or sheets.best_photos(o, views)
         jobs = [(n, [b[0] - 18, b[1] - 18, b[2] + 18, b[3] + 18]) for n, b in o["boxes"].items() if n in want]
     for k, (n, b) in enumerate(jobs):
-        f = out / f"{name}_{n if name != n else k}.jpg"; sheets.grid_sheet(views[n], b, path=f, title=f"{name} in {n}" if name != n else n); print(f)
+        f = out / (f"{name}_{n}.jpg" if name != n else f"{n}_{b[0]:.0f}_{b[1]:.0f}.jpg"); sheets.grid_sheet(views[n], b, path=f, title=f"{name} in {n}" if name != n else n); print(f)
 
 
 def points(argv):

@@ -138,6 +138,8 @@ def parts(o):
     if k == "monitor":
         sh = o.get("panel_h", w * 9 / 16); lean = sh * math.sin(math.radians(o.get("lean_deg", 0)))        # leaning back: the upright box around it
         return [(0, h - sh, -lean / 2, w, sh, .04 + abs(lean))] + ([(0, 0, -.02, .24, h - sh, min(d, .1))] if h - sh > .01 else [])
+    if k == "wardrobe" and o.get("cornice"):             # the top board stands out at the sides and in front
+        c = o["cornice"]; return [(0, 0, -c / 2, w - 2 * c, h - .03, d - c), (0, h - .03, 0, w, .03, d)]
     if k == "plant":
         return [(0, 0, 0, w * .54, h * .26, d * .54), (0, h * .26, 0, w * .75, h * .74, d * .75)]
     if k == "fan":

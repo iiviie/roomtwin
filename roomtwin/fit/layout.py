@@ -64,7 +64,7 @@ def _straighten(J, o, turned):
     """Turn furniture onto the nearest wall direction when the photos cannot tell the difference."""
     main = spec.main_yaw(J); d = math.remainder(o.get("yaw_deg", 0.) - main, 90.); s = o.get("sigma", {}).get("yaw_deg", 0.)
     if 0 < abs(d) <= min(1.5, max(.4, 1.5 * s)):
-        o["yaw_deg"] = round(o["yaw_deg"] - d, 2); turned[o["id"]] = -d
+        o["yaw_deg"] = round(o.get("yaw_deg", 0.) - d, 2); turned[o["id"]] = -d
 
 
 def settle_one(J):

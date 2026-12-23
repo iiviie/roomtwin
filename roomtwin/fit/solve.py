@@ -120,7 +120,7 @@ class Problem:
         a = self.a; on = a.get("on", "floor"); self.wall = None; self.yaw_guess = None; self.back = None
         room_walls = spec.walls(self.J)
         if on == "wall" or a.get("face") or self.kind in T.OPENINGS or self.kind == "beam":
-            self.pose_names = ("s", "y", "off"); self.wall = self._which_wall(room_walls) if not a.get("face") else self._face(self.done[on], a["face"])
+            self.pose_names = ("s", "off") if self.kind == "door" else ("s", "off", "y"); self.wall = self._which_wall(room_walls) if not a.get("face") else self._face(self.done[on], a["face"])
             m, sg = self.model.off; self.off = (a.get("off", m), .005 if "off" in a or self.kind in T.OPENINGS else sg)
             return
         self.pose_names = ("x", "z", "yaw") if a.get("height") != "free" else ("x", "z", "yaw", "y")
@@ -159,14 +159,14 @@ class Problem:
         """Pose unknowns of one session -> x, y, z, yaw (radians)."""
         if self.wall is not None:
             w = self.wall; p = w["A"] + w["u"] * q["s"] + w["n"] * (q["off"] + q["_d"] / 2)
-            return p[0], q["y"], p[1], math.atan2(w["n"][0], w["n"][1])
+            return p[0], q.get("y", 0.), p[1], math.atan2(w["n"][0], w["n"][1])
         return q["x"], q.get("y", q["_level"]), q["z"], q["yaw"]
 
     def split(self, x):
         """Vector -> (shared parameters, [x, y, z, yaw per session])."""
         p = {**self.start, **dict(zip(self.free, x))}; m, k = len(self.free), len(self.pose_names); poses = []
         if self.kind == "beam":
-            p["h"] = max(.02, self.H - x[m + 1])
+            p["h"] = max(.02, self.H - x[m + 2])
         if self.kind == "laptop" and p["lid"] > 1:
             p["h"] = p["d"] * math.cos(math.radians(p["lid"] - 90))
         for g in range(len(self.groups)):
@@ -227,7 +227,7 @@ class Problem:
             out.append([(p["d"] - p["w"]) / (.05 * p["w"])] + [10 * math.sin(q[3] / 2) for q in poses])
         for g, (px, py, pz, yaw) in enumerate(poses):
             if self.wall is not None:
-                out.append([(x[m + g * k + 2] - self.off[0]) / self.off[1]])
+                out.append([(x[m + g * k + 1] - self.off[0]) / self.off[1]])
             elif self.back is not None:                            # its back is near this wall
                 w = self.back; b = np.array([px - math.sin(yaw) * p["d"] / 2, pz - math.cos(yaw) * p["d"] / 2])
                 out.append([math.remainder(yaw - math.atan2(*w["n"]), 2 * math.pi) / math.radians(2), ((b - w["A"]) @ w["n"] - .02) / .03])
@@ -251,7 +251,7 @@ class Problem:
                     if dn < -1e-6:
                         X = C + d * (((w["A"][0] - C[0]) * w["n"][0] + (w["A"][1] - C[2]) * w["n"][1]) / dn); hit.append([(X[0] - w["A"][0]) * w["u"][0] + (X[2] - w["A"][1]) * w["u"][1], X[1]])
                 hit = np.array(hit) if hit else np.array([[w["L"] / 2, 1.]]); lo, hi = hit.min(0), hit.max(0)
-                pose += [(lo[0] + hi[0]) / 2, lo[1], self.off[0]]
+                pose += [(lo[0] + hi[0]) / 2, self.off[0], lo[1]][:len(self.pose_names)]
             if "w" in self.free and len(hit) > 1:
                 shared[self.free.index("w")] = max(.02, hi[0] - lo[0])
             if "h" in self.free and len(hit) > 1:
@@ -391,8 +391,8 @@ def entry(P, notes=()):
         ev["notes"] = list(notes)
     if k in T.OPENINGS:
         q = dict(zip(P.pose_names, P.x[m:])); L = P.wall["L"]
-        return {"wall": P.wall["i"], "kind": k, "s0": r(max(0, q["s"] - p["w"] / 2)), "s1": r(min(L, q["s"] + p["w"] / 2)), "y0": r(max(0, q["y"]) if k == "window" else 0.), "y1": r(min(P.H, q["y"] + p["h"])),
-                **{n: v for n, v in e.items() if n not in ("kind", "movable")}, "source": "fit", "sigma": {"width": r(s["w"]), "height": r(s["h"])}, "evidence": ev}
+        return {"wall": P.wall["i"], "kind": k, "s0": r(max(0, q["s"] - p["w"] / 2)), "s1": r(min(L, q["s"] + p["w"] / 2)), "y0": r(max(0, q.get("y", 0.))), "y1": r(min(P.H, q.get("y", 0.) + p["h"])),
+                **{n: v for n, v in e.items() if n not in ("kind", "movable") and not (n == "on" and k in spec.LIGHTS)}, "source": "fit", "sigma": {"width": r(s["w"]), "height": r(s["h"])}, "evidence": ev}
     pose = lambda q: {"pos": [r(q[0]), r(q[1]), r(q[2])], "yaw_deg": r(math.degrees(math.remainder(q[3], 2 * math.pi)), 2)}
     e.update(pose(poses[0])); size = [r(p[q]) for q in "whd"]
     if k == "tube":

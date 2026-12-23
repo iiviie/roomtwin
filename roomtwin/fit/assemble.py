@@ -132,6 +132,10 @@ def assemble(root, only=(), use_depth=False, log=print):
     if not base.exists():
         raise SystemExit(f"{base} is missing: it holds the empty room (walls, openings, lights). See roomtwin/fit/README.md")
     J = json.loads(base.read_text()); answers, src = read_answers(root); problems, notes = {}, []
+    if answers["objects"]:
+        errors, warnings = T.check(answers, views)
+        for q, w in [("ERROR", e) for e in errors] + [("note", w) for w in warnings if w["object"] in only]:
+            log(f"{q} {src.get(w['object'], '')} " + " ".join(str(w[k]) for k in ("object", "photo", "point") if w.get(k)) + f": {w['text']}")
     fit(J, answers, views, use_depth, problems)
     for f in sorted((root / "parts").glob("*.json")):
         try:
