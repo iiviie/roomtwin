@@ -159,13 +159,29 @@ def fit(room, answers):
     gone = set(room.report().get("fitted", [])) - {o["id"] for o in answers["objects"]}          # taken out of the answers since the last fit
     for k in ("objects", "lights"):
         J[k] = [o for o in J.get(k, []) if o["id"] not in gone]
-    J = run(J, answers, room.views())
+    views = room.views(); J = run(J, answers, views)
+    colours(room, J, views)
     spec.save(J, room.room_json); room.note(fitted=[o["id"] for o in answers["objects"]])
     from .overlay import contact, object_overlays, shell_overlays
     object_overlays(room, J); shell_overlays(room)          # the second: size, doors and windows may be new
     contact(sorted(room.overlays.glob("objects_*.jpg")), room.overlays / "all_objects.jpg")
     say(f"\n{len(J['objects'])} objects and {len(J['lights'])} lamps are in {room.room_json}.\nLook at {room.overlays / 'all_objects.jpg'}. Next:  roomtwin blend {room.root}")
     return 0
+
+
+def colours(room, J, views):
+    """Own colours of everything, measured in the photos, into J. Never a reason to stop: without them the room keeps the colours it has."""
+    before = json.loads(json.dumps(J))
+    try:
+        from ..fit import colours as K
+        found, done = K.colour(J, views)
+    except Exception as e:
+        J.clear(); J.update(before); say(f"  Colours could not be measured ({type(e).__name__}: {e}); they stay as they were."); return
+    kept = [" ".join(k) if isinstance(k, tuple) else k for k in done if done[k] == "kept"]
+    room.note(colours={" ".join(k) if isinstance(k, tuple) else k: {"color": K.hexed(c.rgb), "confidence": round(c.sure, 2), "photos": c.photos, "used": done.get(k, "kept")} for k, c in found.items()})
+    say(f"  Colours measured in the photos: {len(done) - len(kept)} surfaces" + (f"; left as they were: {', '.join(kept)}" if kept else "") + ". A colour you know: add \"sure\": true to its material.")
+    if doubtful := sorted((c.sure, " ".join(k) if isinstance(k, tuple) else k) for k, c in found.items() if done.get(k) == "measured" and c.sure < .2):
+        say(f"  Doubtful, look at them or name their colour in answers.json (\"mat\": {{\"color\": \"#rrggbb\"}}): {', '.join(k for _, k in doubtful[:12])}" + (f" and {len(doubtful) - 12} more" if len(doubtful) > 12 else "") + ".")
 
 
 def _ask(room, folder, model, round_):
