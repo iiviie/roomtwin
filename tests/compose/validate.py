@@ -4,12 +4,12 @@
 """
 import copy, json, math, pathlib, subprocess, sys, time
 import numpy as np
+ROOT = pathlib.Path(__file__).resolve().parents[2]; sys.path[:0] = [str(ROOT), str(pathlib.Path(__file__).parent)]
+from random_rooms import make_room
 from roomtwin import spec
 from roomtwin.compose import fast, find_shots, framing, score_view, search, spots, terms, view
-sys.path.insert(0, str(pathlib.Path(__file__).parent))
-from random_rooms import make_room
 
-ROOT = pathlib.Path(__file__).resolve().parents[2]; OUT = ROOT / "work/compose/validate.json"
+OUT = ROOT / "work/compose/validate.json"
 demo = lambda: spec.load(ROOT / "rooms/demo/room.json")
 room = lambda n: demo() if n == "demo" else make_room(int(n), 0 if int(n) % 2 else 13)
 

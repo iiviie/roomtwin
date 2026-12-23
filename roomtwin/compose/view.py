@@ -220,7 +220,7 @@ def measure(buf, ext, col, raw):
         side = bg & (np.abs(X - cx) < 1.3 * hw) & (Y > ext[VE] - .1 * hh) & (Y < ext[VNECK] + .1 * hh); share = (horz & side).sum(1) / np.maximum(side.sum(1), 1)
         m_h = max(np.convolve(share, np.ones(max(1, int(H / 60 + .5))), "valid").max(), 0.)
         touch = np.clip((1.6 - q) / .4, 0, 1) * (E & (q > 1.04) & (Y < ext[VCHIN]) & (np.abs(X - cx) < 1.3 * hw)); from_ = np.zeros(24); np.maximum.at(from_, sector(X - cx, Y - cy, hw, hh), touch)
-        m = {"top": min(1, 1.2 * m_v), "side": .8 * min(1, 1.3 * m_h), "touch": min(.8, from_.sum() / 5)}; how = max(m, key=m.get); raw[MERGER] = m[how]; X_["merge"] = how
+        m = {"top": min(1, 1.2 * m_v), "side": .8 * min(1, 1.3 * m_h), "touch": min(.8, from_.sum() / 5)}; raw[MERGER] = max(m.values()); how = next(k for k in m if m[k] >= .6 * raw[MERGER]); X_["merge"] = how        # say the more telling one
         hit_ = {"top": top & vert, "side": horz & side, "touch": touch > .3}[how]
         if hit_.any():                                                       # an edge belongs to the nearer of its two sides
             yy, xx = np.nonzero(hit_); right = (gx >= gy)[yy, xx]; y2, x2 = np.where(right, yy, np.minimum(yy + 1, H - 1)), np.where(right, np.minimum(xx + 1, W - 1), xx); near = Z[yy, xx] <= Z[y2, x2]; X_["behind_groups"] = np.where(near, group[yy, xx], group[y2, x2])

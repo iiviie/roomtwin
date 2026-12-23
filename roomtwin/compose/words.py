@@ -90,7 +90,7 @@ def facts(F, S, V, R, s, behind, lab):
     elif T["gap"] < .85: bad.append((1.3 * (1 - T["gap"]), f"only {max(gap, 0):.1f} m of air behind you, so the picture has little depth"))
     side, t = light_words(F, V); (good if side in ("front", "side") else bad).append(("light", t.split(" reaches")[0] + side, t) if side in ("front", "side") else ({"behind": .8, "edge": .4, None: .25}[side], t))
     desk = max([(g == i).mean() for i, q in enumerate(S.groups) if q[0] in ("desk", "table")], default=0.)
-    good.append(("use", s["shot"] + str(desk > .04), "hands and desk are in the picture: made for tutorials" if s["shot"] == "MS" and desk > .04 else USE[s["shot"]]))
+    good.append(("use", s["shot"] + str(desk > .04), "hands and desk are in the picture: made for tutorials" if s["shot"] == "MS" and desk > .04 else "shows you with the room around you" if s["shot"] == "WS" and raw[terms.CROP] > 0 else USE[s["shot"]]))
     for k, lim in (("frame_in", .8), ("lines", .85), ("layers", .9)):
         if T.get(k, 0) > lim: good.append((k, "", terms.GOOD[k](r)))
     if s["steady"] >= 94 and "moves" not in s: good.append(("ease", "", "quick to set up: nothing has to move, and a few centimetres more or less do not matter"))
