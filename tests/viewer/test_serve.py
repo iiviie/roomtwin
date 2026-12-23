@@ -34,3 +34,8 @@ def test_score(web):
 
 def test_carried_away_things_are_gone_for_the_score(web):
     _, J = web; K, v = serve.view_of(J, {}, {"moves": {"desk": {"absent": True}}, "pos": [0, 1, 0]}); assert "desk" not in [o["id"] for o in K["objects"]] and "desk" in [o["id"] for o in J["objects"]] and v["moves"] == {}
+
+
+def test_improve_reports_the_points_the_page_shows(web):
+    ask, J = web; s = J["shots"][1]; v = {**{k: s[k] for k in ("pos", "look_at", "lens", "aspect", "preset")}, "subject": J["subject"]}; code, body, _ = ask("/api/improve", {"room": "demo", "view": v}); q = json.loads(body); assert code == 200 and q["after"] >= q["before"] - 1
+    r = json.loads(ask("/api/score", {"room": "demo", "view": q["view"]})[1]); assert abs(r["frame"]["total"] - q["after"]) < .5

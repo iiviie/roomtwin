@@ -5,7 +5,7 @@
   --good: light-dark(#157a4a, #4cc38a); --fair: light-dark(#8f6200, #e5b454); --poor: light-dark(#b3362e, #ff8a7f);
   font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-text-size-adjust: 100%;
 }
-* { box-sizing: border-box; margin: 0; }
+* { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
 [hidden] { display: none !important; }
 html, body { height: 100%; }
 body { display: grid; grid: "list stage info" minmax(0, 1fr) "list tools info" auto / 248px minmax(0, 1fr) 336px; background: var(--bg); color: var(--ink); overflow: hidden; }
@@ -43,9 +43,9 @@ h1 { font-size: 17px; }
 #labels span { position: absolute; background: var(--mark); color: var(--on-mark); font-size: 12px; line-height: 1.25; padding: 2px 6px; border-radius: 4px; white-space: nowrap; transform: translate(-50%, -50%); }
 #labels i { position: absolute; width: 14px; height: 14px; border: 2px solid var(--mark); border-radius: 50%; transform: translate(-50%, -50%); box-shadow: 0 0 3px #000; }
 .outside #shade, .outside #frame { opacity: 0; }
-#note { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); max-width: min(92%, 460px); padding: 7px 12px; border-radius: 8px; background: rgb(23 25 28 / .92); color: #fff; font-size: 13.5px; text-align: center; opacity: 0; transition: opacity .25s; pointer-events: none; }
+#note { position: absolute; left: 232px; right: 12px; bottom: 14px; width: fit-content; max-width: 460px; margin: 0 auto; padding: 7px 12px; border-radius: 8px; background: rgb(23 25 28 / .92); color: #fff; font-size: 13.5px; text-align: center; opacity: 0; transition: opacity .25s; pointer-events: none; }
 #note.on { opacity: 1; }
-@media (min-width: 861px) { #note { left: 232px; right: 12px; width: fit-content; max-width: 460px; margin: 0 auto; transform: none; } }      /* beside the floor plan, not under it */
+#badge { display: none; }
 #loading { position: absolute; inset: 0; display: grid; place-content: center; gap: 10px; background: #0c0d0f; color: #e8eaed; text-align: center; transition: opacity .35s; }
 #loading.gone { opacity: 0; pointer-events: none; }
 #loading progress { width: 220px; height: 4px; appearance: none; border: 0; border-radius: 2px; overflow: hidden; background: #2b3037; justify-self: center; }
@@ -110,6 +110,8 @@ button:disabled { opacity: .4; cursor: default; }
 @media (max-width: 860px) {
   body { display: flex; flex-direction: column; overflow: visible; height: auto; min-height: 100%; background: var(--card); padding-bottom: env(safe-area-inset-bottom); }
   #stage { position: sticky; top: 0; z-index: 5; flex: none; height: var(--stage, 46dvh); }
+  #note { left: 12px; bottom: auto; top: 12px; }      /* the round pad has the lower edge */
+  .free #badge { display: flex; gap: 12px; position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); padding: 5px 11px; border-radius: 8px; background: rgb(23 25 28 / .82); color: #fff; font-size: 13px; white-space: nowrap; pointer-events: none; } #badge:empty { display: none !important; }
   #info { order: 1; } #plan { order: 2; } .free #plan { order: 0; padding-top: 14px; }
   #tools { position: sticky; top: var(--stage, 46dvh); z-index: 5; justify-content: space-between; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--line); }
   .chips { width: 100%; overflow-x: auto; scrollbar-width: none; margin: 0 -12px; padding: 0 12px; width: calc(100% + 24px); } .chips::-webkit-scrollbar { display: none; }

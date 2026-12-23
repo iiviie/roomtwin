@@ -56,7 +56,7 @@ def improve(J, kept, v):
     K, v = view_of(J, kept, v)
     try: from roomtwin.direct import improve as f
     except ImportError: f = nudge
-    q = f(K, v); return {**q, "by": "director" if f is not nudge else "nudge"}
+    q = f(K, v); pts = lambda x: score(J, kept, x)["frame"]["total"]; new = {**v, **(q.get("view") or q)}; return {"view": new, "before": pts(v), "after": pts(new), "what": q.get("what", []), "by": "director" if f is not nudge else "nudge"}      # both numbers as the page shows them
 
 
 def nudge(J, view, rounds=5, tries=14):
