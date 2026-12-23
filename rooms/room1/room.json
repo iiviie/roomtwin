@@ -894,9 +894,9 @@
     }
    },
    "mat": {
-    "kind": "brushed_metal",
-    "color": "#a2a4a9",
-    "rough": 0.42
+    "kind": "paint",
+    "color": "#85878c",
+    "rough": 0.34
    }
   },
   {
@@ -1062,17 +1062,40 @@
    "kind": "pillow",
    "on": "mattress",
    "pos": [
-    1.775,
-    0.055,
-    -1.6
+    1.785,
+    0.14,
+    -1.585
    ],
-   "yaw_deg": -1.85,
+   "yaw_deg": -2,
    "size": [
-    0.48,
-    0.15,
-    0.42
+    0.42,
+    0.14,
+    0.38
    ],
-   "stand_deg": 76,
+   "stand_deg": 90,
+   "lean_deg": 9,
+   "sessions": {
+    "A": {
+     "pos": [
+      1.785,
+      0.14,
+      -1.585
+     ],
+     "yaw_deg": -2,
+     "stand_deg": 90,
+     "lean_deg": 9
+    },
+    "B": {
+     "pos": [
+      1.576,
+      0.1,
+      -1.42
+     ],
+     "yaw_deg": -12,
+     "stand_deg": 90,
+     "lean_deg": 30
+    }
+   },
    "movable": true,
    "source": "fit",
    "tidy": "keep",
@@ -1084,6 +1107,9 @@
      "7281",
      "7284",
      "7292"
+    ],
+    "notes": [
+     "fitted by eye on the outline; in session B the three lie heaped, good to about 5 cm"
     ]
    },
    "mat": {
@@ -1098,18 +1124,41 @@
    "kind": "pillow",
    "on": "mattress",
    "pos": [
-    1.955,
-    0.155,
-    -1.475
+    1.96,
+    0.195,
+    -1.505
    ],
-   "yaw_deg": 3,
+   "yaw_deg": 1,
    "size": [
-    0.38,
+    0.41,
     0.11,
-    0.35
+    0.37
    ],
-   "stand_deg": 72,
+   "stand_deg": 90,
+   "lean_deg": 14,
    "seed": 3.0,
+   "sessions": {
+    "A": {
+     "pos": [
+      1.96,
+      0.195,
+      -1.505
+     ],
+     "yaw_deg": 1,
+     "stand_deg": 90,
+     "lean_deg": 14
+    },
+    "B": {
+     "pos": [
+      1.8,
+      0.055,
+      -1.35
+     ],
+     "yaw_deg": -10,
+     "stand_deg": 90,
+     "lean_deg": 38
+    }
+   },
    "movable": true,
    "source": "fit",
    "sigma": {
@@ -1120,6 +1169,9 @@
      "7284",
      "7290",
      "7292"
+    ],
+    "notes": [
+     "fitted by eye on the outline; in session B the three lie heaped, good to about 5 cm"
     ]
    },
    "mat": {
@@ -1179,7 +1231,31 @@
     0.12,
     0.3
    ],
+   "stand_deg": 0,
+   "lean_deg": 0,
    "seed": 5.0,
+   "sessions": {
+    "A": {
+     "pos": [
+      1.75,
+      0.055,
+      -1.43
+     ],
+     "yaw_deg": -4,
+     "stand_deg": 0,
+     "lean_deg": 0
+    },
+    "B": {
+     "pos": [
+      1.8,
+      0.055,
+      -1.6
+     ],
+     "yaw_deg": -5,
+     "stand_deg": 90,
+     "lean_deg": 8
+    }
+   },
    "movable": true,
    "source": "fit",
    "sigma": {
@@ -1188,7 +1264,12 @@
    "evidence": {
     "photos": [
      "7281",
-     "7284"
+     "7284",
+     "7290",
+     "7292"
+    ],
+    "notes": [
+     "fitted by eye on the outline; in session B the three lie heaped, good to about 5 cm"
     ]
    },
    "mat": {
@@ -1207,15 +1288,15 @@
    "kind": "pillow",
    "on": "mattress",
    "pos": [
-    2.03,
+    2.0,
     0.055,
-    -1.27
+    -1.35
    ],
-   "yaw_deg": -20,
+   "yaw_deg": -10,
    "size": [
-    0.3,
-    0.1,
-    0.36
+    0.36,
+    0.12,
+    0.28
    ],
    "seed": 7.0,
    "movable": true,
@@ -1228,9 +1309,37 @@
      0.1
     ]
    },
+   "stand_deg": 0,
+   "lean_deg": 0,
+   "sessions": {
+    "A": {
+     "pos": [
+      2.0,
+      0.055,
+      -1.35
+     ],
+     "yaw_deg": -10,
+     "stand_deg": 0,
+     "lean_deg": 0
+    },
+    "B": {
+     "pos": [
+      2.0,
+      0.055,
+      -1.6
+     ],
+     "yaw_deg": -2,
+     "stand_deg": 90,
+     "lean_deg": 8
+    }
+   },
    "evidence": {
     "photos": [
-     "7284"
+     "7284",
+     "7292"
+    ],
+    "notes": [
+     "half under the blanket in session A; in B only a corner shows behind the other pillows"
     ]
    },
    "mat": {
@@ -1870,12 +1979,32 @@
    "movable": true,
    "source": "fit",
    "tidy": "remove",
+   "sessions": {
+    "A": {
+     "pos": [
+      1.1549,
+      0.0,
+      -0.9388
+     ],
+     "yaw_deg": 38
+    },
+    "B": {
+     "pos": [
+      1.15,
+      0,
+      -0.922
+     ]
+    }
+   },
    "sigma": {
     "pos": 0.02
    },
    "evidence": {
     "photos": [
      "7281"
+    ],
+    "notes": [
+     "not visible in session B: moved 2 cm there so that it clears the mug"
     ],
     "moved_cm": 0.8
    },
@@ -2865,9 +2994,6 @@
   },
   "video_crop": 1.1
  },
- "layout_notes": [
-  "session B: notebook_black and mug_floor overlap by 1.4 cm in height"
- ],
  "merge_notes": [
   "floor-side.json: purifier keeps the place or size written there, not the fitted one",
   "floor-side.json: fan keeps the place or size written there, not the fitted one"
