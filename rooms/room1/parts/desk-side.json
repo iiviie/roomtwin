@@ -376,8 +376,7 @@
    "proxy": "jar",
    "mat": {
     "kind": "glass",
-    "color": "#ffffff",
-    "tint": "#e9eeee"
+    "tint": "#e4ebec"
    },
    "mat2": {
     "kind": "plastic",

@@ -1035,8 +1035,7 @@
    "proxy": "jar",
    "mat": {
     "kind": "glass",
-    "color": "#ffffff",
-    "tint": "#e9eeee"
+    "tint": "#e4ebec"
    },
    "mat2": {
     "kind": "plastic",
@@ -3906,7 +3905,6 @@
    "owned": true,
    "stands_on": "desk",
    "note": "foot and head measured in six photos; the real head is a flat ring, 14 cm outside; lumens are usual for such a lamp",
-   "warm": true,
    "desc": "white round foot, bent arm, flat ring-shaped head, switched on, warm",
    "sigma": {
     "pos": 0.005
