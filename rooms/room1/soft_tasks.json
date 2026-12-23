@@ -999,9 +999,6 @@
    "on": "mattress",
    "movable": true,
    "colliders": [],
-   "walls": [[ [1.59, -1.6695], [2.2459, -1.648]],
-    [[2.2459, -1.7212], [2.1438, 1.4379]]
-   ],
    "blocks": [
     {
      "size": [0.95, 0.055, 1.905],
@@ -1016,10 +1013,10 @@
      "name": "case",
      "pattern": "pillow",
      "size": [0.5, 0.46],
-     "at": [1.785, 0.315, -1.575],
+     "at": [1.775, 0.335, -1.578],
      "yaw_deg": -2,
      "tilt_deg": 82,
-     "pressure": 10,
+     "pressure": 5,
      "fabric": "cotton",
      "frames": 30,
      "mat": {
