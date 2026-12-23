@@ -225,19 +225,20 @@ def measure(A, P, ids, iz, lab, cnt, order, k, hidden, ext, col, raw, B, sig):
     # one pass: edges between background pixels, depth layers, balance, small detail
     e_scale, m_per_px = H / 180., 2 * P[TV] / 180; dens = 0.; fg = mid = far = near = 0; bal = tot = 0.
     want_lines = WEIGHTS[col, LINES] >= .03; n_line = n_hit = 0; z75, z100, z80 = F(1 / (.75 * ze)), F(1 / (ze + 1)), F(1 / (.8 * ze))
-    q0, q1 = 1.1, 2.6; ring_d, ring_n = 0., 0
+    ring_d, ring_n = 0., 0; weight = np.empty(ns); lines_pm = np.empty(ns)
+    for i in range(k): s = order[i]; weight[s] = abs(lab[s, 0] - Lm) + (25. if subj[s] else 0.); lines_pm[s] = A.detail[A.group[s]] * m_per_px
     top_rows = vert_rows = 0; n_side = np.zeros(H); n_horz = np.zeros(H); r0f, r1f = 9999, -1
     for r in range(H):
-        Y = (r + .5) * px; in_top = in_vert = False; dy2 = ((Y - cy) / (hh / 2)) ** 2
+        Y = (r + .5) * px; in_top = in_vert = False; dy2 = ((Y - cy) / (hh / 2)) ** 2; near_head = not hero and abs(Y - cy) < 1.3 * hh
         for c in range(W):
-            s = ids[r, c]; own = subj[s]; S[r, c] = own; m = abs(lab[s, 0] - Lm) + (25. if own else 0.); bal += m * (c + .5); tot += m
+            s = ids[r, c]; own = subj[s]; S[r, c] = own; m = weight[s]; bal += m * (c + .5); tot += m
             if own: continue
-            w = iz[r, c]; g = A.group[s]; d = 0.
+            w = iz[r, c]; d = 0.
             if w > z75: fg += 1
             elif w > z100: mid += 1
             else: far += 1
             near += w > z80
-            if A.detail[g] > 0: d = min(.10, A.detail[g] * m_per_px / max(w, F(1e-6)))
+            if lines_pm[s] > 0: d = min(.10, lines_pm[s] / max(w, F(1e-6)))
             gx = gy = 0.
             if c + 1 < W:
                 t = ids[r, c + 1]
@@ -248,13 +249,13 @@ def measure(A, P, ids, iz, lab, cnt, order, k, hidden, ext, col, raw, B, sig):
             edge = gx >= EDGE or gy >= EDGE
             if edge: d += e_scale
             dens += d; X = (c + .5) * px
-            if not hero:
+            if near_head and abs(X - cx) < 1.3 * hw:  # everything about the head's surroundings happens within q < 2.6
                 q = math.sqrt(((X - cx) / (hw / 2)) ** 2 + dy2)
-                if q0 < q < q1: ring_d += d; ring_n += 1
+                if 1.1 < q < 2.6: ring_d += d; ring_n += 1
                 if 1.08 < q < 1.7 and Y < ext[VE] and abs(X - cx) < .62 * hw:
                     in_top = True
                     if edge and gx > 1.5 * gy: in_vert = True
-                if abs(X - cx) < 1.3 * hw and ext[VE] - .1 * hh < Y < ext[VNECK] + .1 * hh:
+                if ext[VE] - .1 * hh < Y < ext[VNECK] + .1 * hh:
                     n_side[r] += 1
                     if edge and gy > 1.5 * gx: n_horz[r] += 1
             if want_lines and edge and 2 <= r < H - 2 and 2 <= c < W - 2 and (X - cx) ** 2 + (Y - cy) ** 2 > (1.2 * hh) ** 2:
