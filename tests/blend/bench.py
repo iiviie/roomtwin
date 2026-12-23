@@ -33,7 +33,7 @@ if "eevee" in what:
 if "match" in what:       # is the integrating-sphere ambient right? mean scene-linear light in EEVEE vs Cycles, and for each part
     for s in shots:
         RR.goto(sc, s, 1280); Y = {}
-        for tag, eng, n in (("cycles", "CYCLES", 64), ("eevee", "EEVEE", 16)): px, w, h = RR.linear_pixels(sc, 160, eng, n); a = np.array(px).reshape(h, w, 4)[..., :3] @ [.2126, .7152, .0722]; Y[tag] = a
+        for tag, eng, n in (("cycles", "CYCLES", 64), ("eevee", "EEVEE", 16)): a = RR.linear_pixels(sc, 160, eng, n) @ [.2126, .7152, .0722]; Y[tag] = a
         c, e = Y["cycles"], Y["eevee"]; m = c < np.quantile(c, .97); say(f"match {s['rt_preset']}", mean_ratio=round(float(e[m].mean() / c[m].mean()), 2), median_ratio=round(float(np.median(e[m] / np.maximum(c[m], 1e-4))), 2), p10=round(float(np.quantile(e[m] / np.maximum(c[m], 1e-4), .1)), 2), p90=round(float(np.quantile(e[m] / np.maximum(c[m], 1e-4), .9)), 2), exposure_err_stops=round(float(np.log2(np.exp(np.log(np.maximum(e, 1e-4)).mean() - np.log(np.maximum(c, 1e-4)).mean()))), 2))
 if "passes" in what:
     RR.goto(sc, shots[0], 1280)

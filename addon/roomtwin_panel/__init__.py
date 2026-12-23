@@ -8,10 +8,10 @@ from bpy.types import Operator, Panel, UIList
 from mathutils import Vector
 
 if __package__ and os.path.isdir(os.path.join(os.path.dirname(__file__), "roomtwin")):
-    from .roomtwin.blend import overlay, phone, quickscore, rendering as RR, scene as S, subject   # installed as an extension (build_extension.sh copies roomtwin/ in)
+    from .roomtwin.blend import overlay, phone, quickscore, rendering as RR, scene as S, stage, subject, timeline   # installed as an extension (build_extension.sh copies roomtwin/ in)
 else:
     sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
-    from roomtwin.blend import overlay, phone, quickscore, rendering as RR, scene as S, subject    # run from the repo: blender x.blend --python __init__.py
+    from roomtwin.blend import overlay, phone, quickscore, rendering as RR, scene as S, stage, subject, timeline    # run from the repo: blender x.blend --python __init__.py
 
 _scorer = quickscore.score
 _last = {}            # camera name -> last score result
@@ -61,7 +61,7 @@ def _set_cam(cam, **kw):
 
 
 def _set_pose(o, p):
-    subject.set_pose(o, p); S.bring_chair(bpy.context.scene)
+    stage.settle(bpy.context.scene, p); S.bring_chair(bpy.context.scene)
 
 
 def _lamp(key, default, **kw):
@@ -81,7 +81,7 @@ PROPS = [
     (bpy.types.Camera, "rt_aspect_ui", _enum("rt_aspect", ASPECT, "16:9", lambda c, v: _set_cam(c, aspect=v))),
     (bpy.types.Camera, "rt_mode_ui", _enum("rt_mode", MODE, "video", lambda c, v: _set_cam(c, mode=v))),
     (bpy.types.Object, "rt_pose_ui", EnumProperty(items=POSE, get=lambda o: max(0, [p[0] for p in POSE].index(o.data.get("rt_pose", "standing")) if o.data else 0), set=lambda o, v: _set_pose(o, POSE[v][0]))),
-    (bpy.types.Object, "rt_seat_ui", FloatProperty(name="Seat height", unit="LENGTH", min=.05, max=.8, step=1, precision=2, description="Chair 0.45 m, bean bag 0.30 m, edge of a mattress on the floor 0.12 m", get=lambda o: o.data.get("rt_seat_h", .45), set=lambda o, v: subject.set_pose(o, None, v))),
+    (bpy.types.Object, "rt_seat_ui", FloatProperty(name="Seat height", unit="LENGTH", min=.05, max=.8, step=1, precision=2, description="Chair 0.45 m, bean bag 0.30 m, edge of a mattress on the floor 0.12 m", get=lambda o: o.data.get("rt_seat_h", .45), set=lambda o, v: stage.settle(bpy.context.scene, None, v))),
     (bpy.types.Scene, "rt_tidy_ui", BoolProperty(name="Tidy room", description="Hide clothes and clutter: what the room looks like after ten minutes of tidying", get=lambda s: s.get("rt_tidy", False), set=lambda s, v: S.set_tidy(s, v))),
     (bpy.types.Scene, "rt_person_ui", BoolProperty(name="Me in the picture", description="Show the stand-in person. Hidden, the room is exactly as measured; shown and seated, the chair comes along", get=lambda s: bool(person()) and not person().hide_render, set=lambda s, v: S.show_person(s, v))),
     (bpy.types.Object, "rt_lumens_ui", _lamp("rt_lumens", 800.0, name="lm", min=0, soft_max=4000, step=5000, precision=0, description="Brightness in lumens (on the lamp's box)")),
@@ -110,7 +110,8 @@ class ROOM_OT_save_shot(Op, Operator):
     bl_idname = "room.save_shot"; bl_label = "Save view as new shot"; bl_description = "Keep this exact view, light and position as a new entry in the shot list"
     def execute(self, ctx):
         sc = ctx.scene; old = sc.camera; n = f"{len(shots(sc)) + 1} My shot"; c = old.data.copy(); c.name = n; o = bpy.data.objects.new(n, c)
-        for k in ("rt_role",): o[k] = "shot"
+        o["rt_role"] = "shot"
+        if "rt_changes" in old: o["rt_changes"] = old["rt_changes"]      # what was moved or carried out for the shot it started from
         bpy.data.collections["Shots"].objects.link(o); o.matrix_world = old.matrix_world; r3 = getattr(ctx.space_data, "region_3d", None)
         if r3 and r3.view_perspective != "CAMERA": o.matrix_world = r3.view_matrix.inverted(); S.aim(o, o.location + (o.matrix_world.to_3x3() @ Vector((0, 0, -1))))
         self.stamp(sc, o); m = sc.timeline_markers.new(n, frame=max([m.frame for m in sc.timeline_markers] + [0]) + 1); m.camera = o; sc.frame_end = m.frame
@@ -118,7 +119,7 @@ class ROOM_OT_save_shot(Op, Operator):
 
     @staticmethod
     def stamp(sc, o):
-        o["rt_preset"] = sc.get("rt_preset", ""); p = person()
+        o["rt_preset"] = sc.get("rt_preset", ""); o["rt_exposure"] = round(sc.view_settings.exposure, 2); p = person()
         if p: o["rt_subject"] = json.dumps(dict(pos=S.p_y(p.matrix_world.translation), yaw_deg=round(math.degrees(p.matrix_world.to_euler().z), 1), pose=p.data.get("rt_pose"), seat_h=p.data.get("rt_seat_h", .45)))
 
 
@@ -174,17 +175,17 @@ class ROOM_OT_aim(Op, Operator):
 class ROOM_OT_face(Op, Operator):
     bl_idname = "room.face"; bl_label = "Face the camera"; angle: FloatProperty(default=0.0, description="0 = straight at the lens, 30 = three-quarter view")
     def execute(self, ctx):
-        p = person(); d = ctx.scene.camera.matrix_world.translation - p.matrix_world.translation; p.rotation_euler.z = math.atan2(d.x, -d.y) + math.radians(self.angle); S.show_person(ctx.scene, True); return {"FINISHED"}
+        p = person(); d = ctx.scene.camera.matrix_world.translation - p.matrix_world.translation; p.rotation_euler.z = math.atan2(d.x, -d.y) + math.radians(self.angle); S.show_person(ctx.scene, True); stage.settle(ctx.scene); return {"FINISHED"}
 
 
 class ROOM_OT_here(Op, Operator):
     bl_idname = "room.here"; bl_label = "Put me at the 3D cursor"; bl_description = "Shift + right-click on the floor to set the 3D cursor, then press this"
-    def execute(self, ctx): p = person(); c = ctx.scene.cursor.location; p.location = (c.x, c.y, 0); S.show_person(ctx.scene, True); return {"FINISHED"}
+    def execute(self, ctx): p = person(); c = ctx.scene.cursor.location; p.location = (c.x, c.y, 0); S.show_person(ctx.scene, True); stage.settle(ctx.scene); return {"FINISHED"}
 
 
 class ROOM_OT_light(Op, Operator):
     bl_idname = "room.light"; bl_label = "Use this light set-up"; name: StringProperty()
-    def execute(self, ctx): S.apply_preset(ctx.scene, self.name); return {"FINISHED"}
+    def execute(self, ctx): S.apply_preset(ctx.scene, self.name); ctx.scene.view_settings.exposure = RR.meter(ctx.scene); return {"FINISHED"}
 
 
 class ROOM_OT_meter(Op, Operator):
@@ -321,11 +322,13 @@ def register():
     global _draw
     for c in CLASSES: bpy.utils.register_class(c)
     for t, n, p in PROPS: setattr(t, n, p)
+    timeline.register()      # arrow keys show whole shots: light, exposure, person, moved things
     if not bpy.app.background: _draw = bpy.types.SpaceView3D.draw_handler_add(draw_overlay, (), "WINDOW", "POST_PIXEL")
 
 
 def unregister():
     global _draw
+    timeline.unregister()
     if _draw: bpy.types.SpaceView3D.draw_handler_remove(_draw, "WINDOW"); _draw = None
     for t, n, p in PROPS: delattr(t, n)
     for c in reversed(CLASSES): bpy.utils.unregister_class(c)
