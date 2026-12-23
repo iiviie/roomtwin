@@ -86,6 +86,11 @@ covers a good part of it); the window found 1.15 m wide instead of 1.30 because 
 (median 1.0 cm) and their sizes agree within 2.5 cm. The other two: the bed is 4 cm off and 10 cm too short (its corners are under the blanket), the plant is 8 cm off. The door is right to 1 cm, the window 5 cm too narrow behind
 its curtains.
 
+![Top: three of the 14 photos of the invented room. Bottom: the room rebuilt from the photos, seen from the same places](images/capture_demo.jpg)
+
+Top: three of the 14 "photos". Bottom: what came out, built by `roomtwin/blend` and seen from the same camera places, with the light the advice for shot 1 suggests (night, ring light on). Place, size and kind of everything come from the photos. Colours
+do not yet: the mug is white instead of red, the green wall is beige, and the prints and books are the builder's own. It looks so similar partly because the invented room was drawn with earlier versions of the same furniture builders.
+
 A real room is harder than a rendering: photos are not perfectly sharp, lenses bend, things move. On room1 (13 real photos) this code finds the same six walls as the older, hand-checked `shell.json`, corners 1 to 7 cm apart,
 ceiling 2.864 against 2.858 m; there is no tape measurement of that room.
 
