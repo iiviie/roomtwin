@@ -6,6 +6,9 @@ Run (inference holds the shared GPU lock):
   python3 roomtwin/gpulock.py -- envs/mast3r/bin/python methods/mast3r/run.py --out outputs/room1/mast3r_13
   # optional: --names IMG_7280 IMG_7281 ...   --variants exif   --drop-pairs-across a.txt (see --help)
 
+New rooms (roomtwin.capture) pass --images, --out and --cache, and --max-minutes so that one run never holds the lock for
+long: the pairwise passes are cached on disk, a run that runs out of time exits with code 3 and the next one goes on.
+
 Three alignments share one cached set of pairwise forward passes:
   exif   : intrinsics initialised from EXIF, focal + principal point FROZEN   -> recon.npz (primary)
   free   : intrinsics initialised from EXIF, focal + pp optimised            -> meta.json only
@@ -82,13 +85,15 @@ def main():
                     help="JSON {group: [stems]} (e.g. capture sessions). With --cross-pairs, controls pairs across groups")
     ap.add_argument("--cross-pairs", default="all", choices=["all", "none"],
                     help="'none' drops image pairs whose two views belong to different --groups (moved objects)")
+    ap.add_argument("--cache", default=None, help="folder for the pairwise passes (~13 MB per photo pair)")
+    ap.add_argument("--max-minutes", type=float, default=None, help="stop the pairwise passes after this time (exit code 3)")
     args = ap.parse_args()
 
     out_dir = Path(args.out) if args.out else ROOT / "outputs" / args.scene / "mast3r"
     if not out_dir.is_absolute():
         out_dir = ROOT / out_dir
     # forward-pass cache is keyed by image path -> shareable across subsets of the same scene
-    cache = str(ROOT / "third_party" / "_cache" / f"mast3r_{args.scene}_{args.size}")
+    cache = args.cache or str(ROOT / "third_party" / "_cache" / f"mast3r_{args.scene}_{args.size}")
     photos = load_photos(Path(args.images) if args.images else ROOT / "data" / args.scene / "images")
     if args.names:
         keep = set(args.names)
@@ -117,10 +122,17 @@ def main():
     model = AsymmetricMASt3R.from_pretrained(WEIGHTS).to(args.device).eval()
     t_load = time.time() - t0
 
-    # warm the forward cache once (all pairs), timing it separately
+    # warm the forward cache once (all pairs), timing it separately; each unordered pair is one pass
     t0 = time.time()
-    sga.forward_mast3r(sga.convert_dust3r_pairs_naming(filelist, [list(p) for p in pairs]), model,
-                       cache_path=cache, subsample=8, desc_conf="desc_conf", device=args.device)
+    named = sga.convert_dust3r_pairs_naming(filelist, [list(p) for p in pairs])
+    todo = [p for p in named if p[0]["idx"] < p[1]["idx"]] + [p for p in named if p[0]["idx"] > p[1]["idx"]]
+    for k, p in enumerate(todo):
+        if args.max_minutes and time.time() - t0 > args.max_minutes * 60 and k < len(todo) - 1:
+            print(f">> {k} of {len(todo) // 2} photo pairs done, time is up", flush=True)
+            sys.exit(3)
+        sga.forward_mast3r([p], model, cache_path=cache, subsample=8, desc_conf="desc_conf", device=args.device)
+        if k % 10 == 9 and k < len(todo) // 2:
+            print(f">> {k + 1} of {len(todo) // 2} photo pairs, {time.time() - t0:.0f} s", flush=True)
     t_fwd = time.time() - t0
     del model
     if args.device == "mps":
@@ -195,6 +207,18 @@ def main():
             X11, C11, _, _ = torch.load(fp, map_location="cpu")
             zs.append(float(X11[..., 2].median()))
         net_med.append(float(np.median(zs)) if zs else None)
+    # the same per pixel: (network depth / aligned depth), median over a photo's pairs. The network was trained on metres, so
+    # this is its opinion on "metres per reconstruction unit" (roomtwin.capture.scale)
+    net_scale = []
+    for f, n in zip(filelist, names):
+        ga, r = primary["extras"][f"depth_{n}"], []
+        for fp in sorted((Path(cache) / "forward" / sga.hash_md5(f)).glob("*.pth")):
+            X11, C11, _, _ = torch.load(fp, map_location="cpu")
+            z, c = X11[..., 2].numpy().reshape(ga.shape), C11.numpy().reshape(ga.shape)
+            ok = (c > args.min_conf) & (ga > 0) & (z > 0)
+            if ok.sum() > 500:
+                r.append(float(np.median(z[ok] / ga[ok])))
+        net_scale.append(float(np.median(r)) if r else None)
     ga_dense_med = [float(np.median(primary["extras"][f"depth_{n}"])) for n in names]
     ex = meta_variants["exif"]
     meta = {
@@ -234,6 +258,7 @@ def main():
             "max_baseline_raw_units": ex["max_baseline_raw"],
             "median_depth_per_view_raw_units": ex["median_depth_per_view_raw"],
             "network_pairwise_median_depth_per_view": net_med,
+            "network_metres_per_unit_per_view": net_scale,
             "ga_dense_median_depth_per_view": ga_dense_med,
             "ga_over_network_depth_ratio": [g / n if n else None for g, n in zip(ga_dense_med, net_med)],
             "scene_bbox_extent_p2_p98_raw_units": (np.percentile(primary["points"], 98, 0)

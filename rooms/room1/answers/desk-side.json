@@ -1,0 +1,415 @@
+{
+ "schema": "roomtwin.answers/1",
+ "read_by": "claude session (desk-side)",
+ "objects": [
+  {
+   "id": "lamp",
+   "kind": "lamp",
+   "name": "Desk lamp",
+   "on": "desk",
+   "movable": true,
+   "look": "white round foot, bent arm, flat ring-shaped head, switched on, warm",
+   "tags": [],
+   "attrs": {
+    "on": true
+   },
+   "boxes": {
+    "IMG_7287": [
+     287,
+     403,
+     321,
+     548
+    ],
+    "IMG_7291": [
+     366,
+     269,
+     393,
+     474
+    ],
+    "IMG_7289": [
+     537,
+     505,
+     570,
+     673
+    ],
+    "IMG_7290": [
+     256,
+     698,
+     351,
+     1038
+    ],
+    "IMG_7285": [
+     588,
+     613,
+     618,
+     643
+    ],
+    "IMG_7280": [
+     672,
+     618,
+     702,
+     648
+    ]
+   },
+   "points": {
+    "IMG_7287": {
+     "base_center": [
+      313,
+      540
+     ],
+     "head_center": [
+      295,
+      411
+     ]
+    },
+    "IMG_7291": {
+     "base_center": [
+      374,
+      466
+     ],
+     "head_center": [
+      385,
+      277
+     ]
+    },
+    "IMG_7289": {
+     "base_center": [
+      562,
+      665
+     ],
+     "head_center": [
+      545,
+      513
+     ]
+    },
+    "IMG_7290": {
+     "base_center": [
+      343,
+      1030
+     ],
+     "head_center": [
+      264,
+      706
+     ]
+    },
+    "IMG_7285": {
+     "head_center": [
+      603,
+      628
+     ]
+    },
+    "IMG_7280": {
+     "head_center": [
+      687,
+      633
+     ]
+    }
+   }
+  },
+  {
+   "id": "box_buds",
+   "kind": "box",
+   "name": "Small dark box",
+   "on": "desk",
+   "movable": true,
+   "look": "dark grey carton with a blue band",
+   "tags": [],
+   "attrs": {},
+   "yaw_deg": 0,
+   "boxes": {
+    "IMG_7287": [
+     412,
+     621,
+     531,
+     707
+    ],
+    "IMG_7291": [
+     426,
+     494,
+     554,
+     546
+    ]
+   },
+   "points": {
+    "IMG_7287": {
+     "top_back_left": [
+      438,
+      629
+     ],
+     "top_back_right": [
+      523,
+      629
+     ],
+     "top_front_right": [
+      505.5,
+      699
+     ],
+     "top_front_left": [
+      419.5,
+      697.5
+     ]
+    },
+    "IMG_7291": {
+     "top_back_left": [
+      465,
+      502
+     ],
+     "top_back_right": [
+      542,
+      505
+     ],
+     "top_front_right": [
+      513,
+      538
+     ],
+     "top_front_left": [
+      433.5,
+      535
+     ],
+     "bottom_back_right": [
+      546.5,
+      531
+     ]
+    }
+   }
+  },
+  {
+   "id": "notebooks",
+   "kind": "box",
+   "name": "Stack of notebooks",
+   "on": "desk",
+   "movable": true,
+   "look": "spiral notebooks, the top one with blue, yellow and orange shapes",
+   "tags": [],
+   "attrs": {},
+   "size_guess": [
+    null,
+    0.035,
+    null
+   ],
+   "yaw_deg": 0,
+   "boxes": {
+    "IMG_7287": [
+     323,
+     711,
+     556,
+     947
+    ],
+    "IMG_7291": [
+     289,
+     530,
+     556,
+     665
+    ],
+    "IMG_7289": [
+     242,
+     704,
+     471,
+     772
+    ]
+   },
+   "points": {
+    "IMG_7287": {
+     "top_back_left": [
+      388,
+      723
+     ],
+     "top_back_right": [
+      548,
+      719
+     ],
+     "top_front_right": [
+      526,
+      939
+     ],
+     "top_front_left": [
+      331,
+      932
+     ]
+    },
+    "IMG_7291": {
+     "top_back_left": [
+      401,
+      538
+     ],
+     "top_back_right": [
+      548,
+      538
+     ],
+     "top_front_right": [
+      484,
+      657
+     ],
+     "top_front_left": [
+      297,
+      645
+     ]
+    },
+    "IMG_7289": {
+     "top_front_left": [
+      250,
+      740
+     ],
+     "top_back_left": [
+      429,
+      712
+     ],
+     "top_back_right": [
+      463,
+      764
+     ]
+    }
+   }
+  },
+  {
+   "id": "notebook_grey",
+   "kind": "box",
+   "name": "Grey notebook",
+   "on": "desk",
+   "movable": true,
+   "look": "plain grey cover",
+   "tags": [],
+   "attrs": {},
+   "yaw_deg": 0,
+   "boxes": {
+    "IMG_7285": [
+     839,
+     730,
+     965,
+     811
+    ],
+    "IMG_7280": [
+     818,
+     741,
+     942,
+     786
+    ]
+   },
+   "points": {
+    "IMG_7285": {
+     "top_back_left": [
+      881,
+      738
+     ],
+     "top_back_right": [
+      957,
+      740
+     ],
+     "top_front_right": [
+      928,
+      794
+     ],
+     "top_front_left": [
+      847,
+      792
+     ],
+     "bottom_front_right": [
+      927,
+      803
+     ],
+     "bottom_front_left": [
+      851,
+      799
+     ]
+    },
+    "IMG_7280": {
+     "top_back_left": [
+      876,
+      749
+     ],
+     "top_back_right": [
+      934,
+      758
+     ],
+     "top_front_right": [
+      885,
+      778
+     ],
+     "top_front_left": [
+      826,
+      766
+     ]
+    }
+   }
+  },
+  {
+   "id": "carton_white",
+   "kind": "box",
+   "name": "Small white carton",
+   "on": "desk",
+   "movable": true,
+   "look": "white carton",
+   "tags": [],
+   "attrs": {},
+   "yaw_deg": 49,
+   "boxes": {
+    "IMG_7285": [
+     642,
+     757,
+     714,
+     814
+    ],
+    "IMG_7280": [
+     671,
+     730,
+     729,
+     768
+    ]
+   },
+   "points": {
+    "IMG_7285": {
+     "bottom_front_left": [
+      669,
+      806
+     ],
+     "bottom_front_right": [
+      706,
+      789
+     ],
+     "top_front_left": [
+      667,
+      793
+     ],
+     "top_front_right": [
+      703,
+      773
+     ],
+     "top_back_left": [
+      650,
+      782
+     ],
+     "top_back_right": [
+      687,
+      765
+     ]
+    },
+    "IMG_7280": {
+     "bottom_front_left": [
+      688,
+      760
+     ],
+     "bottom_front_right": [
+      720,
+      757
+     ],
+     "top_front_left": [
+      684,
+      745
+     ],
+     "top_front_right": [
+      721,
+      742
+     ],
+     "top_back_left": [
+      679,
+      740
+     ],
+     "top_back_right": [
+      712,
+      738
+     ]
+    }
+   }
+  }
+ ]
+}

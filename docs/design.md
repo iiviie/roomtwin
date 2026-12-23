@@ -26,7 +26,7 @@ crosses between parts. Add a kind or a field there first, with a test.
 | `tags` | what the frame score must know: `text`, `screen_on`, `face`, `laundry`, `unmade_bed`, `open_wardrobe`, `plant`, `books`, `mirror`, `frame` (door, window, alcove, picture) |
 | `lights[]` | `id, kind, pos, yaw_deg, lumens, cct, on, movable, owned` + options. `sigma_lumens` when known |
 | `light_presets{}` | `name: {lights: {id: {on, lumens, cct, pos?, yaw_deg?}}, wb, exposure?, score, why[]}` |
-| `subject` | `pos, yaw_deg, pose (standing, seated, talking), height, seat_h` |
+| `subject` | `pos, yaw_deg, pose (standing, seated, talking), height, seat_h, hidden` |
 | `shots[]` | `name, pos, look_at, lens, aspect, preset, subject, shot (CU, MCU, MS, WS), score, why[] , fix[], terms{}` |
 | `phone` | `lenses {"1x": mm_eq}`, `video_crop` |
 

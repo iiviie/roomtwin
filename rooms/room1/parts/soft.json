@@ -1,0 +1,422 @@
+{
+ "objects": [
+  {
+   "id": "chair",
+   "kind": "mesh",
+   "pos": [-0.528, 0.0, -0.9526],
+   "yaw_deg": 166.63,
+   "size": [0.5232, 0.8858, 0.5865],
+   "mesh": "../../work/room1/meshes/chair.npz",
+   "parts": [
+    {
+     "group": 0,
+     "name": "plastic",
+     "mat": {
+      "kind": "plastic",
+      "color": "#2b1f1a",
+      "rough": 0.38,
+      "texture": false
+     }
+    }
+   ],
+   "mat": {
+    "kind": "plastic",
+    "color": "#2b1f1a",
+    "rough": 0.38,
+    "texture": false
+   },
+   "boxes": [[0.0, 0.375, 0.138, 0.422, 0.166, 0.458], [0.0, 0.425, -0.189, 0.41, 0.461, 0.12], [-0.23, 0.58, 0.082, 0.06, 0.07, 0.333], [0.23, 0.58, 0.082, 0.06, 0.07, 0.333], [-0.202, 0.0, 0.248, 0.07, 0.58, 0.07], [-0.202, 0.0, -0.115, 0.07, 0.425, 0.07], [0.202, 0.0, 0.248, 0.07, 0.58, 0.07], [0.202, 0.0, -0.115, 0.07, 0.425, 0.07]],
+   "source": "fit",
+   "name": "Plastic armchair",
+   "movable": true,
+   "seat_h": 0.511,
+   "evidence": {
+    "IMG_7280": {
+     "outline_overlap": 0.909,
+     "depth_diff_m": 0.048,
+     "depth_bias_m": 0.01
+    },
+    "IMG_7285": {
+     "outline_overlap": 0.929,
+     "depth_diff_m": 0.048,
+     "depth_bias_m": -0.008
+    }
+   },
+   "sessions": {
+    "B": {
+     "pos": [-0.6814, 0.0, -1.0377],
+     "yaw_deg": 165.36
+    }
+   }
+  },
+  {
+   "id": "bean_bag",
+   "kind": "mesh",
+   "pos": [-1.1708, 0.0, 0.8303],
+   "yaw_deg": 0.0,
+   "size": [1.0551, 0.4902, 0.8813],
+   "mesh": "../../work/room1/meshes/bean_bag.npz",
+   "parts": [
+    {
+     "group": 0,
+     "name": "cover",
+     "mat": {
+      "kind": "leatherette",
+      "color": "#1a191a",
+      "rough": 0.33
+     }
+    }
+   ],
+   "mat": {
+    "kind": "leatherette",
+    "color": "#1a191a",
+    "rough": 0.33
+   },
+   "boxes": [[0.004, 0.0, 0.001, 1.024, 0.163, 0.855], [-0.018, 0.163, -0.003, 0.971, 0.163, 0.821], [-0.079, 0.327, -0.049, 0.767, 0.163, 0.666]],
+   "source": "fit",
+   "name": "Bean bag",
+   "movable": true,
+   "evidence": {
+    "IMG_7282": {
+     "outline_overlap": 0.96,
+     "depth_diff_m": 0.014,
+     "depth_bias_m": -0.007
+    },
+    "IMG_7281": {
+     "outline_overlap": 0.785,
+     "depth_diff_m": 0.056,
+     "depth_bias_m": -0.045
+    },
+    "IMG_7293": {
+     "outline_overlap": 0.722,
+     "depth_diff_m": 0.008,
+     "depth_bias_m": 0.006
+    }
+   }
+  },
+  {
+   "id": "clothes",
+   "kind": "mesh",
+   "pos": [-1.1695, -0.0009, 0.8794],
+   "yaw_deg": 0.0,
+   "size": [1.1887, 0.5884, 0.8635],
+   "mesh": "../../work/room1/meshes/clothes.npz",
+   "parts": [
+    {
+     "group": 0,
+     "name": "beige",
+     "mat": {
+      "kind": "fabric",
+      "color": "#b8aa8c",
+      "sheen": 0.15,
+      "wrinkle_mm": 3
+     }
+    },
+    {
+     "group": 1,
+     "name": "rose",
+     "mat": {
+      "kind": "fabric",
+      "color": "#a8685a",
+      "sheen": 0.1,
+      "print": ["#ecdcd0"],
+      "print_m": 0.022,
+      "print_size": 0.26,
+      "wrinkle_mm": 3
+     }
+    },
+    {
+     "group": 2,
+     "name": "denim",
+     "mat": {
+      "kind": "fabric",
+      "color": "#54697f",
+      "sheen": 0.05,
+      "thread_mm": 2.2,
+      "mottling": 0.22,
+      "wrinkle_mm": 3
+     }
+    },
+    {
+     "group": 3,
+     "name": "royal",
+     "mat": {
+      "kind": "fabric",
+      "color": "#1b3796",
+      "sheen": 0.06,
+      "wrinkle_mm": 3
+     }
+    },
+    {
+     "group": 4,
+     "name": "yellow",
+     "mat": {
+      "kind": "fabric",
+      "color": "#dcc75e",
+      "sheen": 0.15,
+      "wrinkle_mm": 3
+     }
+    },
+    {
+     "group": 5,
+     "name": "turquoise",
+     "mat": {
+      "kind": "fabric",
+      "color": "#1f8f9b",
+      "sheen": 0.1,
+      "print": ["#d9e6df", "#d4682f"],
+      "print_m": 0.05,
+      "print_size": 0.3,
+      "wrinkle_mm": 3
+     }
+    },
+    {
+     "group": 6,
+     "name": "teal",
+     "mat": {
+      "kind": "fabric",
+      "color": "#2a4c59",
+      "sheen": 0.05,
+      "mottling": 0.1,
+      "wrinkle_mm": 3
+     }
+    },
+    {
+     "group": 7,
+     "name": "orange",
+     "mat": {
+      "kind": "fabric",
+      "color": "#d08e30",
+      "sheen": 0.15,
+      "wrinkle_mm": 3
+     }
+    },
+    {
+     "group": 8,
+     "name": "pillow",
+     "mat": {
+      "kind": "fabric",
+      "color": "#85807a",
+      "sheen": 0.15
+     }
+    },
+    {
+     "group": 9,
+     "name": "charcoal",
+     "mat": {
+      "kind": "fabric",
+      "color": "#39383a",
+      "sheen": 0.05,
+      "mottling": 0.2,
+      "wrinkle_mm": 3
+     }
+    },
+    {
+     "group": 10,
+     "name": "black",
+     "mat": {
+      "kind": "fabric",
+      "color": "#101012",
+      "sheen": 0.06,
+      "wrinkle_mm": 3
+     }
+    }
+   ],
+   "mat": {
+    "kind": "fabric",
+    "color": "#b8aa8c",
+    "sheen": 0.15,
+    "wrinkle_mm": 3
+   },
+   "boxes": [[0.462, 0.0, 0.037, 0.241, 0.196, 0.745], [0.001, 0.196, -0.0, 1.034, 0.196, 0.833], [-0.096, 0.392, -0.018, 0.907, 0.196, 0.798]],
+   "source": "fit",
+   "name": "Clothes on the bean bag",
+   "on": "bean_bag",
+   "tidy": "remove",
+   "tags": ["laundry"],
+   "movable": true,
+   "evidence": {
+    "IMG_7282": {
+     "outline_overlap": 0.968,
+     "depth_diff_m": 0.007,
+     "depth_bias_m": -0.001
+    },
+    "IMG_7281": {
+     "outline_overlap": 0.905,
+     "depth_diff_m": 0.045,
+     "depth_bias_m": -0.014
+    }
+   }
+  },
+  {
+   "id": "sack",
+   "kind": "mesh",
+   "pos": [-0.1917, 0.0036, 0.8454],
+   "yaw_deg": 0.0,
+   "size": [0.2992, 0.3358, 0.3228],
+   "mesh": "../../work/room1/meshes/sack.npz",
+   "parts": [
+    {
+     "group": 0,
+     "name": "cover",
+     "mat": {
+      "kind": "leatherette",
+      "color": "#251f1b",
+      "rough": 0.5,
+      "dusty": 0.28,
+      "wrinkle_mm": 5
+     }
+    }
+   ],
+   "mat": {
+    "kind": "leatherette",
+    "color": "#251f1b",
+    "rough": 0.5,
+    "dusty": 0.28,
+    "wrinkle_mm": 5
+   },
+   "boxes": [[0.001, 0.0, -0.005, 0.257, 0.112, 0.288], [0.0, 0.112, -0.0, 0.291, 0.112, 0.316], [0.0, 0.224, -0.001, 0.288, 0.112, 0.295]],
+   "source": "fit",
+   "name": "Grey sack",
+   "movable": true,
+   "evidence": {
+    "IMG_7283": {
+     "outline_overlap": 0.933,
+     "depth_diff_m": 0.006,
+     "depth_bias_m": -0.001
+    },
+    "IMG_7282": {
+     "outline_overlap": 0.877,
+     "depth_diff_m": 0.005,
+     "depth_bias_m": -0.001
+    },
+    "IMG_7281": {
+     "outline_overlap": 0.831,
+     "depth_diff_m": 0.022,
+     "depth_bias_m": -0.014
+    },
+    "IMG_7280": {
+     "outline_overlap": 0.908,
+     "depth_diff_m": 0.007,
+     "depth_bias_m": -0.003
+    }
+   },
+   "sessions": {
+    "B": {
+     "pos": [-0.3092, 0.0036, 1.0323],
+     "yaw_deg": 0.0
+    }
+   }
+  },
+  {
+   "id": "blanket",
+   "kind": "mesh",
+   "pos": [1.8011, 0.0404, -0.7564],
+   "yaw_deg": 0.0,
+   "size": [0.8762, 0.3985, 1.592],
+   "mesh": "../../work/room1/meshes/blanket.npz",
+   "parts": [
+    {
+     "group": 0,
+     "name": "lining",
+     "mat": {
+      "kind": "fabric_check",
+      "check_m": 0.0195,
+      "bands": [["#dfcbbf", 2.6], ["#a34a43", 2.0], ["#dfcbbf", 0.8], ["#171214", 0.7], ["#dfcbbf", 1.6], ["#171214", 0.5], ["#c98d80", 1.2], ["#a34a43", 0.8]]
+     }
+    },
+    {
+     "group": 1,
+     "name": "velvet",
+     "mat": {
+      "kind": "quilt",
+      "color": "#5c1013",
+      "motif_m": 0,
+      "stitch_m": 0.09,
+      "sheen": 0.35
+     }
+    },
+    {
+     "group": 2,
+     "name": "stars",
+     "mat": {
+      "kind": "fabric",
+      "color": "#dccfc0",
+      "sheen": 0.3
+     }
+    }
+   ],
+   "mat": {
+    "kind": "fabric_check",
+    "color": "#dccbc3",
+    "stripe": "#b5564f",
+    "check_m": 0.0195,
+    "bands": [["#e2d3c8", 3.4], ["#b0564e", 2.0], ["#e2d3c8", 1.0], ["#b0564e", 0.7], ["#e2d3c8", 2.4], ["#140f11", 0.55], ["#dfcabf", 0.55], ["#140f11", 0.55], ["#e2d3c8", 0.5], ["#b0564e", 0.5]]
+   },
+   "boxes": [[0.011, 0.0, 0.034, 0.823, 0.133, 1.482], [0.01, 0.133, 0.044, 0.764, 0.133, 1.26], [0.265, 0.266, -0.019, 0.224, 0.133, 1.013]],
+   "source": "fit",
+   "name": "Red blanket",
+   "tidy": "remove",
+   "tags": ["unmade_bed"],
+   "movable": true,
+   "evidence": {
+    "IMG_7284": {
+     "outline_overlap": 0.945,
+     "depth_diff_m": 0.01,
+     "depth_bias_m": -0.004
+    },
+    "IMG_7281": {
+     "outline_overlap": 0.943,
+     "depth_diff_m": 0.025,
+     "depth_bias_m": 0.001
+    },
+    "IMG_7283": {
+     "outline_overlap": 0.914,
+     "depth_diff_m": 0.016,
+     "depth_bias_m": 0.003
+    }
+   }
+  },
+  {
+   "id": "seat_pads",
+   "kind": "mesh",
+   "pos": [-0.4961, 0.3906, -1.0869],
+   "yaw_deg": 166.63,
+   "size": [0.5715, 0.1502, 0.4581],
+   "mesh": "../../work/room1/meshes/seat_pads.npz",
+   "parts": [
+    {
+     "group": 0,
+     "name": "cushion",
+     "mat": {
+      "kind": "fabric",
+      "color": "#3e494d",
+      "thread_mm": 0.7,
+      "bump_mm": 0.12,
+      "rough": 0.9,
+      "sheen": 0.12
+     }
+    }
+   ],
+   "mat": {
+    "kind": "fabric",
+    "color": "#3e494d",
+    "thread_mm": 0.7,
+    "bump_mm": 0.12,
+    "rough": 0.9,
+    "sheen": 0.12
+   },
+   "boxes": [[0.0, 0.0, -0.006, 0.56, 0.05, 0.431], [-0.0, 0.05, -0.002, 0.554, 0.05, 0.439], [0.0, 0.1, -0.0, 0.402, 0.05, 0.44]],
+   "source": "fit",
+   "name": "Seat pads",
+   "on": "chair",
+   "movable": true,
+   "sessions": {
+    "B": {
+     "pos": [-0.6465, 0.3906, -1.1712],
+     "yaw_deg": 165.36
+    }
+   }
+  }
+ ]
+}

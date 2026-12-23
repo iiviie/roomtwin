@@ -54,6 +54,16 @@ def size_of(o):
     return list(KINDS.get(o["kind"], KINDS["box"])[0])
 
 
+def support(o):
+    """Id of the thing this stands on, or None. In a lamp "on": true / false means switched on or off, so a lamp says "stands_on"."""
+    return o.get("stands_on") or (o["on"] if isinstance(o.get("on"), str) else None)
+
+
+def lit(lamp):
+    """Is the lamp switched on (when no light preset says otherwise)?"""
+    return lamp["on"] if isinstance(lamp.get("on"), bool) else True
+
+
 def validate(J):
     """List of problems in plain words; empty when the scene is usable."""
     bad = []
@@ -83,8 +93,8 @@ def validate(J):
         if o.get("source", "fit") not in SOURCES:
             bad.append(f"{n}: unknown source {o['source']!r}")
     for o in J.get("objects", []) + J.get("lights", []):
-        if o.get("on") and o["on"] not in ids:
-            bad.append(f"{o['id']}: stands on {o['on']!r}, which does not exist")
+        if support(o) and support(o) not in ids:
+            bad.append(f"{o['id']}: stands on {support(o)!r}, which does not exist")
     for name, p in J.get("light_presets", {}).items():
         for k in p.get("lights", {}):
             if k not in ids:
@@ -103,7 +113,7 @@ def for_session(J, session=None, tidy=False):
         if not (tidy and o.get("tidy") == "remove") and not o.get("absent"):
             keep.append(o["id"])
     for k in ("objects", "lights"):
-        J[k] = [o for o in J.get(k, []) if o["id"] in keep and (o.get("on") is None or o["on"] in keep)]
+        J[k] = [o for o in J.get(k, []) if o["id"] in keep and (support(o) is None or support(o) in keep)]
     return J
 
 
@@ -120,12 +130,12 @@ def parts(o):
         return [tuple(b) for b in o["boxes"]]
     w, h, d = size_of(o); k = o["kind"]
     if k == "desk":
-        t = o.get("top", .03); p = o.get("pedestal")            # pedestal: {"side": "left"|"right", "w": .4}, as seen from the front
-        out = [(0, h - t, 0, w, t, d), (0, h - t - .3, -d / 2 + .06, w - .1, .3, .02)]
+        t = o.get("top", .03); p = o.get("pedestal"); b = o.get("back_panel", .3)      # height of the board under the back edge, 0 = none
+        out = [(0, h - t, 0, w, t, d)] + ([(0, h - t - b, -d / 2 + .06, w - .1, b, .02)] if b else [])
         legs = [-1, 1]
-        if p:
-            sx = -1 if p.get("side", "right") == "left" else 1
-            out.append((sx * (w - p["w"]) / 2, 0, 0, p["w"], h - t, d - .02)); legs = [-sx]
+        if p:                                       # {"side": "left"|"right", "w": .4, "inset": [from the side, from the front]}, as seen from the front
+            sx = -1 if p.get("side", "right") == "left" else 1; ix, iz = p.get("inset", (0, .01))
+            out.append((sx * ((w - p["w"]) / 2 - ix), 0, 0, p["w"], h - t, d - 2 * iz)); legs = [-sx]
         return out + [(sx * (w / 2 - .03), 0, 0, .05, h - t, d - .05) for sx in legs]
     if k == "table":
         t = o.get("top", .025); return [(0, h - t, 0, w, t, d)] + [(sx * (w / 2 - .03), 0, 0, .03, h - t, d * .8) for sx in (-1, 1)]
@@ -136,7 +146,10 @@ def parts(o):
     if k == "bed":
         return [(0, 0, 0, w, min(h, .52), d), (0, 0, -d / 2, w, h, .04)]
     if k == "monitor":
-        sh = o.get("panel_h", w * 9 / 16); return [(0, h - sh, 0, w, sh, .04), (0, 0, -.02, .24, h - sh, min(d, .1))]
+        sh = o.get("panel_h", w * 9 / 16); lean = sh * math.sin(math.radians(o.get("lean_deg", 0)))        # leaning back: the upright box around it
+        return [(0, h - sh, -lean / 2, w, sh, .04 + abs(lean))] + ([(0, 0, -.02, .24, h - sh, min(d, .1))] if h - sh > .01 else [])
+    if k == "wardrobe" and o.get("cornice"):             # the top board stands out at the sides and in front
+        c = o["cornice"]; return [(0, 0, -c / 2, w - 2 * c, h - .03, d - c), (0, h - .03, 0, w, .03, d)]
     if k == "plant":
         return [(0, 0, 0, w * .54, h * .26, d * .54), (0, h * .26, 0, w * .75, h * .74, d * .75)]
     if k == "fan":

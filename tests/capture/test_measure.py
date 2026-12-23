@@ -1,0 +1,170 @@
+"""Photo intake, floor and wall directions, scale arithmetic: small and synthetic."""
+import datetime as dt
+import json
+
+import numpy as np
+import pytest
+from PIL import Image
+
+from roomtwin import spec
+from roomtwin.align import transform_cameras
+from roomtwin.capture import new as N, photos as ph, scale as sc
+from roomtwin.capture.frame import find_frame, rough_up, to_metric
+from roomtwin.capture.known import marked_lengths
+from roomtwin.images import load_photos
+from roomtwin.views import load_views, scene_paths
+
+
+# --------------------------------------------------------------------------------------------------- photos
+
+def phone_photo(path, size=(400, 300), when=None, turned=False, f35=26):
+    ex = Image.Exif(); sub = ex.get_ifd(0x8769)
+    if turned:
+        ex[274] = 6
+    if when:
+        sub[36867] = when.strftime("%Y:%m:%d %H:%M:%S")
+    if f35:
+        sub[41989] = f35
+    Image.fromarray(np.random.default_rng(0).integers(0, 255, (size[1], size[0], 3), np.uint8)).save(path, exif=ex)
+
+
+def test_ingest_orientation_lens_sessions(tmp_path):
+    src = tmp_path / "in"; src.mkdir(); t = dt.datetime(2026, 5, 1, 10)
+    phone_photo(src / "b.jpg", when=t, turned=True)
+    phone_photo(src / "a.jpg", when=t + dt.timedelta(minutes=90))
+    phone_photo(src / "c.JPG", when=t + dt.timedelta(minutes=3), size=(2000, 1130), f35=14)
+    phone_photo(src / "d.jpg", when=None, f35=None)
+    (src / "notes.txt").write_text("not a photo")
+    said = []
+    items = ph.ingest(src, tmp_path / "out", log=said.append)
+    by = {i["name"]: i for i in items}
+    assert by["d"]["f35_assumed"] and by["d"]["f35"] == 26
+    assert (by["b"]["width"], by["b"]["height"]) == (300, 400) and by["b"]["session"] == by["c"]["session"] == 0 and by["a"]["session"] == 1
+    assert by["b"]["f_px"] == pytest.approx(26 / 43.2666 * 500, rel=1e-4)
+    assert by["c"]["height"] < 1130 and round(512 * by["c"]["height"] / 2000) % 16 == 0            # what MASt3R's loader needs
+    assert any("no lens information" in s for s in said)
+    P = {p.name: p for p in load_photos(tmp_path / "out")}
+    assert P["b"].load_rgb().shape == (400, 300, 3) and P["b"].K[0, 0] == by["b"]["f_px"] and P["c"].load_rgb().shape[0] == by["c"]["height"]
+
+
+def test_too_few_photos_and_missing_folder(tmp_path):
+    with pytest.raises(SystemExit, match="at least 3"):
+        ph.ingest(tmp_path, tmp_path / "o")
+    with pytest.raises(SystemExit, match="not a folder"):
+        ph.ingest(tmp_path / "nope", tmp_path / "o")
+
+
+def test_sessions_follow_time_not_names():
+    t = lambda m: dt.datetime(2026, 1, 1) + dt.timedelta(minutes=m)
+    assert ph.split_sessions([t(0), t(100), t(5), None, t(103)]) == [0, 1, 0, 0, 1]
+    assert ph.split_sessions([None, None]) == [0, 0]
+
+
+# --------------------------------------------------------------------------------------------------- frame
+
+def room_cloud(J, n=120_000, noise=.006, seed=0):
+    """Points on the walls, floor, ceiling and furniture boxes of a room."""
+    rng = np.random.default_rng(seed); H = J["room"]["height"]; P = np.array(J["room"]["polygon_xz"]); lo, hi = P.min(0), P.max(0)
+    u = lambda k: rng.uniform(size=k)
+    out = [np.c_[lo[0] + u(n // 5) * (hi - lo)[0], np.zeros(n // 5), lo[1] + u(n // 5) * (hi - lo)[1]]]
+    out.append(np.c_[lo[0] + u(n // 8) * (hi - lo)[0], np.full(n // 8, H), lo[1] + u(n // 8) * (hi - lo)[1]])
+    for w in spec.walls(J):
+        s = u(n // 10) * w["L"]; q = w["A"] + s[:, None] * w["u"]; out.append(np.c_[q[:, 0], u(n // 10) * H, q[:, 1]])
+    B, _ = spec.boxes(J)
+    for b in B:
+        k = max(60, int(n * .3 / len(B))); q = rng.uniform(-1, 1, (k, 3)); a = rng.integers(0, 3, k); q[np.arange(k), a] = np.sign(q[np.arange(k), a]); q *= b[3:6]
+        out.append(np.c_[b[0] + b[6] * q[:, 0] + b[7] * q[:, 2], b[1] + q[:, 1], b[2] - b[7] * q[:, 0] + b[6] * q[:, 2]])
+    X = np.concatenate(out); X = X[X[:, 1] > -.001]
+    return X + rng.normal(0, noise, X.shape)
+
+
+def random_rotation(rng):
+    q = np.linalg.qr(rng.normal(size=(3, 3)))[0]
+    return q * np.sign(np.linalg.det(q))
+
+
+@pytest.fixture
+def recon(demo, views):
+    """The demo room in a random frame and unit, as a reconstruction would deliver it. -> rec, metres per unit"""
+    rng = np.random.default_rng(3); k, Q, o = 1 / 1.27, random_rotation(rng), np.array([3., -2, 5])     # x_rec = k Q x + o
+    R, t = transform_cameras(k, Q, o, [v.R for v in views.values()], [v.t for v in views.values()])
+    V = list(views.values())
+    return dict(points=k * room_cloud(demo) @ Q.T + o, R=R, t=t, names=np.array(list(views)), K=np.array([v.K for v in V]), width=np.array([v.width for v in V]),
+                height=np.array([v.height for v in V])), 1.27, (Q, o)
+
+
+def test_floor_up_and_walls_are_found_in_a_random_frame(recon):
+    rec, s, (Q, o) = recon
+    up = rough_up(rec["R"])
+    assert np.degrees(np.arccos(up @ Q[:, 1])) < 3
+    f = find_frame(rec, unit=1 / (s * 1.08))                         # with a scale guess that is 8 % off
+    R, t = to_metric(f, s)
+    M = R @ Q                                                       # demo room -> found frame
+    assert np.degrees(np.arccos(M[1, 1])) < .1
+    yaw = np.degrees(np.arctan2(M[0, 2], M[0, 0]))
+    assert abs(yaw - 90 * round(yaw / 90)) < .3                     # walls along the axes
+    floor = s * (R @ (np.array([.3, 0, .2]) @ Q.T / s + o)) + t
+    assert abs(floor[1]) < .004
+
+
+def test_scale_from_marked_points(recon, demo, views):
+    rec, s, _ = recon
+    ends = [[-1.1, .74, -1.0], [.4, .74, -1.0]]                      # front edge of the desk, 1.5 m
+    seen = {}
+    for n, v in views.items():
+        px, z = v.project(ends)
+        if v.in_frame(px, z).all():
+            seen[n] = px.tolist()
+    (_, u, m, _), = marked_lengths(rec, {"lengths": [{"name": "desk width", "metres": 1.5, "points": seen}]})
+    assert m / u == pytest.approx(s, rel=1e-3)
+    first = list(seen)[0]; bad = {**seen, first: [[seen[first][0][0] + 90, seen[first][0][1]], seen[first][1]]}
+    with pytest.raises(SystemExit, match="does not fit between the photos"):
+        marked_lengths(rec, {"lengths": [{"name": "desk width", "metres": 1.5, "points": bad}]})
+
+
+# --------------------------------------------------------------------------------------------------- scale
+
+def test_combine_guesses_and_known():
+    H = lambda n, k, s: sc.Hint(n, k, s)
+    g = sc.combine([H("MASt3R", 1.03, .07), H("MoGe-2", 1.03, .08), H("ceiling", .95, .065)])
+    assert .97 < g["metres_per_unit"] < 1.01 and .04 < g["sigma"] < .07
+    apart = sc.combine([H("MASt3R", 1.3, .07), H("MoGe-2", 1.3, .08), H("ceiling", .9, .065)])
+    assert apart["sigma"] > 1.5 * g["sigma"]                         # hints that contradict each other: less certain
+    k = sc.combine([H("MASt3R", 1.03, .07), H("known desk width", 1.0, .01)])
+    assert k["metres_per_unit"] == pytest.approx(1.0) and k["source"] == "known length" and "warning" not in k
+    assert "Check the number" in sc.combine([H("MASt3R", 1.03, .07), H("known desk width", 1.6, .01)])["warning"]
+    assert "1.20 m desk" in sc.describe(g)
+
+
+def test_parse_known():
+    assert sc.parse_known("desk width=1.22") == ("desk width", 1.22) and sc.parse_known("Ceiling = 260 cm") == ("ceiling", 2.6)
+    assert sc.parse_known("wall 2=3,4m") == ("wall 2", 3.4)
+    for bad in ("desk width", "desk width=wide", "desk width=122"):
+        with pytest.raises(SystemExit):
+            sc.parse_known(bad)
+
+
+def test_scaling_a_scene_keeps_it_valid(demo):
+    J = N.scale_scene(demo, 1.1)
+    assert not spec.validate(J)
+    a, b = (next(o for o in q["objects"] if o["id"] == "desk") for q in (demo, J))
+    assert np.allclose(np.array(b["pos"]) / a["pos"][0], np.array(a["pos"]) * 1.1 / a["pos"][0]) and b["size"][0] == pytest.approx(1.65)
+    assert J["room"]["height"] == pytest.approx(2.86) and J["lights"][0]["lumens"] == demo["lights"][0]["lumens"]
+    assert J["subject"] == demo["subject"]                           # people do not grow
+
+
+# --------------------------------------------------------------------------------------------------- rooms on disk
+
+def test_views_of_a_new_room(tmp_path, views):
+    r = tmp_path / "rooms" / "x"; r.mkdir(parents=True)
+    (r / "cams.json").write_text(json.dumps([dict(name=n, K=v.K.tolist(), R=v.R.tolist(), t=v.t.tolist(), width=v.width, height=v.height, session=i % 2)
+                                             for i, (n, v) in enumerate(views.items())]))
+    V = load_views(r)
+    assert list(V) == list(views) and V["IMG_4102"].session == 1 and np.allclose(V["IMG_4102"].C, views["IMG_4102"].C)
+    assert V["IMG_4102"].depth_path == r.resolve() / "work/depth/IMG_4102.npz"
+
+
+def test_room1_keeps_its_old_places():
+    for name in ("room1", "rooms/room1"):
+        p = scene_paths(name)
+        assert p["legacy"] and p["cams"].parts[-4:] == ("outputs", "room1", "best", "cams.json") and p["name"] == "room1"

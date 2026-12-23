@@ -1,0 +1,378 @@
+{
+ "schema": "roomtwin.scene/1",
+ "units": "m",
+ "up": "y",
+ "name": "room1",
+ "session": "A",
+ "note": "The empty room, measured from the photos. x right along the desk wall, z from the desk wall towards the door wall. Walls are turned 1.85 deg from the axes.",
+ "room": {
+  "polygon_xz": [
+   [
+    -2.7886,
+    -0.1218
+   ],
+   [
+    -1.6565,
+    -0.0852
+   ],
+   [
+    -1.5996,
+    -1.8454
+   ],
+   [
+    2.2459,
+    -1.7212
+   ],
+   [
+    2.1449,
+    1.4029
+   ],
+   [
+    -2.8327,
+    1.2421
+   ]
+  ],
+  "height": 2.858,
+  "wall_names": {
+   "0": "short wall beside the wardrobe, with a closed door",
+   "1": "wardrobe wall (sticky notes)",
+   "2": "desk wall",
+   "3": "mattress wall",
+   "4": "wall with the room door",
+   "5": "glazed balcony door"
+  },
+  "wall_mat": {
+   "kind": "plaster",
+   "color": "#e9dac1",
+   "rough": 0.8
+  },
+  "wall_mats": {},
+  "ceiling_mat": {
+   "kind": "plaster",
+   "color": "#e9e2d3"
+  },
+  "floor_mat": {
+   "kind": "wood_planks",
+   "color": "#8d5f3a",
+   "plank_w": 0.19,
+   "plank_l": 1.2,
+   "rough": 0.3
+  },
+  "floor_dir_deg": -1.85,
+  "skirting": 0.09,
+  "skirting_mat": {
+   "kind": "paint",
+   "color": "#3d2718",
+   "rough": 0.5
+  },
+  "openings": [
+   {
+    "wall": 4,
+    "kind": "door",
+    "s0": 0.09,
+    "s1": 0.9,
+    "y0": 0,
+    "y1": 2.03,
+    "open": true,
+    "source": "prior",
+    "sigma": {
+     "width": 0.05
+    },
+    "note": "width measured, height assumed"
+   },
+   {
+    "wall": 0,
+    "kind": "door",
+    "s0": 0.2,
+    "s1": 1.0,
+    "y0": 0,
+    "y1": 2.03,
+    "open": false,
+    "source": "prior",
+    "note": "closed, leaf 7.5 cm behind the wall face; edges to about 10 cm from depth"
+   },
+   {
+    "wall": 5,
+    "kind": "window",
+    "s0": 0.0,
+    "s1": 1.17,
+    "y0": 0.08,
+    "y1": 2.48,
+    "panes": 1,
+    "source": "prior",
+    "note": "glazed balcony door with a transom; seen in few photos"
+   }
+  ]
+ },
+ "objects": [
+  {
+   "id": "beam",
+   "kind": "beam",
+   "name": "Ceiling beam",
+   "pos": [
+    0.3224,
+    2.495,
+    -1.7608
+   ],
+   "yaw_deg": -1.85,
+   "size": [
+    3.8475,
+    0.363,
+    0.045
+   ],
+   "mat": {
+    "kind": "plaster",
+    "color": "#e9dac1",
+    "rough": 0.8
+   },
+   "source": "user",
+   "note": "underside 2.48 to 2.51 m, front 4 to 5 cm before the desk wall (depth maps)"
+  },
+  {
+   "id": "wall_step",
+   "kind": "column",
+   "name": "Wall step",
+   "pos": [
+    1.9161,
+    0.0,
+    -1.6938
+   ],
+   "yaw_deg": -1.85,
+   "size": [
+    0.6575,
+    2.858,
+    0.076
+   ],
+   "mat": {
+    "kind": "plaster",
+    "color": "#e9dac1",
+    "rough": 0.8
+   },
+   "source": "user",
+   "note": "from 3.19 m along the desk wall to the mattress corner the wall stands 7 to 8 cm further out"
+  }
+ ],
+ "lights": [
+  {
+   "id": "tube",
+   "kind": "tube",
+   "name": "Tube light",
+   "pos": [
+    0.346,
+    2.1828,
+    -1.754
+   ],
+   "yaw_deg": -1.85,
+   "length": 1.08,
+   "to_wall": 0.11,
+   "lumens": 1700,
+   "sigma_lumens": 600,
+   "cct": 5500,
+   "on": true,
+   "movable": false,
+   "source": "fit",
+   "owned": true,
+   "note": "910 to 2700 lm in two light models"
+  },
+  {
+   "id": "lamp",
+   "kind": "lamp",
+   "name": "Desk lamp",
+   "pos": [
+    -0.89,
+    0.771,
+    -1.62
+   ],
+   "yaw_deg": 0,
+   "size": [
+    0.14,
+    0.31,
+    0.24
+   ],
+   "lumens": 250,
+   "sigma_lumens": 100,
+   "cct": 2700,
+   "on": true,
+   "movable": true,
+   "source": "prior",
+   "owned": true,
+   "stands_on": "desk",
+   "note": "head position measured, foot and direction not yet; lumens are usual for such a lamp"
+  },
+  {
+   "id": "fairy",
+   "kind": "fairy",
+   "name": "Fairy lights",
+   "pos": [
+    -0.8501,
+    0.0448,
+    -0.9726
+   ],
+   "points": [
+    [
+     -1.1524,
+     -0.0106,
+     -0.6249
+    ],
+    [
+     -1.145,
+     -0.0108,
+     -0.619
+    ],
+    [
+     -1.1297,
+     0.006,
+     -0.8062
+    ],
+    [
+     -1.1267,
+     0.0057,
+     -0.8029
+    ],
+    [
+     -1.0842,
+     -0.0045,
+     -0.7434
+    ],
+    [
+     -1.0201,
+     0.0221,
+     -0.9108
+    ],
+    [
+     -1.0177,
+     0.0271,
+     -0.9155
+    ],
+    [
+     -0.9772,
+     0.0114,
+     -0.9715
+    ],
+    [
+     -0.9653,
+     0.0077,
+     -0.9573
+    ],
+    [
+     -0.962,
+     0.0067,
+     -0.8532
+    ],
+    [
+     -0.956,
+     0.0049,
+     -0.8472
+    ],
+    [
+     -0.8984,
+     0.0188,
+     -0.9529
+    ],
+    [
+     -0.5585,
+     0.0442,
+     -1.4106
+    ],
+    [
+     -0.5439,
+     0.0433,
+     -1.4141
+    ],
+    [
+     -0.521,
+     0.1227,
+     -1.296
+    ],
+    [
+     -0.4319,
+     0.0198,
+     -1.331
+    ],
+    [
+     -0.4099,
+     0.2897,
+     -0.8122
+    ],
+    [
+     -0.4019,
+     0.2021,
+     -1.2382
+    ]
+   ],
+   "lumens": 40,
+   "cct": 2700,
+   "on": true,
+   "movable": true,
+   "source": "fit",
+   "owned": true,
+   "note": "bulbs seen on the floor, not the order of the wire; brightness not measurable"
+  },
+  {
+   "id": "ring",
+   "kind": "ring",
+   "name": "Ring light",
+   "pos": [
+    0.349,
+    0,
+    -1.3445
+   ],
+   "yaw_deg": -2,
+   "size": [
+    0.32,
+    1.61,
+    0.32
+   ],
+   "tilt_deg": 60,
+   "lumens": 1000,
+   "cct": 4800,
+   "on": false,
+   "movable": true,
+   "source": "prior",
+   "owned": true,
+   "note": "off in every photo; tilt and direction rough, lumens usual for a 30 cm ring"
+  },
+  {
+   "id": "window_light",
+   "kind": "window",
+   "name": "Light from the balcony door",
+   "pos": [
+    -2.8373,
+    1.295,
+    0.6902
+   ],
+   "yaw_deg": 88.15,
+   "size": [
+    1.18,
+    2.38
+   ],
+   "lumens": 6000,
+   "cct": 6500,
+   "on": false,
+   "movable": false,
+   "source": "prior",
+   "owned": true,
+   "note": "photos were taken at dusk and at night: daylight here is a guess"
+  }
+ ],
+ "subject": {
+  "pos": [
+   -0.528,
+   0,
+   -0.9526
+  ],
+  "yaw_deg": 166.6,
+  "pose": "talking",
+  "height": 1.75,
+  "seat_h": 0.511,
+  "hidden": true
+ },
+ "phone": {
+  "lenses": {
+   "0.5x": 14,
+   "1x": 26,
+   "2x": 52
+  },
+  "video_crop": 1.1
+ }
+}

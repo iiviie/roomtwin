@@ -1,0 +1,8430 @@
+{
+ "schema": "roomtwin.scene/1",
+ "units": "m",
+ "up": "y",
+ "name": "room1",
+ "session": "A",
+ "note": "The empty room, measured from the photos. x right along the desk wall, z from the desk wall towards the door wall. Walls are turned 1.85 deg from the axes.",
+ "room": {
+  "polygon_xz": [
+   [
+    -2.7886,
+    -0.1218
+   ],
+   [
+    -1.6565,
+    -0.0852
+   ],
+   [
+    -1.5996,
+    -1.8454
+   ],
+   [
+    2.2459,
+    -1.7212
+   ],
+   [
+    2.1449,
+    1.4029
+   ],
+   [
+    -2.8327,
+    1.2421
+   ]
+  ],
+  "height": 2.858,
+  "wall_names": {
+   "0": "short wall beside the wardrobe, with a closed door",
+   "1": "wardrobe wall (sticky notes)",
+   "2": "desk wall",
+   "3": "mattress wall",
+   "4": "wall with the room door",
+   "5": "glazed balcony door"
+  },
+  "wall_mat": {
+   "kind": "plaster",
+   "color": "#e9dac1",
+   "rough": 0.8
+  },
+  "wall_mats": {},
+  "ceiling_mat": {
+   "kind": "plaster",
+   "color": "#e9e2d3"
+  },
+  "floor_mat": {
+   "kind": "wood_planks",
+   "grain": "wavy",
+   "color": "#8f6440",
+   "plank_w": 0.1827,
+   "plank_l": 1.2035,
+   "rough": 0.3,
+   "contrast": 1.0,
+   "variation": 0.07,
+   "gap_mm": 1.2,
+   "joints": {
+    "y0": -1.3238,
+    "x": [
+     0.898,
+     0.2,
+     -0.32,
+     0.474,
+     0.737,
+     0.338,
+     0.588,
+     -0.196,
+     0.316,
+     0.565,
+     -0.209,
+     0.041,
+     -0.45,
+     0.046,
+     0.3,
+     -0.1,
+     0.5,
+     0.1
+    ]
+   },
+   "end_gap_mm": 2.2
+  },
+  "floor_dir_deg": -1.85,
+  "skirting": 0.09,
+  "skirting_mat": {
+   "kind": "laminate",
+   "color": "#6d4c31",
+   "grain": "u",
+   "contrast": 0.35,
+   "rough": 0.45
+  },
+  "openings": [
+   {
+    "wall": 5,
+    "kind": "window",
+    "id": "balcony_door",
+    "name": "Glazed balcony door",
+    "tags": [
+     "frame"
+    ],
+    "s0": 0.0,
+    "s1": 1.15,
+    "y0": 0.0457,
+    "y1": 2.4773,
+    "mullions": [
+     0.465
+    ],
+    "transoms": [
+     1.045,
+     2.145
+    ],
+    "leaves": [
+     1
+    ],
+    "hinge": "s1",
+    "frame_w": 0.055,
+    "frame_mat": {
+     "kind": "paint",
+     "color": "#dcd3bd",
+     "rough": 0.4
+    },
+    "handle_mat": {
+     "kind": "plastic",
+     "color": "#2a2a2c",
+     "rough": 0.4
+    },
+    "sill": false,
+    "outside": {
+     "look": "dusk",
+     "nits": 7,
+     "side_deg": -3.2,
+     "side": "#a0745f"
+    },
+    "desc": "cream painted metal frame: fixed panes above, a window with a fixed pane below on the left, a glass door on the right",
+    "source": "fit",
+    "sigma": {
+     "width": 0.01,
+     "height": 0.012
+    },
+    "evidence": {
+     "photos": [
+      "7281",
+      "7282"
+     ],
+     "px": 1.4
+    }
+   },
+   {
+    "wall": 4,
+    "kind": "door",
+    "id": "room_door",
+    "name": "Room door",
+    "tags": [
+     "frame"
+    ],
+    "s0": 0.19,
+    "s1": 0.9833,
+    "y0": 0.0,
+    "y1": 2.1,
+    "open": true,
+    "open_deg": 76,
+    "hinge": "left",
+    "style": "flat",
+    "mat": {
+     "kind": "paint",
+     "color": "#c9b58c",
+     "rough": 0.4
+    },
+    "frame_mat": {
+     "kind": "paint",
+     "color": "#c4b189",
+     "rough": 0.4
+    },
+    "handle_mat": {
+     "kind": "brushed_metal",
+     "color": "#8d8a84",
+     "rough": 0.4
+    },
+    "outside": {
+     "look": "hall",
+     "depth": 2.6,
+     "mat": {
+      "kind": "plaster",
+      "color": "#8a7d6b"
+     },
+     "floor_mat": {
+      "kind": "tiles",
+      "color": "#b8b0a0",
+      "tile_m": 0.6
+     }
+    },
+    "desc": "cream painted flat leaf, 78 cm wide, open into the room towards the mattress wall; the hallway behind is unlit in the photos, so its colours are darkened to look like that",
+    "source": "fit",
+    "sigma": {
+     "width": 0.02,
+     "height": 0.06
+    },
+    "evidence": {
+     "photos": [
+      "7283"
+     ],
+     "px": 1.5,
+     "guessed": [
+      "height"
+     ],
+     "notes": [
+      "leaf 78.5 cm from its two lower corners on the floor; height taken from the other door"
+     ]
+    },
+    "casing": false,
+    "bolt": true
+   },
+   {
+    "wall": 0,
+    "kind": "door",
+    "id": "closed_door",
+    "name": "Closed door",
+    "tags": [
+     "frame"
+    ],
+    "s0": 0.2396,
+    "s1": 1.0196,
+    "y0": 0.0,
+    "y1": 2.1174,
+    "open": false,
+    "open_deg": 0,
+    "hinge": "right",
+    "recess": 0.07,
+    "style": "flat",
+    "mat": {
+     "kind": "paint",
+     "color": "#d2c3a2",
+     "rough": 0.4
+    },
+    "frame_mat": {
+     "kind": "paint",
+     "color": "#d9ccb0",
+     "rough": 0.4
+    },
+    "handle_mat": {
+     "kind": "brushed_metal",
+     "color": "#8d8a84",
+     "rough": 0.4
+    },
+    "desc": "cream painted, set back 7 cm, half hidden by the wardrobe",
+    "source": "fit",
+    "sigma": {
+     "width": 0.2467,
+     "height": 0.0348
+    },
+    "evidence": {
+     "photos": [
+      "7280",
+      "7281"
+     ],
+     "px": 4.3,
+     "guessed": [
+      "width"
+     ]
+    }
+   }
+  ]
+ },
+ "objects": [
+  {
+   "id": "beam",
+   "kind": "beam",
+   "name": "Ceiling beam",
+   "pos": [
+    0.3224,
+    2.495,
+    -1.7608
+   ],
+   "yaw_deg": -1.85,
+   "size": [
+    3.8475,
+    0.363,
+    0.045
+   ],
+   "mat": {
+    "kind": "plaster",
+    "color": "#e9dac1",
+    "rough": 0.8
+   },
+   "source": "user",
+   "note": "underside 2.48 to 2.51 m, front 4 to 5 cm before the desk wall (depth maps)"
+  },
+  {
+   "id": "wall_step",
+   "kind": "column",
+   "name": "Wall step",
+   "pos": [
+    1.9161,
+    0.0,
+    -1.6938
+   ],
+   "yaw_deg": -1.85,
+   "size": [
+    0.6575,
+    2.858,
+    0.076
+   ],
+   "mat": {
+    "kind": "plaster",
+    "color": "#e9dac1",
+    "rough": 0.8
+   },
+   "source": "user",
+   "note": "from 3.19 m along the desk wall to the mattress corner the wall stands 7 to 8 cm further out"
+  },
+  {
+   "id": "wardrobe",
+   "name": "Wardrobe",
+   "kind": "wardrobe",
+   "tags": [
+    "mirror"
+   ],
+   "doors": 2,
+   "drawers": 1,
+   "desc": "near-black, two doors and a wide drawer; doors and drawer have an embossed laminate of small rectangles that repeats every 210 mm across and 150 mm up (materials.MOSAIC)",
+   "pos": [
+    -1.4018,
+    0.0,
+    -0.457
+   ],
+   "yaw_deg": 88.92,
+   "size": [
+    0.9426,
+    1.9904,
+    0.4224
+   ],
+   "foot": 0.014,
+   "cornice": 0.0078,
+   "mirror": [
+    -0.3658,
+    0.598,
+    -0.1319,
+    1.8062
+   ],
+   "source": "fit",
+   "sigma": {
+    "pos": 0.0085,
+    "size": [
+     0.0062,
+     0.0027,
+     0.0097
+    ],
+    "yaw_deg": 0.44
+   },
+   "evidence": {
+    "photos": [
+     "7280",
+     "7281",
+     "7282",
+     "7285"
+    ],
+    "points": 35,
+    "px": 1.9,
+    "px_max": 4.7,
+    "worst": "IMG_7281 top_front_left",
+    "px_without": 2.2,
+    "depth_cm": {
+     "front": 0.7,
+     "left": 0.3
+    }
+   },
+   "mat": {
+    "kind": "laminate",
+    "color": "#15110f",
+    "grain": "v",
+    "contrast": 0.12,
+    "figure": 0.3,
+    "rough": 0.5,
+    "spec": 0.22
+   },
+   "drawer_h": 0.24,
+   "cornice_h": 0.035,
+   "handle": "bar",
+   "handle_len": 0.15,
+   "handle_y": 1.112,
+   "handle_mat": {
+    "kind": "brushed_metal",
+    "color": "#b9babd",
+    "rough": 0.3
+   },
+   "key": true,
+   "door_mats": {
+    "0": {
+     "kind": "patchwork",
+     "pieces": "mosaic",
+     "color": "#1b1715",
+     "contrast": 0.035,
+     "gloss": 0.05,
+     "rough": 0.4,
+     "bump_mm": 0.18,
+     "lean": 0.01,
+     "spec": 0.17
+    },
+    "1": {
+     "kind": "patchwork",
+     "pieces": "mosaic",
+     "color": "#1e1a18",
+     "contrast": 0.045,
+     "gloss": 0.11,
+     "rough": 0.36,
+     "bump_mm": 0.25,
+     "lean": 0.01,
+     "spec": 0.28
+    }
+   },
+   "drawer_mat": {
+    "kind": "patchwork",
+    "pieces": "mosaic",
+    "color": "#1b1715",
+    "contrast": 0.045,
+    "gloss": 0.1,
+    "rough": 0.38,
+    "bump_mm": 0.25,
+    "lean": 0.01,
+    "spec": 0.2
+   },
+   "ajar": {
+    "0": 5.5,
+    "1": 4
+   }
+  },
+  {
+   "id": "desk",
+   "name": "Desk",
+   "kind": "desk",
+   "drawers": 1,
+   "back_panel": 0,
+   "top": 0.04,
+   "desc": "walnut laminate with wavy grain, black edge band, drawer block on the right with silver handles, side panel on the left",
+   "pos": [
+    -0.3872,
+    0.0,
+    -1.4949
+   ],
+   "yaw_deg": -2.31,
+   "size": [
+    1.2315,
+    0.7707,
+    0.6134
+   ],
+   "pedestal": {
+    "side": "right",
+    "w": 0.389,
+    "inset": [
+     0.039,
+     0.0428
+    ],
+    "drawer_h": 0.17,
+    "door": true,
+    "feet": 0.03,
+    "mat": {
+     "kind": "laminate",
+     "style": "wavy",
+     "color": "#4a3728",
+     "contrast": 0.9,
+     "grain": "v",
+     "rough": 0.42,
+     "spec": 0.35,
+     "scale": 1.2
+    }
+   },
+   "source": "fit",
+   "sigma": {
+    "pos": 0.009,
+    "size": [
+     0.0049,
+     0.0028,
+     0.0171
+    ],
+    "yaw_deg": 0.21
+   },
+   "evidence": {
+    "photos": [
+     "7280",
+     "7281",
+     "7285",
+     "7287",
+     "7288",
+     "7289",
+     "7291",
+     "7293"
+    ],
+    "points": 23,
+    "px": 2.6,
+    "px_max": 10.6,
+    "worst": "IMG_7289 top_front_right",
+    "px_without": 3.3,
+    "depth_cm": {
+     "front": 0.2,
+     "right": 0.0,
+     "top": 2.6
+    }
+   },
+   "mat": {
+    "kind": "laminate",
+    "style": "wavy",
+    "color": "#5f412c",
+    "contrast": 1.2,
+    "grain": "v",
+    "rough": 0.42,
+    "spec": 0.35,
+    "scale": 1.5
+   },
+   "edge_mat": {
+    "kind": "plastic",
+    "color": "#15110f",
+    "rough": 0.4
+   },
+   "corner_r": 0.035,
+   "handle_mat": {
+    "kind": "brushed_metal",
+    "color": "#b7b6b2"
+   }
+  },
+  {
+   "id": "side_table",
+   "name": "Side table",
+   "kind": "table",
+   "legs": "X",
+   "desc": "walnut laminate top like the desk, dark patterned metal scissor legs",
+   "pos": [
+    -1.3013,
+    0.0,
+    -1.3755
+   ],
+   "yaw_deg": 88.15,
+   "size": [
+    0.9201,
+    0.7521,
+    0.5765
+   ],
+   "source": "fit",
+   "sigma": {
+    "pos": 0.0515,
+    "size": [
+     0.0936,
+     0.0049,
+     0.0361
+    ],
+    "yaw_deg": 2.04
+   },
+   "evidence": {
+    "photos": [
+     "7280",
+     "7281",
+     "7282",
+     "7285",
+     "7289"
+    ],
+    "points": 8,
+    "px": 1.1,
+    "px_max": 2.9,
+    "worst": "IMG_7280 foot_front_left",
+    "guessed": [
+     "width"
+    ],
+    "px_without": 1.9,
+    "depth_cm": {
+     "front": -0.3,
+     "top": 1.2
+    }
+   },
+   "mat": {
+    "kind": "laminate",
+    "style": "wavy",
+    "color": "#6a5444",
+    "contrast": 0.8,
+    "grain": "u",
+    "rough": 0.42,
+    "spec": 0.35,
+    "scale": 1.3
+   },
+   "edge_mat": {
+    "kind": "laminate",
+    "color": "#5d3420",
+    "contrast": 0.1
+   },
+   "leg_mat": {
+    "kind": "speckle",
+    "color": "#242323",
+    "spot": "#cdc8be",
+    "amount": 0.35,
+    "scale": 70,
+    "rough": 0.5
+   },
+   "leg_r": 0.013,
+   "top": 0.025,
+   "cross": "side"
+  },
+  {
+   "id": "purifier",
+   "name": "Air purifier",
+   "kind": "purifier",
+   "movable": true,
+   "desc": "off-white rounded box, drilled dots on the front, slots at both ends of the top",
+   "pos": [
+    -0.013,
+    0.0,
+    0.002
+   ],
+   "yaw_deg": 268.15,
+   "size": [
+    0.31,
+    0.465,
+    0.155
+   ],
+   "sessions": {
+    "B": {
+     "pos": [
+      -0.507,
+      0,
+      0.839
+     ],
+     "yaw_deg": 263.2
+    }
+   },
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ],
+    "yaw_deg": 2
+   },
+   "evidence": {
+    "photos": [
+     "7280",
+     "7281",
+     "7282",
+     "7283",
+     "7284",
+     "7285",
+     "7293"
+    ],
+    "points": 21,
+    "px": 1.5,
+    "px_max": 3.0,
+    "notes": [
+     "rounded body fitted to straight pieces of its outline"
+    ],
+    "px_without": 10.3,
+    "depth_cm": {
+     "front": 0.2,
+     "back": 0.9,
+     "right": -0.2,
+     "left": 0.3,
+     "top": 1.5
+    }
+   },
+   "radius": 0.035,
+   "grille": "front",
+   "mat": {
+    "kind": "plastic",
+    "color": "#f3efe6",
+    "rough": 0.42
+   },
+   "label": true
+  },
+  {
+   "id": "floor_table",
+   "name": "Folding floor table",
+   "kind": "table",
+   "legs": "U",
+   "desc": "grey printed top with fine light and yellow wavy lines, pale pink tube legs",
+   "pos": [
+    0.8253,
+    0.0,
+    -0.6217
+   ],
+   "yaw_deg": -82.72,
+   "size": [
+    0.612,
+    0.2501,
+    0.3874
+   ],
+   "source": "fit",
+   "sigma": {
+    "pos": 0.0103,
+    "size": [
+     0.0123,
+     0.0061,
+     0.0129
+    ],
+    "yaw_deg": 0.97
+   },
+   "evidence": {
+    "photos": [
+     "7280",
+     "7281",
+     "7284"
+    ],
+    "points": 9,
+    "px": 2.8,
+    "px_max": 10.8,
+    "worst": "IMG_7280 top_back_right",
+    "px_without": 7.4,
+    "depth_cm": {
+     "front": 0.3,
+     "right": 0.8,
+     "top": 0.8
+    }
+   },
+   "top": 0.02,
+   "corner_r": 0.045,
+   "leg_r": 0.0085,
+   "splay": 0.091,
+   "mat": {
+    "kind": "stripes",
+    "bands": [
+     [
+      "#2f3034",
+      3.2
+     ],
+     [
+      "#6e7885",
+      0.45
+     ],
+     [
+      "#29292d",
+      1.4
+     ],
+     [
+      "#616a75",
+      0.6
+     ],
+     [
+      "#34353a",
+      2.6
+     ],
+     [
+      "#9c8755",
+      0.32
+     ],
+     [
+      "#2b2c30",
+      1.9
+     ],
+     [
+      "#77808c",
+      0.35
+     ],
+     [
+      "#323337",
+      1.2
+     ],
+     [
+      "#6d7682",
+      0.5
+     ]
+    ],
+    "unit_m": 0.0045,
+    "along": "u",
+    "cloth": false,
+    "jitter": 0.35,
+    "rough": 0.4
+   },
+   "edge_mat": {
+    "kind": "laminate",
+    "color": "#2a1f17",
+    "contrast": 0.2
+   },
+   "leg_mat": {
+    "kind": "paint",
+    "color": "#cdbac6",
+    "rough": 0.35
+   },
+   "movable": true
+  },
+  {
+   "id": "fan",
+   "name": "Ceiling fan",
+   "kind": "fan",
+   "blades": 3,
+   "desc": "dark wood-look blades, dark motor with a pale ring",
+   "pos": [
+    0.3632,
+    2.858,
+    -0.2895
+   ],
+   "yaw_deg": 27.6,
+   "size": [
+    1.22,
+    0.335,
+    1.22
+   ],
+   "source": "user",
+   "sigma": {
+    "pos": 0.058,
+    "size": [
+     0.1206,
+     0.041,
+     1.2954
+    ],
+    "yaw_deg": 2.71
+   },
+   "evidence": {
+    "photos": [
+     "7281"
+    ],
+    "points": 5,
+    "px": 5.5,
+    "px_max": 18.9,
+    "worst": "IMG_7281 blade_1",
+    "guessed": [
+     "depth"
+    ]
+   },
+   "blade_w": 0.125,
+   "pitch_deg": -11,
+   "mat": {
+    "kind": "paint",
+    "color": "#231a1c",
+    "rough": 0.25
+   },
+   "blade_mat": {
+    "kind": "laminate",
+    "color": "#4b3c32",
+    "dark": "#2b211c",
+    "grain": "u",
+    "contrast": 0.35,
+    "rough": 0.4
+   }
+  },
+  {
+   "id": "doormat",
+   "name": "Doormat",
+   "kind": "rug",
+   "desc": "woven, broad stripes in dark brown, brown and cream",
+   "pos": [
+    -2.1939,
+    0.0,
+    0.1147
+   ],
+   "yaw_deg": 87.35,
+   "size": [
+    0.3754,
+    0.0119,
+    0.5585
+   ],
+   "source": "fit",
+   "sigma": {
+    "pos": 0.0136,
+    "size": [
+     0.0087,
+     0.0014,
+     0.023
+    ],
+    "yaw_deg": 0.9
+   },
+   "evidence": {
+    "photos": [
+     "7280",
+     "7281",
+     "7282",
+     "7285"
+    ],
+    "points": 7,
+    "px": 2.3,
+    "px_max": 3.9,
+    "worst": "IMG_7281 back_right",
+    "guessed": [
+     "height"
+    ],
+    "px_without": 4.9,
+    "depth_cm": {
+     "top": -0.9
+    }
+   },
+   "bands": [
+    [
+     "#3a2920",
+     0.082
+    ],
+    [
+     "#77492a",
+     0.067
+    ],
+    [
+     "#c2a780",
+     0.074
+    ],
+    [
+     "#77492a",
+     0.073
+    ],
+    [
+     "#3a2920",
+     0.082
+    ]
+   ]
+  },
+  {
+   "id": "box_buds",
+   "name": "Small dark box",
+   "kind": "clutter",
+   "on": "desk",
+   "movable": true,
+   "desc": "dark grey carton with a blue band",
+   "pos": [
+    -0.717,
+    0.7707,
+    -1.4415
+   ],
+   "yaw_deg": -25,
+   "size": [
+    0.1035,
+    0.0311,
+    0.099
+   ],
+   "sessions": {
+    "B": {
+     "absent": false,
+     "pos": [
+      -0.7294,
+      0.7707,
+      -1.4814
+     ],
+     "yaw_deg": -4.17
+    }
+   },
+   "source": "fit",
+   "sigma": {
+    "pos": 0.0065,
+    "size": [
+     0.004,
+     0.005,
+     0.0056
+    ],
+    "yaw_deg": 1.95
+   },
+   "evidence": {
+    "photos": [
+     "7287",
+     "7291"
+    ],
+    "points": 9,
+    "px": 1.4,
+    "px_max": 4.2,
+    "worst": "IMG_7291 bottom_back_right",
+    "px_without": 5.1,
+    "depth_cm": {
+     "right": 0.4,
+     "left": 0.4,
+     "top": -0.4
+    }
+   },
+   "shape": "box",
+   "proxy": "box",
+   "mat": {
+    "kind": "paint",
+    "color": "#3a3632",
+    "rough": 0.45
+   },
+   "mat2": {
+    "kind": "paint",
+    "color": "#5b8cc4",
+    "rough": 0.45
+   },
+   "tidy": "remove"
+  },
+  {
+   "id": "notebooks",
+   "name": "Stack of notebooks",
+   "kind": "clutter",
+   "on": "desk",
+   "movable": true,
+   "desc": "spiral notebooks, the top one with blue, yellow and orange shapes",
+   "pos": [
+    -0.29,
+    0.7707,
+    -1.345
+   ],
+   "yaw_deg": -13.7,
+   "size": [
+    0.1892,
+    0.0379,
+    0.25
+   ],
+   "sessions": {
+    "B": {
+     "pos": [
+      -0.7216,
+      0.7707,
+      -1.2745
+     ],
+     "yaw_deg": -1.85
+    }
+   },
+   "source": "fit",
+   "sigma": {
+    "pos": 0.0046,
+    "size": [
+     0.0055,
+     0.003,
+     0.0048
+    ],
+    "yaw_deg": 0.93
+   },
+   "evidence": {
+    "photos": [
+     "7287",
+     "7289",
+     "7291"
+    ],
+    "points": 11,
+    "px": 5.0,
+    "px_max": 9.5,
+    "worst": "IMG_7291 top_back_right",
+    "guessed": [
+     "height"
+    ],
+    "px_without": 6.1,
+    "depth_cm": {
+     "front": -0.8,
+     "right": 0.2,
+     "left": -0.3,
+     "top": 0.7
+    }
+   },
+   "shape": "books",
+   "proxy": "books",
+   "mat": {
+    "kind": "paint",
+    "color": "#7c8088",
+    "rough": 0.6
+   },
+   "mat2": {
+    "kind": "art",
+    "w": 0.19,
+    "h": 0.25,
+    "a": "#e0563a",
+    "b": "#f0bd3a",
+    "c": "#2f66cf"
+   },
+   "tidy": "remove"
+  },
+  {
+   "id": "notebook_grey",
+   "name": "Grey notebook",
+   "kind": "clutter",
+   "on": "desk",
+   "movable": true,
+   "desc": "plain grey cover",
+   "pos": [
+    0.0134,
+    0.7707,
+    -1.3567
+   ],
+   "yaw_deg": -1.85,
+   "size": [
+    0.1794,
+    0.028,
+    0.246
+   ],
+   "sessions": {
+    "B": {
+     "absent": true
+    }
+   },
+   "source": "fit",
+   "sigma": {
+    "pos": 0.0099,
+    "size": [
+     0.0048,
+     0.0047,
+     0.0112
+    ],
+    "yaw_deg": 1.41
+   },
+   "evidence": {
+    "photos": [
+     "7280",
+     "7285"
+    ],
+    "points": 10,
+    "px": 1.4,
+    "px_max": 2.6,
+    "worst": "IMG_7285 bottom_front_left",
+    "px_without": 3.3,
+    "depth_cm": {
+     "front": 1.0,
+     "right": 1.6,
+     "top": 1.2
+    }
+   },
+   "shape": "book",
+   "proxy": "book",
+   "mat": {
+    "kind": "paint",
+    "color": "#94968f",
+    "rough": 0.6
+   },
+   "tidy": "remove"
+  },
+  {
+   "id": "carton_white",
+   "name": "Small white carton",
+   "kind": "clutter",
+   "on": "desk",
+   "movable": true,
+   "desc": "white carton",
+   "pos": [
+    -0.5207,
+    0.7707,
+    -1.247
+   ],
+   "yaw_deg": 56.01,
+   "size": [
+    0.1059,
+    0.0417,
+    0.0789
+   ],
+   "sessions": {
+    "B": {
+     "absent": true
+    }
+   },
+   "source": "fit",
+   "sigma": {
+    "pos": 0.0093,
+    "size": [
+     0.0047,
+     0.0042,
+     0.0109
+    ],
+    "yaw_deg": 3.36
+   },
+   "evidence": {
+    "photos": [
+     "7280",
+     "7285"
+    ],
+    "points": 12,
+    "px": 1.1,
+    "px_max": 2.2,
+    "worst": "IMG_7280 top_front_left",
+    "px_without": 1.8,
+    "depth_cm": {
+     "front": -0.7,
+     "left": 0.2,
+     "top": -0.9
+    }
+   },
+   "shape": "box",
+   "proxy": "box",
+   "mat": {
+    "kind": "paint",
+    "color": "#efece5",
+    "rough": 0.55
+   },
+   "mat2": {
+    "kind": "paint",
+    "color": "#c9c6bf",
+    "rough": 0.55
+   },
+   "tidy": "remove"
+  },
+  {
+   "id": "screen",
+   "name": "Screen",
+   "kind": "monitor",
+   "on": "desk",
+   "nits": 0,
+   "movable": true,
+   "desc": "black TV, thin frame, glossy, switched off",
+   "pos": [
+    -0.1514,
+    0.7707,
+    -1.6627
+   ],
+   "yaw_deg": -6.4,
+   "size": [
+    0.7314,
+    0.4432,
+    0.2
+   ],
+   "lean_deg": 9.6,
+   "panel_h": 0.4259,
+   "source": "fit",
+   "sigma": {
+    "pos": 0.0055,
+    "size": [
+     0.0038,
+     0.002,
+     0.07
+    ],
+    "yaw_deg": 0.36
+   },
+   "evidence": {
+    "photos": [
+     "7280",
+     "7281",
+     "7285",
+     "7287",
+     "7288",
+     "7289",
+     "7291",
+     "7292"
+    ],
+    "points": 19,
+    "px": 1.5,
+    "px_max": 6.0,
+    "worst": "IMG_7292 panel_top_right",
+    "guessed": [
+     "depth"
+    ],
+    "notes": [
+     "stands in the same place in all sessions"
+    ],
+    "px_without": 1.9,
+    "depth_cm": {
+     "front": -0.8,
+     "left": 0.4,
+     "top": 0.2
+    }
+   },
+   "stand": "feet",
+   "bezel": 0.006
+  },
+  {
+   "id": "macbook",
+   "name": "Laptop",
+   "kind": "laptop",
+   "on": "purifier",
+   "open_deg": 0,
+   "movable": true,
+   "model": "macbook_pro_14_2021",
+   "desc": "grey aluminium, closed",
+   "pos": [
+    0.0009,
+    0.465,
+    -0.0
+   ],
+   "yaw_deg": 0.32,
+   "size": [
+    0.3139,
+    0.0181,
+    0.2211
+   ],
+   "sessions": {
+    "B": {
+     "pos": [
+      0.0047,
+      0.7707,
+      -1.3185
+     ],
+     "yaw_deg": -3.95,
+     "on": "desk"
+    }
+   },
+   "source": "fit",
+   "sigma": {
+    "pos": 0.0016,
+    "size": [
+     0.0015,
+     0.0009,
+     0.0014
+    ],
+    "yaw_deg": 0.32
+   },
+   "evidence": {
+    "photos": [
+     "7280",
+     "7282",
+     "7283",
+     "7284",
+     "7285",
+     "7287",
+     "7289",
+     "7291",
+     "7293"
+    ],
+    "points": 35,
+    "px": 1.8,
+    "px_max": 5.1,
+    "worst": "IMG_7284 base_front_left",
+    "px_without": 2.0,
+    "depth_cm": {
+     "front": 0.5,
+     "back": 0.2,
+     "right": -0.3,
+     "left": -0.0,
+     "top": -0.1
+    }
+   },
+   "mat": {
+    "kind": "metal",
+    "color": "#8b8a8c",
+    "rough": 0.36
+   },
+   "emblem": true
+  },
+  {
+   "id": "tray",
+   "kind": "clutter",
+   "name": "Round white tray",
+   "on": "desk",
+   "pos": [
+    -0.915,
+    0.7707,
+    -1.505
+   ],
+   "yaw_deg": 0,
+   "size": [
+    0.21,
+    0.022,
+    0.21
+   ],
+   "shape": "cup",
+   "proxy": "cup",
+   "mat": {
+    "kind": "plastic",
+    "color": "#e5dbc3",
+    "rough": 0.45
+   },
+   "movable": true,
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   }
+  },
+  {
+   "id": "jar_white",
+   "kind": "clutter",
+   "name": "White jar",
+   "on": "desk",
+   "pos": [
+    -0.0981,
+    0.7707,
+    -1.6121
+   ],
+   "yaw_deg": 0,
+   "size": [
+    0.084,
+    0.088,
+    0.084
+   ],
+   "shape": "jar",
+   "proxy": "jar",
+   "mat": {
+    "kind": "plastic",
+    "color": "#efece4",
+    "rough": 0.35
+   },
+   "mat2": {
+    "kind": "plastic",
+    "color": "#f3f1ea",
+    "rough": 0.35
+   },
+   "movable": true,
+   "tidy": "remove",
+   "boxes": [
+    [
+     0,
+     0,
+     0.012,
+     0.07,
+     0.088,
+     0.055
+    ]
+   ],
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   },
+   "label": "#dcd6c6",
+   "evidence": {
+    "moved_cm": 1.0
+   }
+  },
+  {
+   "id": "jar_silver",
+   "kind": "clutter",
+   "name": "Small jar, metal lid",
+   "on": "notebooks",
+   "pos": [
+    -0.23,
+    0.809,
+    -1.215
+   ],
+   "yaw_deg": 0,
+   "size": [
+    0.064,
+    0.069,
+    0.064
+   ],
+   "shape": "jar",
+   "proxy": "jar",
+   "mat": {
+    "kind": "plastic",
+    "color": "#d3bfae",
+    "rough": 0.3
+   },
+   "mat2": {
+    "kind": "metal",
+    "color": "#bdbdbf",
+    "rough": 0.35
+   },
+   "movable": true,
+   "tidy": "remove",
+   "sessions": {
+    "B": {
+     "pos": [
+      -0.092,
+      0.7707,
+      -1.484
+     ],
+     "on": "desk"
+    }
+   },
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   },
+   "label": "#b9a89b"
+  },
+  {
+   "id": "jar_blue",
+   "kind": "clutter",
+   "name": "Clear jar, blue lid",
+   "on": "desk",
+   "pos": [
+    0.191,
+    0.7707,
+    -1.549
+   ],
+   "yaw_deg": 0,
+   "size": [
+    0.074,
+    0.091,
+    0.074
+   ],
+   "shape": "jar",
+   "proxy": "jar",
+   "mat": {
+    "kind": "glass",
+    "tint": "#eef3f2"
+   },
+   "mat2": {
+    "kind": "plastic",
+    "color": "#2457c5",
+    "rough": 0.35
+   },
+   "movable": true,
+   "tidy": "remove",
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   }
+  },
+  {
+   "id": "tube_blue",
+   "kind": "clutter",
+   "name": "White tube, blue label",
+   "on": "desk",
+   "pos": [
+    -0.576,
+    0.7707,
+    -1.302
+   ],
+   "yaw_deg": 8,
+   "size": [
+    0.055,
+    0.147,
+    0.04
+   ],
+   "shape": "tube",
+   "proxy": "tube",
+   "mat": {
+    "kind": "plastic",
+    "color": "#eeebe4",
+    "rough": 0.35
+   },
+   "mat2": {
+    "kind": "plastic",
+    "color": "#e9e6df",
+    "rough": 0.35
+   },
+   "movable": true,
+   "tidy": "remove",
+   "sessions": {
+    "B": {
+     "pos": [
+      -0.608,
+      0.7707,
+      -1.482
+     ]
+    }
+   },
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   },
+   "label": "#1f4fb0"
+  },
+  {
+   "id": "tube_yellow",
+   "kind": "clutter",
+   "name": "Yellow tube, lying",
+   "on": "desk",
+   "pos": [
+    -0.382,
+    0.7917000000000001,
+    -1.392
+   ],
+   "yaw_deg": 109,
+   "size": [
+    0.045,
+    0.14,
+    0.038
+   ],
+   "shape": "tube",
+   "proxy": "tube",
+   "mat": {
+    "kind": "plastic",
+    "color": "#e7a52c",
+    "rough": 0.35
+   },
+   "mat2": {
+    "kind": "plastic",
+    "color": "#efece5",
+    "rough": 0.35
+   },
+   "movable": true,
+   "tidy": "remove",
+   "lean_deg": 90,
+   "boxes": [
+    [
+     0,
+     -0.021,
+     -0.07,
+     0.045,
+     0.042,
+     0.14
+    ]
+   ],
+   "sessions": {
+    "B": {
+     "pos": [
+      -0.384,
+      0.7917,
+      -1.342
+     ],
+     "yaw_deg": 82
+    }
+   },
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   }
+  },
+  {
+   "id": "tape_roll",
+   "kind": "clutter",
+   "name": "Roll of tape",
+   "on": "desk",
+   "pos": [
+    -0.327,
+    0.8,
+    -1.548
+   ],
+   "yaw_deg": 0,
+   "size": [
+    0.095,
+    0.026,
+    0.095
+   ],
+   "shape": "tape",
+   "proxy": "tape",
+   "mat": {
+    "kind": "plastic",
+    "color": "#e8dba4",
+    "rough": 0.3
+   },
+   "mat2": {
+    "kind": "paint",
+    "color": "#2b4a93",
+    "rough": 0.5
+   },
+   "movable": true,
+   "tidy": "remove",
+   "sessions": {
+    "B": {
+     "pos": [
+      -0.415,
+      0.7707,
+      -1.418
+     ]
+    }
+   },
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   }
+  },
+  {
+   "id": "papers",
+   "kind": "clutter",
+   "name": "Printed sheets",
+   "on": "desk",
+   "pos": [
+    -0.62,
+    0.7707,
+    -1.66
+   ],
+   "yaw_deg": 10,
+   "size": [
+    0.27,
+    0.008,
+    0.2
+   ],
+   "shape": "papers",
+   "proxy": "papers",
+   "mat": {
+    "kind": "paper",
+    "color": "#eeeae0"
+   },
+   "movable": true,
+   "tidy": "remove",
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   }
+  },
+  {
+   "id": "cable_heap",
+   "kind": "clutter",
+   "name": "Charging cables",
+   "on": "desk",
+   "pos": [
+    -0.2,
+    0.7707,
+    -1.58
+   ],
+   "yaw_deg": 10,
+   "size": [
+    0.22,
+    0.03,
+    0.17
+   ],
+   "shape": "coil",
+   "proxy": "coil",
+   "mat": {
+    "kind": "plastic",
+    "color": "#e4dfd3",
+    "rough": 0.4
+   },
+   "movable": true,
+   "tidy": "remove",
+   "sessions": {
+    "B": {
+     "pos": [
+      -0.29,
+      0.7707,
+      -1.49
+     ]
+    }
+   },
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   }
+  },
+  {
+   "id": "tulip_stems",
+   "kind": "cable",
+   "name": "Tulip stems",
+   "on": "desk",
+   "pos": [
+    -0.6182,
+    0.7987,
+    -1.6302
+   ],
+   "points": [
+    [
+     -0.755,
+     0.8,
+     -1.672
+    ],
+    [
+     -0.62,
+     0.8,
+     -1.637
+    ],
+    [
+     -0.475,
+     0.795,
+     -1.655
+    ],
+    [
+     -0.62,
+     0.801,
+     -1.634
+    ],
+    [
+     -0.758,
+     0.797,
+     -1.648
+    ],
+    [
+     -0.62,
+     0.803,
+     -1.631
+    ],
+    [
+     -0.475,
+     0.795,
+     -1.605
+    ],
+    [
+     -0.62,
+     0.804,
+     -1.629
+    ],
+    [
+     -0.762,
+     0.798,
+     -1.622
+    ],
+    [
+     -0.62,
+     0.801,
+     -1.627
+    ],
+    [
+     -0.475,
+     0.792,
+     -1.572
+    ]
+   ],
+   "r": 0.0045,
+   "mat": {
+    "kind": "plastic",
+    "color": "#557f2c",
+    "rough": 0.5
+   },
+   "source": "fit",
+   "movable": true,
+   "tidy": "remove",
+   "note": "about 1 cm; stems of one bunch drawn as a single line"
+  },
+  {
+   "id": "tulip_1",
+   "kind": "blob",
+   "name": "White tulip",
+   "on": "desk",
+   "pos": [
+    -0.448,
+    0.7747,
+    -1.658
+   ],
+   "yaw_deg": 84,
+   "size": [
+    0.038,
+    0.036,
+    0.056
+   ],
+   "mat": {
+    "kind": "fabric",
+    "color": "#efeee2",
+    "thread_mm": 0.4,
+    "sheen": 0.1
+   },
+   "wrinkle": 0.004,
+   "flat": 0.1,
+   "movable": true,
+   "tidy": "remove",
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   }
+  },
+  {
+   "id": "tulip_2",
+   "kind": "blob",
+   "name": "White tulip",
+   "on": "desk",
+   "pos": [
+    -0.45,
+    0.7747,
+    -1.607
+   ],
+   "yaw_deg": 92,
+   "size": [
+    0.038,
+    0.036,
+    0.056
+   ],
+   "mat": {
+    "kind": "fabric",
+    "color": "#efeee2",
+    "thread_mm": 0.4,
+    "sheen": 0.1
+   },
+   "wrinkle": 0.004,
+   "flat": 0.1,
+   "movable": true,
+   "tidy": "remove",
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   }
+  },
+  {
+   "id": "tulip_3",
+   "kind": "blob",
+   "name": "White tulip",
+   "on": "desk",
+   "pos": [
+    -0.446,
+    0.7747,
+    -1.566
+   ],
+   "yaw_deg": 98,
+   "size": [
+    0.038,
+    0.036,
+    0.056
+   ],
+   "mat": {
+    "kind": "fabric",
+    "color": "#efeee2",
+    "thread_mm": 0.4,
+    "sheen": 0.1
+   },
+   "wrinkle": 0.004,
+   "flat": 0.1,
+   "movable": true,
+   "tidy": "remove",
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   }
+  },
+  {
+   "id": "tulip_leaves",
+   "kind": "blob",
+   "name": "Tulip leaves",
+   "on": "desk",
+   "pos": [
+    -0.545,
+    0.7767,
+    -1.622
+   ],
+   "yaw_deg": 88,
+   "size": [
+    0.075,
+    0.016,
+    0.15
+   ],
+   "mat": {
+    "kind": "plastic",
+    "color": "#5c8a30",
+    "rough": 0.5
+   },
+   "wrinkle": 0.006,
+   "flat": 0.3,
+   "movable": true,
+   "tidy": "remove",
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   }
+  },
+  {
+   "id": "folder_blue",
+   "kind": "box",
+   "name": "Dark blue folder",
+   "on": "desk",
+   "pos": [
+    -0.71,
+    0.7707,
+    -1.7
+   ],
+   "yaw_deg": 30,
+   "size": [
+    0.19,
+    0.17,
+    0.005
+   ],
+   "lean_deg": -18,
+   "roll_deg": 12,
+   "bevel": 0.001,
+   "mat": {
+    "kind": "plastic",
+    "color": "#2d2a78",
+    "rough": 0.5
+   },
+   "movable": true,
+   "tidy": "remove",
+   "sessions": {
+    "B": {
+     "absent": true
+    }
+   },
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   }
+  },
+  {
+   "id": "panda",
+   "kind": "clutter",
+   "name": "Panda toy",
+   "on": "screen",
+   "pos": [
+    -0.445,
+    1.2139,
+    -1.762
+   ],
+   "yaw_deg": -4,
+   "size": [
+    0.118,
+    0.115,
+    0.085
+   ],
+   "shape": "toy",
+   "proxy": "toy",
+   "mat": {
+    "kind": "plastic",
+    "color": "#f3f1ea",
+    "rough": 0.5
+   },
+   "mat2": {
+    "kind": "plastic",
+    "color": "#161619",
+    "rough": 0.5
+   },
+   "lean_deg": 8,
+   "movable": true,
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   }
+  },
+  {
+   "id": "can_1",
+   "kind": "clutter",
+   "name": "Drink can",
+   "on": "side_table",
+   "pos": [
+    -1.57,
+    0.7521,
+    -1.808
+   ],
+   "yaw_deg": 0,
+   "size": [
+    0.057,
+    0.143,
+    0.057
+   ],
+   "shape": "can",
+   "proxy": "can",
+   "mat": {
+    "kind": "paint",
+    "color": "#b7a27a",
+    "rough": 0.3
+   },
+   "movable": true,
+   "tidy": "remove",
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   }
+  },
+  {
+   "id": "can_2",
+   "kind": "clutter",
+   "name": "Drink can",
+   "on": "side_table",
+   "pos": [
+    -1.511,
+    0.7521,
+    -1.808
+   ],
+   "yaw_deg": 0,
+   "size": [
+    0.057,
+    0.143,
+    0.057
+   ],
+   "shape": "can",
+   "proxy": "can",
+   "mat": {
+    "kind": "paint",
+    "color": "#dcb030",
+    "rough": 0.3
+   },
+   "movable": true,
+   "tidy": "remove",
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   }
+  },
+  {
+   "id": "can_3",
+   "kind": "clutter",
+   "name": "Drink can",
+   "on": "side_table",
+   "pos": [
+    -1.452,
+    0.7521,
+    -1.808
+   ],
+   "yaw_deg": 0,
+   "size": [
+    0.057,
+    0.143,
+    0.057
+   ],
+   "shape": "can",
+   "proxy": "can",
+   "mat": {
+    "kind": "paint",
+    "color": "#c4832c",
+    "rough": 0.3
+   },
+   "movable": true,
+   "tidy": "remove",
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   }
+  },
+  {
+   "id": "can_4",
+   "kind": "clutter",
+   "name": "Drink can",
+   "on": "side_table",
+   "pos": [
+    -1.393,
+    0.7521,
+    -1.808
+   ],
+   "yaw_deg": 0,
+   "size": [
+    0.057,
+    0.143,
+    0.057
+   ],
+   "shape": "can",
+   "proxy": "can",
+   "mat": {
+    "kind": "paint",
+    "color": "#dd949a",
+    "rough": 0.3
+   },
+   "movable": true,
+   "tidy": "remove",
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   }
+  },
+  {
+   "id": "can_5",
+   "kind": "clutter",
+   "name": "Drink can",
+   "on": "side_table",
+   "pos": [
+    -1.334,
+    0.7521,
+    -1.808
+   ],
+   "yaw_deg": 0,
+   "size": [
+    0.057,
+    0.143,
+    0.057
+   ],
+   "shape": "can",
+   "proxy": "can",
+   "mat": {
+    "kind": "paint",
+    "color": "#b42833",
+    "rough": 0.3
+   },
+   "movable": true,
+   "tidy": "remove",
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   }
+  },
+  {
+   "id": "plant_pot",
+   "kind": "clutter",
+   "name": "White ribbed pot",
+   "on": "side_table",
+   "pos": [
+    -1.252,
+    0.7521,
+    -1.735
+   ],
+   "yaw_deg": 0,
+   "size": [
+    0.12,
+    0.127,
+    0.12
+   ],
+   "shape": "cup",
+   "proxy": "cup",
+   "mat": {
+    "kind": "paint",
+    "color": "#ebe6da",
+    "rough": 0.55
+   },
+   "movable": true,
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   }
+  },
+  {
+   "id": "soda_bottle",
+   "kind": "clutter",
+   "name": "Clear bottle, red label",
+   "on": "side_table",
+   "pos": [
+    -1.121,
+    0.7521,
+    -1.595
+   ],
+   "yaw_deg": 0,
+   "size": [
+    0.083,
+    0.267,
+    0.083
+   ],
+   "shape": "bottle",
+   "proxy": "bottle",
+   "mat": {
+    "kind": "glass",
+    "tint": "#f6f3f0"
+   },
+   "mat2": {
+    "kind": "plastic",
+    "color": "#17171a",
+    "rough": 0.4
+   },
+   "movable": true,
+   "tidy": "remove",
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   },
+   "label": "#bf2a2a"
+  },
+  {
+   "id": "pen_holder",
+   "kind": "clutter",
+   "name": "Mesh cup with pens",
+   "on": "side_table",
+   "pos": [
+    -1.558,
+    0.7521,
+    -1.602
+   ],
+   "yaw_deg": 0,
+   "size": [
+    0.088,
+    0.152,
+    0.088
+   ],
+   "shape": "pens",
+   "proxy": "pens",
+   "mat": {
+    "kind": "plastic",
+    "color": "#1a1b1e",
+    "rough": 0.5
+   },
+   "movable": true,
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   }
+  },
+  {
+   "id": "bottle_redcap",
+   "kind": "clutter",
+   "name": "Pale green bottle, red cap",
+   "on": "side_table",
+   "pos": [
+    -1.158,
+    0.7521,
+    -1.103
+   ],
+   "yaw_deg": 0,
+   "size": [
+    0.064,
+    0.162,
+    0.064
+   ],
+   "shape": "bottle",
+   "proxy": "bottle",
+   "mat": {
+    "kind": "plastic",
+    "color": "#dfe3c6",
+    "rough": 0.35
+   },
+   "mat2": {
+    "kind": "plastic",
+    "color": "#b3232b",
+    "rough": 0.35
+   },
+   "movable": true,
+   "tidy": "remove",
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   },
+   "label": null
+  },
+  {
+   "id": "jar_black",
+   "kind": "clutter",
+   "name": "Black jar",
+   "on": "side_table",
+   "pos": [
+    -1.112,
+    0.7521,
+    -1.172
+   ],
+   "yaw_deg": 0,
+   "size": [
+    0.086,
+    0.097,
+    0.086
+   ],
+   "shape": "jar",
+   "proxy": "jar",
+   "mat": {
+    "kind": "plastic",
+    "color": "#1a1a1c",
+    "rough": 0.35
+   },
+   "mat2": {
+    "kind": "plastic",
+    "color": "#131315",
+    "rough": 0.45
+   },
+   "movable": true,
+   "tidy": "remove",
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   },
+   "label": "#bcc07c"
+  },
+  {
+   "id": "jar_supplement",
+   "kind": "clutter",
+   "name": "White screw-top jar",
+   "on": "side_table",
+   "pos": [
+    -1.25,
+    0.7521,
+    -1.07
+   ],
+   "yaw_deg": 0,
+   "size": [
+    0.062,
+    0.1,
+    0.062
+   ],
+   "shape": "jar",
+   "proxy": "jar",
+   "mat": {
+    "kind": "plastic",
+    "color": "#e9e6dd",
+    "rough": 0.35
+   },
+   "mat2": {
+    "kind": "plastic",
+    "color": "#efede6",
+    "rough": 0.4
+   },
+   "movable": true,
+   "tidy": "remove",
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   },
+   "label": "#d6d0c0"
+  },
+  {
+   "id": "tube_spf",
+   "kind": "clutter",
+   "name": "White tube, black cap",
+   "on": "side_table",
+   "pos": [
+    -1.0485,
+    0.7521,
+    -1.227
+   ],
+   "yaw_deg": 12,
+   "size": [
+    0.055,
+    0.135,
+    0.04
+   ],
+   "shape": "tube",
+   "proxy": "tube",
+   "mat": {
+    "kind": "plastic",
+    "color": "#ebe7de",
+    "rough": 0.4
+   },
+   "mat2": {
+    "kind": "plastic",
+    "color": "#151517",
+    "rough": 0.4
+   },
+   "movable": true,
+   "tidy": "remove",
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   },
+   "evidence": {
+    "moved_cm": 1.0
+   }
+  },
+  {
+   "id": "tablet",
+   "kind": "box",
+   "name": "Tablet on a stand",
+   "on": "side_table",
+   "pos": [
+    -1.12,
+    0.7721,
+    -1.4
+   ],
+   "yaw_deg": 7,
+   "size": [
+    0.22,
+    0.135,
+    0.012
+   ],
+   "lean_deg": 41,
+   "bevel": 0.004,
+   "mat": {
+    "kind": "plastic",
+    "color": "#17181b",
+    "rough": 0.22
+   },
+   "movable": true,
+   "tidy": "remove",
+   "boxes": [
+    [
+     0,
+     0,
+     -0.045,
+     0.22,
+     0.105,
+     0.1
+    ]
+   ],
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   }
+  },
+  {
+   "id": "top_box",
+   "kind": "box",
+   "name": "Dark box",
+   "on": "wardrobe",
+   "pos": [
+    -1.398,
+    2.147,
+    -0.218
+   ],
+   "yaw_deg": 101.8,
+   "size": [
+    0.215,
+    0.1,
+    0.28
+   ],
+   "roll_deg": -16.5,
+   "bevel": 0.002,
+   "mat": {
+    "kind": "paint",
+    "color": "#22233f",
+    "rough": 0.55,
+    "spec": 0.3
+   },
+   "movable": true,
+   "tidy": "remove",
+   "boxes": [
+    [
+     0,
+     -0.03,
+     0,
+     0.215,
+     0.16,
+     0.28
+    ]
+   ],
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   }
+  },
+  {
+   "id": "top_papers",
+   "kind": "clutter",
+   "name": "Magazines",
+   "on": "wardrobe",
+   "pos": [
+    -1.385,
+    2.106,
+    -0.2
+   ],
+   "yaw_deg": 100,
+   "size": [
+    0.26,
+    0.02,
+    0.2
+   ],
+   "shape": "papers",
+   "proxy": "papers",
+   "mat": {
+    "kind": "paper",
+    "color": "#d9d6d2"
+   },
+   "movable": true,
+   "tidy": "remove",
+   "roll_deg": -14,
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   }
+  },
+  {
+   "id": "top_basket",
+   "kind": "clutter",
+   "name": "Green plastic basket",
+   "on": "wardrobe",
+   "pos": [
+    -1.362,
+    1.9904,
+    -0.14
+   ],
+   "yaw_deg": 138,
+   "size": [
+    0.12,
+    0.108,
+    0.13
+   ],
+   "shape": "basket",
+   "proxy": "basket",
+   "mat": {
+    "kind": "plastic",
+    "color": "#8fbf83",
+    "rough": 0.4
+   },
+   "movable": true,
+   "tidy": "remove",
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   }
+  },
+  {
+   "id": "top_vase",
+   "kind": "clutter",
+   "name": "White vase",
+   "on": "wardrobe",
+   "pos": [
+    -1.25,
+    1.9904,
+    -0.055
+   ],
+   "yaw_deg": 0,
+   "size": [
+    0.112,
+    0.158,
+    0.112
+   ],
+   "shape": "vase",
+   "proxy": "vase",
+   "mat": {
+    "kind": "paint",
+    "color": "#efebe2",
+    "rough": 0.35
+   },
+   "movable": true,
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   }
+  },
+  {
+   "id": "top_carton",
+   "kind": "box",
+   "name": "White flat box",
+   "on": "wardrobe",
+   "pos": [
+    -1.347,
+    2.043,
+    -0.467
+   ],
+   "yaw_deg": 73.3,
+   "size": [
+    0.18,
+    0.042,
+    0.2
+   ],
+   "bevel": 0.002,
+   "mat": {
+    "kind": "paint",
+    "color": "#dcdad8",
+    "rough": 0.5
+   },
+   "movable": true,
+   "tidy": "remove",
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   }
+  },
+  {
+   "id": "top_keyboard",
+   "kind": "clutter",
+   "name": "Keyboard",
+   "on": "wardrobe",
+   "pos": [
+    -1.437,
+    2.108,
+    -0.51
+   ],
+   "yaw_deg": 101,
+   "size": [
+    0.44,
+    0.028,
+    0.14
+   ],
+   "shape": "keyboard",
+   "proxy": "keyboard",
+   "mat": {
+    "kind": "plastic",
+    "color": "#232427",
+    "rough": 0.45
+   },
+   "mat2": {
+    "kind": "plastic",
+    "color": "#2c2d31",
+    "rough": 0.5
+   },
+   "movable": true,
+   "tidy": "remove",
+   "roll_deg": -6,
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   }
+  },
+  {
+   "id": "top_laptop",
+   "kind": "laptop",
+   "name": "Old laptop",
+   "on": "wardrobe",
+   "pos": [
+    -1.33,
+    2.008,
+    -0.545
+   ],
+   "yaw_deg": 87,
+   "size": [
+    0.33,
+    0.024,
+    0.23
+   ],
+   "open_deg": 0,
+   "roll_deg": 6,
+   "mat": {
+    "kind": "plastic",
+    "color": "#6d6b67",
+    "rough": 0.4
+   },
+   "movable": true,
+   "tidy": "remove",
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   }
+  },
+  {
+   "id": "top_cards",
+   "kind": "clutter",
+   "name": "Small card boxes",
+   "on": "wardrobe",
+   "pos": [
+    -1.25,
+    1.9904,
+    -0.83
+   ],
+   "yaw_deg": 95,
+   "size": [
+    0.13,
+    0.04,
+    0.09
+   ],
+   "shape": "books",
+   "proxy": "books",
+   "mat": {
+    "kind": "paint",
+    "color": "#7b2d26",
+    "rough": 0.4
+   },
+   "mat2": {
+    "kind": "paint",
+    "color": "#1f2c5c",
+    "rough": 0.4
+   },
+   "movable": true,
+   "tidy": "remove",
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   }
+  },
+  {
+   "id": "top_roll",
+   "kind": "clutter",
+   "name": "Dark ring with gold rim",
+   "on": "wardrobe",
+   "pos": [
+    -1.3432,
+    2.0404,
+    -0.2605
+   ],
+   "yaw_deg": 80,
+   "size": [
+    0.1,
+    0.05,
+    0.1
+   ],
+   "shape": "tape",
+   "proxy": "tape",
+   "mat": {
+    "kind": "plastic",
+    "color": "#1c1a19",
+    "rough": 0.4
+   },
+   "mat2": {
+    "kind": "brushed_metal",
+    "color": "#b08a3a"
+   },
+   "movable": true,
+   "tidy": "remove",
+   "lean_deg": 90,
+   "boxes": [
+    [
+     0,
+     -0.05,
+     -0.02,
+     0.08,
+     0.1,
+     0.04
+    ]
+   ],
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   },
+   "evidence": {
+    "moved_cm": 1.1
+   }
+  },
+  {
+   "id": "smoke_detector",
+   "kind": "wall_plate",
+   "name": "Smoke detector",
+   "pos": [
+    0.3558,
+    2.085,
+    -1.7647
+   ],
+   "yaw_deg": -1.85,
+   "size": [
+    0.088,
+    0.088,
+    0.035
+   ],
+   "sigma": {
+    "pos": 0.01
+   },
+   "type": "detector",
+   "mat": {
+    "kind": "plastic",
+    "color": "#efece4",
+    "rough": 0.35
+   },
+   "source": "fit"
+  },
+  {
+   "id": "socket_1",
+   "kind": "wall_plate",
+   "name": "Wall socket",
+   "pos": [
+    1.3556,
+    0.3,
+    -1.7425
+   ],
+   "yaw_deg": -1.85,
+   "size": [
+    0.122,
+    0.09,
+    0.015
+   ],
+   "sigma": {
+    "pos": 0.01
+   },
+   "type": "socket",
+   "n": 2,
+   "mat": {
+    "kind": "plastic",
+    "color": "#efece4",
+    "rough": 0.35
+   },
+   "source": "fit"
+  },
+  {
+   "id": "socket_2",
+   "kind": "wall_plate",
+   "name": "Wall socket",
+   "pos": [
+    1.4826,
+    0.303,
+    -1.7384
+   ],
+   "yaw_deg": -1.85,
+   "size": [
+    0.085,
+    0.088,
+    0.015
+   ],
+   "sigma": {
+    "pos": 0.01
+   },
+   "type": "socket",
+   "n": 1,
+   "mat": {
+    "kind": "plastic",
+    "color": "#efece4",
+    "rough": 0.35
+   },
+   "source": "fit"
+  },
+  {
+   "id": "charger",
+   "kind": "clutter",
+   "name": "Phone charger in the socket",
+   "pos": [
+    1.4022,
+    0.335,
+    -1.6984
+   ],
+   "yaw_deg": -1.85,
+   "size": [
+    0.05,
+    0.1,
+    0.07
+   ],
+   "shape": "box",
+   "proxy": "box",
+   "mat": {
+    "kind": "plastic",
+    "color": "#f1efea",
+    "rough": 0.3
+   },
+   "mat2": {
+    "kind": "plastic",
+    "color": "#e4e2dc"
+   },
+   "movable": true,
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   }
+  },
+  {
+   "id": "switch_door",
+   "kind": "wall_plate",
+   "name": "Light switch beside the door",
+   "pos": [
+    0.8698,
+    1.043,
+    1.3547
+   ],
+   "yaw_deg": 178.15,
+   "size": [
+    0.22,
+    0.09,
+    0.014
+   ],
+   "sigma": {
+    "pos": 0.01
+   },
+   "type": "switch",
+   "n": 3,
+   "mat": {
+    "kind": "plastic",
+    "color": "#efece4",
+    "rough": 0.35
+   },
+   "source": "fit"
+  },
+  {
+   "id": "switch_balcony",
+   "kind": "wall_plate",
+   "name": "Switch near the balcony door",
+   "pos": [
+    -2.5824,
+    1.043,
+    1.2442
+   ],
+   "yaw_deg": 178.15,
+   "size": [
+    0.085,
+    0.09,
+    0.012
+   ],
+   "sigma": {
+    "pos": 0.01
+   },
+   "type": "switch",
+   "n": 1,
+   "mat": {
+    "kind": "plastic",
+    "color": "#efece4",
+    "rough": 0.35
+   },
+   "source": "fit"
+  },
+  {
+   "id": "lamp_mount",
+   "kind": "wall_plate",
+   "name": "Old lamp fitting",
+   "pos": [
+    -1.5903,
+    2.155,
+    -1.6689
+   ],
+   "yaw_deg": 88.15,
+   "size": [
+    0.1,
+    0.1,
+    0.03
+   ],
+   "sigma": {
+    "pos": 0.01
+   },
+   "type": "fitting",
+   "mat": {
+    "kind": "plastic",
+    "color": "#b3aa9b",
+    "rough": 0.3
+   },
+   "source": "fit"
+  },
+  {
+   "id": "hook_wall",
+   "kind": "wall_plate",
+   "name": "Stick-on hook",
+   "pos": [
+    -1.6178,
+    1.081,
+    -0.9724
+   ],
+   "yaw_deg": 88.15,
+   "size": [
+    0.06,
+    0.06,
+    0.02
+   ],
+   "sigma": {
+    "pos": 0.01
+   },
+   "type": "hook",
+   "mat": {
+    "kind": "plastic",
+    "color": "#a8a39c",
+    "rough": 0.4
+   },
+   "source": "fit"
+  },
+  {
+   "id": "notes_left",
+   "kind": "note_grid",
+   "name": "Sticky notes, wardrobe wall",
+   "pos": [
+    -1.6118,
+    0.9,
+    -1.4205
+   ],
+   "yaw_deg": 88.1,
+   "size": [
+    0.836,
+    1.02,
+    0.003
+   ],
+   "sigma": {
+    "pos": 0.005
+   },
+   "notes": [
+    [
+     0.255,
+     0.777,
+     "#f0e7b6",
+     2
+    ],
+    [
+     0.267,
+     0.56,
+     "#f1dd8e",
+     3
+    ],
+    [
+     0.251,
+     0.453,
+     "#f1dd8e",
+     2
+    ],
+    [
+     0.344,
+     0.814,
+     "#f0e7b6",
+     -0.4
+    ],
+    [
+     0.56,
+     0.714,
+     "#f49a55",
+     -0.9
+    ],
+    [
+     0.435,
+     0.785,
+     "#f0e7b6",
+     -0.7
+    ],
+    [
+     0.319,
+     0.467,
+     "#f1dd8e",
+     0.3
+    ],
+    [
+     0.107,
+     0.503,
+     "#f1dd8e",
+     5
+    ],
+    [
+     0.52,
+     0.812,
+     "#f0e7b6",
+     0.3
+    ],
+    [
+     0.744,
+     0.742,
+     "#f49a55",
+     0.7
+    ],
+    [
+     0.21,
+     0.674,
+     "#f0e7b6",
+     2
+    ],
+    [
+     0.042,
+     0.34,
+     "#f1dd8e",
+     3
+    ],
+    [
+     0.182,
+     0.348,
+     "#f1dd8e",
+     2
+    ],
+    [
+     0.359,
+     0.659,
+     "#f0e7b6",
+     -0.9
+    ],
+    [
+     0.525,
+     0.532,
+     "#f49a55",
+     1
+    ],
+    [
+     0.167,
+     0.562,
+     "#f0e7b6",
+     3
+    ],
+    [
+     0.206,
+     0.264,
+     "#f1dd8e",
+     0.9
+    ],
+    [
+     0.07,
+     0.042,
+     "#f1dd8e",
+     0.2
+    ],
+    [
+     0.37,
+     0.534,
+     "#f0e7b6",
+     0.1
+    ],
+    [
+     0.682,
+     0.47,
+     "#f49a55",
+     -0.4
+    ],
+    [
+     0.189,
+     0.442,
+     "#f0e7b6",
+     2
+    ],
+    [
+     0.466,
+     0.722,
+     "#f7e06a",
+     -2
+    ],
+    [
+     0.492,
+     0.722,
+     "#f7e06a",
+     -2
+    ],
+    [
+     0.344,
+     0.397,
+     "#f0e7b6",
+     -0.3
+    ],
+    [
+     0.784,
+     0.341,
+     "#f49a55",
+     -1
+    ],
+    [
+     0.448,
+     0.413,
+     "#f0e7b6",
+     -0.9
+    ],
+    [
+     0.631,
+     0.774,
+     "#f7e06a",
+     -0.2
+    ],
+    [
+     0.657,
+     0.774,
+     "#f7e06a",
+     -0.2
+    ],
+    [
+     0.27,
+     0.34,
+     "#f0e7b6",
+     0.0
+    ],
+    [
+     0.575,
+     0.655,
+     "#f7e06a",
+     -1
+    ],
+    [
+     0.47,
+     0.342,
+     "#f0e7b6",
+     -0.9
+    ],
+    [
+     0.601,
+     0.655,
+     "#f7e06a",
+     -1
+    ],
+    [
+     0.704,
+     0.675,
+     "#f7e06a",
+     2
+    ],
+    [
+     0.374,
+     0.288,
+     "#f0e7b6",
+     -0.1
+    ],
+    [
+     0.73,
+     0.675,
+     "#f7e06a",
+     2
+    ],
+    [
+     0.61,
+     0.277,
+     "#f0e7b6",
+     -0.9
+    ],
+    [
+     0.436,
+     0.603,
+     "#f7e06a",
+     3
+    ],
+    [
+     0.462,
+     0.603,
+     "#f7e06a",
+     3
+    ],
+    [
+     0.52,
+     0.24,
+     "#f0e7b6",
+     2
+    ],
+    [
+     0.625,
+     0.54,
+     "#f7e06a",
+     -1
+    ],
+    [
+     0.338,
+     0.221,
+     "#f0e7b6",
+     -0.8
+    ],
+    [
+     0.651,
+     0.54,
+     "#f7e06a",
+     -1
+    ],
+    [
+     0.768,
+     0.576,
+     "#f7e06a",
+     1.0
+    ],
+    [
+     0.44,
+     0.165,
+     "#f0e7b6",
+     -0.2
+    ],
+    [
+     0.794,
+     0.576,
+     "#f7e06a",
+     1.0
+    ],
+    [
+     0.655,
+     0.141,
+     "#f0e7b6",
+     2
+    ],
+    [
+     0.48,
+     0.484,
+     "#f7e06a",
+     2
+    ],
+    [
+     0.506,
+     0.484,
+     "#f7e06a",
+     2
+    ],
+    [
+     0.557,
+     0.114,
+     "#f0e7b6",
+     0.7
+    ],
+    [
+     0.754,
+     0.475,
+     "#f7e06a",
+     1
+    ],
+    [
+     0.316,
+     0.898,
+     "#f0e7b6",
+     -0.8
+    ],
+    [
+     0.78,
+     0.475,
+     "#f7e06a",
+     1
+    ],
+    [
+     0.589,
+     0.374,
+     "#f7e06a",
+     -2
+    ],
+    [
+     0.441,
+     0.933,
+     "#f0e7b6",
+     -2
+    ],
+    [
+     0.615,
+     0.374,
+     "#f7e06a",
+     -2
+    ],
+    [
+     0.566,
+     0.975,
+     "#f0e7b6",
+     -2
+    ],
+    [
+     0.753,
+     0.85,
+     "#f7e06a",
+     -3
+    ],
+    [
+     0.779,
+     0.85,
+     "#f7e06a",
+     -3
+    ],
+    [
+     0.685,
+     0.978,
+     "#f0e7b6",
+     -0.6
+    ],
+    [
+     0.065,
+     0.266,
+     "#f7e06a",
+     1
+    ],
+    [
+     0.626,
+     0.872,
+     "#f0e7b6",
+     2
+    ],
+    [
+     0.091,
+     0.266,
+     "#f7e06a",
+     1
+    ]
+   ],
+   "note": 0.0765,
+   "curl": 0.01,
+   "tags": [],
+   "desc": "50 paper notes; the bright yellow ones are 10 cm wide and drawn as two squares",
+   "source": "fit",
+   "written": [
+    "#f1dd8e"
+   ]
+  },
+  {
+   "id": "notes_right",
+   "kind": "note_grid",
+   "name": "Sticky notes, desk wall",
+   "pos": [
+    -1.3333,
+    1.044,
+    -1.8353
+   ],
+   "yaw_deg": -1.8,
+   "size": [
+    0.531,
+    0.9,
+    0.003
+   ],
+   "sigma": {
+    "pos": 0.005
+   },
+   "notes": [
+    [
+     0.274,
+     0.858,
+     "#f0e7b6",
+     -0.4
+    ],
+    [
+     0.355,
+     0.448,
+     "#f1dd8e",
+     -0.3
+    ],
+    [
+     0.294,
+     0.384,
+     "#f1dd8e",
+     -0.9
+    ],
+    [
+     0.362,
+     0.764,
+     "#f0e7b6",
+     -1
+    ],
+    [
+     0.117,
+     0.554,
+     "#f49a55",
+     0.7
+    ],
+    [
+     0.429,
+     0.669,
+     "#f0e7b6",
+     -1
+    ],
+    [
+     0.391,
+     0.384,
+     "#f1dd8e",
+     1
+    ],
+    [
+     0.325,
+     0.311,
+     "#f1dd8e",
+     0.0
+    ],
+    [
+     0.489,
+     0.569,
+     "#f0e7b6",
+     -0.7
+    ],
+    [
+     0.039,
+     0.37,
+     "#f49a55",
+     -1
+    ],
+    [
+     0.468,
+     0.424,
+     "#f0e7b6",
+     0.3
+    ],
+    [
+     0.268,
+     0.246,
+     "#f1dd8e",
+     -3
+    ],
+    [
+     0.116,
+     0.695,
+     "#f7e06a",
+     -0.9
+    ],
+    [
+     0.439,
+     0.298,
+     "#f0e7b6",
+     -0.9
+    ],
+    [
+     0.153,
+     0.171,
+     "#f49a55",
+     -1
+    ],
+    [
+     0.357,
+     0.175,
+     "#f0e7b6",
+     -1
+    ],
+    [
+     0.142,
+     0.695,
+     "#f7e06a",
+     -0.9
+    ],
+    [
+     0.043,
+     0.623,
+     "#f7e06a",
+     -0.1
+    ],
+    [
+     0.309,
+     0.042,
+     "#f0e7b6",
+     0.1
+    ],
+    [
+     0.069,
+     0.623,
+     "#f7e06a",
+     -0.1
+    ],
+    [
+     0.19,
+     0.582,
+     "#f7e06a",
+     -1
+    ],
+    [
+     0.216,
+     0.582,
+     "#f7e06a",
+     -1
+    ],
+    [
+     0.038,
+     0.493,
+     "#f7e06a",
+     -0.9
+    ],
+    [
+     0.064,
+     0.493,
+     "#f7e06a",
+     -0.9
+    ],
+    [
+     0.247,
+     0.477,
+     "#f7e06a",
+     -0.8
+    ],
+    [
+     0.273,
+     0.477,
+     "#f7e06a",
+     -0.8
+    ],
+    [
+     0.128,
+     0.406,
+     "#f7e06a",
+     -1
+    ],
+    [
+     0.154,
+     0.406,
+     "#f7e06a",
+     -1
+    ],
+    [
+     0.073,
+     0.262,
+     "#f7e06a",
+     -0.2
+    ],
+    [
+     0.099,
+     0.262,
+     "#f7e06a",
+     -0.2
+    ]
+   ],
+   "note": 0.0765,
+   "curl": 0.01,
+   "tags": [],
+   "desc": "23 paper notes; the bright yellow ones are 10 cm wide and drawn as two squares",
+   "source": "fit",
+   "written": [
+    "#f1dd8e"
+   ]
+  },
+  {
+   "id": "notes_screen",
+   "kind": "note_grid",
+   "name": "Sticky notes above the screen",
+   "pos": [
+    -0.5662,
+    1.254,
+    -1.8105
+   ],
+   "yaw_deg": -1.8,
+   "size": [
+    0.218,
+    0.172,
+    0.003
+   ],
+   "sigma": {
+    "pos": 0.005
+   },
+   "notes": [
+    [
+     0.042,
+     0.043,
+     "#f1dd8e",
+     -1
+    ],
+    [
+     0.12,
+     0.042,
+     "#f1dd8e",
+     1
+    ],
+    [
+     0.176,
+     0.13,
+     "#f1dd8e",
+     -3
+    ]
+   ],
+   "note": 0.0765,
+   "curl": 0.01,
+   "tags": [
+    "text"
+   ],
+   "desc": "3 paper notes; the bright yellow ones are 10 cm wide and drawn as two squares",
+   "source": "fit",
+   "written": [
+    "#f1dd8e"
+   ]
+  },
+  {
+   "id": "beam_lights",
+   "kind": "string_lights",
+   "name": "Fairy lights along the beam, off",
+   "pos": [
+    0.224,
+    2.6734,
+    -1.7365
+   ],
+   "points": [
+    [
+     -1.0534,
+     2.675,
+     -1.7777
+    ],
+    [
+     -0.8908,
+     2.6652,
+     -1.7725
+    ],
+    [
+     -0.7282,
+     2.7046,
+     -1.7672
+    ],
+    [
+     -0.5705,
+     2.675,
+     -1.7621
+    ],
+    [
+     -0.4129,
+     2.6947,
+     -1.757
+    ],
+    [
+     -0.2552,
+     2.6627,
+     -1.752
+    ],
+    [
+     -0.0975,
+     2.6799,
+     -1.7469
+    ],
+    [
+     0.0602,
+     2.6454,
+     -1.7418
+    ],
+    [
+     0.2179,
+     2.6602,
+     -1.7367
+    ],
+    [
+     0.3805,
+     2.6479,
+     -1.7314
+    ],
+    [
+     0.5431,
+     2.6849,
+     -1.7262
+    ],
+    [
+     0.7057,
+     2.6553,
+     -1.7209
+    ],
+    [
+     0.8683,
+     2.675,
+     -1.7157
+    ],
+    [
+     1.0309,
+     2.6627,
+     -1.7104
+    ],
+    [
+     1.1935,
+     2.6997,
+     -1.7052
+    ],
+    [
+     1.3364,
+     2.6701,
+     -1.7005
+    ],
+    [
+     1.4793,
+     2.6898,
+     -1.6959
+    ]
+   ],
+   "spacing": 0.16,
+   "mat": {
+    "kind": "plastic",
+    "color": "#a89f8f",
+    "rough": 0.5
+   },
+   "movable": true,
+   "source": "fit",
+   "sigma": {
+    "pos": 0.03
+   },
+   "note": "switched off in every photo; held by paper tape",
+   "wire_r": 0.0017,
+   "tapes": 11
+  },
+  {
+   "id": "beam_strand_0",
+   "kind": "cable",
+   "name": "Thin light strand 0, off",
+   "pos": [
+    -1.0779,
+    2.037,
+    -1.8045
+   ],
+   "points": [
+    [
+     -1.0895,
+     2.6,
+     -1.7789
+    ],
+    [
+     -1.0875,
+     2.485,
+     -1.7768
+    ],
+    [
+     -1.0821,
+     2.4,
+     -1.8227
+    ],
+    [
+     -1.0701,
+     1.7,
+     -1.8223
+    ],
+    [
+     -1.0601,
+     1.0,
+     -1.822
+    ]
+   ],
+   "r": 0.0008,
+   "mat": {
+    "kind": "plastic",
+    "color": "#a99d8a",
+    "rough": 0.5
+   },
+   "movable": true,
+   "source": "fit",
+   "sigma": {
+    "pos": 0.03
+   },
+   "note": "clear wire with tiny bulbs, off; hangs from the string along the beam"
+  },
+  {
+   "id": "beam_strand_1",
+   "kind": "cable",
+   "name": "Thin light strand 1, off",
+   "pos": [
+    -1.1044,
+    1.975,
+    -1.8122
+   ],
+   "points": [
+    [
+     -1.0534,
+     2.675,
+     -1.7777
+    ],
+    [
+     -1.1415,
+     2.485,
+     -1.7786
+    ],
+    [
+     -1.14,
+     2.4,
+     -1.8246
+    ],
+    [
+     -1.1001,
+     2.22,
+     -1.8233
+    ],
+    [
+     -1.17,
+     1.95,
+     -1.8255
+    ],
+    [
+     -1.0701,
+     1.67,
+     -1.8223
+    ],
+    [
+     -1.0201,
+     1.36,
+     -1.8207
+    ],
+    [
+     -1.14,
+     1.04,
+     -1.8246
+    ]
+   ],
+   "r": 0.0008,
+   "mat": {
+    "kind": "plastic",
+    "color": "#cdc2ae",
+    "rough": 0.4
+   },
+   "movable": true,
+   "source": "fit",
+   "sigma": {
+    "pos": 0.03
+   },
+   "note": "clear wire with tiny bulbs, off; hangs from the string along the beam"
+  },
+  {
+   "id": "beam_strand_2",
+   "kind": "cable",
+   "name": "Thin light strand 2, off",
+   "pos": [
+    -0.7352,
+    1.8549,
+    -1.8002
+   ],
+   "points": [
+    [
+     -0.7282,
+     2.7046,
+     -1.7672
+    ],
+    [
+     -0.7717,
+     2.485,
+     -1.7666
+    ],
+    [
+     -0.7702,
+     2.4,
+     -1.8126
+    ],
+    [
+     -0.7702,
+     2.05,
+     -1.8126
+    ],
+    [
+     -0.7153,
+     1.7,
+     -1.8108
+    ],
+    [
+     -0.7602,
+     1.45,
+     -1.8123
+    ],
+    [
+     -0.7552,
+     1.1,
+     -1.8121
+    ],
+    [
+     -0.6103,
+     0.95,
+     -1.8074
+    ]
+   ],
+   "r": 0.0008,
+   "mat": {
+    "kind": "plastic",
+    "color": "#cdc2ae",
+    "rough": 0.4
+   },
+   "movable": true,
+   "source": "fit",
+   "sigma": {
+    "pos": 0.03
+   },
+   "note": "clear wire with tiny bulbs, off; hangs from the string along the beam"
+  },
+  {
+   "id": "beam_strand_3",
+   "kind": "cable",
+   "name": "Thin light strand 3, off",
+   "pos": [
+    -0.3397,
+    1.9562,
+    -1.7874
+   ],
+   "points": [
+    [
+     -0.4129,
+     2.6947,
+     -1.757
+    ],
+    [
+     -0.4019,
+     2.485,
+     -1.7547
+    ],
+    [
+     -0.4004,
+     2.42,
+     -1.8007
+    ],
+    [
+     -0.3205,
+     2.12,
+     -1.7981
+    ],
+    [
+     -0.3704,
+     1.85,
+     -1.7997
+    ],
+    [
+     -0.2605,
+     1.56,
+     -1.7961
+    ],
+    [
+     -0.2705,
+     1.3,
+     -1.7965
+    ],
+    [
+     -0.2805,
+     1.22,
+     -1.7968
+    ]
+   ],
+   "r": 0.0008,
+   "mat": {
+    "kind": "plastic",
+    "color": "#cdc2ae",
+    "rough": 0.4
+   },
+   "movable": true,
+   "source": "fit",
+   "sigma": {
+    "pos": 0.03
+   },
+   "note": "clear wire with tiny bulbs, off; hangs from the string along the beam"
+  },
+  {
+   "id": "beam_strand_4",
+   "kind": "cable",
+   "name": "Thin light strand 4, off",
+   "pos": [
+    -0.0797,
+    1.9978,
+    -1.7774
+   ],
+   "points": [
+    [
+     -0.0975,
+     2.6799,
+     -1.7469
+    ],
+    [
+     -0.0821,
+     2.485,
+     -1.7444
+    ],
+    [
+     -0.0806,
+     2.4,
+     -1.7903
+    ],
+    [
+     -0.0506,
+     2.05,
+     -1.7894
+    ],
+    [
+     -0.0606,
+     1.7,
+     -1.7897
+    ],
+    [
+     -0.1056,
+     1.45,
+     -1.7911
+    ],
+    [
+     -0.0806,
+     1.22,
+     -1.7903
+    ]
+   ],
+   "r": 0.0008,
+   "mat": {
+    "kind": "plastic",
+    "color": "#cdc2ae",
+    "rough": 0.4
+   },
+   "movable": true,
+   "source": "fit",
+   "sigma": {
+    "pos": 0.03
+   },
+   "note": "clear wire with tiny bulbs, off; hangs from the string along the beam"
+  },
+  {
+   "id": "beam_strand_5",
+   "kind": "cable",
+   "name": "Thin light strand 5, off",
+   "pos": [
+    0.2017,
+    2.0393,
+    -1.7684
+   ],
+   "points": [
+    [
+     0.2179,
+     2.6602,
+     -1.7367
+    ],
+    [
+     0.1978,
+     2.485,
+     -1.7353
+    ],
+    [
+     0.1993,
+     2.4,
+     -1.7813
+    ],
+    [
+     0.1993,
+     2.0,
+     -1.7813
+    ],
+    [
+     0.1893,
+     1.78,
+     -1.7816
+    ],
+    [
+     0.2193,
+     1.55,
+     -1.7807
+    ],
+    [
+     0.1893,
+     1.4,
+     -1.7816
+    ]
+   ],
+   "r": 0.0008,
+   "mat": {
+    "kind": "plastic",
+    "color": "#cdc2ae",
+    "rough": 0.4
+   },
+   "movable": true,
+   "source": "fit",
+   "sigma": {
+    "pos": 0.03
+   },
+   "note": "clear wire with tiny bulbs, off; hangs from the string along the beam"
+  },
+  {
+   "id": "beam_strand_6",
+   "kind": "cable",
+   "name": "Thin light strand 6, off",
+   "pos": [
+    0.5095,
+    2.12,
+    -1.7563
+   ],
+   "points": [
+    [
+     0.5431,
+     2.6849,
+     -1.7262
+    ],
+    [
+     0.4976,
+     2.485,
+     -1.7256
+    ],
+    [
+     0.4991,
+     2.4,
+     -1.7716
+    ],
+    [
+     0.4791,
+     1.95,
+     -1.7723
+    ],
+    [
+     0.5091,
+     1.65,
+     -1.7713
+    ],
+    [
+     0.5291,
+     1.55,
+     -1.7706
+    ]
+   ],
+   "r": 0.0008,
+   "mat": {
+    "kind": "plastic",
+    "color": "#cdc2ae",
+    "rough": 0.4
+   },
+   "movable": true,
+   "source": "fit",
+   "sigma": {
+    "pos": 0.03
+   },
+   "note": "clear wire with tiny bulbs, off; hangs from the string along the beam"
+  },
+  {
+   "id": "beam_strand_7",
+   "kind": "cable",
+   "name": "Thin light strand 7, off",
+   "pos": [
+    0.8587,
+    1.86,
+    -1.7488
+   ],
+   "points": [
+    [
+     0.8683,
+     2.675,
+     -1.7157
+    ],
+    [
+     0.8474,
+     2.485,
+     -1.7143
+    ],
+    [
+     0.8489,
+     2.4,
+     -1.7603
+    ],
+    [
+     0.8589,
+     2.0,
+     -1.76
+    ],
+    [
+     0.769,
+     1.78,
+     -1.7629
+    ],
+    [
+     0.9089,
+     1.36,
+     -1.7584
+    ],
+    [
+     0.8489,
+     1.18,
+     -1.7603
+    ],
+    [
+     0.9189,
+     1.0,
+     -1.7581
+    ]
+   ],
+   "r": 0.0008,
+   "mat": {
+    "kind": "plastic",
+    "color": "#cdc2ae",
+    "rough": 0.4
+   },
+   "movable": true,
+   "source": "fit",
+   "sigma": {
+    "pos": 0.03
+   },
+   "note": "clear wire with tiny bulbs, off; hangs from the string along the beam"
+  },
+  {
+   "id": "beam_strand_8",
+   "kind": "cable",
+   "name": "Thin light strand 8, off",
+   "pos": [
+    1.1764,
+    1.9007,
+    -1.7369
+   ],
+   "points": [
+    [
+     1.1935,
+     2.6997,
+     -1.7052
+    ],
+    [
+     1.2073,
+     2.485,
+     -1.7027
+    ],
+    [
+     1.2087,
+     2.4,
+     -1.7487
+    ],
+    [
+     1.1488,
+     2.05,
+     -1.7506
+    ],
+    [
+     1.1488,
+     1.55,
+     -1.7506
+    ],
+    [
+     1.1388,
+     1.2,
+     -1.751
+    ],
+    [
+     1.1888,
+     0.92,
+     -1.7493
+    ]
+   ],
+   "r": 0.0008,
+   "mat": {
+    "kind": "plastic",
+    "color": "#cdc2ae",
+    "rough": 0.4
+   },
+   "movable": true,
+   "source": "fit",
+   "sigma": {
+    "pos": 0.03
+   },
+   "note": "clear wire with tiny bulbs, off; hangs from the string along the beam"
+  },
+  {
+   "id": "beam_strand_9",
+   "kind": "cable",
+   "name": "Thin light strand 9, off",
+   "pos": [
+    1.4835,
+    1.9741,
+    -1.7248
+   ],
+   "points": [
+    [
+     1.4793,
+     2.6898,
+     -1.6959
+    ],
+    [
+     1.4871,
+     2.485,
+     -1.6937
+    ],
+    [
+     1.4886,
+     2.4,
+     -1.7397
+    ],
+    [
+     1.4686,
+     1.95,
+     -1.7403
+    ],
+    [
+     1.5186,
+     1.4,
+     -1.7387
+    ],
+    [
+     1.4586,
+     0.92,
+     -1.7406
+    ]
+   ],
+   "r": 0.0008,
+   "mat": {
+    "kind": "plastic",
+    "color": "#cdc2ae",
+    "rough": 0.4
+   },
+   "movable": true,
+   "source": "fit",
+   "sigma": {
+    "pos": 0.03
+   },
+   "note": "clear wire with tiny bulbs, off; hangs from the string along the beam"
+  },
+  {
+   "id": "cutter",
+   "kind": "clutter",
+   "name": "Blue cutter",
+   "on": "desk",
+   "pos": [
+    -0.4416,
+    0.7707,
+    -1.2619
+   ],
+   "yaw_deg": -6,
+   "size": [
+    0.026,
+    0.013,
+    0.15
+   ],
+   "shape": "box",
+   "proxy": "box",
+   "mat": {
+    "kind": "plastic",
+    "color": "#1f5fb8",
+    "rough": 0.35
+   },
+   "mat2": {
+    "kind": "plastic",
+    "color": "#17181b",
+    "rough": 0.35
+   },
+   "movable": true,
+   "tidy": "remove",
+   "source": "user",
+   "sigma": {
+    "pos": 0.02
+   },
+   "sessions": {
+    "B": {
+     "pos": [
+      0.0355,
+      0.7707,
+      -1.5529
+     ],
+     "yaw_deg": 72
+    }
+   }
+  },
+  {
+   "id": "spray_bottle",
+   "kind": "clutter",
+   "name": "White spray bottle",
+   "on": "desk",
+   "pos": [
+    -0.429,
+    0.7707,
+    -1.4515
+   ],
+   "yaw_deg": 0,
+   "size": [
+    0.034,
+    0.135,
+    0.034
+   ],
+   "proxy": "bottle",
+   "mat": {
+    "kind": "plastic",
+    "color": "#f0eeea",
+    "rough": 0.35
+   },
+   "mat2": {
+    "kind": "plastic",
+    "color": "#f4f3f0",
+    "rough": 0.35
+   },
+   "movable": true,
+   "tidy": "remove",
+   "source": "user",
+   "sigma": {
+    "pos": 0.02
+   },
+   "sessions": {
+    "B": {
+     "absent": true
+    }
+   }
+  },
+  {
+   "id": "spring_cord",
+   "kind": "clutter",
+   "name": "Coiled black cord",
+   "on": "desk",
+   "pos": [
+    -0.5033,
+    0.7707,
+    -1.4696
+   ],
+   "yaw_deg": 10,
+   "size": [
+    0.13,
+    0.012,
+    0.11
+   ],
+   "proxy": "coil",
+   "mat": {
+    "kind": "plastic",
+    "color": "#141416",
+    "rough": 0.35
+   },
+   "movable": true,
+   "tidy": "remove",
+   "source": "user",
+   "sigma": {
+    "pos": 0.02
+   },
+   "sessions": {
+    "B": {
+     "pos": [
+      -0.5521,
+      0.7707,
+      -1.5016
+     ],
+     "yaw_deg": 10
+    }
+   }
+  },
+  {
+   "id": "lanyard",
+   "kind": "clutter",
+   "name": "Dark blue lanyard",
+   "on": "desk",
+   "pos": [
+    -0.2109,
+    0.7707,
+    -1.6479
+   ],
+   "yaw_deg": 30,
+   "size": [
+    0.12,
+    0.022,
+    0.12
+   ],
+   "proxy": "coil",
+   "mat": {
+    "kind": "fabric",
+    "color": "#1c2b6e",
+    "thread_mm": 0.8
+   },
+   "seed": 7,
+   "movable": true,
+   "tidy": "remove",
+   "source": "user",
+   "sigma": {
+    "pos": 0.02
+   },
+   "sessions": {
+    "B": {
+     "pos": [
+      -0.3119,
+      0.7707,
+      -1.5019
+     ],
+     "yaw_deg": 30
+    }
+   }
+  },
+  {
+   "id": "clipper",
+   "kind": "clutter",
+   "name": "Nail clipper",
+   "on": "desk",
+   "pos": [
+    0.1525,
+    0.7707,
+    -1.353
+   ],
+   "yaw_deg": 24,
+   "size": [
+    0.016,
+    0.011,
+    0.08
+   ],
+   "proxy": "box",
+   "mat": {
+    "kind": "plastic",
+    "color": "#2f9079",
+    "rough": 0.35
+   },
+   "mat2": {
+    "kind": "metal",
+    "color": "#b9b9ba"
+   },
+   "movable": true,
+   "tidy": "remove",
+   "source": "user",
+   "sigma": {
+    "pos": 0.02
+   },
+   "sessions": {
+    "B": {
+     "pos": [
+      -0.4468,
+      0.7707,
+      -1.2571
+     ],
+     "yaw_deg": -6
+    }
+   }
+  },
+  {
+   "id": "gel_bottle",
+   "kind": "clutter",
+   "name": "Small clear bottle, green cap",
+   "on": "desk",
+   "pos": [
+    -0.0241,
+    0.7932,
+    -1.5653
+   ],
+   "yaw_deg": -20,
+   "size": [
+    0.045,
+    0.115,
+    0.045
+   ],
+   "proxy": "bottle",
+   "mat": {
+    "kind": "plastic",
+    "color": "#dfeae4",
+    "rough": 0.12
+   },
+   "mat2": {
+    "kind": "plastic",
+    "color": "#35a35a",
+    "rough": 0.35
+   },
+   "roll_deg": 90,
+   "movable": true,
+   "tidy": "remove",
+   "source": "user",
+   "sigma": {
+    "pos": 0.02
+   },
+   "sessions": {
+    "B": {
+     "absent": true
+    }
+   }
+  },
+  {
+   "id": "sheet_white",
+   "kind": "clutter",
+   "name": "White sheet",
+   "on": "desk",
+   "pos": [
+    -0.2551,
+    0.8007,
+    -1.5446
+   ],
+   "yaw_deg": -24,
+   "size": [
+    0.12,
+    0.003,
+    0.15
+   ],
+   "proxy": "papers",
+   "mat": {
+    "kind": "paper",
+    "color": "#eceae6"
+   },
+   "movable": true,
+   "tidy": "remove",
+   "source": "user",
+   "sigma": {
+    "pos": 0.02
+   },
+   "sessions": {
+    "B": {
+     "absent": true
+    }
+   }
+  },
+  {
+   "id": "eraser_blue",
+   "kind": "clutter",
+   "name": "Light blue case",
+   "on": "desk",
+   "pos": [
+    0.0808,
+    0.7707,
+    -1.5611
+   ],
+   "yaw_deg": -22,
+   "size": [
+    0.028,
+    0.014,
+    0.07
+   ],
+   "proxy": "box",
+   "mat": {
+    "kind": "plastic",
+    "color": "#4794c4",
+    "rough": 0.35
+   },
+   "mat2": {
+    "kind": "plastic",
+    "color": "#dfe8ee",
+    "rough": 0.35
+   },
+   "movable": true,
+   "tidy": "remove",
+   "source": "user",
+   "sigma": {
+    "pos": 0.02
+   },
+   "sessions": {
+    "B": {
+     "absent": true
+    }
+   }
+  },
+  {
+   "id": "clock",
+   "kind": "clutter",
+   "name": "Small alarm clock",
+   "on": "side_table",
+   "pos": [
+    -1.341,
+    0.7521,
+    -1.3868
+   ],
+   "yaw_deg": 75,
+   "size": [
+    0.085,
+    0.115,
+    0.05
+   ],
+   "proxy": "clock",
+   "mat": {
+    "kind": "metal",
+    "color": "#7a5a48",
+    "rough": 0.3
+   },
+   "movable": true,
+   "tidy": "remove",
+   "source": "user",
+   "sigma": {
+    "pos": 0.02
+   }
+  },
+  {
+   "id": "note_pile",
+   "kind": "clutter",
+   "name": "Pile of loose sticky notes",
+   "on": "side_table",
+   "pos": [
+    -1.5225,
+    0.7521,
+    -1.6528
+   ],
+   "yaw_deg": 120,
+   "size": [
+    0.085,
+    0.014,
+    0.08
+   ],
+   "proxy": "papers",
+   "mat": {
+    "kind": "paper",
+    "color": "#eedf8a"
+   },
+   "movable": true,
+   "tidy": "remove",
+   "source": "user",
+   "sigma": {
+    "pos": 0.02
+   }
+  },
+  {
+   "id": "tube_orange",
+   "kind": "clutter",
+   "name": "Orange tube",
+   "on": "side_table",
+   "pos": [
+    -1.5035,
+    0.7521,
+    -1.0018
+   ],
+   "yaw_deg": 70,
+   "size": [
+    0.055,
+    0.16,
+    0.036
+   ],
+   "proxy": "tube",
+   "mat": {
+    "kind": "plastic",
+    "color": "#e58a35",
+    "rough": 0.35
+   },
+   "mat2": {
+    "kind": "plastic",
+    "color": "#f1efe9",
+    "rough": 0.35
+   },
+   "movable": true,
+   "tidy": "remove",
+   "source": "user",
+   "sigma": {
+    "pos": 0.02
+   }
+  },
+  {
+   "id": "tube_white",
+   "kind": "clutter",
+   "name": "White tube",
+   "on": "side_table",
+   "pos": [
+    -1.5112,
+    0.7521,
+    -1.0721
+   ],
+   "yaw_deg": 100,
+   "size": [
+    0.05,
+    0.15,
+    0.034
+   ],
+   "proxy": "tube",
+   "mat": {
+    "kind": "plastic",
+    "color": "#efede8",
+    "rough": 0.35
+   },
+   "mat2": {
+    "kind": "plastic",
+    "color": "#efede8",
+    "rough": 0.35
+   },
+   "movable": true,
+   "tidy": "remove",
+   "source": "user",
+   "sigma": {
+    "pos": 0.02
+   }
+  },
+  {
+   "id": "cable_blue",
+   "kind": "cable",
+   "name": "Light blue cable",
+   "on": "desk",
+   "pos": [
+    -0.2252,
+    0.7745,
+    -1.5311
+   ],
+   "points": [
+    [
+     -0.4247,
+     0.7732,
+     -1.5565
+    ],
+    [
+     -0.4115,
+     0.7732,
+     -1.636
+    ],
+    [
+     -0.3304,
+     0.7772,
+     -1.6627
+    ],
+    [
+     -0.2413,
+     0.7732,
+     -1.6391
+    ],
+    [
+     -0.1621,
+     0.7772,
+     -1.6159
+    ],
+    [
+     -0.1438,
+     0.7732,
+     -1.5752
+    ],
+    [
+     -0.1745,
+     0.7762,
+     -1.5564
+    ],
+    [
+     -0.2011,
+     0.7732,
+     -1.5174
+    ],
+    [
+     -0.199,
+     0.7732,
+     -1.4473
+    ],
+    [
+     -0.167,
+     0.7732,
+     -1.3709
+    ],
+    [
+     -0.1418,
+     0.7732,
+     -1.3749
+    ],
+    [
+     -0.154,
+     0.7762,
+     -1.4455
+    ],
+    [
+     -0.1766,
+     0.7762,
+     -1.5064
+    ]
+   ],
+   "r": 0.0025,
+   "mat": {
+    "kind": "plastic",
+    "color": "#86bccb",
+    "rough": 0.45
+   },
+   "movable": true,
+   "tidy": "remove",
+   "source": "user",
+   "sigma": {
+    "pos": 0.02
+   },
+   "sessions": {
+    "B": {
+     "absent": true
+    }
+   }
+  },
+  {
+   "id": "cable_white_desk",
+   "kind": "cable",
+   "name": "White cable around the notebook",
+   "on": "desk",
+   "pos": [
+    -0.2237,
+    0.7735,
+    -1.4293
+   ],
+   "points": [
+    [
+     -0.3782,
+     0.7729,
+     -1.2223
+    ],
+    [
+     -0.3081,
+     0.7729,
+     -1.2235
+    ],
+    [
+     -0.237,
+     0.7729,
+     -1.2486
+    ],
+    [
+     -0.2092,
+     0.7729,
+     -1.3176
+    ],
+    [
+     -0.201,
+     0.7729,
+     -1.3973
+    ],
+    [
+     -0.1874,
+     0.7759,
+     -1.4868
+    ],
+    [
+     -0.1586,
+     0.7759,
+     -1.4557
+    ],
+    [
+     -0.17,
+     0.7729,
+     -1.5462
+    ],
+    [
+     -0.1801,
+     0.7729,
+     -1.6667
+    ],
+    [
+     -0.2077,
+     0.7729,
+     -1.7279
+    ]
+   ],
+   "r": 0.0022,
+   "mat": {
+    "kind": "plastic",
+    "color": "#e6e3dc",
+    "rough": 0.45
+   },
+   "movable": true,
+   "tidy": "remove",
+   "source": "user",
+   "sigma": {
+    "pos": 0.02
+   },
+   "sessions": {
+    "B": {
+     "absent": true
+    }
+   }
+  },
+  {
+   "id": "cable_screen",
+   "kind": "cable",
+   "name": "Black cable of the screen",
+   "on": "desk",
+   "pos": [
+    -0.4044,
+    0.822,
+    -1.7291
+   ],
+   "points": [
+    [
+     -0.5354,
+     0.9337,
+     -1.7911
+    ],
+    [
+     -0.4962,
+     0.8737,
+     -1.7695
+    ],
+    [
+     -0.4375,
+     0.8037,
+     -1.7371
+    ],
+    [
+     -0.3791,
+     0.7737,
+     -1.6947
+    ],
+    [
+     -0.3196,
+     0.7737,
+     -1.6823
+    ],
+    [
+     -0.2588,
+     0.7737,
+     -1.6999
+    ]
+   ],
+   "r": 0.003,
+   "mat": {
+    "kind": "plastic",
+    "color": "#17171a",
+    "rough": 0.45
+   },
+   "movable": true,
+   "tidy": "remove",
+   "source": "user",
+   "sigma": {
+    "pos": 0.02
+   }
+  },
+  {
+   "id": "pipe_stub",
+   "kind": "wall_plate",
+   "name": "Pipe end the light string hangs on",
+   "pos": [
+    -1.5842,
+    2.115,
+    -1.385
+   ],
+   "yaw_deg": 88.15,
+   "size": [
+    0.036,
+    0.036,
+    0.06
+   ],
+   "type": "stub",
+   "mat": {
+    "kind": "paint",
+    "color": "#8f8676",
+    "rough": 0.6
+   },
+   "source": "user",
+   "sigma": {
+    "pos": 0.02
+   }
+  },
+  {
+   "id": "suitcase",
+   "name": "Suitcase",
+   "kind": "suitcase",
+   "pos": [
+    0.292,
+    0,
+    1.02
+   ],
+   "yaw_deg": 180.3,
+   "size": [
+    0.745,
+    0.29,
+    0.51
+   ],
+   "open_deg": 5,
+   "wheels": "left",
+   "ribs": "dashes",
+   "lying": true,
+   "movable": true,
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.01,
+     0.01,
+     0.01
+    ],
+    "yaw_deg": 2
+   },
+   "evidence": {
+    "photos": [
+     "7280",
+     "7281",
+     "7282",
+     "7283",
+     "7293"
+    ],
+    "px": 1.8,
+    "worst": "outline",
+    "px_max": 12.1,
+    "notes": [
+     "two rounded shells fitted to straight pieces of the outline; the upper one lies 3 cm towards the wheels and 5 cm back, turned by 5 deg, which the builder has no option for"
+    ]
+   },
+   "mat": {
+    "kind": "plastic",
+    "color": "#335f6c",
+    "rough": 0.42
+   },
+   "inside": {
+    "kind": "fabric",
+    "color": "#17171a"
+   },
+   "desc": "teal hard shell lying flat, not closed, front with the lock towards the room",
+   "lid_shift": [
+    -0.03,
+    0.045
+   ],
+   "lid_turn": -5
+  },
+  {
+   "id": "suitcase_clothes",
+   "name": "Dark clothes hanging out",
+   "kind": "blob",
+   "pos": [
+    0.27,
+    0.05,
+    0.715
+   ],
+   "yaw_deg": 178,
+   "size": [
+    0.26,
+    0.16,
+    0.13
+   ],
+   "wrinkle": 0.055,
+   "flat": 0.1,
+   "movable": true,
+   "source": "fit",
+   "tidy": "remove",
+   "tags": [
+    "laundry"
+   ],
+   "evidence": {
+    "photos": [
+     "7283",
+     "7293"
+    ]
+   },
+   "mat": {
+    "kind": "fabric",
+    "color": "#0c0c0e",
+    "thread_mm": 1.2,
+    "sheen": 0.05
+   }
+  },
+  {
+   "id": "mattress",
+   "name": "Floor mattress",
+   "kind": "mattress",
+   "pos": [
+    1.695,
+    0,
+    -0.695
+   ],
+   "yaw_deg": -4.5,
+   "size": [
+    0.95,
+    0.055,
+    1.905
+   ],
+   "radius": 0.045,
+   "wrinkle": 0.014,
+   "movable": true,
+   "source": "fit",
+   "tags": [
+    "unmade_bed"
+   ],
+   "sigma": {
+    "pos": 0.02,
+    "size": [
+     0.03,
+     0.015,
+     0.03
+    ],
+    "yaw_deg": 1
+   },
+   "evidence": {
+    "photos": [
+     "7281",
+     "7283",
+     "7284",
+     "7290"
+    ],
+    "px": 3.3,
+    "worst": "outline",
+    "px_max": 19.1,
+    "notes": [
+     "thin: 3.5 cm at the foot, up to 7 cm near the pillows (depth maps); its long side bulges 2 to 3 cm in the middle"
+    ]
+   },
+   "mat": {
+    "kind": "fabric_check",
+    "bands": [
+     [
+      "#15181c",
+      1.3
+     ],
+     [
+      "#2c5296",
+      1.25
+     ],
+     [
+      "#e9e3d8",
+      1.25
+     ]
+    ],
+    "check_m": 0.0098,
+    "wrinkle_mm": 7,
+    "crease_mm": 2.5
+   },
+   "desc": "blue, black and white check, 3.8 cm repeat (measured on the straight-down view)"
+  },
+  {
+   "id": "pillow_white",
+   "name": "Off-white pillow, upright",
+   "kind": "pillow",
+   "on": "mattress",
+   "pos": [
+    1.785,
+    0.14,
+    -1.585
+   ],
+   "yaw_deg": -2,
+   "size": [
+    0.42,
+    0.14,
+    0.38
+   ],
+   "stand_deg": 90,
+   "lean_deg": 9,
+   "sessions": {
+    "B": {
+     "pos": [
+      1.576,
+      0.1,
+      -1.42
+     ],
+     "yaw_deg": -12,
+     "stand_deg": 90,
+     "lean_deg": 30
+    }
+   },
+   "movable": true,
+   "source": "fit",
+   "tidy": "keep",
+   "sigma": {
+    "pos": 0.03
+   },
+   "evidence": {
+    "photos": [
+     "7281",
+     "7284",
+     "7292"
+    ],
+    "notes": [
+     "fitted by eye on the outline; in session B the three lie heaped, good to about 5 cm"
+    ]
+   },
+   "mat": {
+    "kind": "stripes",
+    "bands": [
+     [
+      "#cfc6b4",
+      3
+     ],
+     [
+      "#bdb3a0",
+      0.5
+     ]
+    ],
+    "unit_m": 0.01,
+    "along": "u"
+   }
+  },
+  {
+   "id": "pillow_striped",
+   "name": "Striped pillow, upright",
+   "kind": "pillow",
+   "on": "mattress",
+   "pos": [
+    1.96,
+    0.195,
+    -1.505
+   ],
+   "yaw_deg": 1,
+   "size": [
+    0.41,
+    0.11,
+    0.37
+   ],
+   "stand_deg": 90,
+   "lean_deg": 14,
+   "seed": 3.0,
+   "sessions": {
+    "B": {
+     "pos": [
+      1.8,
+      0.055,
+      -1.35
+     ],
+     "yaw_deg": -10,
+     "stand_deg": 90,
+     "lean_deg": 38
+    }
+   },
+   "movable": true,
+   "source": "fit",
+   "sigma": {
+    "pos": 0.03
+   },
+   "evidence": {
+    "photos": [
+     "7284",
+     "7290",
+     "7292"
+    ],
+    "notes": [
+     "fitted by eye on the outline; in session B the three lie heaped, good to about 5 cm"
+    ]
+   },
+   "mat": {
+    "kind": "stripes",
+    "bands": [
+     [
+      "#4f4c4e",
+      2.6
+     ],
+     [
+      "#c8bdaa",
+      0.4
+     ],
+     [
+      "#4f4c4e",
+      0.4
+     ],
+     [
+      "#c8bdaa",
+      0.4
+     ],
+     [
+      "#90605e",
+      2.4
+     ],
+     [
+      "#c8bdaa",
+      0.4
+     ],
+     [
+      "#90605e",
+      0.4
+     ],
+     [
+      "#c8bdaa",
+      0.4
+     ]
+    ],
+    "unit_m": 0.01,
+    "along": "v"
+   },
+   "desc": "grey, dusty pink and cream stripes"
+  },
+  {
+   "id": "pillow_floral",
+   "name": "Pillow under a flowered cloth",
+   "kind": "pillow",
+   "on": "mattress",
+   "pos": [
+    1.75,
+    0.055,
+    -1.43
+   ],
+   "yaw_deg": -4,
+   "size": [
+    0.5,
+    0.12,
+    0.3
+   ],
+   "stand_deg": 0,
+   "lean_deg": 0,
+   "seed": 5.0,
+   "sessions": {
+    "B": {
+     "pos": [
+      1.8,
+      0.055,
+      -1.6
+     ],
+     "yaw_deg": -5,
+     "stand_deg": 90,
+     "lean_deg": 8
+    }
+   },
+   "movable": true,
+   "source": "fit",
+   "sigma": {
+    "pos": 0.03
+   },
+   "evidence": {
+    "photos": [
+     "7281",
+     "7284",
+     "7290",
+     "7292"
+    ],
+    "notes": [
+     "fitted by eye on the outline; in session B the three lie heaped, good to about 5 cm"
+    ]
+   },
+   "mat": {
+    "kind": "fabric",
+    "color": "#dcaaa8",
+    "thread_mm": 1.2,
+    "print": [
+     "#f0e4dc",
+     "#7a94a8",
+     "#b8545c"
+    ],
+    "print_m": 0.11,
+    "print_size": 0.24
+   },
+   "desc": "pink cotton with large pale flowers"
+  },
+  {
+   "id": "pillow_low",
+   "name": "Off-white pillow, flat",
+   "kind": "pillow",
+   "on": "mattress",
+   "pos": [
+    2.0,
+    0.055,
+    -1.35
+   ],
+   "yaw_deg": -10,
+   "size": [
+    0.36,
+    0.12,
+    0.28
+   ],
+   "seed": 7.0,
+   "movable": true,
+   "source": "fit",
+   "sigma": {
+    "pos": 0.04,
+    "size": [
+     0.1,
+     0.03,
+     0.1
+    ]
+   },
+   "stand_deg": 0,
+   "lean_deg": 0,
+   "sessions": {
+    "B": {
+     "pos": [
+      2.0,
+      0.055,
+      -1.6
+     ],
+     "yaw_deg": -2,
+     "stand_deg": 90,
+     "lean_deg": 8
+    }
+   },
+   "evidence": {
+    "photos": [
+     "7284",
+     "7292"
+    ],
+    "notes": [
+     "half under the blanket in session A; in B only a corner shows behind the other pillows"
+    ]
+   },
+   "mat": {
+    "kind": "fabric",
+    "color": "#d3ccbd",
+    "thread_mm": 1.6
+   }
+  },
+  {
+   "id": "laptop_2",
+   "name": "Second laptop",
+   "kind": "laptop",
+   "on": "mattress",
+   "pos": [
+    1.467,
+    0.055,
+    -0.695
+   ],
+   "yaw_deg": 76,
+   "size": [
+    0.36,
+    0.022,
+    0.265
+   ],
+   "open_deg": 0,
+   "movable": true,
+   "source": "fit",
+   "tidy": "remove",
+   "sigma": {
+    "pos": 0.01,
+    "size": [
+     0.03,
+     0.01,
+     0.01
+    ],
+    "yaw_deg": 3
+   },
+   "evidence": {
+    "photos": [
+     "7281",
+     "7284"
+    ],
+    "px": 0.3
+   },
+   "mat": {
+    "kind": "plastic",
+    "color": "#414143",
+    "rough": 0.45
+   },
+   "desc": "dark grey, closed, half under the blanket"
+  },
+  {
+   "id": "notebook",
+   "name": "Notebook",
+   "kind": "clutter",
+   "on": "floor_table",
+   "proxy": "book",
+   "pos": [
+    0.737,
+    0.25,
+    -0.463
+   ],
+   "yaw_deg": 7.5,
+   "size": [
+    0.174,
+    0.021,
+    0.223
+   ],
+   "movable": true,
+   "source": "fit",
+   "sigma": {
+    "pos": 0.005
+   },
+   "evidence": {
+    "photos": [
+     "7280",
+     "7281",
+     "7284"
+    ],
+    "px": 0.6
+   },
+   "mat": {
+    "kind": "fabric",
+    "color": "#8ba3bd",
+    "print": [
+     "#b9c8d8",
+     "#7490b0",
+     "#a7bad0"
+    ],
+    "print_m": 0.006,
+    "print_size": 0.48,
+    "thread_mm": 0.8,
+    "sheen": 0,
+    "rough": 0.5
+   },
+   "mat2": {
+    "kind": "paint",
+    "color": "#8397ad",
+    "rough": 0.5
+   }
+  },
+  {
+   "id": "headphones",
+   "name": "Headphones",
+   "kind": "clutter",
+   "on": "floor_table",
+   "proxy": "headphones",
+   "pos": [
+    0.742,
+    0.25,
+    -0.765
+   ],
+   "yaw_deg": 169,
+   "size": [
+    0.185,
+    0.098,
+    0.2
+   ],
+   "movable": true,
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01
+   },
+   "evidence": {
+    "photos": [
+     "7280",
+     "7281",
+     "7284"
+    ]
+   },
+   "mat": {
+    "kind": "plastic",
+    "color": "#0d0d10",
+    "rough": 0.38
+   },
+   "mat2": {
+    "kind": "leatherette",
+    "color": "#17171a"
+   }
+  },
+  {
+   "id": "mouse_pad",
+   "name": "Mouse pad",
+   "kind": "rug",
+   "on": "floor_table",
+   "pos": [
+    0.9,
+    0.25,
+    -0.815
+   ],
+   "yaw_deg": 8,
+   "size": [
+    0.19,
+    0.003,
+    0.27
+   ],
+   "movable": true,
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01
+   },
+   "evidence": {
+    "photos": [
+     "7280",
+     "7281",
+     "7284"
+    ]
+   },
+   "mat": {
+    "kind": "fabric",
+    "color": "#242428",
+    "thread_mm": 0.6
+   }
+  },
+  {
+   "id": "mouse",
+   "name": "Mouse",
+   "kind": "clutter",
+   "on": "floor_table",
+   "proxy": "mouse",
+   "pos": [
+    0.905,
+    0.253,
+    -0.775
+   ],
+   "yaw_deg": 103,
+   "size": [
+    0.066,
+    0.038,
+    0.122
+   ],
+   "movable": true,
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01
+   },
+   "evidence": {
+    "photos": [
+     "7280",
+     "7281",
+     "7284"
+    ]
+   },
+   "mat": {
+    "kind": "plastic",
+    "color": "#e9e6df",
+    "rough": 0.35
+   }
+  },
+  {
+   "id": "flask",
+   "name": "Steel flask",
+   "kind": "clutter",
+   "proxy": "flask",
+   "pos": [
+    0.356,
+    0,
+    -1.134
+   ],
+   "yaw_deg": -20,
+   "size": [
+    0.081,
+    0.311,
+    0.081
+   ],
+   "movable": true,
+   "source": "fit",
+   "tidy": "remove",
+   "sessions": {
+    "B": {
+     "pos": [
+      0.61,
+      0,
+      -1.192
+     ]
+    }
+   },
+   "sigma": {
+    "pos": 0.006,
+    "size": [
+     0.002,
+     0.004,
+     0.002
+    ]
+   },
+   "evidence": {
+    "photos": [
+     "7280",
+     "7281",
+     "7284",
+     "7285",
+     "7287",
+     "7288",
+     "7290"
+    ],
+    "px": 0.6,
+    "worst": "outline",
+    "px_max": 6.7
+   },
+   "mat": {
+    "kind": "metal",
+    "color": "#b4aca4",
+    "rough": 0.42
+   },
+   "mat2": {
+    "kind": "plastic",
+    "color": "#481f3b",
+    "rough": 0.32
+   }
+  },
+  {
+   "id": "bottle",
+   "name": "Amber bottle",
+   "kind": "clutter",
+   "proxy": "bottle",
+   "pos": [
+    0.692,
+    0,
+    -1.069
+   ],
+   "yaw_deg": 10,
+   "size": [
+    0.073,
+    0.303,
+    0.073
+   ],
+   "movable": true,
+   "source": "fit",
+   "tidy": "remove",
+   "sigma": {
+    "pos": 0.006
+   },
+   "evidence": {
+    "photos": [
+     "7280",
+     "7281",
+     "7284",
+     "7290"
+    ],
+    "px": 0.8,
+    "worst": "outline",
+    "px_max": 1.2
+   },
+   "mat": {
+    "kind": "glass",
+    "tint": "#c98a55"
+   },
+   "mat2": {
+    "kind": "plastic",
+    "color": "#5a2d1c",
+    "rough": 0.35
+   },
+   "label": null
+  },
+  {
+   "id": "mug_floor",
+   "name": "Pale mug",
+   "kind": "mug",
+   "pos": [
+    1.063,
+    0,
+    -0.783
+   ],
+   "yaw_deg": 140,
+   "size": [
+    0.096,
+    0.087,
+    0.096
+   ],
+   "movable": true,
+   "source": "fit",
+   "tidy": "remove",
+   "sessions": {
+    "B": {
+     "pos": [
+      1.147,
+      0,
+      -1.066
+     ]
+    }
+   },
+   "sigma": {
+    "pos": 0.01
+   },
+   "evidence": {
+    "photos": [
+     "7281",
+     "7290"
+    ],
+    "px": 0.6
+   },
+   "mat": {
+    "kind": "paint",
+    "color": "#cdd0c2",
+    "rough": 0.25
+   }
+  },
+  {
+   "id": "bowl_1",
+   "name": "Black bowl",
+   "kind": "clutter",
+   "proxy": "bowl",
+   "pos": [
+    0.506,
+    0,
+    -1.604
+   ],
+   "yaw_deg": 0,
+   "size": [
+    0.168,
+    0.076,
+    0.168
+   ],
+   "movable": true,
+   "source": "fit",
+   "tidy": "remove",
+   "sessions": {
+    "B": {
+     "absent": true
+    }
+   },
+   "sigma": {
+    "pos": 0.01
+   },
+   "evidence": {
+    "photos": [
+     "7280",
+     "7284"
+    ],
+    "px": 1.1
+   },
+   "mat": {
+    "kind": "plastic",
+    "color": "#121214",
+    "rough": 0.35
+   }
+  },
+  {
+   "id": "bowl_2",
+   "name": "Black bowl",
+   "kind": "clutter",
+   "proxy": "bowl",
+   "pos": [
+    0.79,
+    0,
+    -1.588
+   ],
+   "yaw_deg": 0,
+   "size": [
+    0.19,
+    0.066,
+    0.19
+   ],
+   "movable": true,
+   "source": "fit",
+   "tidy": "remove",
+   "sessions": {
+    "B": {
+     "absent": true
+    }
+   },
+   "sigma": {
+    "pos": 0.02
+   },
+   "evidence": {
+    "photos": [
+     "7281",
+     "7284"
+    ],
+    "px": 0.1
+   },
+   "mat": {
+    "kind": "plastic",
+    "color": "#141416",
+    "rough": 0.35
+   }
+  },
+  {
+   "id": "plastic_bag",
+   "name": "Knotted plastic bag",
+   "kind": "blob",
+   "pos": [
+    0.655,
+    0,
+    -1.34
+   ],
+   "yaw_deg": 40,
+   "size": [
+    0.21,
+    0.12,
+    0.17
+   ],
+   "wrinkle": 0.05,
+   "flat": 0.3,
+   "movable": true,
+   "source": "fit",
+   "tidy": "remove",
+   "sessions": {
+    "B": {
+     "absent": true
+    }
+   },
+   "sigma": {
+    "pos": 0.02
+   },
+   "evidence": {
+    "photos": [
+     "7280",
+     "7281",
+     "7284"
+    ],
+    "px": 0.8
+   },
+   "mat": {
+    "kind": "sheer",
+    "color": "#eeeae2",
+    "opacity": 0.62
+   }
+  },
+  {
+   "id": "wipes",
+   "name": "Pack of wipes",
+   "kind": "rounded_box",
+   "pos": [
+    0.815,
+    0,
+    -1.235
+   ],
+   "yaw_deg": -50,
+   "size": [
+    0.18,
+    0.045,
+    0.1
+   ],
+   "radius": 0.02,
+   "edge": 0.018,
+   "movable": true,
+   "source": "fit",
+   "tidy": "remove",
+   "sigma": {
+    "pos": 0.02
+   },
+   "evidence": {
+    "photos": [
+     "7284",
+     "7290"
+    ]
+   },
+   "mat": {
+    "kind": "plastic",
+    "color": "#dde5ea",
+    "rough": 0.35
+   }
+  },
+  {
+   "id": "tissue_pack",
+   "name": "Small white packet",
+   "kind": "rounded_box",
+   "pos": [
+    1.073,
+    0,
+    -1.016
+   ],
+   "yaw_deg": 28,
+   "size": [
+    0.135,
+    0.02,
+    0.06
+   ],
+   "radius": 0.012,
+   "edge": 0.008,
+   "movable": true,
+   "source": "fit",
+   "tidy": "remove",
+   "sessions": {
+    "B": {
+     "absent": true
+    }
+   },
+   "sigma": {
+    "pos": 0.01
+   },
+   "evidence": {
+    "photos": [
+     "7281"
+    ]
+   },
+   "mat": {
+    "kind": "plastic",
+    "color": "#e4dfd3",
+    "rough": 0.45
+   }
+  },
+  {
+   "id": "notebook_black",
+   "name": "Black notebook",
+   "kind": "clutter",
+   "proxy": "book",
+   "pos": [
+    1.1549,
+    0.0,
+    -0.9388
+   ],
+   "yaw_deg": 38,
+   "size": [
+    0.1,
+    0.014,
+    0.15
+   ],
+   "movable": true,
+   "source": "fit",
+   "tidy": "remove",
+   "sessions": {
+    "B": {
+     "pos": [
+      1.15,
+      0,
+      -0.922
+     ]
+    }
+   },
+   "sigma": {
+    "pos": 0.02
+   },
+   "evidence": {
+    "photos": [
+     "7281"
+    ],
+    "notes": [
+     "not visible in session B: moved 2 cm there so that it clears the mug"
+    ],
+    "moved_cm": 0.8
+   },
+   "mat": {
+    "kind": "paint",
+    "color": "#1b1b1e",
+    "rough": 0.5
+   }
+  },
+  {
+   "id": "curtain",
+   "name": "Curtains",
+   "kind": "curtain",
+   "pos": [
+    -2.7321,
+    0.5,
+    0.7601
+   ],
+   "yaw_deg": 88.15,
+   "size": [
+    0.45,
+    2.112,
+    0.085
+   ],
+   "panels": [
+    {
+     "w": 0.4,
+     "folds": 3,
+     "mat": {
+      "kind": "fabric",
+      "color": "#5e0f1b",
+      "thread_mm": 0.9,
+      "sheen": 0.15
+     }
+    },
+    {
+     "w": 0.6,
+     "folds": 3,
+     "mat": {
+      "kind": "fabric",
+      "color": "#241a16",
+      "thread_mm": 0.9,
+      "sheen": 0.15
+     }
+    }
+   ],
+   "rod": {
+    "x0": -0.355,
+    "x1": 0.819,
+    "r": 0.0115,
+    "dark_ends": true,
+    "gap": 0.025
+   },
+   "gather": 1.12,
+   "movable": true,
+   "source": "fit",
+   "sigma": {
+    "pos": 0.02,
+    "size": [
+     0.02,
+     0.03,
+     0.03
+    ]
+   },
+   "evidence": {
+    "photos": [
+     "7281",
+     "7282"
+    ],
+    "notes": [
+     "read on the straight-on view of the wall, moved to 8.5 cm in front of it, where the depth map has the rod"
+    ]
+   },
+   "desc": "a dark red and a black-brown panel pushed together on one steel rod"
+  },
+  {
+   "id": "beam_door_wall",
+   "name": "Ceiling beam over the door wall",
+   "kind": "beam",
+   "pos": [
+    -0.3414,
+    2.475,
+    1.2801
+   ],
+   "yaw_deg": 178.15,
+   "size": [
+    4.97,
+    0.383,
+    0.085
+   ],
+   "source": "fit",
+   "sigma": {
+    "pos": 0.01
+   },
+   "evidence": {
+    "photos": [
+     "7282"
+    ],
+    "notes": [
+     "underside and front from the depth map near the balcony; that it runs along the whole wall is assumed"
+    ]
+   },
+   "mat": {
+    "kind": "plaster",
+    "color": "#e7dcc9",
+    "rough": 0.8
+   }
+  },
+  {
+   "id": "bin_low",
+   "name": "Dark storage box",
+   "kind": "box",
+   "pos": [
+    -2.52,
+    0,
+    1.0
+   ],
+   "yaw_deg": 99,
+   "size": [
+    0.38,
+    0.375,
+    0.33
+   ],
+   "movable": true,
+   "source": "fit",
+   "sigma": {
+    "pos": 0.03,
+    "size": [
+     0.03,
+     0.02,
+     0.08
+    ]
+   },
+   "evidence": {
+    "photos": [
+     "7281",
+     "7282"
+    ]
+   },
+   "mat": {
+    "kind": "fabric",
+    "color": "#1f2022"
+   }
+  },
+  {
+   "id": "bin_top",
+   "name": "Grey storage box, open",
+   "kind": "box",
+   "on": "bin_low",
+   "pos": [
+    -2.52,
+    0.375,
+    1.0
+   ],
+   "yaw_deg": 99,
+   "size": [
+    0.385,
+    0.19,
+    0.335
+   ],
+   "open": true,
+   "wall": 0.012,
+   "movable": true,
+   "source": "fit",
+   "sigma": {
+    "pos": 0.03,
+    "size": [
+     0.03,
+     0.02,
+     0.08
+    ]
+   },
+   "evidence": {
+    "photos": [
+     "7281",
+     "7282"
+    ]
+   },
+   "mat": {
+    "kind": "fabric",
+    "color": "#71766f",
+    "thread_mm": 1.2
+   }
+  },
+  {
+   "id": "socket_door_wall",
+   "name": "Wall socket",
+   "kind": "wall_plate",
+   "pos": [
+    0.0362,
+    0.5,
+    1.3288
+   ],
+   "yaw_deg": 178.15,
+   "size": [
+    0.22,
+    0.09,
+    0.012
+   ],
+   "type": "socket",
+   "n": 3,
+   "source": "fit",
+   "sigma": {
+    "pos": 0.06
+   },
+   "evidence": {
+    "photos": [
+     "7281",
+     "7282",
+     "7283",
+     "7293"
+    ],
+    "notes": [
+     "the plate itself is hidden in every photo: placed where the two white cables come together"
+    ]
+   },
+   "mat": {
+    "kind": "plastic",
+    "color": "#f0ece2",
+    "rough": 0.3
+   }
+  },
+  {
+   "id": "cable_white",
+   "name": "White cable",
+   "kind": "cable",
+   "pos": [
+    -0.2,
+    0,
+    0.6
+   ],
+   "points": [
+    [
+     0.063,
+     0.012,
+     0.075
+    ],
+    [
+     0.045,
+     0.006,
+     0.14
+    ],
+    [
+     0.01,
+     0.005,
+     0.2
+    ],
+    [
+     -0.063,
+     0.005,
+     0.281
+    ],
+    [
+     -0.169,
+     0.005,
+     0.385
+    ],
+    [
+     -0.273,
+     0.005,
+     0.48
+    ],
+    [
+     -0.378,
+     0.006,
+     0.57
+    ],
+    [
+     -0.46,
+     0.05,
+     0.73
+    ],
+    [
+     -0.46,
+     0.16,
+     0.9
+    ],
+    [
+     -0.36,
+     0.25,
+     1.0
+    ],
+    [
+     -0.26,
+     0.32,
+     1.05
+    ],
+    [
+     -0.14,
+     0.4,
+     1.1
+    ],
+    [
+     -0.05,
+     0.46,
+     1.15
+    ],
+    [
+     0.04,
+     0.53,
+     1.285
+    ]
+   ],
+   "r": 0.0032,
+   "movable": true,
+   "source": "fit",
+   "tidy": "remove",
+   "sessions": {
+    "B": {
+     "points": [
+      [
+       -0.345,
+       0.012,
+       0.88
+      ],
+      [
+       -0.29,
+       0.008,
+       1.0
+      ],
+      [
+       -0.24,
+       0.01,
+       1.15
+      ],
+      [
+       -0.12,
+       0.15,
+       1.25
+      ],
+      [
+       -0.02,
+       0.38,
+       1.27
+      ],
+      [
+       0.04,
+       0.53,
+       1.285
+      ]
+     ]
+    }
+   },
+   "sigma": {
+    "pos": 0.04
+   },
+   "evidence": {
+    "photos": [
+     "7280",
+     "7281",
+     "7282",
+     "7293"
+    ],
+    "notes": [
+     "7283 and 7284 show it 15 to 30 cm away: it was moved between the photos"
+    ]
+   },
+   "mat": {
+    "kind": "plastic",
+    "color": "#ece8de",
+    "rough": 0.4
+   }
+  },
+  {
+   "id": "cable_white_2",
+   "name": "Second white cable",
+   "kind": "cable",
+   "pos": [
+    0,
+    0,
+    1.27
+   ],
+   "points": [
+    [
+     0.057,
+     0.52,
+     1.315
+    ],
+    [
+     0.022,
+     0.455,
+     1.314
+    ],
+    [
+     0.012,
+     0.388,
+     1.314
+    ],
+    [
+     -0.003,
+     0.343,
+     1.313
+    ],
+    [
+     -0.063,
+     0.312,
+     1.312
+    ],
+    [
+     -0.065,
+     0.264,
+     1.311
+    ],
+    [
+     -0.023,
+     0.16,
+     1.313
+    ],
+    [
+     0.047,
+     0.03,
+     1.315
+    ]
+   ],
+   "r": 0.0028,
+   "movable": true,
+   "source": "fit",
+   "tidy": "remove",
+   "sigma": {
+    "pos": 0.03
+   },
+   "evidence": {
+    "photos": [
+     "7281",
+     "7283",
+     "7293"
+    ]
+   },
+   "mat": {
+    "kind": "plastic",
+    "color": "#ece8de",
+    "rough": 0.4
+   }
+  },
+  {
+   "id": "cable_black",
+   "name": "Black cable",
+   "kind": "cable",
+   "pos": [
+    0.8,
+    0,
+    -0.4
+   ],
+   "points": [
+    [
+     1.003,
+     0.004,
+     -0.389
+    ],
+    [
+     0.997,
+     0.004,
+     -0.296
+    ],
+    [
+     0.933,
+     0.004,
+     -0.233
+    ],
+    [
+     0.804,
+     0.004,
+     -0.221
+    ],
+    [
+     0.719,
+     0.004,
+     -0.268
+    ],
+    [
+     0.674,
+     0.004,
+     -0.395
+    ],
+    [
+     0.708,
+     0.004,
+     -0.624
+    ],
+    [
+     0.64,
+     0.004,
+     -0.62
+    ],
+    [
+     0.61,
+     0.004,
+     -0.535
+    ],
+    [
+     0.69,
+     0.004,
+     -0.5
+    ],
+    [
+     0.745,
+     0.004,
+     -0.471
+    ],
+    [
+     0.824,
+     0.004,
+     -0.629
+    ],
+    [
+     0.8,
+     0.12,
+     -0.62
+    ],
+    [
+     0.79,
+     0.225,
+     -0.6
+    ]
+   ],
+   "r": 0.0028,
+   "movable": true,
+   "source": "fit",
+   "tidy": "remove",
+   "sigma": {
+    "pos": 0.02
+   },
+   "evidence": {
+    "photos": [
+     "7280",
+     "7281",
+     "7284"
+    ]
+   },
+   "mat": {
+    "kind": "plastic",
+    "color": "#161618",
+    "rough": 0.4
+   }
+  },
+  {
+   "id": "cable_charger",
+   "name": "Charging cable",
+   "kind": "cable",
+   "pos": [
+    1.3,
+    0,
+    -1.7
+   ],
+   "points": [
+    [
+     1.362,
+     0.455,
+     -1.7
+    ],
+    [
+     1.352,
+     0.482,
+     -1.68
+    ],
+    [
+     1.326,
+     0.36,
+     -1.661
+    ],
+    [
+     1.327,
+     0.18,
+     -1.691
+    ],
+    [
+     1.327,
+     0.05,
+     -1.706
+    ],
+    [
+     1.32,
+     0.005,
+     -1.66
+    ],
+    [
+     1.287,
+     0.005,
+     -1.558
+    ],
+    [
+     1.275,
+     0.005,
+     -1.452
+    ]
+   ],
+   "r": 0.0018,
+   "movable": true,
+   "source": "fit",
+   "tidy": "remove",
+   "sigma": {
+    "pos": 0.02
+   },
+   "evidence": {
+    "photos": [
+     "7281",
+     "7284"
+    ]
+   },
+   "mat": {
+    "kind": "plastic",
+    "color": "#ece8de",
+    "rough": 0.4
+   }
+  },
+  {
+   "id": "cable_socket_black",
+   "name": "Black cable at the bed socket",
+   "kind": "cable",
+   "pos": [
+    1.3,
+    0,
+    -1.7
+   ],
+   "points": [
+    [
+     1.364,
+     0.335,
+     -1.705
+    ],
+    [
+     1.383,
+     0.27,
+     -1.727
+    ],
+    [
+     1.383,
+     0.138,
+     -1.727
+    ],
+    [
+     1.383,
+     0.035,
+     -1.724
+    ],
+    [
+     1.325,
+     0.005,
+     -1.66
+    ],
+    [
+     1.303,
+     0.005,
+     -1.6
+    ],
+    [
+     1.283,
+     0.005,
+     -1.457
+    ]
+   ],
+   "r": 0.0032,
+   "movable": true,
+   "source": "fit",
+   "tidy": "remove",
+   "sigma": {
+    "pos": 0.02
+   },
+   "evidence": {
+    "photos": [
+     "7281",
+     "7284"
+    ]
+   },
+   "mat": {
+    "kind": "plastic",
+    "color": "#161618",
+    "rough": 0.4
+   }
+  },
+  {
+   "id": "backpack",
+   "name": "Backpack, lying",
+   "pos": [
+    1.095,
+    0,
+    -1.265
+   ],
+   "yaw_deg": -6,
+   "size": [
+    0.33,
+    0.09,
+    0.43
+   ],
+   "movable": true,
+   "source": "fit",
+   "tidy": "remove",
+   "sessions": {
+    "B": {
+     "pos": [
+      1.1,
+      0,
+      -1.42
+     ]
+    }
+   },
+   "sigma": {
+    "pos": 0.03,
+    "size": [
+     0.02,
+     0.015,
+     0.03
+    ]
+   },
+   "evidence": {
+    "photos": [
+     "7281",
+     "7284",
+     "7287",
+     "7290"
+    ],
+    "notes": [
+     "nearly empty, 5 to 7 cm thick (depth maps); in session B only its strap and the bare floor in front of it are seen, so that pose is good to about 6 cm"
+    ]
+   },
+   "mat": {
+    "kind": "fabric",
+    "color": "#222b38",
+    "thread_mm": 1.6
+   },
+   "kind": "clutter",
+   "proxy": "bag",
+   "mat2": {
+    "kind": "fabric",
+    "color": "#1b222c",
+    "thread_mm": 1.2
+   }
+  },
+  {
+   "id": "chair",
+   "kind": "mesh",
+   "pos": [
+    -0.528,
+    0.0,
+    -0.9526
+   ],
+   "yaw_deg": 166.63,
+   "size": [
+    0.5232,
+    0.8858,
+    0.5865
+   ],
+   "mesh": "../../work/room1/meshes/chair.npz",
+   "parts": [
+    {
+     "group": 0,
+     "name": "plastic",
+     "mat": {
+      "kind": "plastic",
+      "color": "#2b1f1a",
+      "rough": 0.38,
+      "texture": false
+     }
+    }
+   ],
+   "mat": {
+    "kind": "plastic",
+    "color": "#2b1f1a",
+    "rough": 0.38,
+    "texture": false
+   },
+   "boxes": [
+    [
+     0.0,
+     0.375,
+     0.138,
+     0.422,
+     0.166,
+     0.458
+    ],
+    [
+     0.0,
+     0.425,
+     -0.189,
+     0.41,
+     0.461,
+     0.12
+    ],
+    [
+     -0.23,
+     0.58,
+     0.082,
+     0.06,
+     0.07,
+     0.333
+    ],
+    [
+     0.23,
+     0.58,
+     0.082,
+     0.06,
+     0.07,
+     0.333
+    ],
+    [
+     -0.202,
+     0.0,
+     0.248,
+     0.07,
+     0.58,
+     0.07
+    ],
+    [
+     -0.202,
+     0.0,
+     -0.115,
+     0.07,
+     0.425,
+     0.07
+    ],
+    [
+     0.202,
+     0.0,
+     0.248,
+     0.07,
+     0.58,
+     0.07
+    ],
+    [
+     0.202,
+     0.0,
+     -0.115,
+     0.07,
+     0.425,
+     0.07
+    ]
+   ],
+   "source": "fit",
+   "name": "Plastic armchair",
+   "movable": true,
+   "seat_h": 0.511,
+   "evidence": {
+    "IMG_7280": {
+     "outline_overlap": 0.909,
+     "depth_diff_m": 0.048,
+     "depth_bias_m": 0.01
+    },
+    "IMG_7285": {
+     "outline_overlap": 0.929,
+     "depth_diff_m": 0.048,
+     "depth_bias_m": -0.008
+    }
+   },
+   "sessions": {
+    "B": {
+     "pos": [
+      -0.6814,
+      0.0,
+      -1.0377
+     ],
+     "yaw_deg": 165.36
+    }
+   }
+  },
+  {
+   "id": "bean_bag",
+   "kind": "mesh",
+   "pos": [
+    -1.1708,
+    0.0,
+    0.8303
+   ],
+   "yaw_deg": 0.0,
+   "size": [
+    1.0551,
+    0.4902,
+    0.8813
+   ],
+   "mesh": "../../work/room1/meshes/bean_bag.npz",
+   "parts": [
+    {
+     "group": 0,
+     "name": "cover",
+     "mat": {
+      "kind": "leatherette",
+      "color": "#1a191a",
+      "rough": 0.33
+     }
+    }
+   ],
+   "mat": {
+    "kind": "leatherette",
+    "color": "#1a191a",
+    "rough": 0.33
+   },
+   "boxes": [
+    [
+     0.004,
+     0.0,
+     0.001,
+     1.024,
+     0.163,
+     0.855
+    ],
+    [
+     -0.018,
+     0.163,
+     -0.003,
+     0.971,
+     0.163,
+     0.821
+    ],
+    [
+     -0.079,
+     0.327,
+     -0.049,
+     0.767,
+     0.163,
+     0.666
+    ]
+   ],
+   "source": "fit",
+   "name": "Bean bag",
+   "movable": true,
+   "evidence": {
+    "IMG_7282": {
+     "outline_overlap": 0.96,
+     "depth_diff_m": 0.014,
+     "depth_bias_m": -0.007
+    },
+    "IMG_7281": {
+     "outline_overlap": 0.785,
+     "depth_diff_m": 0.056,
+     "depth_bias_m": -0.045
+    },
+    "IMG_7293": {
+     "outline_overlap": 0.722,
+     "depth_diff_m": 0.008,
+     "depth_bias_m": 0.006
+    }
+   }
+  },
+  {
+   "id": "clothes",
+   "kind": "mesh",
+   "pos": [
+    -1.1695,
+    -0.0009,
+    0.8794
+   ],
+   "yaw_deg": 0.0,
+   "size": [
+    1.1887,
+    0.5884,
+    0.8635
+   ],
+   "mesh": "../../work/room1/meshes/clothes.npz",
+   "parts": [
+    {
+     "group": 0,
+     "name": "beige",
+     "mat": {
+      "kind": "fabric",
+      "color": "#b8aa8c",
+      "sheen": 0.15,
+      "wrinkle_mm": 3
+     }
+    },
+    {
+     "group": 1,
+     "name": "rose",
+     "mat": {
+      "kind": "fabric",
+      "color": "#a8685a",
+      "sheen": 0.1,
+      "print": [
+       "#ecdcd0"
+      ],
+      "print_m": 0.022,
+      "print_size": 0.26,
+      "wrinkle_mm": 3
+     }
+    },
+    {
+     "group": 2,
+     "name": "denim",
+     "mat": {
+      "kind": "fabric",
+      "color": "#54697f",
+      "sheen": 0.05,
+      "thread_mm": 2.2,
+      "mottling": 0.22,
+      "wrinkle_mm": 3
+     }
+    },
+    {
+     "group": 3,
+     "name": "royal",
+     "mat": {
+      "kind": "fabric",
+      "color": "#1b3796",
+      "sheen": 0.06,
+      "wrinkle_mm": 3
+     }
+    },
+    {
+     "group": 4,
+     "name": "yellow",
+     "mat": {
+      "kind": "fabric",
+      "color": "#dcc75e",
+      "sheen": 0.15,
+      "wrinkle_mm": 3
+     }
+    },
+    {
+     "group": 5,
+     "name": "turquoise",
+     "mat": {
+      "kind": "fabric",
+      "color": "#1f8f9b",
+      "sheen": 0.1,
+      "print": [
+       "#d9e6df",
+       "#d4682f"
+      ],
+      "print_m": 0.05,
+      "print_size": 0.3,
+      "wrinkle_mm": 3
+     }
+    },
+    {
+     "group": 6,
+     "name": "teal",
+     "mat": {
+      "kind": "fabric",
+      "color": "#2a4c59",
+      "sheen": 0.05,
+      "mottling": 0.1,
+      "wrinkle_mm": 3
+     }
+    },
+    {
+     "group": 7,
+     "name": "orange",
+     "mat": {
+      "kind": "fabric",
+      "color": "#d08e30",
+      "sheen": 0.15,
+      "wrinkle_mm": 3
+     }
+    },
+    {
+     "group": 8,
+     "name": "pillow",
+     "mat": {
+      "kind": "fabric",
+      "color": "#85807a",
+      "sheen": 0.15
+     }
+    },
+    {
+     "group": 9,
+     "name": "charcoal",
+     "mat": {
+      "kind": "fabric",
+      "color": "#39383a",
+      "sheen": 0.05,
+      "mottling": 0.2,
+      "wrinkle_mm": 3
+     }
+    },
+    {
+     "group": 10,
+     "name": "black",
+     "mat": {
+      "kind": "fabric",
+      "color": "#101012",
+      "sheen": 0.06,
+      "wrinkle_mm": 3
+     }
+    }
+   ],
+   "mat": {
+    "kind": "fabric",
+    "color": "#b8aa8c",
+    "sheen": 0.15,
+    "wrinkle_mm": 3
+   },
+   "boxes": [
+    [
+     0.462,
+     0.0,
+     0.037,
+     0.241,
+     0.196,
+     0.745
+    ],
+    [
+     0.001,
+     0.196,
+     -0.0,
+     1.034,
+     0.196,
+     0.833
+    ],
+    [
+     -0.096,
+     0.392,
+     -0.018,
+     0.907,
+     0.196,
+     0.798
+    ]
+   ],
+   "source": "fit",
+   "name": "Clothes on the bean bag",
+   "on": "bean_bag",
+   "tidy": "remove",
+   "tags": [
+    "laundry"
+   ],
+   "movable": true,
+   "evidence": {
+    "IMG_7282": {
+     "outline_overlap": 0.968,
+     "depth_diff_m": 0.007,
+     "depth_bias_m": -0.001
+    },
+    "IMG_7281": {
+     "outline_overlap": 0.905,
+     "depth_diff_m": 0.045,
+     "depth_bias_m": -0.014
+    }
+   }
+  },
+  {
+   "id": "sack",
+   "kind": "mesh",
+   "pos": [
+    -0.1917,
+    0.0036,
+    0.8454
+   ],
+   "yaw_deg": 0.0,
+   "size": [
+    0.2992,
+    0.3358,
+    0.3228
+   ],
+   "mesh": "../../work/room1/meshes/sack.npz",
+   "parts": [
+    {
+     "group": 0,
+     "name": "cover",
+     "mat": {
+      "kind": "leatherette",
+      "color": "#251f1b",
+      "rough": 0.5,
+      "dusty": 0.28,
+      "wrinkle_mm": 5
+     }
+    }
+   ],
+   "mat": {
+    "kind": "leatherette",
+    "color": "#251f1b",
+    "rough": 0.5,
+    "dusty": 0.28,
+    "wrinkle_mm": 5
+   },
+   "boxes": [
+    [
+     0.001,
+     0.0,
+     -0.005,
+     0.257,
+     0.112,
+     0.288
+    ],
+    [
+     0.0,
+     0.112,
+     -0.0,
+     0.291,
+     0.112,
+     0.316
+    ],
+    [
+     0.0,
+     0.224,
+     -0.001,
+     0.288,
+     0.112,
+     0.295
+    ]
+   ],
+   "source": "fit",
+   "name": "Grey sack",
+   "movable": true,
+   "evidence": {
+    "IMG_7283": {
+     "outline_overlap": 0.933,
+     "depth_diff_m": 0.006,
+     "depth_bias_m": -0.001
+    },
+    "IMG_7282": {
+     "outline_overlap": 0.877,
+     "depth_diff_m": 0.005,
+     "depth_bias_m": -0.001
+    },
+    "IMG_7281": {
+     "outline_overlap": 0.831,
+     "depth_diff_m": 0.022,
+     "depth_bias_m": -0.014
+    },
+    "IMG_7280": {
+     "outline_overlap": 0.908,
+     "depth_diff_m": 0.007,
+     "depth_bias_m": -0.003
+    }
+   },
+   "sessions": {
+    "B": {
+     "pos": [
+      -0.3092,
+      0.0036,
+      1.0323
+     ],
+     "yaw_deg": 0.0
+    }
+   }
+  },
+  {
+   "id": "blanket",
+   "kind": "mesh",
+   "pos": [
+    1.8011,
+    0.0404,
+    -0.7564
+   ],
+   "yaw_deg": 0.0,
+   "size": [
+    0.8762,
+    0.3985,
+    1.592
+   ],
+   "mesh": "../../work/room1/meshes/blanket.npz",
+   "parts": [
+    {
+     "group": 0,
+     "name": "lining",
+     "mat": {
+      "kind": "fabric_check",
+      "check_m": 0.0195,
+      "bands": [
+       [
+        "#dfcbbf",
+        2.6
+       ],
+       [
+        "#a34a43",
+        2.0
+       ],
+       [
+        "#dfcbbf",
+        0.8
+       ],
+       [
+        "#171214",
+        0.7
+       ],
+       [
+        "#dfcbbf",
+        1.6
+       ],
+       [
+        "#171214",
+        0.5
+       ],
+       [
+        "#c98d80",
+        1.2
+       ],
+       [
+        "#a34a43",
+        0.8
+       ]
+      ]
+     }
+    },
+    {
+     "group": 1,
+     "name": "velvet",
+     "mat": {
+      "kind": "quilt",
+      "color": "#5c1013",
+      "motif_m": 0,
+      "stitch_m": 0.09,
+      "sheen": 0.35
+     }
+    },
+    {
+     "group": 2,
+     "name": "stars",
+     "mat": {
+      "kind": "fabric",
+      "color": "#dccfc0",
+      "sheen": 0.3
+     }
+    }
+   ],
+   "mat": {
+    "kind": "fabric_check",
+    "color": "#dccbc3",
+    "stripe": "#b5564f",
+    "check_m": 0.0195,
+    "bands": [
+     [
+      "#e2d3c8",
+      3.4
+     ],
+     [
+      "#b0564e",
+      2.0
+     ],
+     [
+      "#e2d3c8",
+      1.0
+     ],
+     [
+      "#b0564e",
+      0.7
+     ],
+     [
+      "#e2d3c8",
+      2.4
+     ],
+     [
+      "#140f11",
+      0.55
+     ],
+     [
+      "#dfcabf",
+      0.55
+     ],
+     [
+      "#140f11",
+      0.55
+     ],
+     [
+      "#e2d3c8",
+      0.5
+     ],
+     [
+      "#b0564e",
+      0.5
+     ]
+    ]
+   },
+   "boxes": [
+    [
+     0.011,
+     0.0,
+     0.034,
+     0.823,
+     0.133,
+     1.482
+    ],
+    [
+     0.01,
+     0.133,
+     0.044,
+     0.764,
+     0.133,
+     1.26
+    ],
+    [
+     0.265,
+     0.266,
+     -0.019,
+     0.224,
+     0.133,
+     1.013
+    ]
+   ],
+   "source": "fit",
+   "name": "Red blanket",
+   "tidy": "remove",
+   "tags": [
+    "unmade_bed"
+   ],
+   "movable": true,
+   "evidence": {
+    "IMG_7284": {
+     "outline_overlap": 0.945,
+     "depth_diff_m": 0.01,
+     "depth_bias_m": -0.004
+    },
+    "IMG_7281": {
+     "outline_overlap": 0.943,
+     "depth_diff_m": 0.025,
+     "depth_bias_m": 0.001
+    },
+    "IMG_7283": {
+     "outline_overlap": 0.914,
+     "depth_diff_m": 0.016,
+     "depth_bias_m": 0.003
+    }
+   }
+  },
+  {
+   "id": "seat_pads",
+   "kind": "mesh",
+   "pos": [
+    -0.4961,
+    0.3906,
+    -1.0869
+   ],
+   "yaw_deg": 166.63,
+   "size": [
+    0.5715,
+    0.1502,
+    0.4581
+   ],
+   "mesh": "../../work/room1/meshes/seat_pads.npz",
+   "parts": [
+    {
+     "group": 0,
+     "name": "cushion",
+     "mat": {
+      "kind": "fabric",
+      "color": "#3e494d",
+      "thread_mm": 0.7,
+      "bump_mm": 0.12,
+      "rough": 0.9,
+      "sheen": 0.12
+     }
+    }
+   ],
+   "mat": {
+    "kind": "fabric",
+    "color": "#3e494d",
+    "thread_mm": 0.7,
+    "bump_mm": 0.12,
+    "rough": 0.9,
+    "sheen": 0.12
+   },
+   "boxes": [
+    [
+     0.0,
+     0.0,
+     -0.006,
+     0.56,
+     0.05,
+     0.431
+    ],
+    [
+     -0.0,
+     0.05,
+     -0.002,
+     0.554,
+     0.05,
+     0.439
+    ],
+    [
+     0.0,
+     0.1,
+     -0.0,
+     0.402,
+     0.05,
+     0.44
+    ]
+   ],
+   "source": "fit",
+   "name": "Seat pads",
+   "on": "chair",
+   "movable": true,
+   "sessions": {
+    "B": {
+     "pos": [
+      -0.6465,
+      0.3906,
+      -1.1712
+     ],
+     "yaw_deg": 165.36
+    }
+   }
+  }
+ ],
+ "lights": [
+  {
+   "id": "tube",
+   "kind": "tube",
+   "name": "Tube light",
+   "pos": [
+    0.346,
+    2.1828,
+    -1.754
+   ],
+   "yaw_deg": -1.85,
+   "length": 1.08,
+   "to_wall": 0.11,
+   "lumens": 1700,
+   "sigma_lumens": 600,
+   "cct": 5500,
+   "on": true,
+   "movable": false,
+   "source": "fit",
+   "owned": true,
+   "note": "910 to 2700 lm in two light models"
+  },
+  {
+   "id": "lamp",
+   "kind": "lamp",
+   "name": "Desk lamp",
+   "pos": [
+    -0.93,
+    0.7707,
+    -1.673
+   ],
+   "yaw_deg": 54.0,
+   "size": [
+    0.155,
+    0.318,
+    0.19
+   ],
+   "lumens": 70,
+   "sigma_lumens": 60,
+   "cct": 2000,
+   "on": true,
+   "movable": true,
+   "source": "fit",
+   "owned": true,
+   "stands_on": "desk",
+   "note": "light output judged from the lit wall behind it, render against photo; foot and head measured in six photos; the real head is a flat ring, 14 cm outside",
+   "desc": "white round foot, bent arm, flat ring-shaped head, switched on, warm",
+   "sigma": {
+    "pos": 0.005
+   },
+   "evidence": {
+    "photos": [
+     "7280",
+     "7285",
+     "7287",
+     "7289",
+     "7290",
+     "7291"
+    ],
+    "points": 10,
+    "px": 2.5,
+    "px_max": 10.9,
+    "worst": "IMG_7290 base_center",
+    "guessed": [
+     "width"
+    ],
+    "notes": [
+     "stands in the same place in all sessions"
+    ],
+    "px_without": 3.5
+   },
+   "style": "disc",
+   "mat": {
+    "kind": "plastic",
+    "color": "#ecebe6",
+    "rough": 0.35
+   },
+   "hole": 0.5
+  },
+  {
+   "id": "fairy",
+   "kind": "fairy",
+   "name": "Fairy lights",
+   "pos": [
+    -0.8432,
+    0.9314,
+    -1.0131
+   ],
+   "points": [
+    [
+     0.3637,
+     2.045,
+     -1.762
+    ],
+    [
+     0.3484,
+     1.85,
+     -1.7525
+    ],
+    [
+     0.3375,
+     1.7,
+     -1.7228
+    ],
+    [
+     0.337,
+     1.501,
+     -1.71
+    ],
+    [
+     0.318,
+     1.256,
+     -1.662
+    ],
+    [
+     0.296,
+     1.012,
+     -1.605
+    ],
+    [
+     0.257,
+     0.781,
+     -1.505
+    ],
+    [
+     0.24,
+     0.53,
+     -1.42
+    ],
+    [
+     0.232,
+     0.3,
+     -1.335
+    ],
+    [
+     0.2,
+     0.13,
+     -1.245
+    ],
+    [
+     0.142,
+     0.06,
+     -1.222
+    ],
+    [
+     0.0,
+     0.012,
+     -1.225
+    ],
+    [
+     -0.1,
+     0.008,
+     -1.232
+    ],
+    [
+     -0.2,
+     0.008,
+     -1.245
+    ],
+    [
+     -0.3,
+     0.01,
+     -1.3
+    ],
+    [
+     -0.45,
+     0.008,
+     -1.36
+    ],
+    [
+     -0.56,
+     0.01,
+     -1.4
+    ],
+    [
+     -0.7,
+     0.01,
+     -1.42
+    ],
+    [
+     -0.8,
+     0.01,
+     -1.27
+    ],
+    [
+     -0.73,
+     0.01,
+     -1.17
+    ],
+    [
+     -0.83,
+     0.01,
+     -1.09
+    ],
+    [
+     -0.93,
+     0.012,
+     -1.0
+    ],
+    [
+     -1.02,
+     0.012,
+     -0.85
+    ],
+    [
+     -1.1,
+     0.008,
+     -0.76
+    ],
+    [
+     -1.165,
+     0.008,
+     -0.735
+    ],
+    [
+     -1.186,
+     0.045,
+     -0.688
+    ],
+    [
+     -1.1869,
+     0.09,
+     -0.643
+    ],
+    [
+     -1.1878,
+     0.14,
+     -0.593
+    ],
+    [
+     -1.1892,
+     0.235,
+     -0.518
+    ],
+    [
+     -1.1541,
+     0.37,
+     -0.468
+    ],
+    [
+     -1.1451,
+     0.487,
+     -0.423
+    ],
+    [
+     -1.1549,
+     0.75,
+     -0.338
+    ],
+    [
+     -1.1617,
+     0.995,
+     -0.278
+    ],
+    [
+     -1.1681,
+     1.24,
+     -0.2231
+    ],
+    [
+     -1.1743,
+     1.49,
+     -0.1681
+    ],
+    [
+     -1.177,
+     1.735,
+     -0.1451
+    ],
+    [
+     -1.1784,
+     1.85,
+     -0.1331
+    ],
+    [
+     -1.1889,
+     1.985,
+     -0.1079
+    ],
+    [
+     -1.225,
+     1.998,
+     -0.16
+    ],
+    [
+     -1.21,
+     2.0,
+     -0.3
+    ],
+    [
+     -1.205,
+     2.03,
+     -0.44
+    ],
+    [
+     -1.225,
+     2.036,
+     -0.56
+    ],
+    [
+     -1.3,
+     2.01,
+     -0.73
+    ],
+    [
+     -1.4,
+     2.0,
+     -0.88
+    ],
+    [
+     -1.52,
+     2.05,
+     -1.06
+    ],
+    [
+     -1.5648,
+     2.13,
+     -1.3729
+    ],
+    [
+     -1.6021,
+     2.07,
+     -1.3961
+    ],
+    [
+     -1.6021,
+     1.85,
+     -1.3971
+    ],
+    [
+     -1.6022,
+     1.62,
+     -1.3921
+    ],
+    [
+     -1.6025,
+     1.45,
+     -1.3841
+    ],
+    [
+     -1.6019,
+     1.35,
+     -1.4021
+    ],
+    [
+     -1.6023,
+     1.2,
+     -1.3891
+    ],
+    [
+     -1.6022,
+     1.05,
+     -1.3941
+    ],
+    [
+     -1.6028,
+     0.9,
+     -1.3741
+    ],
+    [
+     -1.6032,
+     0.77,
+     -1.3641
+    ]
+   ],
+   "lumens": 40,
+   "cct": 2700,
+   "on": true,
+   "movable": true,
+   "source": "fit",
+   "owned": true,
+   "note": "one string, order of the wire read from seven photos; bulbs about every 25 cm; brightness not measurable",
+   "spacing": 0.12,
+   "heaps": [
+    {
+     "pos": [
+      -1.0,
+      0.004,
+      -0.88
+     ],
+     "size": [
+      0.3,
+      0.05,
+      0.4
+     ],
+     "bulbs": 26
+    },
+    {
+     "pos": [
+      -0.68,
+      0.004,
+      -1.5
+     ],
+     "size": [
+      0.36,
+      0.05,
+      0.28
+     ],
+     "bulbs": 18
+    },
+    {
+     "pos": [
+      -0.3,
+      0.004,
+      -1.36
+     ],
+     "size": [
+      0.2,
+      0.03,
+      0.24
+     ],
+     "bulbs": 7
+    }
+   ],
+   "mat": {
+    "kind": "plastic",
+    "color": "#b9ac94",
+    "rough": 0.4
+   },
+   "sigma": {
+    "pos": 0.02
+   },
+   "wire_r": 0.0014,
+   "run_dim": 0.12
+  },
+  {
+   "id": "ring",
+   "kind": "ring",
+   "name": "Ring light",
+   "pos": [
+    0.254,
+    0,
+    -1.478
+   ],
+   "yaw_deg": -10.0,
+   "size": [
+    0.307,
+    1.591,
+    0.307
+   ],
+   "tilt_deg": 51,
+   "lumens": 1000,
+   "cct": 4800,
+   "on": false,
+   "movable": true,
+   "source": "fit",
+   "owned": true,
+   "note": "off in every photo; same place in both sessions; lumens usual for a 30 cm ring",
+   "lean_deg": -2.3,
+   "roll_deg": 2.6,
+   "legs_r": 0.34,
+   "legs_deg": 62,
+   "phone": true,
+   "sigma": {
+    "pos": 0.02
+   },
+   "boxes": [
+    [
+     0.072,
+     1.48,
+     0.062,
+     0.31,
+     0.23,
+     0.22
+    ],
+    [
+     0.017,
+     0,
+     -0.1,
+     0.05,
+     0.75,
+     0.05
+    ],
+    [
+     0.05,
+     0.75,
+     -0.072,
+     0.05,
+     0.73,
+     0.05
+    ]
+   ]
+  },
+  {
+   "id": "window_light",
+   "kind": "window",
+   "name": "Light from the balcony door",
+   "pos": [
+    -2.8373,
+    1.295,
+    0.6902
+   ],
+   "yaw_deg": 88.15,
+   "size": [
+    1.18,
+    2.38
+   ],
+   "lumens": 6000,
+   "cct": 6500,
+   "on": false,
+   "movable": false,
+   "source": "prior",
+   "owned": true,
+   "note": "photos were taken at dusk and at night: daylight here is a guess"
+  },
+  {
+   "id": "lamp_brass",
+   "kind": "lamp",
+   "name": "Brass table lamp",
+   "pos": [
+    -0.885,
+    0.7707,
+    -1.35
+   ],
+   "yaw_deg": 0,
+   "size": [
+    0.134,
+    0.19,
+    0.134
+   ],
+   "style": "mushroom",
+   "mat": {
+    "kind": "metal",
+    "color": "#c49c45",
+    "rough": 0.3
+   },
+   "lumens": 200,
+   "sigma_lumens": 80,
+   "cct": 3000,
+   "on": false,
+   "movable": true,
+   "owned": true,
+   "source": "fit",
+   "stands_on": "desk",
+   "sigma": {
+    "pos": 0.005
+   },
+   "note": "off in every photo; light output is a guess for a rechargeable lamp of this size"
+  }
+ ],
+ "subject": {
+  "pos": [
+   -0.528,
+   0,
+   -0.9526
+  ],
+  "yaw_deg": 166.6,
+  "pose": "talking",
+  "height": 1.75,
+  "seat_h": 0.511,
+  "hidden": true
+ },
+ "phone": {
+  "lenses": {
+   "0.5x": 14,
+   "1x": 26,
+   "2x": 52
+  },
+  "video_crop": 1.1
+ },
+ "start_preset": "As photographed",
+ "light_presets": {
+  "As photographed": {
+   "lights": {
+    "tube": {
+     "on": true
+    },
+    "lamp": {
+     "on": true
+    },
+    "fairy": {
+     "on": true
+    }
+   },
+   "wb": 4750
+  },
+  "Ring light on": {
+   "lights": {
+    "ring": {
+     "on": true
+    },
+    "lamp": {
+     "on": true
+    },
+    "fairy": {
+     "on": true
+    }
+   },
+   "wb": 4300
+  },
+  "Lamp and fairy lights only": {
+   "lights": {
+    "lamp": {
+     "on": true
+    },
+    "fairy": {
+     "on": true
+    }
+   },
+   "wb": 2900
+  },
+  "Daylight": {
+   "lights": {
+    "window_light": {
+     "on": true
+    }
+   },
+   "wb": 5800
+  }
+ },
+ "shots": [
+  {
+   "name": "1 From the door",
+   "pos": [
+    1.5,
+    1.55,
+    1.2
+   ],
+   "look_at": [
+    -0.9,
+    0.85,
+    -1.1
+   ],
+   "lens": "1x",
+   "aspect": "16:9"
+  },
+  {
+   "name": "2 Desk corner",
+   "pos": [
+    0.75,
+    1.3,
+    -0.1
+   ],
+   "look_at": [
+    -0.85,
+    1.05,
+    -1.75
+   ],
+   "lens": "1x",
+   "aspect": "16:9"
+  },
+  {
+   "name": "3 From the balcony",
+   "pos": [
+    -2.3,
+    1.5,
+    0.95
+   ],
+   "look_at": [
+    1.4,
+    0.7,
+    -0.35
+   ],
+   "lens": "1x",
+   "aspect": "16:9"
+  },
+  {
+   "name": "4 From the chair to the bed",
+   "pos": [
+    -0.5,
+    1.15,
+    -0.75
+   ],
+   "look_at": [
+    1.9,
+    0.5,
+    -0.3
+   ],
+   "lens": "1x",
+   "aspect": "16:9"
+  },
+  {
+   "name": "5 From the chair to the door",
+   "pos": [
+    -0.5,
+    1.15,
+    -0.75
+   ],
+   "look_at": [
+    1.2,
+    0.8,
+    1.4
+   ],
+   "lens": "1x",
+   "aspect": "16:9"
+  },
+  {
+   "name": "6 From the chair to the wardrobe",
+   "pos": [
+    -0.5,
+    1.15,
+    -0.75
+   ],
+   "look_at": [
+    -2.5,
+    0.8,
+    0.8
+   ],
+   "lens": "1x",
+   "aspect": "16:9"
+  },
+  {
+   "name": "7 From the mattress",
+   "pos": [
+    1.75,
+    0.75,
+    -0.95
+   ],
+   "look_at": [
+    -1.4,
+    0.95,
+    -0.2
+   ],
+   "lens": "1x",
+   "aspect": "16:9"
+  },
+  {
+   "name": "8 From the desk to the wall",
+   "pos": [
+    -0.35,
+    1.2,
+    -1.25
+   ],
+   "look_at": [
+    0.1,
+    0.75,
+    1.3
+   ],
+   "lens": "1x",
+   "aspect": "16:9"
+  },
+  {
+   "name": "9 To the window",
+   "pos": [
+    1.0,
+    1.35,
+    0.45
+   ],
+   "look_at": [
+    -2.6,
+    1.1,
+    0.35
+   ],
+   "lens": "1x",
+   "aspect": "16:9"
+  }
+ ],
+ "layout_notes": [
+  "backpack and tissue_pack overlap by 2.0 cm in height",
+  "cable_heap and jar_white overlap by 3.0 cm in height",
+  "cable_heap and screen overlap by 1.3 cm in height",
+  "cable_heap and screen overlap by 1.7 cm in height",
+  "lanyard and cable_heap overlap by 2.2 cm in height",
+  "lanyard and screen overlap by 1.7 cm in height",
+  "note_pile and pen_holder overlap by 1.4 cm in height",
+  "spring_cord and spray_bottle overlap by 1.2 cm in height",
+  "top_keyboard and top_box overlap by 1.9 cm in height",
+  "top_keyboard and top_papers overlap by 1.8 cm in height",
+  "top_vase and top_papers overlap by 2.0 cm in height",
+  "session A: backpack and tissue_pack overlap by 2.0 cm in height",
+  "session A: cable_heap and jar_white overlap by 3.0 cm in height",
+  "session A: cable_heap and screen overlap by 1.3 cm in height",
+  "session A: cable_heap and screen overlap by 1.7 cm in height",
+  "session A: lanyard and cable_heap overlap by 2.2 cm in height",
+  "session A: lanyard and screen overlap by 1.7 cm in height",
+  "session A: note_pile and pen_holder overlap by 1.4 cm in height",
+  "session A: spring_cord and spray_bottle overlap by 1.2 cm in height",
+  "session A: top_keyboard and top_box overlap by 1.9 cm in height",
+  "session A: top_keyboard and top_papers overlap by 1.8 cm in height",
+  "session A: top_vase and top_papers overlap by 2.0 cm in height",
+  "session B: cable_heap and tape_roll overlap by 2.6 cm in height",
+  "session B: lanyard and cable_heap overlap by 2.2 cm in height",
+  "session B: note_pile and pen_holder overlap by 1.4 cm in height",
+  "session B: spring_cord and tube_blue overlap by 1.2 cm in height",
+  "session B: top_keyboard and top_box overlap by 1.9 cm in height",
+  "session B: top_keyboard and top_papers overlap by 1.8 cm in height",
+  "session B: top_vase and top_papers overlap by 2.0 cm in height"
+ ],
+ "merge_notes": [
+  "desk-side.json: lamp keeps the place or size written there, not the fitted one",
+  "desk-side.json: ring keeps the place or size written there, not the fitted one",
+  "desk-side.json: fairy keeps the place or size written there, not the fitted one",
+  "floor-side.json: purifier keeps the place or size written there, not the fitted one",
+  "floor-side.json: fan keeps the place or size written there, not the fitted one"
+ ]
+}

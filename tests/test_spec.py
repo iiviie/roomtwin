@@ -58,3 +58,30 @@ def test_aligned_makes_walls_straight_and_comes_back(a):
     for o, q in zip(J["objects"], K["objects"]):
         assert np.allclose(back(q["pos"][0], q["pos"][2]), (o["pos"][0], o["pos"][2])) and np.isclose(back.yaw(q["yaw_deg"]), o.get("yaw_deg", 0))
     B0, _ = spec.boxes(J); B1, _ = spec.boxes(K); assert np.allclose(np.stack(back(B1[:, 0], B1[:, 2])), B0[:, [0, 2]].T)
+
+
+def test_a_lamp_can_be_off_and_can_stand_on_something():
+    J = copy.deepcopy(J0); J["lights"] += [{"id": "lamp", "kind": "lamp", "pos": [0, .75, -1.6], "lumens": 300, "on": False, "stands_on": "desk"}]
+    assert spec.validate(J) == [] and spec.support(J["lights"][1]) == "desk" and spec.support(J["objects"][1]) == "desk" and spec.support(J["lights"][0]) is None
+    assert not spec.lit(J["lights"][1]) and spec.lit(J["lights"][0])
+    assert [q["id"] for q in spec.for_session(J)["lights"]] == ["ring", "lamp"]
+    J["objects"][0]["tidy"] = "remove"; assert [q["id"] for q in spec.for_session(J, tidy=True)["lights"]] == ["ring"]      # it goes with the desk
+
+
+def test_a_lamp_on_a_missing_thing_is_reported():
+    J = {"schema": spec.SCHEMA, "room": {"polygon_xz": [[0, 0], [2, 0], [2, 2], [0, 2]], "height": 2.5}, "objects": [], "lights": [{"id": "l", "kind": "lamp", "pos": [1, 0, 1], "lumens": 100, "cct": 2700, "stands_on": "desk"}]}
+    assert any("'desk'" in b for b in spec.validate(J))
+
+
+def test_a_lamp_that_is_switched_off_or_on_is_not_standing_on_something():
+    J = copy.deepcopy(J0); J["lights"][0]["on"] = False; assert spec.validate(J) == [] and spec.for_session(J)["lights"]
+    J["lights"][0]["on"] = True; assert spec.validate(J) == [] and spec.for_session(J)["lights"]
+
+
+def test_details_of_furniture_stay_inside_its_outer_size():
+    """Options that the fit writes: where they put the boxes that everybody searches, lights and checks with."""
+    b = np.array(spec.parts({"kind": "desk", "size": [1.2, .75, .6], "pedestal": {"side": "right", "w": .4, "inset": [.03, .02]}, "back_panel": 0}))
+    assert len(b) == 3 and np.isclose(b[1][0] + b[1][3] / 2, .57) and np.isclose(b[1][5], .56)
+    assert len(spec.parts({"kind": "desk", "size": [1.2, .75, .6]})) == 4 and len(spec.parts({"kind": "wardrobe", "size": [1, 2, .5]})) == 1
+    body, board = spec.parts({"kind": "wardrobe", "size": [1, 2, .5], "cornice": .02}); assert np.isclose(body[3], .96) and np.isclose(body[2] + body[5] / 2, .23) and np.isclose(body[2] - body[5] / 2, -.25) and board[3] == 1
+    up, back = (spec.parts({"kind": "monitor", "size": [.7, .45, .2], "panel_h": .4, "lean_deg": a})[0] for a in (0, 10)); assert up[2] == 0 and up[5] == .04 and np.isclose(back[2], -.4 * math.sin(math.radians(10)) / 2)
