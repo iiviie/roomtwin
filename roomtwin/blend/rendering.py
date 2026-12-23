@@ -94,7 +94,7 @@ def meter(sc, w=64, engine=None, samples=None, target=.27, face_weight=.5):
 def meter_shots(sc, only=None):
     """One exposure per shot and photo camera, measured with its own light set-up, person and tidied things, and kept on the camera. A light set-up keeps the middle of its shots:
     what a view without an exposure of its own starts from. The same pictures say how strong the baked bounce light has to be (bounce.py). -> {camera name: exposure}"""
-    t = time.time(); P = json.loads(sc.get("rt_presets", "{}")); cam = sc.camera; first = sc.get("rt_preset"); out, by, true, V = {}, {}, {}, bounce.volumes(sc); views = [o for o in sc.objects if o.get("rt_role") in ("shot", "photo") and (only is None or o.name in only)]
+    t = time.time(); P = json.loads(sc.get("rt_presets", "{}")); cam = sc.camera; first = stage.at_home(sc); out, by, true, V = {}, {}, {}, bounce.volumes(sc); views = [o for o in sc.objects if o.get("rt_role") in ("shot", "photo") and (only is None or o.name in only)]
     for o in views:
         n = o.get("rt_preset") or first; stage.show(sc, o); bpy.context.view_layer.update(); px = linear_pixels(sc, engine="CYCLES"); o["rt_exposure"] = out[o.name] = round(expose(sc, px), 2); by.setdefault(n, []).append(out[o.name]); true.setdefault(n, []).append((o, px))
     for n in [n for n in P if n not in by] if cam and only is None else (): stage.show(sc, cam); S.apply_preset(sc, n); bpy.context.view_layer.update(); px = linear_pixels(sc, engine="CYCLES"); by[n] = [round(expose(sc, px), 2)]; true[n] = [(cam, px)]

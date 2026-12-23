@@ -8,12 +8,17 @@ from mathutils import Vector
 from . import phone, scene as S, subject, timeline
 
 
+def at_home(sc):
+    """The light set-up the room starts with: what a view gets that says nothing about its light."""
+    P = json.loads(sc.get("rt_presets", "{}")); n = json.loads(sc.get("rt_json", "{}")).get("start_preset"); return n if n in P else next(iter(P), None)
+
+
 def show(sc, cam, long_side=None):
     """Make `cam` (a shot, or any camera) what the scene shows. Whatever the shot before moved goes back first, and so does the camera of this one: a shot always comes back as it was planned or kept."""
     timeline.sleep(sc); sc.camera = cam
     if "rt_shot" in cam: S.place_shot(cam, json.loads(cam["rt_shot"]))
     phone.apply_aspect(sc, cam.data.get("rt_aspect", "16:9"), long_side or max(sc.render.resolution_x, sc.render.resolution_y)); S.put_back(sc)
-    name = cam.get("rt_preset") or sc.get("rt_preset")
+    name = cam.get("rt_preset") or (at_home(sc) if cam.get("rt_role") in ("shot", "photo") else sc.get("rt_preset"))      # a camera somebody added himself keeps the light that is there
     if name in json.loads(sc.get("rt_presets", "{}")): S.apply_preset(sc, name)
     if "rt_subject" in cam: pose(sc, json.loads(cam["rt_subject"]), cam)
     things = {o["rt_id"]: o for o in sc.objects if "rt_id" in o}

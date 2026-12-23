@@ -63,6 +63,7 @@ sc.rt_kind = "all"; sc.rt_when, sc.rt_shape = "night", "16:9"; draw_all()
 
 for o in ops.listed(sc)[:3]:
     show(o); live.now["of"] = None; clock(lambda: live.now["score"] and live.now["exact"] and live.now["of"] == state.key(sc)); q, s = ops.full(o), live.now["score"]; assert abs(s["score"] - q["score"]) <= 1.6, (o.name, s, q["scores"])
+v = next(o for o in core.shots() if not ops.full(o).get("by")); n = v.get("rt_preset"); v["rt_preset"] = ""; show(ops.listed(sc)[1]); show(v); assert sc["rt_preset"] == core.stage.at_home(sc), "a view that says nothing about its light shows the room as it is, not the lamps of the shot before"; v["rt_preset"] = n or ""; show(ops.listed(sc)[0])
 print("TEST the live number is the number of the plan"); t = time.perf_counter(); [state.key(sc) for _ in range(50)]; t = 20 * (time.perf_counter() - t); assert t < 3, t; print(f"TEST a look at the scene takes {t:.2f} ms")
 show(ops.listed(sc)[0]); clock(lambda: live.now["score"] and live.now["exact"] and live.now["of"] == state.key(sc)); o = sc.camera; was = o.location.copy(); before = live.now["score"]["score"]; o.location.z += .5; clock(lambda: live.now["score"] and live.now["of"] == state.key(sc) and live.now["exact"]); after = live.now["score"]["score"]; assert live.changed() and after < before - 5 and "You changed this frame" in draw_all(), (o.name, before, after, live.changed()); R.back(); assert (o.location - was).length < 1e-5; live._tick(); assert not live.changed(); print("TEST moving the camera changes the points, going back undoes it")
 

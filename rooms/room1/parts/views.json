@@ -15,7 +15,7 @@
    ],
    "lens": "1x",
    "aspect": "16:9",
-   "exposure": -0.53
+   "exposure": 1.43
   },
   {
    "name": "2 Desk corner",
@@ -31,7 +31,7 @@
    ],
    "lens": "1x",
    "aspect": "16:9",
-   "exposure": -0.59
+   "exposure": 1.21
   },
   {
    "name": "3 From the balcony",
@@ -47,7 +47,7 @@
    ],
    "lens": "1x",
    "aspect": "16:9",
-   "exposure": -0.01
+   "exposure": 0.98
   },
   {
    "name": "4 From the chair to the bed",
@@ -63,7 +63,7 @@
    ],
    "lens": "1x",
    "aspect": "16:9",
-   "exposure": -0.03
+   "exposure": 0.54
   },
   {
    "name": "5 From the chair to the door",
@@ -79,7 +79,7 @@
    ],
    "lens": "1x",
    "aspect": "16:9",
-   "exposure": 0.04
+   "exposure": 0.22
   },
   {
    "name": "6 From the chair to the wardrobe",
@@ -95,7 +95,7 @@
    ],
    "lens": "1x",
    "aspect": "16:9",
-   "exposure": -1.13
+   "exposure": 1.41
   },
   {
    "name": "7 From the mattress",
@@ -111,7 +111,7 @@
    ],
    "lens": "1x",
    "aspect": "16:9",
-   "exposure": -1.28
+   "exposure": 1.09
   },
   {
    "name": "8 From the desk to the wall",
@@ -127,7 +127,7 @@
    ],
    "lens": "1x",
    "aspect": "16:9",
-   "exposure": -0.17
+   "exposure": 0.46
   },
   {
    "name": "9 To the window",
@@ -143,7 +143,7 @@
    ],
    "lens": "1x",
    "aspect": "16:9",
-   "exposure": -1.59
+   "exposure": 1.12
   }
  ]
 }
