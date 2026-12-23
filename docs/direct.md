@@ -21,6 +21,7 @@ direct.write(J, p)                       # into J. Older generated shots for the
 direct.save("rooms/demo/room.json", p)   # the same for the file; a room built from parts/ also gets parts/zz_direct.json, so that building it again keeps the shots
 r = direct.improve(J, view, "night")     # {"now": {"score", "scores", "good", "bad"}, "changes": [...], "shots": [the improved shot], "light_presets", "note"}: also goes into write()
 r = direct.rate(J, view)                 # {"score", "scores", "good", "bad", "fix", ...} in under a tenth of a second: the live number of the panel and the browser page, the same as in the plan
+r = direct.advise(J, view, "night")      # light.advise (docs/light.md), but every set-up is judged as a whole picture ("points"): a better light that puts the phone behind the lamp is no advice
 ```
 
 The Blender panel does not wait for any of this: it talks to `python -m roomtwin.direct.helper`, a process that takes one question per line and answers per line. `rate` also runs in Blender's own Python;

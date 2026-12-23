@@ -66,6 +66,7 @@ score_light(J, view, preset) -> {"total", "terms", "why", "fix"}
 plan(J, group=None, when="night", aspect="16:9", k=6, wish=None) -> {"shots": [...], "light_presets": {...}, "note"};  write(J, plan) -> J
 improve(J, view, when) -> {"now": {"score", "scores", "good", "bad"}, "changes": [{"kind", "say", "gain", "score"}], "shots": [improved], "light_presets", "note"}
 rate(J, view) -> {"score", "scores": {"frame", "light"}, "good": [str], "bad": [str], "fix", "rejected", "lux", "shot"}      THE number of a view: panel, browser page and plan all use it; under 0.1 s, needs no numba
+advise(J, view, when) -> as light.advise, plus "points" per step: the whole picture, frame and light, with that set-up. Set-ups that would spoil the picture are left out
 keep(path, shots, presets) -> J     frames somebody kept in Blender ("by": "me") go into room.json and parts/zz_mine.json
 # blend (inside Blender)
 blend.build(J) -> {id: object};  blend.render(...);  blend.export_glb(path)

@@ -46,11 +46,11 @@ The window shows the picture the phone takes. Everything else is in the sidebar 
 | **This frame** | what you see right now, with points that follow while you move the camera: why it works, what to fix. "Improve this frame" looks for the few small changes that help most, "Keep this frame" puts it into the list |
 | **Set it up** | what to do in the real room, step by step |
 | **Camera** | lens 0.5x, 1x, 2x or selfie, shape, height. "Walk around with the phone" is like a computer game: mouse and W A S D |
-| **You** | sit, stand or talk, and where: click on the floor |
+| **You** | sit, stand or talk, and where: "Put me where I click" shows the room from above |
 | **Light** | the lamps as planned, as they are today, with one purchase; or each lamp by hand |
-| **Show**, **Picture** | lines of three, the idea of the shot, what the app's buttons cover; finished pictures |
+| **Show**, **Picture** | lines of three, the idea of the shot, what the app's buttons cover, your own photo on top of the model; finished pictures |
 
-What you keep is saved with the file (Cmd or Ctrl + S), and `roomtwin blend` takes it along when it builds the file again.
+What you keep is saved with the file (Cmd or Ctrl + S), and `roomtwin blend` takes it along when it builds the file again. The file you worked in stays beside the new one as `room_before.blend`.
 
 ## How good is it?
 
@@ -59,7 +59,7 @@ What you keep is saved with the file (Cmd or Ctrl + S), and `roomtwin blend` tak
 | Size of the room | with one measured length about 2 %, without up to 10 % wrong (five test rooms) |
 | Places and sizes of furniture | about 1 cm in the middle for things with clear corners, 4 to 10 cm for what is half hidden or under a blanket |
 | Looks | every object is a clean stand-in of the right size and colour, not a copy: no real book titles, own folds in the cloth |
-| Shots | planned ones get 77 to 99 points in the two rooms tried. The obvious set-up, phone on the desk and lamps as they are, gets 60 and 69 |
+| Shots | planned ones get 76 to 99 points in the two rooms tried. The obvious set-up, phone on the desk and lamps as they are, gets 60 and 69 |
 | Light | lamp brightness is typical for the kind of lamp, not measured. The order of the advice is more reliable than the numbers |
 
 Is there a formula for a good picture, such as the golden ratio? No: in studies people did not prefer it. What a computer finds well are mistakes (a pole growing out of a head, a face darker than
