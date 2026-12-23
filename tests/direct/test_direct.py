@@ -65,11 +65,17 @@ def test_a_few_chores_at_most_and_only_things_that_can_be_moved():
     for p, s in every(): assert sum(any(i in {d["id"] for d in s["dress"]} for i in c["ids"]) for c in C) <= clear.MOST
 
 
+def floor_seen(J, s):
+    """A free place on the floor that shot s shows, nearest to the person, or None."""
+    b = np.array(s["subject"]["pos"]); cam = Camera.from_view(s, J["phone"]); L = [np.array([x, 0, z]) for x in np.arange(-1.8, 1.8, .2) for z in np.arange(-1.8, 1.8, .2) if spec.inside(J, x, z, .3) and np.hypot(x - b[0], z - b[2]) > .5 and cam.sees(np.array([[x, .05, z], [x, .3, z]]), .9).all()]
+    return min(L, key=lambda q: np.linalg.norm(q - b), default=None)
+
+
 def test_washing_on_the_floor_is_put_away_when_it_would_be_seen():
-    J = direct.write(copy.deepcopy(DEMO), planned()); s = next(s for s in planned()["shots"] if s["group"] == "wide"); b = np.array(s["subject"]["pos"]); cam = Camera.from_view(s, J["phone"])
-    at = min((q for x in np.arange(-1.8, 1.8, .2) for z in np.arange(-1.8, 1.8, .2) if spec.inside(J, x, z, .3) and cam.sees(np.array([[x, .05, z], [x, .3, z]]), .9).all() and np.hypot(x - b[0], z - b[2]) > .5 for q in [np.array([x, 0, z])]), key=lambda q: np.linalg.norm(q - b)); J["objects"].append({"id": "heap_1", "kind": "clutter", "name": "Pile of washing", "pos": [round(at[0], 2), 0, round(at[2], 2)], "size": [.5, .3, .5], "tags": ["laundry"], "tidy": "remove", "movable": True}); assert not spec.validate(J)
+    J = direct.write(copy.deepcopy(DEMO), planned("day", "9:16")); s, at = next((s, at) for s in planned("day", "9:16")["shots"] if s["group"] != "detail" and (at := floor_seen(J, s)) is not None)
+    J["objects"].append({"id": "heap_1", "kind": "clutter", "name": "Pile of washing", "pos": [round(at[0], 2), 0, round(at[2], 2)], "size": [.5, .3, .5], "tags": ["laundry"], "tidy": "remove", "movable": True}); assert not spec.validate(J)
     dirty = score_view(J, {**s, "dress": []}); clean = score_view(J, {**s, "dress": [{"id": "heap_1", "do": "take_away"}]}); assert dirty["total"] < clean["total"] - 3
-    p = direct.plan(J, "wide", k=2); direct.write(J, p); assert p["shots"]
+    p = direct.plan(J, "wide", aspect="9:16", k=2); direct.write(J, p); assert p["shots"]
     for q in p["shots"]: assert score_view(J, q)["terms"]["tidy"] > .85
 
 
