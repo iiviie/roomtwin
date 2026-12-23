@@ -91,6 +91,13 @@ def test_names_are_checked_before_anything_runs(made, capsys):
     assert "noted and will be used once its corners are read" in capsys.readouterr().out and r.report()["known_later"] == [["desk width", 1.2]] and "Noted, not used yet: desk width" in N.summary(r)
 
 
+def test_guesses_never_print_less_than_five_percent():
+    """On room1 a recognised laptop brought the guess to 4 %; only a tape measure may do that."""
+    H = [sc.Hint(f"size of thing {i}", 1.0, .02) for i in range(9)] + hints_for(SEEN["room1"], True); c = sc.combine(H)
+    assert 2 * c["sigma"] >= .05 and "within +-5 %" in sc.describe(c)
+    assert 2 * sc.combine([*H, sc.Hint("known ceiling", 1.0, .007)])["sigma"] < .02
+
+
 @pytest.mark.parametrize("name", ["altbau", "tiny"])
 def test_corners_of_door_and_desk_sharpen_the_size_and_a_noted_length_decides_it(made, name, capsys):
     r = made(name); J, V = invented(name); A = perfect_answers(J, V, noise=1.0, openings=True); err, _ = T.check(A, V, scene=J); assert not err, err[:2]

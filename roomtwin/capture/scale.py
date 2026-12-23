@@ -29,6 +29,7 @@ CEILING_M, DOOR_M, DESK_M = 2.75, 2.08, 0.74
 KNOWN_SIGMA = 0.01                # an object of known size, all its corners marked
 END_CM = 2.0                      # how well we find the same two ends in the photos that the owner held the tape to
 RANGE = 2.0                       # sigmas in the range we print
+LEAST = 0.025                     # without a measured length never surer than this: guesses can share an error nobody thought of
 
 
 def known_sigma(metres):
@@ -109,7 +110,7 @@ def combine(hints):
     while odd := _stranger(guess):
         guess = [h for h in guess if h is not odd]; out.setdefault("left_out", []).append(odd.name)
     if guess:
-        k, s = _mean(guess)
+        k, s = _mean(guess); s = max(s, LEAST)
         out["guess"] = dict(metres_per_unit=k, sigma=s)
     if known:
         if guess and abs(np.log(_mean(known)[0] / k)) > 3 * s:
